@@ -568,6 +568,15 @@ html, body{ overscroll-behavior:none; touch-action:manipulation; }
 }
 .works-login:hover{background:#f0d666;}
 .works-list{margin:0;padding:0 0 0 30px;list-style:decimal;}
+/* bifele și butoanele pentru imaginea lucrărilor bifate */
+.works-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px;}
+.works-btn{padding:3px 10px;border:1px solid #e0cf8f;border-radius:999px;background:#fbf3d0;color:#3a3218;font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;}
+.works-btn:hover{background:#f2e6bd;}
+.works-btn--plin{background:#e7c84a;border-color:#e7c84a;color:#2a2210;}
+.works-btn--plin:hover{background:#f0d666;}
+.works-btn[hidden]{display:none;}
+.works-n{font-size:12px;color:#8a7c50;}
+.work-bifa{width:14px;height:14px;margin:0 2px 0 0;vertical-align:middle;accent-color:#b38f1a;cursor:pointer;}
 .work{
   display:list-item;
   padding:1px 0;

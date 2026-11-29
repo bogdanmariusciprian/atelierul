@@ -119,6 +119,8 @@
   let strokeWheelAccum = 0;
   let carouselTimer = null;
   let carouselHover = false;   // mausul e pe carusel: nu-l ascundem cât stă acolo
+  const worksBifate = new Set();   // lucrările bifate pentru imagine (id-uri ca text)
+  let ultimaLista = [];            // lucrările, în ordinea numerelor de pe ecran
   let toastTimer = null;
   let persistTimer = null;
   let postitPinned = false;
@@ -1133,12 +1135,97 @@
     }
     // Serverul le dă cu cea mai nouă în frunte; noi le numerotăm în ordinea
     // salvării, deci le întoarcem: prima salvată rămâne 1 oricâte ar urma.
-    gazda.innerHTML = '<ol class="works-list">' + lista.slice().reverse().map((w) =>
+    ultimaLista = lista.slice().reverse();
+    for (const id of [...worksBifate]) if (!ultimaLista.some((w) => String(w.id) === id)) worksBifate.delete(id);
+    gazda.innerHTML = '<div class="works-bar">' +
+      '<button type="button" class="works-btn" data-works="toate" title="Bifează ori debifează toate lucrările">☑ Toate</button>' +
+      '<span class="works-n" data-works-n></span>' +
+      '<button type="button" class="works-btn works-btn--plin" data-works="copiaza" hidden title="Lucrările bifate, una sub alta, într-o singură imagine. Lipești cu Ctrl+V.">📋 Copiază ca imagine</button>' +
+      '<button type="button" class="works-btn" data-works="jpeg" hidden title="Aceeași imagine, descărcată ca JPEG">⬇ JPEG</button>' +
+      '</div><ol class="works-list">' + ultimaLista.map((w) =>
       '<li class="work" data-id="' + w.id + '">' +
+      '<input type="checkbox" class="work-bifa" data-bifa="' + w.id + '"' + (worksBifate.has(String(w.id)) ? ' checked' : '') + ' title="Bifează pentru imagine" aria-label="Bifează lucrarea pentru imagine">' +
       '<button class="work-open" data-open="' + w.id + '" title="Adu lucrarea înapoi pe pânză">' +
       String(w.title).replace(/</g, '&lt;') + '</button>' +
       '<button class="work-del" data-del="' + w.id + '" title="Șterge lucrarea" aria-label="Șterge lucrarea"></button>' +
       '</li>').join('') + '</ol>';
+    arataBifateLucrari();
+  }
+
+  /* ---------- lucrările bifate: o singură imagine, de copiat ori de descărcat ---------- */
+  function arataBifateLucrari() {
+    const g = $('postitWorks'); if (!g) return;
+    const n = worksBifate.size;
+    const et = g.querySelector('[data-works-n]'); if (et) et.textContent = n ? n + (n === 1 ? ' bifată' : ' bifate') : '';
+    g.querySelectorAll('[data-works="copiaza"], [data-works="jpeg"]').forEach((b) => { b.hidden = !n; });
+  }
+  /* Desenează o lucrare salvată ca la „JPEG" de sub pânză, fără să atingă ce e
+     acum pe tablă: îi punem starea, o fotografiem, apoi punem totul la loc. */
+  function canvasPentruLucrare(w) {
+    const LOOK = ['fontKey', 'fontSize', 'wordSpacing', 'lineSpacing', 'markingOpacity', 'bgIndex'];
+    const inainte = { text: state.text, shapes: state.shapes, zoom: state.zoom, panX: state.panX, panY: state.panY, latime: latimeInghetata };
+    for (const k of LOOK) inainte[k] = state[k];
+    try {
+      state.text = w.text || '';
+      state.shapes = JSON.parse(JSON.stringify(w.shapes || []));
+      latimeInghetata = state.shapes.length ? (w.wrapW || pageRect().w) : null;
+      if (w.look) for (const k of LOOK) if (w.look[k] != null) state[k] = w.look[k];
+      layoutText();
+      return exportCanvas();
+    } finally {
+      state.text = inainte.text; state.shapes = inainte.shapes;
+      state.zoom = inainte.zoom; state.panX = inainte.panX; state.panY = inainte.panY;
+      for (const k of LOOK) state[k] = inainte[k];
+      latimeInghetata = inainte.latime;
+      layoutText(); render();
+    }
+  }
+  async function imagineaLucrarilor() {
+    const p = punte(); if (!p) return null;
+    const alese = ultimaLista.map((w, i) => ({ w, nr: i + 1 })).filter((x) => worksBifate.has(String(x.w.id)));
+    const bucati = [];
+    for (const { w, nr } of alese) {
+      const plin = await p.deschide(w.id);
+      if (plin && plin.data) bucati.push({ eticheta: nr + '. ' + String(w.title || ''), cv: canvasPentruLucrare(plin.data) });
+    }
+    if (!bucati.length) return null;
+    const K = EXPORT_SCALE, PAD = 16 * K, CAP = 34 * K;
+    const L = Math.max(...bucati.map((b) => b.cv.width)) + PAD * 2;
+    const H = bucati.reduce((s, b) => s + CAP + b.cv.height + PAD, PAD);
+    const out = document.createElement('canvas'); out.width = L; out.height = H;
+    const c = out.getContext('2d');
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, L, H);
+    let y = PAD;
+    for (const b of bucati) {
+      c.fillStyle = '#5a5140'; c.font = '600 ' + (15 * K) + 'px "Segoe UI", system-ui, sans-serif'; c.textBaseline = 'middle';
+      c.fillText(b.eticheta, PAD, y + CAP / 2);
+      y += CAP;
+      c.drawImage(b.cv, PAD, y);
+      c.strokeStyle = '#d9d2c2'; c.lineWidth = K; c.strokeRect(PAD + 0.5, y + 0.5, b.cv.width - 1, b.cv.height - 1);
+      y += b.cv.height + PAD;
+    }
+    return out;
+  }
+  const blobDin = (cv, tip, q) => new Promise((ok, nu) => cv.toBlob((b) => (b ? ok(b) : nu(new Error('fără imagine'))), tip, q));
+  function copiazaLucrarile() {
+    const n = worksBifate.size; if (!n) return;
+    // Clipboardul primește imagini doar ca PNG; scrierea pornește chiar la clic,
+    // iar imaginea vine după (lucrările se aduc din cont).
+    const png = imagineaLucrarilor().then((cv) => { if (!cv) throw new Error('nimic'); return blobDin(cv, 'image/png'); });
+    let scris;
+    try { scris = navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]); }
+    catch (e) { scris = Promise.reject(e); }
+    scris.then(() => toast(n === 1 ? 'Lucrarea e copiată ca imagine. Lipește cu Ctrl+V.' : 'Cele ' + n + ' lucrări sunt copiate ca imagine. Lipește cu Ctrl+V.'))
+      .catch(async () => {
+        try { const b = await png; downloadDataUrl(URL.createObjectURL(b), 'lucrari.png'); toast('Browserul n-a lăsat copierea, așa că imaginea s-a descărcat'); }
+        catch (e2) { toast('Imaginea lucrărilor nu s-a putut face'); }
+      });
+  }
+  async function jpegLucrarile() {
+    const cv = await imagineaLucrarilor();
+    if (!cv) { toast('Imaginea lucrărilor nu s-a putut face'); return; }
+    downloadDataUrl(cv.toDataURL('image/jpeg', 0.92), 'lucrari.jpg');
+    toast('Imagine salvată');
   }
 
   function downloadDataUrl(url, name) {
@@ -1805,9 +1892,28 @@
 
     // Un singur ascultător pe listă: lucrările se schimbă mereu, iar unul pus
     // pe fiecare poză ar trebui refăcut la fiecare desenare.
+    $('postitWorks').addEventListener('change', (e) => {
+      const b = e.target.closest && e.target.closest('[data-bifa]'); if (!b) return;
+      if (b.checked) worksBifate.add(b.dataset.bifa); else worksBifate.delete(b.dataset.bifa);
+      arataBifateLucrari();
+    });
     $('postitWorks').addEventListener('click', async (e) => {
       const p = punte();
       if (!p) return;
+      if (e.target.closest('[data-bifa]')) return;
+      const bw = e.target.closest('[data-works]');
+      if (bw) {
+        const k = bw.dataset.works;
+        if (k === 'copiaza') copiazaLucrarile();
+        else if (k === 'jpeg') jpegLucrarile();
+        else if (k === 'toate') {
+          const toate = ultimaLista.length && ultimaLista.every((w) => worksBifate.has(String(w.id)));
+          for (const w of ultimaLista) { if (toate) worksBifate.delete(String(w.id)); else worksBifate.add(String(w.id)); }
+          $('postitWorks').querySelectorAll('[data-bifa]').forEach((i) => { i.checked = worksBifate.has(i.dataset.bifa); });
+          arataBifateLucrari();
+        }
+        return;
+      }
       const del = e.target.closest('[data-del]');
       if (del) {
         if (await p.sterge(del.dataset.del)) renderWorks();
