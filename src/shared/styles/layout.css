@@ -335,9 +335,10 @@ body:has(.admin-quick__panel:not([hidden])) .liceu-fab {
 }
 
 .site-footer__inner {
-  padding-block: var(--space-lg);
+  padding-block: 0.5rem 0.85rem;   /* scund: cu vreo 40% mai puțin înalt decât era */
   text-align: center;
 }
+.site-footer__inner p { margin: 0; }
 
 /* Simple page hero */
 .page-hero {
@@ -615,9 +616,9 @@ body:has(.admin-quick__panel:not([hidden])) .liceu-fab {
   display: grid;
   grid-template-columns: 1.4fr 1fr 1fr 1fr;
   gap: var(--space-lg);
-  padding-block: var(--space-lg) var(--space-md);
+  padding-block: 1.25rem 0.5rem;
 }
-.site-footer__col { display: flex; flex-direction: column; gap: 0.3rem; }
+.site-footer__col { display: flex; flex-direction: column; gap: 0.1rem; line-height: 1.35; }
 .site-footer__brand { margin: 0; font-weight: 800; font-size: 1.05rem; }
 .site-footer__tag { margin: 0; font-size: 0.85rem; color: var(--color-text-muted); }
 .site-footer__head {
