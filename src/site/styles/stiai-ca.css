@@ -8,8 +8,6 @@
 }
 
 .stiai {
-  /* textura hârtiei: zgomot fin, mat, desenat aici (fără imagini de afară) */
-  --hartie: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='h'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.36 0 0 0 0 0.1 0 0 0 0.11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23h)'/%3E%3C/svg%3E");
   position: relative;
   width: 206px;
   margin: var(--space-lg) auto 0;
@@ -18,8 +16,10 @@
   color: #2f2a1e;
   font-family: "Caveat", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
   /* galben mat de bilețel; jos, un pic mai închis, ca hârtia care se ridică ușor de pe perete */
+  /* textura: doar degradeuri simple (fibre fine, foarte șterse), fără filtre:
+     filtrul de zgomot de înainte îngreuna pagina de Acasă */
   background:
-    var(--hartie),
+    repeating-linear-gradient(97deg, rgb(150 120 20 / 0.035) 0 1px, transparent 1px 5px),
     linear-gradient(140deg, transparent 72%, rgb(140 105 0 / 0.1) 100%),
     linear-gradient(180deg, #fff6a4 0%, #fdf09a 58%, #f6e37d 100%);
   border-radius: 1px 1px 2px 2px;
@@ -41,9 +41,7 @@
   width: 78px;
   height: 24px;
   transform: translateX(-50%) rotate(-5deg);
-  background:
-    var(--hartie),
-    rgb(246 242 228 / 0.7);
+  background: rgb(246 242 228 / 0.7);
   clip-path: polygon(3% 0, 97% 0, 100% 18%, 96% 36%, 100% 55%, 96% 74%, 99% 100%, 2% 100%, 5% 80%, 0 62%, 4% 42%, 0 22%);
 }
 
