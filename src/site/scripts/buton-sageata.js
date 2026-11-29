@@ -10,7 +10,8 @@
       interpolarea fonturilor), până ajung pe bandă: „Către lecții”. „e” de la capăt zboară
       peste toate și devine „e” din „Către”, iar „l” se lovește de ultimul „i” și se contopește
       cu el. La întoarcere, literele se scutură de culoare: tremură, iar verdele de pe ele se
-      desprinde în grăunțe foarte fine, mai fine ca nisipul, care cad și se risipesc.
+      desprinde în grăunțe foarte fine, mai fine ca nisipul, care cad pe toată pagina, până
+      jos de tot, răspândindu-se și tot mai rare.
    2. De aici, panglica e o foaie adevărată și se mișcă după legile ei:
       - nu se întinde: orice formă e aceeași foaie, îndoită ori pliată, cu aceeași lungime;
       - se îndoaie doar în jurul unor linii drepte puse de-a curmezișul (generatoarele), deci
@@ -383,6 +384,62 @@ const citeste = (F, W, H, x, y) => {
   return (F[k] * (1 - fx) + F[k + 1] * fx) * (1 - fy) + (F[k + W] * (1 - fx) + F[k + W + 1] * fx) * fy;
 };
 
+/* Pulberea: grăunțele de culoare scuturate de pe litere cad peste toată pagina, până jos de
+   tot. Fiecare cade lin, frânată de aer, cu viteza ei; se leagănă și se depărtează de celelalte
+   cu cât coboară (pulberea se răspândește ca un con), iar fiecare se stinge la adâncimea ei:
+   multe aproape de buton, tot mai puține mai jos, câteva până la capătul paginii. Se desenează
+   pe o pânză întinsă peste fereastră, prin care se poate da clic. */
+const praf = { lista: [], cv: null, ctx: null, cadru: 0, ora: null };
+const oraPraf = () => praf.ora ?? performance.now();
+function deseneazaPraf() {
+  const c = praf.cv;
+  if (!c) return;
+  const dpr = window.devicePixelRatio || 1, W = window.innerWidth, H = window.innerHeight;
+  if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  const x = praf.ctx, sx = window.scrollX, sy = window.scrollY;
+  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height);
+  x.setTransform(dpr, 0, 0, dpr, -sx * dpr, -sy * dpr);
+  const acum = oraPraf(), jos = document.documentElement.scrollHeight - 2;
+  let j = 0;
+  for (const q of praf.lista) {
+    const t = (acum - q.t0) / 1000;
+    if (t < 0) { praf.lista[j++] = q; continue; }
+    // în jos: pornește cu avântul de la scuturat, apoi cade cu viteza ei (frânată de aer)
+    const f = (1 - Math.exp(-3 * t)) / 3, y = q.y + q.vy * f + q.vt * (t - f), dy = Math.max(0, y - q.y);
+    if (dy > q.D || y > jos) continue;
+    praf.lista[j++] = q;
+    if (y < sy - 4 || y > sy + H + 4) continue;
+    // în lături: se depărtează cu cât coboară și se leagănă tot mai larg
+    const xx = q.x + q.vx * f + q.dr * t + q.sp * dy + (3 + 0.04 * dy) * Math.sin(q.om * t + q.fi);
+    x.globalAlpha = 0.9 * Math.min(1, (q.D - dy) / (0.25 * q.D + 1));
+    x.fillStyle = q.c;
+    x.fillRect(xx - q.s / 2, y - q.s / 2, q.s, q.s);
+  }
+  praf.lista.length = j;
+}
+function pasPraf() {
+  deseneazaPraf();
+  praf.cadru = praf.lista.length && praf.ora == null ? requestAnimationFrame(pasPraf) : 0;
+}
+// un grăunte nou, desprins în (x, y), pe pagină
+function adaugaPraf(q) {
+  if (!praf.cv) {
+    const c = document.createElement("canvas");
+    c.setAttribute("aria-hidden", "true");
+    c.style.cssText = "position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483000";
+    document.body.append(c);
+    praf.cv = c; praf.ctx = c.getContext("2d");
+  }
+  const D = document.documentElement.scrollHeight - 2 - q.y;
+  praf.lista.push({
+    ...q, vt: 70 + 190 * Math.random(), dr: (Math.random() - 0.5) * 20, sp: (Math.random() - 0.5) * 0.55,
+    om: 2 + 4 * Math.random(), fi: 6.3 * Math.random(),
+    // adâncimea la care se stinge: cele mai multe aproape, tot mai puține mai jos
+    D: Math.max(10, D * (1 - Math.sqrt(Math.random()))),
+  });
+  if (!praf.cadru && praf.ora == null) praf.cadru = requestAnimationFrame(pasPraf);
+}
+
 const el = (tip, atr = {}, parinte) => {
   const e = document.createElementNS(NS, tip);
   for (const [k, v] of Object.entries(atr)) e.setAttribute(k, v);
@@ -425,7 +482,7 @@ function pregateste(btn) {
   let morf = null;
   // la întoarcere: scuturatul (când a început) și grăunțele de culoare care cad
   let scut = null, ceasOprit = null;
-  const nisip = [], ceas = () => ceasOprit ?? performance.now();
+  const ceas = () => ceasOprit ?? performance.now();
   const scantei = [0, 1, 2, 3, 4, 5].map(() => el("path", { fill: "#fff" }, svg));
   btn.prepend(svg);
   btn.prepend(panza);
@@ -906,15 +963,18 @@ function pregateste(btn) {
       const cul = [255, 255, 255].map((q, i) => Math.round(lerp(q, [31, 110, 89][i], cc)));
       // grăunțele care s-au desprins acum pleacă din locul lor de pe literă
       if (scut && b.boabe) {
+        // de pe buton pe pagină (pagina poate fi mărită ori micșorată)
+        const rb = btn.getBoundingClientRect(), kb = rb.width / (w || 1);
         for (const g of b.boabe) {
           if (g.nascut || e < g.r) continue;
           g.nascut = true;
           const x = M[0] * g.gx + M[2] * g.gy + M[4], y = M[1] * g.gx + M[3] * g.gy + M[5];
           let ox = x - X, oy = y - Y; const d = Math.hypot(ox, oy) || 1; ox /= d; oy /= d;
           const v = 18 + 50 * Math.random();
-          nisip.push({
-            x, y, vx: ox * v + (Math.random() - 0.5) * 30, vy: oy * v - 25 * Math.random(), t0: scut.t0 + (g.r * 1000) / viteza,
-            viata: 0.7 + 0.7 * Math.random(), s: 0.45 + 0.55 * Math.random(), c: g.c,
+          adaugaPraf({
+            x: rb.left + window.scrollX + x * kb, y: rb.top + window.scrollY + y * kb,
+            vx: (ox * v + (Math.random() - 0.5) * 30) * kb, vy: (oy * v - 25 * Math.random()) * kb,
+            t0: scut.t0 + (g.r * 1000) / viteza, s: 0.45 + 0.55 * Math.random(), c: g.c,
           });
         }
       }
@@ -968,27 +1028,6 @@ function pregateste(btn) {
       }
     });
   };
-  // grăunțele: cad (gravitație, frânate de aer), se împrăștie și se sting
-  const deseneazaNisip = () => {
-    if (!nisip.length) return;
-    const acum = ceas(), K = 2.4, g = 300;
-    ctx.save();
-    ctx.setTransform(dpr, 0, 0, dpr, GX * dpr, GY * dpr);
-    let j = 0;
-    for (const q of nisip) {
-      const t = (acum - q.t0) / 1000;
-      if (t > q.viata) continue;
-      if (t < 0) { nisip[j++] = q; continue; }
-      nisip[j++] = q;
-      const f = (1 - Math.exp(-K * t)) / K;
-      const x = q.x + q.vx * f, y = q.y + (q.vy + g / K) * f - (g / K) * t;
-      ctx.globalAlpha = 0.9 * (1 - (t / q.viata) ** 2);
-      ctx.fillStyle = q.c;
-      ctx.fillRect(x - q.s / 2, y - q.s / 2, q.s, q.s);
-    }
-    nisip.length = j;
-    ctx.restore();
-  };
 
   // p: cât de departe e transformarea (0 buton, 1 săgeată); se mișcă spre ținta ei
   let p = 0, tinta = 0, ultim = 0, cadru = 0;
@@ -1021,7 +1060,6 @@ function pregateste(btn) {
     /* Literele: „Vezi lecțiile” se topesc în „Către lecții” și, odată cu ele, trec de pe buton
        pe bandă. Înapoi, la fel, de-a-ndoaselea. */
     deseneazaScris(sc);
-    deseneazaNisip();
 
     // săgeata mică: crește spre locul vârfului și se topește în forma mare
     if (mica) {
@@ -1050,8 +1088,7 @@ function pregateste(btn) {
     // repede de atât, pentru încercări)
     p = tinta > p ? Math.min(tinta, p + (dt * 1.1 * viteza) / 1.6) : Math.max(tinta, p - (dt * 1.1 * viteza) / 0.9);
     deseneaza();
-    // (cât mai cad grăunțe, desenul continuă)
-    cadru = p !== tinta || nisip.length ? requestAnimationFrame(pas) : 0;
+    cadru = p !== tinta ? requestAnimationFrame(pas) : 0;
   };
   const spre = (t) => {
     // la întoarcere, literele se scutură de culoare; dacă pornește iar spre săgeată, nu mai
@@ -1066,11 +1103,12 @@ function pregateste(btn) {
   btn.addEventListener("focus", () => { if (btn.matches(":focus-visible")) spre(1); });
   btn.addEventListener("blur", () => spre(0));
   // pentru verificare: arată transformarea oprită într-un punct (0 buton, 1 săgeată)
-  btn.magieLa = (v) => { p = tinta = v; scut = null; ceasOprit = null; nisip.length = 0; deseneaza(); };
+  btn.magieLa = (v) => { p = tinta = v; scut = null; ceasOprit = null; praf.ora = null; praf.lista.length = 0; deseneazaPraf(); deseneaza(); };
   // și scuturatul oprit: plecat de la săgeată, după e secunde, cu p ajuns la v
   btn.scuturaLa = (e, v) => {
-    nisip.length = 0; scut = null; ceasOprit = 1e6; p = tinta = 1; deseneaza();
-    incepeScuturat(); ceasOprit = 1e6 + e * 1000; p = tinta = v; deseneaza();
+    praf.lista.length = 0; praf.ora = 1e6; scut = null; ceasOprit = 1e6; p = tinta = 1; deseneaza();
+    incepeScuturat(); ceasOprit = praf.ora = 1e6 + Math.min(e, 0.5) * 1000; p = tinta = Math.max(v, 1 - 1.22 * Math.min(e, 0.5)); deseneaza();
+    ceasOprit = praf.ora = 1e6 + e * 1000; p = tinta = v; deseneaza(); deseneazaPraf();
   };
   if ("ResizeObserver" in window) new ResizeObserver(masoara).observe(btn);
   masoara();
