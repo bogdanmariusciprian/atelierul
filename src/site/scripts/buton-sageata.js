@@ -139,11 +139,18 @@ function pregateste(btn) {
   const volum = el("path", { fill: `url(#${id}v)` }, svg);
   const lumina = el("rect", { fill: `url(#${id}l)`, "clip-path": `url(#${id}c)` }, svg);
   const muchie = el("path", { fill: "none", stroke: "#fff", "stroke-opacity": "0.28", "stroke-width": "1" }, svg);
-  // „Către lecții”: litere groase, albe, cu o grosime în relief dedesubt
-  const scris = el("g", { opacity: "0" }, svg);
-  const relief = [3, 2, 1].map((k) => el("text", { fill: "#5a3ea6", "text-anchor": "middle", "dominant-baseline": "central", "data-k": k }, scris));
-  const fata = el("text", { fill: "#fff", "text-anchor": "middle", "dominant-baseline": "central" }, scris);
-  [...relief, fata].forEach((t) => { t.textContent = SCRIS.text; });
+  // punctul în care se strâng literele și din care explodează: aura, unda și miezul
+  const raza = el("radialGradient", { id: `${id}a` }, defs);
+  [["0", "#fff", "1"], ["0.35", "#e9e3ff", "0.85"], ["1", "#a78bfa", "0"]].forEach(([o, c, a]) => el("stop", { offset: o, "stop-color": c, "stop-opacity": a }, raza));
+  const aura = el("circle", { fill: `url(#${id}a)`, r: "0" }, svg);
+  const unda = el("circle", { fill: "none", stroke: "#fff", r: "0" }, svg);
+  const miez = el("circle", { fill: "#fff", r: "0" }, svg);
+  // „Către lecții”: fiecare literă a ei, groasă, albă, cu o grosime în relief dedesubt;
+  // textul întreg (ascuns) e doar ca să se măsoare unde stă fiecare literă
+  const scris = el("g", {}, svg);
+  const masura = el("text", { "text-anchor": "middle", "dominant-baseline": "central", visibility: "hidden" }, scris);
+  masura.textContent = SCRIS.text;
+  let noi = [];      // { g, relief: [text...], x, rot, intarz }
   const scantei = [0, 1, 2, 3, 4, 5].map(() => el("path", { fill: "#fff" }, svg));
   btn.prepend(svg);
   btn.classList.add("btn--magie-gata");
@@ -157,16 +164,28 @@ function pregateste(btn) {
     B = conturSageata(w, h);
     lumina.setAttribute("x", -w * 0.25); lumina.setAttribute("y", -h * 0.5);
     lumina.setAttribute("width", w * 1.5); lumina.setAttribute("height", h * 2);
-    // textul: cât încape pe bandă, înclinat ca ea
-    const st = getComputedStyle(btn);
-    [...relief, fata].forEach((t) => {
-      t.setAttribute("font-family", st.fontFamily); t.setAttribute("font-weight", "800");
-      t.setAttribute("font-size", 20); t.setAttribute("letter-spacing", "0.2");
-    });
+    // textul: cât încape pe bandă, înclinat ca ea; apoi fiecare literă la locul ei
+    const st = getComputedStyle(btn), font = { "font-family": st.fontFamily, "font-weight": "800", "letter-spacing": "0.2" };
+    for (const [k, v] of Object.entries(font)) masura.setAttribute(k, v);
+    masura.setAttribute("font-size", 20);
     let lat = 0;
-    try { lat = fata.getComputedTextLength(); } catch { lat = 0; }
+    try { lat = masura.getComputedTextLength(); } catch { lat = 0; }
     const marime = Math.min(SCRIS.inalt * h * 0.56, lat ? (20 * SCRIS.lung * w * 0.9) / lat : 18);
-    [...relief, fata].forEach((t) => t.setAttribute("font-size", marime.toFixed(2)));
+    masura.setAttribute("font-size", marime.toFixed(2));
+    noi.forEach((l) => l.g.remove());
+    noi = [];
+    [...SCRIS.text].forEach((ch, i) => {
+      if (ch === " ") return;
+      let x = 0;
+      try { const e = masura.getExtentOfChar(i); x = e.x + e.width / 2; } catch { x = 0; }
+      const g = el("g", { opacity: "0" }, scris);
+      const atr = { ...font, "font-size": marime.toFixed(2), "text-anchor": "middle", "dominant-baseline": "central" };
+      const relief = [3, 2, 1].map(() => el("text", { ...atr, fill: "#5a3ea6" }, g));
+      const fata = el("text", { ...atr, fill: "#fff" }, g);
+      [...relief, fata].forEach((t) => { t.textContent = ch; });
+      const n = noi.length;
+      noi.push({ g, relief, x, rot: (((n * 47) % 11) / 10 - 0.5) * 140, intarz: ((n * 37) % 7) / 7 });
+    });
     unghiScris = (Math.atan2(-0.1 * h, 0.68 * w) * 180) / Math.PI;
     if (mica) {
       const b = btn.getBoundingClientRect(), s = mica.getBoundingClientRect();
@@ -207,23 +226,43 @@ function pregateste(btn) {
     indoit.setAttribute("d", ti > 0 ? `M${desface(INDOITURA, ti).join("L")}Z` : "");
     coada.setAttribute("d", tq > 0 ? `M${desface(COADA, tq).join("L")}Z` : "");
 
-    // „Către lecții” apare din ceață, iar relieful literelor crește
-    const ts = lin(fereastra(p, 0.58, 0.95));
-    scris.setAttribute("opacity", ts.toFixed(3));
-    scris.style.filter = ts > 0 && ts < 1 ? `blur(${((1 - ts) * 4).toFixed(2)}px)` : "";
-    const cx = SCRIS.x * w, cy = SCRIS.y * h;
-    scris.setAttribute("transform", `rotate(${unghiScris.toFixed(2)} ${cx} ${cy}) translate(${cx} ${cy}) scale(${(0.85 + 0.15 * ts).toFixed(3)})`);
-    relief.forEach((t) => { const k = +t.dataset.k * ts * 0.75; t.setAttribute("x", k.toFixed(2)); t.setAttribute("y", (k * 1.15).toFixed(2)); });
-    fata.setAttribute("x", 0); fata.setAttribute("y", 0);
-
-    // literele: trase spre vârf, pe rând, cu tot mai multă ceață
-    const n = litere.length, vx = 0.82 * w, vy = VARF[1] * h;
+    /* Literele: „Vezi lecțiile” se strâng, în spirală și tot mai repede, într-un singur punct
+       luminos; punctul se umflă cât sosesc literele, apoi explodează (o undă de lumină), iar
+       din el zboară „Către lecții”, fiecare literă la locul ei de pe bandă (trece puțin de el
+       și se așază). Înapoi, la fel, de-a-ndoaselea. */
+    const Sx = SCRIS.x * w, Sy = SCRIS.y * h;
+    const n = litere.length, ox0 = text.offsetLeft, oy0 = text.offsetTop;
     litere.forEach((s, i) => {
-      const t = lin(fereastra(p, 0.02 + (i / n) * 0.22, 0.24 + (i / n) * 0.22));
+      const t = Math.pow(fereastra(p, 0.02 + (i / n) * 0.1, 0.25 + (i / n) * 0.05), 1.7);
       if (t <= 0) { s.style.cssText = ""; return; }
-      const r = s.offsetLeft + s.offsetWidth / 2, ry = s.offsetTop + s.offsetHeight / 2;
-      const dx = (vx - r) * 0.55 * t, dy = (vy - ry) * 0.55 * t + Math.sin(i * 2.3) * 3 * t;
-      s.style.cssText = `opacity:${(1 - t).toFixed(3)};filter:blur(${(t * 5).toFixed(2)}px);transform:translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${(1 - 0.45 * t).toFixed(3)})`;
+      const ox = ox0 + s.offsetLeft + s.offsetWidth / 2, oy = oy0 + s.offsetTop + s.offsetHeight / 2;
+      const rx = ox - Sx, ry = oy - Sy, k = 1 - t, a = t * 2.2;
+      const nx = Sx + (rx * Math.cos(a) - ry * Math.sin(a)) * k, ny = Sy + (rx * Math.sin(a) + ry * Math.cos(a)) * k;
+      s.style.cssText = `transform:translate(${(nx - ox).toFixed(1)}px,${(ny - oy).toFixed(1)}px) rotate(${(a * 57).toFixed(0)}deg) scale(${(0.1 + 0.9 * k).toFixed(3)});` +
+        `opacity:${(t < 0.8 ? 1 : (1 - t) / 0.2).toFixed(3)};filter:drop-shadow(0 0 ${(t * 5).toFixed(1)}px #fff)`;
+    });
+
+    // punctul: se aprinde și se umflă cât sosesc literele, apoi explodează
+    const gs = fereastra(p, 0.1, 0.3), ex = fereastra(p, 0.3, 0.48), viu = gs > 0 && ex < 1;
+    const r0 = 0.6 + 2.6 * lin(gs);
+    for (const c of [miez, aura, unda]) { c.setAttribute("cx", Sx); c.setAttribute("cy", Sy); }
+    miez.setAttribute("r", viu ? (r0 * (1 - lin(ex))).toFixed(2) : 0);
+    aura.setAttribute("r", viu ? ((3 + 9 * lin(gs)) * (1 + 2.2 * lin(ex))).toFixed(2) : 0);
+    aura.setAttribute("opacity", (0.9 * lin(gs) * (1 - lin(ex))).toFixed(3));
+    unda.setAttribute("r", ex > 0 && ex < 1 ? (Math.pow(ex, 0.6) * 0.5 * w).toFixed(2) : 0);
+    unda.setAttribute("stroke-width", (0.4 + 2.4 * (1 - ex)).toFixed(2));
+    unda.setAttribute("opacity", (ex > 0 ? 0.85 * (1 - ex) : 0).toFixed(3));
+
+    // „Către lecții” zboară din punct, fiecare literă la locul ei
+    scris.setAttribute("transform", `rotate(${unghiScris.toFixed(2)} ${Sx} ${Sy}) translate(${Sx} ${Sy})`);
+    noi.forEach((l) => {
+      const t = fereastra(p, 0.34 + 0.05 * l.intarz, 0.86 + 0.05 * l.intarz);
+      if (t <= 0) { l.g.setAttribute("opacity", 0); return; }
+      const f = cuElan(t), sc = lerp(0.15, 1, Math.min(1.08, f)), adanc = lin(t) * 0.75;
+      l.g.setAttribute("opacity", lin(fereastra(t, 0, 0.18)).toFixed(3));
+      l.g.setAttribute("transform", `translate(${(l.x * f).toFixed(2)} 0) rotate(${(l.rot * (1 - lin(t))).toFixed(1)}) scale(${sc.toFixed(3)})`);
+      l.g.style.filter = t < 1 ? `blur(${((1 - lin(t)) * 2.2).toFixed(2)}px)` : "";
+      l.relief.forEach((r, i) => { const k = (3 - i) * adanc; r.setAttribute("x", k.toFixed(2)); r.setAttribute("y", (k * 1.15).toFixed(2)); });
     });
 
     // săgeata mică: crește spre locul vârfului și se topește în forma mare
