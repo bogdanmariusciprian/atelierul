@@ -387,11 +387,16 @@ function pregateste(btn) {
       const s1 = kap < 1e-9 ? dx : Math.sin(a) / kap, c1 = kap < 1e-9 ? 0 : (1 - Math.cos(a)) / kap;
       return [cx + s1 + z1 * Math.sin(a), G.yc + y1, z1 * Math.cos(a) - c1];
     };
+    let V = null;
+    const lam = 1.1 * st.fi[1];
     const E = (P0) => {
       const P = Df(P0);
       const x = (P[0] - px) * ca - (P[1] - py) * sa, y = (P[0] - px) * sa + (P[1] - py) * ca;
       const y2 = y * cp - P[2] * sp, z2 = y * sp + P[2] * cp, k = G.Zc / (G.Zc - z2);
-      return [px + x * k, py + y2 * k];
+      const r = [px + x * k, py + y2 * k], t = P0[3];
+      if (!t || !V) return r;
+      const f = 1 / (1 + lam * t);
+      return [V[0] + (r[0] - V[0]) * f, V[1] + (r[1] - V[1]) * f];
     };
     // normala unei fețe în punctul P, după ce foaia s-a răsucit și s-a curbat
     const Rn = (n0, P) => {
@@ -407,6 +412,12 @@ function pregateste(btn) {
     const foaie = [[G.uE + G.varfC, -G.hwT], [0, -G.hw0], [G.Lb, -G.hw0], [G.Lb, G.hw0], [0, G.hw0], [G.uE + G.varfC, G.hwT], [G.uE, 0]];
     const fp = (k) => (q) => (q[0] - G.pliuri[k].M) * G.pliuri[k].nu[0] + q[1] * G.pliuri[k].nu[1];
     const ung = G.pliuri.map((f, k) => f.semn * f.unghi * st.fi[k]);
+    // cât de departe e un punct al cozii (0 la primul pliu, 1 la capăt) și locul spre care fuge
+    const Dm = Math.max(1, ...foaie.map((q) => -fp(0)(q)));
+    const departe = (u, v) => strans(-fp(0)([u, v]) / Dm);
+    V = E(bandaP(-0.22 * w, -0.9 * G.hw0));
+    const CEATA = [236, 246, 242];
+    const ceata = (c, t) => { const a = (0.35 * lam * t) / (1 + lam * t); return c.map((x, i) => lerp(x, CEATA[i], a)); };
 
     // bucata din față: banda, în fâșii (ca să urmeze arcuirea), dar toate într-o singură formă
     const fata = taie(foaie, fp(0));
@@ -433,7 +444,7 @@ function pregateste(btn) {
       // se răsucește spre spate (departe de cel care privește)
       const vf = q.reduce((b, x) => (dist(x) > dist(b) ? x : b), q[0]);
       const sg = aplica(Tk, loc(vf[0], vf[1], 1))[2] < aplica(Tk, [vf[0], vf[1], 0])[2] ? 1 : -1;
-      const Wc = (u, v) => { const r = aplica(Tk, loc(u, v, sg)), [x, z] = prim(r[0] - G.uB0, r[2]); return [G.x0 + x, G.yc + r[1], z]; };
+      const Wc = (u, v) => { const r = aplica(Tk, loc(u, v, sg)), [x, z] = prim(r[0] - G.uB0, r[2]); return [G.x0 + x, G.yc + r[1], z, departe(u, v)]; };
       const normala = (d, P) => {
         const dd = [-Math.cos(kap * d) * nu[0], -Math.cos(kap * d) * nu[1], sg * Math.sin(kap * d)];
         let n = [l3[1] * dd[2] - l3[2] * dd[1], l3[2] * dd[0] - l3[0] * dd[2], l3[0] * dd[1] - l3[1] * dd[0]];
@@ -453,7 +464,7 @@ function pregateste(btn) {
       const pe = (d) => [pf.M + am * pf.l[0] - d * nu[0], am * pf.l[1] - d * nu[1]];
       const P0 = pe(0), P1 = [P0[0] + pf.l[0], P0[1] + pf.l[1]];
       const puncte = [];
-      for (let i = 0; i <= NF; i++) { const d = (dmax * i) / NF, x = pe(d); puncte.push([E(Wc(...x)), lumineaza(material(tMat(x[0])), normala(d, Wc(...x)))]); }
+      for (let i = 0; i <= NF; i++) { const d = (dmax * i) / NF, x = pe(d); puncte.push([E(Wc(...x)), ceata(lumineaza(material(tMat(x[0])), normala(d, Wc(...x))), departe(...x))]); }
       return {
         poli, z: pts3.reduce((a, P) => a + P[2], 0) / Math.max(1, pts3.length), tex: textura(W, 0, 0),
         grad: degrade(E(Wc(...P0)), sub(E(Wc(...P1)), E(Wc(...P0))), puncte),
@@ -467,13 +478,13 @@ function pregateste(btn) {
       if (q.length && k < 3) q = taie(q, fp(k)).poli;
       if (!q.length) continue;
       const Tk = lant(G.pliuri, ung, k);
-      const W = (u, v) => { const r = aplica(Tk, [u, v, 0]), [x, z] = prim(r[0] - G.uB0, r[2]); return [G.x0 + x, G.yc + r[1], z]; };
+      const W = (u, v) => { const r = aplica(Tk, [u, v, 0]), [x, z] = prim(r[0] - G.uB0, r[2]); return [G.x0 + x, G.yc + r[1], z, departe(u, v)]; };
       if (k === 3 && st.fi[2] > 0.01) { coada.push(rasucita(q, Tk, W)); continue; }
       const pts = des(q).map(([u, v]) => W(u, v)), n = primN(mv(Tk.R, [0, 0, 1]));
       const us = q.map((x) => x[0]), u0 = Math.min(...us), u1 = Math.max(...us);
       coada.push({
         poli: [pts.map(E)], z: pts.reduce((a, P) => a + P[2], 0) / pts.length, tex: textura(W, 0, 0),
-        grad: degrade(E(W(u1, 0)), sub(E(W(u1, 1)), E(W(u1, 0))), [0, 0.2, 0.4, 0.6, 0.8, 1].map((k) => lerp(u1, u0, k)).map((u) => [E(W(u, 0)), lumineaza(material(tMat(u)), Rn(n, W(u, 0)))])),
+        grad: degrade(E(W(u1, 0)), sub(E(W(u1, 1)), E(W(u1, 0))), [0, 0.2, 0.4, 0.6, 0.8, 1].map((k) => lerp(u1, u0, k)).map((u) => [E(W(u, 0)), ceata(lumineaza(material(tMat(u)), Rn(n, W(u, 0))), departe(u, 0))])),
       });
     }
 
