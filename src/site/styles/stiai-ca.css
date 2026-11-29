@@ -148,7 +148,7 @@ a.stiai__sursa:hover {
      de sus luminată.
    - Biletul: o foaie, puțin strâmbă, care își lasă umbra; spre gura
      buzunarului intră în umbră; e puțin șifonată, doar în colțul din
-     dreapta (două cute, ca la hârtie: o muchie clară, luminată, și o față
+     stânga (două cute, ca la hârtie: o muchie clară, luminată, și o față
      în umbră lângă ea).
    (Fără JavaScript, biletul rămâne deasupra footerului, tot în buzunarul lui.)
    ========================================================= */
@@ -191,10 +191,10 @@ a.stiai__sursa:hover {
   transform: rotate(-1.2deg);
   transform-origin: 50% 100%;
   border-radius: 2px;
-  /* hârtia: albă, spre gura buzunarului tot mai în umbră; spre dreapta, puțin mai mată,
+  /* hârtia: albă, spre gura buzunarului tot mai în umbră; spre stânga, puțin mai mată,
      acolo unde e șifonată */
   background:
-    radial-gradient(60px 40px at calc(100% - 26px) 30%, rgba(18, 62, 50, 0.035), transparent),
+    radial-gradient(60px 40px at 26px 30%, rgba(18, 62, 50, 0.035), transparent),
     linear-gradient(180deg, #fffefa calc(100% - var(--adanc) - 14px), #e8ede9 calc(100% - var(--adanc)), #d9e2dd);
   box-shadow: 1px 2px 4px rgba(18, 62, 50, 0.16), 0 0 0 1px rgba(18, 62, 50, 0.05);
   font-family: Caveat, "Segoe Print", cursive;
@@ -203,37 +203,37 @@ a.stiai__sursa:hover {
   color: #16241f;
   text-align: right;
 }
-/* cutele (două, doar în colțul din dreapta): fiecare e o muchie subțire care prinde lumina,
+/* cutele (două, doar în colțul din stânga): fiecare e o muchie subțire care prinde lumina,
    cu o față puțin în umbră lângă ea, care se stinge treptat, ca la hârtia îndoită și
    netezită la loc */
 .nota-mana__bilet::before,
 .nota-mana__bilet::after {
   content: "";
   position: absolute;
-  right: 0;
+  left: 0;
   pointer-events: none;
 }
-/* prima: de pe marginea de sus până pe cea din dreapta (colțul a fost îndoit) */
+/* prima: de pe marginea de sus până pe cea din stânga (colțul a fost îndoit) */
 .nota-mana__bilet::before {
   top: 0;
   width: 58px;
   height: 44px;
-  border-top-right-radius: 2px;
-  background: linear-gradient(to top right,
+  border-top-left-radius: 2px;
+  background: linear-gradient(to top left,
     transparent 38%, rgba(18, 62, 50, 0.07) 49.4%,
     rgba(255, 255, 255, 1) 49.6% 50.6%,
     rgba(18, 62, 50, 0.05) 51%, rgba(18, 62, 50, 0.025) 100%);
 }
-/* a doua: pornește de pe marginea din dreapta, mai jos, și se stinge spre text */
+/* a doua: pornește de pe marginea din stânga, mai jos, și se stinge spre text */
 .nota-mana__bilet::after {
   top: 46%;
   width: 84px;
   height: 14px;
-  background: linear-gradient(to bottom right,
+  background: linear-gradient(to bottom left,
     transparent 30%, rgba(255, 255, 255, 0.9) 49.5% 50.5%,
     rgba(18, 62, 50, 0.07) 51%, transparent 72%);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 75%);
-  mask-image: linear-gradient(90deg, transparent, #000 75%);
+  -webkit-mask-image: linear-gradient(270deg, transparent, #000 75%);
+  mask-image: linear-gradient(270deg, transparent, #000 75%);
 }
 /* fața buzunarului: e chiar footerul (aceeași culoare), deci nu se vede decât paramântul */
 .nota-mana__fata {
