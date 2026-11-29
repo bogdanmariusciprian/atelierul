@@ -689,6 +689,30 @@ body:has(.admin-quick__panel:not([hidden])) .liceu-fab {
   .sageata path { transition: none; }
 }
 
+/* „Vezi lecțiile” care se preface într-o săgeată (buton-sageata.js). Până pornește scriptul,
+   butonul arată ca de obicei; după, fundalul lui e desenat (ca să-și poată schimba forma). */
+.btn--magie { position: relative; isolation: isolate; }
+.btn--magie .magie__text { position: relative; }
+.btn--magie .magie__lit { display: inline-block; will-change: transform, opacity, filter; }
+.btn--magie .sageata { position: relative; transform-origin: 50% 50%; }
+.btn--magie-gata,
+.btn--magie-gata:hover {
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+.btn--magie-gata .sageata path { transition: none; transform: none !important; }
+.magie__fundal {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  z-index: -1;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 12px color-mix(in srgb, var(--color-primary) 38%, transparent));
+}
+
 /* 404 — the lost snail */
 .notfound { text-align: center; padding-block: var(--space-xl); }
 .notfound #notfound-mascot .mascot { animation: mascot-sway 4s ease-in-out infinite; }

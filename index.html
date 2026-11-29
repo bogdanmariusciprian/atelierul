@@ -34,7 +34,7 @@
       </p>
 
       <div class="hero__actions">
-        <a class="btn btn--primary btn--hero" href="lectii/">Vezi lecțiile<svg class="sageata" viewBox="0 0 22 12" aria-hidden="true" focusable="false"><path class="sageata__coada" d="M4 6h15"/><path class="sageata__varf" d="M14.5 1.8 19.2 6l-4.7 4.2"/></svg></a>
+        <a class="btn btn--primary btn--hero btn--magie" href="lectii/"><span class="magie__text">Vezi lecțiile</span><svg class="sageata" viewBox="0 0 22 12" aria-hidden="true" focusable="false"><path class="sageata__coada" d="M4 6h15"/><path class="sageata__varf" d="M14.5 1.8 19.2 6l-4.7 4.2"/></svg></a>
       </div>
 
       <div class="hero__stats">
@@ -65,6 +65,8 @@
 
   <div id="footer"></div>
 
+  <!-- „Vezi lecțiile” se preface într-o săgeată (separat: dacă nu merge, restul paginii merge) -->
+  <script type="module" src="src/site/scripts/buton-sageata.js"></script>
   <script type="module">
     import { renderChrome } from "./src/shared/components/site-chrome.js";
     import { renderDomainCards } from "./src/site/scripts/home.js";
