@@ -446,6 +446,10 @@ body:has(.admin-quick__panel:not([hidden])) .liceu-fab {
      relative to the page (not this stylesheet's folder). */
   transform: rotate(-8deg);
   transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+  /* Pictograma se mută pe placa video: mișcarea după maus nu mai cere
+     redesenarea cardului la fiecare cadru (cu titlul lui cu umbră interioară,
+     un filtru SVG scump) și rămâne lină oricât de încărcată ar fi pagina. */
+  will-change: transform;
 }
 
 .domain-card:hover .domain-card__watermark {
