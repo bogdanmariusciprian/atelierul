@@ -248,6 +248,73 @@ function campDistanta(al, W, H) {
 // (V→C, e→ă, z→t, i→re; apoi lecți→lecți, iar „ile” de la capăt se topesc într-un singur „i”)
 const GRUP_DIN = [1, 1, 1, 1, 1, 1, 1, 1, 1, 3], GRUP_IN = [1, 1, 1, 2, 1, 1, 1, 1, 1, 1];
 
+/* Fiecare literă își are coregrafia ei, în mai multe trepte (u: 0 începe, 1 a ajuns). În
+   fiecare clipă: m = cât s-a prefăcut forma, pos = cât a mers spre bandă, dil = cât s-a umflat
+   (ori subțiat, negativ), sx/sy = cât s-a lățit și înălțat, rot = rotirea, sw = vârtejul (o
+   răsucire mai mare la mijloc), bul = bombarea (lupa: mijlocul crește; negativ, se strânge),
+   hop = saltul (în em, negativ în sus). La u = 1 toate sunt la locul lor. */
+const umflat = (u, a, b) => Math.sin(Math.PI * fereastra(u, a, b));
+// o tremurătură care se stinge (ca un jeleu), oprită de tot la capăt
+const jeleu = (u, a, amp, om, dec) => (u <= a ? 0 : amp * Math.exp(-dec * (u - a)) * Math.sin(om * (u - a)) * (1 - lin(fereastra(u, 0.86, 1))));
+const COREGRAFII = [
+  // V → C: implozie (se subțiază, se micșorează și se învârte până devine un punct), apoi
+  // explozie (din punct iese C, trece puțin de mărimea lui și revine)
+  (u) => {
+    const a = lin(fereastra(u, 0, 0.42)), e = fereastra(u, 0.42, 1), z = u < 0.42 ? 1 - 0.88 * a : 0.12 + 0.88 * resort(e, 3.5, 12);
+    return { m: lin(fereastra(u, 0.36, 0.48)), pos: lin(fereastra(u, 0, 0.8)), dil: u < 0.42 ? -0.035 * a : -0.035 * (1 - lin(e)),
+      sx: z, sy: z, rot: u < 0.42 ? -2.4 * a : -2.4 * (1 - resort(e, 4, 10)), sw: 1.5 * umflat(u, 0.2, 0.65), bul: 0, hop: 0 };
+  },
+  // e → ă: lățire bombastică (se umflă ca un balon, se preface cât e umflat, se dezumflă tremurând)
+  (u) => {
+    const b = umflat(u, 0, 0.72), w = jeleu(u, 0.62, 0.16, 22, 5);
+    return { m: lin(fereastra(u, 0.25, 0.6)), pos: lin(fereastra(u, 0, 0.85)), dil: 0.045 * b, sx: 1 + 0.35 * b + w, sy: 1 + 0.35 * b - w, rot: 0, sw: 0, bul: 0.4 * b, hop: 0 };
+  },
+  // z → t: se întinde în sus (subțire și înalt), se preface, apoi se turtește și revine
+  (u) => {
+    const st = umflat(u, 0, 0.5), sq = umflat(u, 0.45, 0.75), w = jeleu(u, 0.72, 0.1, 20, 6);
+    return { m: lin(fereastra(u, 0.18, 0.45)), pos: lin(fereastra(u, 0, 0.8)), dil: -0.015 * st, sx: 1 - 0.45 * st + 0.3 * sq - w, sy: 1 + 0.75 * st - 0.3 * sq + w,
+      rot: 0.35 * st, sw: 0, bul: 0, hop: -0.25 * st };
+  },
+  // i → re: se topește într-o baltă, iar din baltă se ridică „re”
+  (u) => {
+    const t1 = umflat(u, 0, 0.7), w = jeleu(u, 0.62, 0.18, 18, 5);
+    return { m: lin(fereastra(u, 0.3, 0.62)), pos: lin(fereastra(u, 0, 0.85)), dil: 0.05 * t1, sx: 1 + 0.35 * t1 - w, sy: 1 - 0.55 * t1 + w, rot: 0, sw: 0, bul: 0.25 * t1, hop: 0.12 * t1 };
+  },
+  // l: se întoarce ca o carte de joc, în timp ce sare puțin
+  (u) => {
+    const f = lin(fereastra(u, 0.05, 0.75));
+    return { m: lin(fereastra(u, 0.2, 0.6)), pos: lin(fereastra(u, 0, 0.85)), dil: 0.02 * umflat(u, 0, 0.8), sx: Math.cos(2 * Math.PI * f), sy: 1 + 0.1 * umflat(u, 0, 0.75), rot: 0, sw: 0, bul: 0, hop: -0.3 * umflat(u, 0, 0.75) };
+  },
+  // e: vârtej (se răsucește mai tare la mijloc decât pe margini, apoi se desface)
+  (u) => ({ m: lin(fereastra(u, 0.25, 0.65)), pos: lin(fereastra(u, 0, 0.85)), dil: 0.02 * umflat(u, 0, 0.8), sx: 1, sy: 1, rot: 0, sw: 3.2 * umflat(u, 0, 0.85), bul: 0, hop: 0 }),
+  // c: sare sus, se rotește puțin, aterizează turtit și tremură
+  (u) => {
+    const j = umflat(u, 0.05, 0.55), l = umflat(u, 0.5, 0.72), w = jeleu(u, 0.7, 0.1, 22, 6);
+    return { m: lin(fereastra(u, 0.15, 0.5)), pos: lin(fereastra(u, 0, 0.6)), dil: 0, sx: 1 - 0.15 * j + 0.3 * l - w, sy: 1 + 0.2 * j - 0.3 * l + w, rot: -0.5 * j, sw: 0, bul: 0, hop: -0.65 * j };
+  },
+  // ț: se rotește o dată, crescând și ridicându-se, apoi se așază
+  (u) => {
+    const r = lin(fereastra(u, 0.05, 0.8)), b = umflat(u, 0.05, 0.8);
+    return { m: lin(fereastra(u, 0.25, 0.6)), pos: lin(fereastra(u, 0, 0.85)), dil: 0, sx: 1 + 0.3 * b, sy: 1 + 0.3 * b, rot: 2 * Math.PI * r, sw: 0, bul: 0, hop: -0.2 * b };
+  },
+  // i: jeleu (se lățește și se înalță pe rând, tot mai puțin), cu mijlocul bombat
+  (u) => {
+    const w = jeleu(u, 0.1, 0.35, 16, 3.2);
+    return { m: lin(fereastra(u, 0.2, 0.6)), pos: lin(fereastra(u, 0, 0.85)), dil: 0, sx: 1 + w, sy: 1 - w, rot: 0, sw: 0, bul: 0.3 * umflat(u, 0, 0.6), hop: 0 };
+  },
+  // „ile” → i: implozie (totul se strânge spre mijloc, „l” și „e” sunt înghițite de „i”)
+  (u) => {
+    const b = umflat(u, 0, 0.7), w = jeleu(u, 0.6, 0.15, 20, 5);
+    return { m: lin(fereastra(u, 0.15, 0.6)), pos: lin(fereastra(u, 0, 0.85)), dil: -0.02 * b, sx: 1 - 0.2 * b - w, sy: 1 + 0.15 * b + w, rot: 0, sw: 0, bul: -0.7 * b, hop: 0 };
+  },
+];
+// un câmp de distanță citit între punctele grilei (în afara ei: foarte departe)
+const citeste = (F, W, H, x, y) => {
+  if (x < 0 || y < 0 || x > W - 1.001 || y > H - 1.001) return 1e3;
+  const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, k = j * W + i;
+  return (F[k] * (1 - fx) + F[k + 1] * fx) * (1 - fy) + (F[k + W] * (1 - fx) + F[k + W + 1] * fx) * fy;
+};
+
 const el = (tip, atr = {}, parinte) => {
   const e = document.createElementNS(NS, tip);
   for (const [k, v] of Object.entries(atr)) e.setAttribute(k, v);
@@ -674,7 +741,7 @@ function pregateste(btn) {
     // grupurile (dacă textele nu se potrivesc cu ele, fiecare text e un singur grup)
     let gd = GRUP_DIN, gi = GRUP_IN;
     if (gd.reduce((a, b) => a + b, 0) !== din.length || gi.reduce((a, b) => a + b, 0) !== tinte.length) { gd = [din.length]; gi = [tinte.length]; }
-    const A = Math.max(AD, AI) + 0.12, D = Math.max(DD, DI) + 0.12, X0 = -0.2, grupuri = [];
+    const A = Math.max(AD, AI) + 0.3, D = Math.max(DD, DI) + 0.25, X0 = -0.35, grupuri = [];
     let id0 = 0, it0 = 0;
     gd.forEach((nd, g) => {
       const ni = gi[g], S = din.slice(id0, id0 + nd), T = tinte.slice(it0, it0 + ni);
@@ -697,8 +764,13 @@ function pregateste(btn) {
       };
       const Ds = camp(fD, S, (l) => (l.x - S[0].x) / fs, kS), Dt = camp(fI, T, (l) => l.xo - T[0].xo, kT);
       const cv = [0, 1].map(() => { const e = document.createElement("canvas"); e.width = W; e.height = H; return e; });
-      const a = 0.05 + (0.3 * g) / gd.length;
-      grupuri.push({ W, H, Ds, Dt, kS, kT, Wt, x0: S[0].x, base: S[0].y, cu: T[0].xo + Wt / 2, a, b: a + 0.55, cv, im: cv.map((e) => e.getContext("2d").createImageData(W, H)), cheie: "" });
+      const a = 0.04 + (0.25 * g) / gd.length;
+      grupuri.push({
+        W, H, Ds, Dt, kS, kT, Wt, x0: S[0].x, base: S[0].y, cu: T[0].xo + Wt / 2, a, b: a + 0.62, cv, im: cv.map((e) => e.getContext("2d").createImageData(W, H)), cheie: "",
+        // mijlocul grupului pe grilă (pe la jumătatea înălțimii literelor mici) și cât de larg
+        // e locul unde lucrează vârtejul și bombarea
+        cx: (Wg / 2 - X0) * RM, cy: (A - 0.28) * RM, R2: (0.5 * RM * Math.max(0.8, Wg)) ** 2, coreg: COREGRAFII[g % COREGRAFII.length],
+      });
     });
     return { fs, fsT, A, X0, dyT: (AI - DI) / 2, grupuri };
   };
@@ -714,23 +786,42 @@ function pregateste(btn) {
     ctx.save();
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
     for (const g of grupuri) {
-      const t = lin(fereastra(p, g.a, g.b));
+      const k = g.coreg(fereastra(p, g.a, g.b)), t = k.pos;
       // unde stă grila: pe buton (grupul strâns înapoi cât era) și pe bandă (în perspectiva ei)
       const [P, a, b] = sc.peBanda(G.uTxt + g.cu * fsT), s = fs / RM, kt = fsT / RM;
       const Xc = X0 / g.kT - g.Wt / 2, Yc = -A + dyT;
       const Ms = [s / g.kS, 0, 0, s, g.x0 + (fs * X0) / g.kS, g.base - fs * A];
       const Mt = [(a[0] * kt) / g.kT, (a[1] * kt) / g.kT, b[0] * kt, b[1] * kt, P[0] + (a[0] * Xc + b[0] * Yc) * fsT, P[1] + (a[1] * Xc + b[1] * Yc) * fsT];
-      const M = Ms.map((v, i) => lerp(v, Mt[i], t));
-      // forma: unde amestecul distanțelor trece prin zero, cu marginea netezită pe un pixel
-      const px = Math.sqrt(Math.abs(M[0] * M[3] - M[1] * M[2])) * dpr, cheie = `${t.toFixed(4)}|${px.toFixed(2)}|${cul}`;
+      const M0 = Ms.map((v, i) => lerp(v, Mt[i], t));
+      // treapta din coregrafie: lățire, înălțare și rotire în jurul mijlocului grupului, plus saltul
+      const cr = Math.cos(k.rot), sr = Math.sin(k.rot), la = cr * k.sx, lb = sr * k.sx, lc = -sr * k.sy, ld = cr * k.sy;
+      const le = g.cx - (la * g.cx + lc * g.cy), lf = g.cy - (lb * g.cx + ld * g.cy), fsC = lerp(fs, fsT, t);
+      const M = [M0[0] * la + M0[2] * lb, M0[1] * la + M0[3] * lb, M0[0] * lc + M0[2] * ld, M0[1] * lc + M0[3] * ld,
+        M0[0] * le + M0[2] * lf + M0[4], M0[1] * le + M0[3] * lf + M0[5] + k.hop * fsC];
+      // forma: unde amestecul distanțelor (umflat ori subțiat, răsucit ori bombat) trece prin
+      // zero, cu marginea netezită pe un pixel
+      const px = Math.sqrt(Math.abs(M0[0] * M0[3] - M0[1] * M0[2])) * dpr * Math.max(0.35, Math.sqrt(Math.abs(k.sx * k.sy)));
+      const cheie = [k.m, k.dil, k.sw, k.bul, px].map((v) => v.toFixed(4)).join("|") + cul;
       if (cheie !== g.cheie) {
         g.cheie = cheie;
-        const d0 = g.im[0].data, d1 = g.im[1].data, N = g.W * g.H;
-        for (let i = 0, j = 0; i < N; i++, j += 4) {
-          let o = 0.5 - lerp(g.Ds[i], g.Dt[i], t) * px;
-          o = o <= 0 ? 0 : o >= 1 ? 255 : o * 255;
-          d0[j] = 255; d0[j + 1] = 255; d0[j + 2] = 255; d0[j + 3] = o;
-          d1[j] = cul[0]; d1[j + 1] = cul[1]; d1[j + 2] = cul[2]; d1[j + 3] = o;
+        const d0 = g.im[0].data, d1 = g.im[1].data, W = g.W, H = g.H, m = k.m, dil = k.dil * RM, deformat = k.sw !== 0 || k.bul !== 0;
+        for (let y = 0, i = 0; y < H; y++) {
+          for (let x = 0; x < W; x++, i++) {
+            let D;
+            if (!deformat) D = lerp(g.Ds[i], g.Dt[i], m);
+            else {
+              const dx = x - g.cx, dy = y - g.cy, f = Math.exp(-(dx * dx + dy * dy) / g.R2), q = 1 - k.bul * f;
+              let qx = dx * q, qy = dy * q;
+              if (k.sw) { const an = k.sw * f, c1 = Math.cos(an), s1 = Math.sin(an); const r = qx * c1 - qy * s1; qy = qx * s1 + qy * c1; qx = r; }
+              const sx = g.cx + qx, sy = g.cy + qy;
+              D = lerp(citeste(g.Ds, W, H, sx, sy), citeste(g.Dt, W, H, sx, sy), m);
+            }
+            let o = 0.5 - (D - dil) * px;
+            o = o <= 0 ? 0 : o >= 1 ? 255 : o * 255;
+            const j = i * 4;
+            d0[j] = 255; d0[j + 1] = 255; d0[j + 2] = 255; d0[j + 3] = o;
+            d1[j] = cul[0]; d1[j + 1] = cul[1]; d1[j + 2] = cul[2]; d1[j + 3] = o;
+          }
         }
         g.cv[0].getContext("2d").putImageData(g.im[0], 0, 0);
         g.cv[1].getContext("2d").putImageData(g.im[1], 0, 0);
@@ -801,7 +892,7 @@ function pregateste(btn) {
   const pas = (acum) => {
     const dt = Math.max(0, Math.min(0.05, (acum - ultim) / 1000 || 0.016));
     ultim = acum;
-    p = tinta > p ? Math.min(tinta, p + dt / 1.15) : Math.max(tinta, p - dt / 0.7);
+    p = tinta > p ? Math.min(tinta, p + dt / 1.6) : Math.max(tinta, p - dt / 0.9);
     deseneaza();
     cadru = p !== tinta ? requestAnimationFrame(pas) : 0;
   };
