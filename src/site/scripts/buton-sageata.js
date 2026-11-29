@@ -263,7 +263,7 @@ function pregateste(btn) {
     const H = 0.62 * h, hw0 = H / 2;
     const g = {
       H, hw0, hwT: 0.46 * hw0, yc: 0.38 * h, x0: 0.07 * w, Lb: 0.62 * w, Lh: 0.42 * w, Hh: 1.24 * h,
-      alfaF: -Math.atan2(0.1 * h, 0.68 * w), Zc: 3.2 * h,
+      alfaF: -Math.atan2(0.1 * h, 0.68 * w), Zc: 4.5 * h,
     };
     const lung = [0.27 * w, 0.37 * w, 0.2 * w];         // bucățile cozii, din față spre spate
     g.varfC = 0.07 * w;                                 // capătul cozii, tăiat în vârf
@@ -310,7 +310,8 @@ function pregateste(btn) {
     phiJ: Math.PI * (1 - resort(fereastra(p, 0.52, 0.82), 7, 13)),      // aripa de jos, puțin după
     // pliurile cozii, unul după altul, din față spre spate; bucățile mai mici, mai repede
     fi: [[0.29, 0.7, 6], [0.37, 0.78, 7.5], [0.45, 0.86, 9]].map(([a, b, om]) => resort(fereastra(p, a, b), 7.5, om)),
-    beta: 0.42 * resort(fereastra(p, 0.32, 0.95), 5, 8),                // arcuirea benzii
+    beta: 0.36 * resort(fereastra(p, 0.32, 0.95), 5, 8),                // arcuirea benzii (cât din cilindru)
+    pitch: 0.6 * resort(fereastra(p, 0.32, 0.95), 5, 8),                // privirea, puțin de sus
     val: fereastra(p, 0.5, 1),                                           // unda care trece prin bandă
   });
 
@@ -322,17 +323,21 @@ function pregateste(btn) {
     const tau = st.val, inv = tau <= 0 ? 0 : (1 - Math.exp(-20 * tau)) * Math.exp(-3 * tau) * (1 - tau) * (1 - tau);
     for (let i = 0; i <= NB; i++) {
       const xi = i / NB;
-      PS.push(st.beta * Math.sin(1.5 * Math.PI * xi) + 0.16 * inv * Math.sin(2 * Math.PI * (1.3 * xi + 2.4 * tau)) * Math.sin(Math.PI * xi));
+      PS.push(st.beta * (1 - 2 * xi) + 0.16 * inv * Math.sin(2 * Math.PI * (1.3 * xi + 2.4 * tau)) * Math.sin(Math.PI * xi));
     }
     for (let i = 0; i < NB; i++) { const ps = (PS[i] + PS[i + 1]) / 2; X.push(X[i] + du * Math.cos(ps)); Z.push(Z[i] + du * Math.sin(ps)); }
     const ia = (u) => { const f = strans((u - G.uB0) / (G.Lb - G.uB0)) * NB, i = Math.min(NB - 1, Math.floor(f)); return [i, f - i]; };
+    // începutul drept al benzii și coada pleacă în lungul tangentei de la începutul arcului
+    const cb = Math.cos(PS[0]), sb = Math.sin(PS[0]);
+    const prim = (dx, dz) => [G.uB0 + dx * cb - dz * sb, dx * sb + dz * cb];
+    const primN = (n) => [n[0] * cb - n[2] * sb, n[1], n[0] * sb + n[2] * cb];
     const bandaP = (u, v) => {
-      if (u <= G.uB0) return [G.x0 + u, G.yc + v, 0];
+      if (u <= G.uB0) { const [x, z] = prim(u - G.uB0, 0); return [G.x0 + x, G.yc + v, z]; }
       const [i, t] = ia(u);
       return [G.x0 + lerp(X[i], X[i + 1], t), G.yc + v, lerp(Z[i], Z[i + 1], t)];
     };
     const bandaN = (u) => {
-      if (u <= G.uB0) return [0, 0, 1];
+      if (u <= G.uB0) return [-sb, 0, cb];
       const [i, t] = ia(u), ps = lerp(PS[i], PS[i + 1], t);
       return [-Math.sin(ps), 0, Math.cos(ps)];
     };
@@ -362,11 +367,13 @@ function pregateste(btn) {
     // înclinarea întregii panglici (în planul ecranului), apoi perspectiva: ce e mai în spate
     // se vede mai mic
     const ca = Math.cos(st.alfa), sa = Math.sin(st.alfa), [px, py] = G.piv;
+    const cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
     const E = (P) => {
-      const x = (P[0] - px) * ca - (P[1] - py) * sa, y = (P[0] - px) * sa + (P[1] - py) * ca, k = G.Zc / (G.Zc - P[2]);
-      return [px + x * k, py + y * k];
+      const x = (P[0] - px) * ca - (P[1] - py) * sa, y = (P[0] - px) * sa + (P[1] - py) * ca;
+      const y2 = y * cp - P[2] * sp, z2 = y * sp + P[2] * cp, k = G.Zc / (G.Zc - z2);
+      return [px + x * k, py + y2 * k];
     };
-    const Rn = (n) => [n[0] * ca - n[1] * sa, n[0] * sa + n[1] * ca, n[2]];
+    const Rn = (n) => { const y = n[0] * sa + n[1] * ca; return [n[0] * ca - n[1] * sa, y * cp - n[2] * sp, y * sp + n[2] * cp]; };
     const tMat = (u) => strans((u - G.uE) / (G.Lb + G.Lh - G.uE));
     // cum stă textura hârtiei pe o față (ca să se miște odată cu ea)
     const textura = (f, u, v) => { const O = E(f(u, v)); return [O, sub(E(f(u + 1, v)), O), sub(E(f(u, v + 1)), O)]; };
@@ -400,13 +407,13 @@ function pregateste(btn) {
       };
       // se răsucește spre spate (departe de cel care privește)
       const vf = q.reduce((b, x) => (dist(x) > dist(b) ? x : b), q[0]);
-      const sg = aplica(Tk, loc(vf[0], vf[1], 1))[2] < W(vf[0], vf[1])[2] ? 1 : -1;
-      const Wc = (u, v) => { const r = aplica(Tk, loc(u, v, sg)); return [G.x0 + r[0], G.yc + r[1], r[2]]; };
+      const sg = aplica(Tk, loc(vf[0], vf[1], 1))[2] < aplica(Tk, [vf[0], vf[1], 0])[2] ? 1 : -1;
+      const Wc = (u, v) => { const r = aplica(Tk, loc(u, v, sg)), [x, z] = prim(r[0] - G.uB0, r[2]); return [G.x0 + x, G.yc + r[1], z]; };
       const normala = (d) => {
         const dd = [-Math.cos(kap * d) * nu[0], -Math.cos(kap * d) * nu[1], sg * Math.sin(kap * d)];
         let n = [l3[1] * dd[2] - l3[2] * dd[1], l3[2] * dd[0] - l3[0] * dd[2], l3[0] * dd[1] - l3[1] * dd[0]];
         if (l3[0] * -nu[1] - l3[1] * -nu[0] < 0) n = n.map((x) => -x);
-        return Rn(mv(Tk.R, n));
+        return Rn(primN(mv(Tk.R, n)));
       };
       // în fâșii paralele cu pliul (ca să urmeze încovoierea), toate într-o singură formă
       const NF = 10, poli = [], pts3 = [];
@@ -435,9 +442,9 @@ function pregateste(btn) {
       if (q.length && k < 3) q = taie(q, fp(k)).poli;
       if (!q.length) continue;
       const Tk = lant(G.pliuri, ung, k);
-      const W = (u, v) => { const r = aplica(Tk, [u, v, 0]); return [G.x0 + r[0], G.yc + r[1], r[2]]; };
+      const W = (u, v) => { const r = aplica(Tk, [u, v, 0]), [x, z] = prim(r[0] - G.uB0, r[2]); return [G.x0 + x, G.yc + r[1], z]; };
       if (k === 3 && st.fi[2] > 0.01) { coada.push(rasucita(q, Tk, W)); continue; }
-      const pts = q.map(([u, v]) => W(u, v)), n = Rn(mv(Tk.R, [0, 0, 1]));
+      const pts = q.map(([u, v]) => W(u, v)), n = Rn(primN(mv(Tk.R, [0, 0, 1])));
       const us = q.map((x) => x[0]), u0 = Math.min(...us), u1 = Math.max(...us);
       coada.push({
         poli: [pts.map(E)], z: pts.reduce((a, P) => a + P[2], 0) / pts.length, tex: textura(W, 0, 0),
@@ -475,6 +482,7 @@ function pregateste(btn) {
     return {
       banda, coada, cap, aripi, pliu, balama, cuta: strans(st.fi[0] * 3), deschis: 1 - th / (Math.PI / 2),
       text: E(bandaP(G.uTxt, 0)), varf: E(capP(G.Lh, 0)),
+      peBanda: (u) => { const a = E(bandaP(u, 0)), b = E(bandaP(u + 1, 0)); return [a, (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI]; },
     };
   };
 
@@ -615,7 +623,7 @@ function pregateste(btn) {
        luminos; punctul se umflă cât sosesc literele, apoi explodează (o undă de lumină), iar
        din el zboară „Către lecții”, fiecare literă la locul ei de pe bandă (trece puțin de el
        și se așază). Înapoi, la fel, de-a-ndoaselea. */
-    const [Sx, Sy] = sc.text, unghi = (st.alfa * 180) / Math.PI;
+    const [Sx, Sy] = sc.text;
     const n = litere.length, ox0 = text.offsetLeft, oy0 = text.offsetTop;
     litere.forEach((s, i) => {
       const t = Math.pow(fereastra(p, 0.02 + (i / n) * 0.1, 0.25 + (i / n) * 0.05), 1.7);
@@ -639,13 +647,14 @@ function pregateste(btn) {
     unda.setAttribute("opacity", (ex > 0 ? 0.85 * (1 - ex) : 0).toFixed(3));
 
     // „Către lecții” zboară din punct, fiecare literă la locul ei; stă pe bandă și se înclină cu ea
-    scris.setAttribute("transform", `rotate(${unghi.toFixed(2)} ${Sx.toFixed(2)} ${Sy.toFixed(2)}) translate(${Sx.toFixed(2)} ${Sy.toFixed(2)})`);
+    scris.setAttribute("transform", "");
     noi.forEach((l) => {
       const t = fereastra(p, 0.34 + 0.05 * l.intarz, 0.86 + 0.05 * l.intarz);
       if (t <= 0) { l.g.setAttribute("opacity", 0); return; }
       const f = cuElan(t), mar = lerp(0.15, 1, Math.min(1.08, f)), adanc = lin(t) * 0.22;
       l.g.setAttribute("opacity", lin(fereastra(t, 0, 0.18)).toFixed(3));
-      l.g.setAttribute("transform", `translate(${(l.x * f).toFixed(2)} 0) rotate(${(l.rot * (1 - lin(t))).toFixed(1)}) scale(${mar.toFixed(3)})`);
+      const [P, ang] = sc.peBanda(G.uTxt + l.x), X = Sx + (P[0] - Sx) * f, Y = Sy + (P[1] - Sy) * f;
+      l.g.setAttribute("transform", `translate(${X.toFixed(2)} ${Y.toFixed(2)}) rotate(${(ang + l.rot * (1 - lin(t))).toFixed(1)}) scale(${mar.toFixed(3)})`);
       l.g.style.filter = t < 1 ? `blur(${((1 - lin(t)) * 2.2).toFixed(2)}px)` : "";
       l.relief.forEach((r, i) => { const k = (3 - i) * adanc; r.setAttribute("x", k.toFixed(2)); r.setAttribute("y", (k * 1.15).toFixed(2)); });
     });
