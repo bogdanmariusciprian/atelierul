@@ -971,7 +971,8 @@ function pregateste(btn) {
   const pas = (acum) => {
     const dt = Math.max(0, Math.min(0.05, (acum - ultim) / 1000 || 0.016));
     ultim = acum;
-    p = tinta > p ? Math.min(tinta, p + dt / 1.6) : Math.max(tinta, p - dt / 0.9);
+    // cu 10% mai repede decât 1,6 s înainte și 0,9 s înapoi
+    p = tinta > p ? Math.min(tinta, p + (dt * 1.1) / 1.6) : Math.max(tinta, p - (dt * 1.1) / 0.9);
     deseneaza();
     cadru = p !== tinta ? requestAnimationFrame(pas) : 0;
   };
