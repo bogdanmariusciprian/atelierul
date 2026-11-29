@@ -517,18 +517,22 @@ function pregateste(btn) {
       const a = c[0], b = c[c.length - 1];
       pliu = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => E(bandaP(lerp(a[0], b[0], i / 8), lerp(a[1], b[1], i / 8))));
     }
-    const balama = th < Math.PI / 2 ? [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => E(capP(0, lerp(-G.H / 2, G.H / 2, i / 8)))) : null;
-
-    // când vârful și aripile s-au desfăcut de tot, banda, vârful și aripile sunt o singură foaie:
-    // o singură formă, cu o singură lumină, fără margini și fără umbre între ele
-    const deschisTot = Math.max(Math.abs(th), Math.abs(st.phiS), Math.abs(st.phiJ));
-    const unitar = lin(strans(1 - deschisTot / 0.35));
-    const tot = unitar > 0 && cap.poli.length && aripi.length === 2
-      ? { poli: [...banda.poli, ...cap.poli, ...aripi.flatMap((a) => a.poli)], tex: banda.tex, grad: degrade(S0, dvB, [...ptsBanda, ...ptsCap.slice(1)]) }
-      : null;
+    // banda, vârful și aripile sunt tot timpul o singură foaie: o singură formă (reuniunea
+    // bucăților, toate întoarse în același sens, ca să nu se scadă una din alta), cu o singură
+    // lumină, fără margini și fără umbre între ele, chiar și cât vârful se desface
+    const arie = (q) => q.reduce((a, P, i) => { const R = q[(i + 1) % q.length]; return a + P[0] * R[1] - R[0] * P[1]; }, 0);
+    const laFel = (q) => (arie(q) < 0 ? [...q].reverse() : q);
+    const axa = norm([dvB[1], -dvB[0]]), ofs = (P) => (P[0] - S0[0]) * axa[0] + (P[1] - S0[1]) * axa[1];
+    const capat = ofs(ptsBanda[ptsBanda.length - 1][0]), sens = capat < 0 ? -1 : 1;
+    // din vârf, în lumină intră doar ce trece de capătul benzii (cât e pliat în spate, nu se vede)
+    const dinCap = ptsCap.slice(1).filter(([P]) => sens * (ofs(P) - capat) > 0.5);
+    const tot = {
+      poli: [...banda.poli, ...cap.poli, ...aripi.flatMap((a) => a.poli)].map(laFel),
+      tex: banda.tex, grad: degrade(S0, dvB, [...ptsBanda, ...dinCap]),
+    };
 
     return {
-      banda, coada, cap, aripi, pliu, balama, cuta: strans(st.fi[0] * 3), deschis: 1 - th / (Math.PI / 2), tot, unitar,
+      banda, coada, cap, aripi, pliu, cuta: strans(st.fi[0] * 3), tot,
       text: E(bandaP(G.uTxt, 0)), varf: E(capP(G.Lh, 0)),
       peBanda: (u) => { const a = E(bandaP(u, 0)), b = E(bandaP(u + 1, 0)); return [a, (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI]; },
     };
@@ -660,19 +664,10 @@ function pregateste(btn) {
       }
     } else {
       // 2. foaia: bucățile, de la cea mai din spate la cea din față (banda, cu vârful și aripile)
-      const fataG = {
-        z: 0.5,
-        desen: () => {
-          if (!sc.tot || sc.unitar < 1) { sc.aripi.forEach(piesa); piesa(sc.cap); piesa(sc.banda); }
-          if (sc.tot) { ctx.globalAlpha = sc.unitar; piesa(sc.tot); ctx.globalAlpha = 1; }
-        },
-      };
+      const fataG = { z: 0.5, desen: () => piesa(sc.tot) };
       [...sc.coada.map((c) => ({ z: c.z, desen: () => piesa(c) })), fataG].sort((a, b) => a.z - b.z).forEach((o) => o.desen());
       // pliurile prind lumina: o linie fină pe muchie
-      if (sc.pliu && sc.cuta > 0) linie(sc.pliu, `rgba(255,255,255,${(0.5 * sc.cuta).toFixed(3)})`, 0.9);
-      const bal = 4 * strans(sc.deschis) * (1 - strans(sc.deschis)) * (1 - sc.unitar);
-      if (sc.balama && bal > 0.01) linie(sc.balama, `rgba(255,255,255,${(0.25 * bal).toFixed(3)})`, 0.8);
-    }
+      if (sc.pliu && sc.cuta > 0) linie(sc.pliu, `rgba(255,255,255,${(0.5 * sc.cuta).toFixed(3)})`, 0.9);    }
 
     /* Literele: „Vezi lecțiile” se strâng, în spirală și tot mai repede, într-un singur punct
        luminos; punctul se umflă cât sosesc literele, apoi explodează (o undă de lumină), iar
