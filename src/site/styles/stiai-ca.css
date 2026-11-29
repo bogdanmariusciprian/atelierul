@@ -140,10 +140,16 @@ a.stiai__sursa:hover {
 
 /* =========================================================
    Rândul scris de mână (Acasă): stă în footer, sus, pe dreapta, sub linia
-   lui, ca și cum din footer s-ar fi decupat o fereastră, iar scrisul s-ar
-   vedea dedesubt, pe foaia din spatele footerului. Marginile tăieturii: sus
-   și în stânga, footerul își lasă umbra pe foaie (lumina vine de sus din
-   stânga); jos și în dreapta, muchia tăiată prinde lumina.
+   lui, ca și cum din footer (un carton gros) s-ar fi decupat de mână o
+   fereastră, iar scrisul s-ar vedea dedesubt, pe foaia din spatele lui.
+   - Tăietura e neregulată (ca făcută cu foarfeca) și puțin strâmbă.
+   - Lumina vine de sus din stânga, deci prin fereastră se vede, sus și în
+     stânga, peretele tăiat al cartonului (grosimea lui), iar sub el, pe
+     foaie, umbra lui; jos și în dreapta, muchia de sus a cartonului prinde
+     lumina.
+   - Peretele e fondul ferestrei; foaia e un strat cu aceeași formă, mutat
+     puțin în jos și la dreapta (cât e cartonul de gros), din care se vede
+     doar cât cade în fereastră.
    (Fără JavaScript, rândul rămâne deasupra footerului, tot în fereastra lui.)
    ========================================================= */
 .nota-mana {
@@ -151,24 +157,44 @@ a.stiai__sursa:hover {
   justify-content: flex-end;
   margin-top: 40px;
   margin-bottom: 0;
+  /* muchiile tăieturii, pe fața cartonului: luminată jos-dreapta, umbrită sus-stânga */
+  filter: drop-shadow(1px 1px 0 rgba(255, 255, 255, 0.9)) drop-shadow(-1px -1px 0 rgba(18, 62, 50, 0.18));
 }
 .site-footer > .nota-mana { margin-top: 0; padding-top: 0.9rem; }
 .site-footer > .nota-mana + .site-footer__cols { padding-top: 0.6rem; }
 .nota-mana__fereastra {
+  --carton: 6px;          /* cât de gros e cartonul */
+  --taietura: polygon(
+    1px 4px, 13% 0.5px, 31% 3px, 49% 0, 67% 3.5px, 84% 1px, calc(100% - 2px) 3px,
+    100% 34%, calc(100% - 3px) 68%, calc(100% - 1px) calc(100% - 3px),
+    86% 100%, 68% calc(100% - 3px), 47% calc(100% - 0.5px), 27% calc(100% - 4px), 9% 100%, 2px calc(100% - 2px),
+    0 64%, 3px 30%
+  );
+  position: relative;
   display: inline-block;
-  padding: 5px 16px 6px 15px;
-  border-radius: 3px;
-  background: var(--color-bg);          /* foaia din spatele footerului */
-  box-shadow:
-    inset 3px 3px 6px rgba(18, 62, 50, 0.16),
-    inset 1px 1px 0 rgba(18, 62, 50, 0.14),
-    inset -1px -1px 0 rgba(255, 255, 255, 0.85);
+  padding: 9px 18px 8px 20px;
+  transform: rotate(-0.6deg);
+  clip-path: var(--taietura);
+  /* peretele tăiat al cartonului: mai închis sus, unde intră în umbră */
+  background: linear-gradient(160deg, #b9d3c6, #d3e6dc 70%);
   font-family: Caveat, "Segoe Print", cursive;
   font-size: 22px;
   line-height: 29px;
   color: #16241f;
   text-align: right;
 }
+/* foaia din spatele cartonului, văzută prin fereastră */
+.nota-mana__fereastra::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translate(var(--carton), calc(var(--carton) - 1px));
+  clip-path: var(--taietura);
+  background: var(--color-bg);
+  /* umbra cartonului pe foaie, chiar sub peretele lui */
+  box-shadow: inset 4px 4px 7px rgba(18, 62, 50, 0.22);
+}
+.nota-mana__text { position: relative; }
 .nota-mana a {
   color: #088060;
   text-decoration: underline;
