@@ -568,7 +568,7 @@ function pregateste(btn) {
     for (let i = 0; i <= NB; i++) {
       const xi = i / NB;
       // (și, în adiere, unde line care trec prin bandă, de la coadă spre vârf)
-      const ad = st.adiere ? st.adiere * Math.sin(Math.PI * xi) * (0.0224 * Math.sin(2 * Math.PI * (1.1 * xi - st.tAdiere / 2.3)) + 0.0064 * Math.sin(2 * Math.PI * (2.2 * xi - st.tAdiere / 1.35) + 1.3)) : 0;
+      const ad = st.adiere ? st.adiere * Math.sin(Math.PI * xi) * (0.0179 * Math.sin(2 * Math.PI * (1.1 * xi - st.tAdiere / 2.3)) + 0.0051 * Math.sin(2 * Math.PI * (2.2 * xi - st.tAdiere / 1.35) + 1.3)) : 0;
       PS.push(0.16 * inv * Math.sin(2 * Math.PI * (1.3 * xi + 2.4 * tau)) * Math.sin(Math.PI * xi) + ad);
     }
     for (let i = 0; i < NB; i++) { const ps = (PS[i] + PS[i + 1]) / 2; X.push(X[i] + du * Math.cos(ps)); Z.push(Z[i] + du * Math.sin(ps)); }
@@ -1103,11 +1103,11 @@ function pregateste(btn) {
       const a = adiere, t = tAdiere, und = (T, f = 0) => Math.sin((2 * Math.PI * t) / T + f);
       st.alfa += a * 0.014 * und(4.1);
       st.pitch += a * 0.03 * und(5.3, 1);
-      st.tors += a * 0.024 * und(3.7, 2);
-      st.beta += a * 0.012 * und(6.1, 0.5);
-      st.phiS += a * 0.04 * und(1.7) + a * 0.012 * und(0.83, 1);
-      st.phiJ += a * 0.04 * und(1.7, 0.6) + a * 0.012 * und(0.83, 2.1);
-      st.fi = st.fi.map((f, k) => f + a * 0.0096 * und(2.9 + 0.4 * k, 1.2 * k));
+      st.tors += a * 0.0192 * und(3.7, 2);
+      st.beta += a * 0.0096 * und(6.1, 0.5);
+      st.phiS += a * 0.032 * und(1.7) + a * 0.0096 * und(0.83, 1);
+      st.phiJ += a * 0.032 * und(1.7, 0.6) + a * 0.0096 * und(0.83, 2.1);
+      st.fi = st.fi.map((f, k) => f + a * 0.0077 * und(2.9 + 0.4 * k, 1.2 * k));
       st.adiere = a; st.tAdiere = t;
     }
     // întoarcerea după mouse: doar cât săgeata e formată (cât se preface, tot mai mult)
