@@ -3,10 +3,8 @@
    prin aceleași stări, înapoi.
 
    Cum se face:
-   1. Prefacerea (magia): butonul e absorbit, ca de un aspirator, într-un singur punct, cel în
-      care va sta capătul cozii: întâi partea cea mai apropiată, ultima cea mai depărtată, tot
-      mai repede și tot mai subțire spre punct; din același punct răsare panglica, crescând din
-      capătul cozii, ca un copac. Literele sar de pe buton, cresc,
+   1. Prefacerea (magia): conturul butonului curge în conturul unei benzi drepte, din aceleași
+      12 bucăți curbe; culorile trec în mentă și lavandă. Literele sar de pe buton, cresc,
       zboară și se ciocnesc între ele după legile fizicii; la fiecare lovitură se turtesc,
       tremură și se prefac tot mai mult (morphing prin câmpuri de distanță, ca la
       interpolarea fonturilor), până ajung pe bandă: „Către lecții”. „e” de la capăt zboară
@@ -26,9 +24,7 @@
         ei, după cât e de întoarsă spre lumină; dosul e mai închis; fiecare bucată își lasă
         umbra pe cea din spatele ei;
       - mișcările pornesc încet, trec puțin de capăt și revin ca un resort amortizat; părțile
-        mari se mișcă mai lent, cele mici mai repede; o undă trece prin bandă și se stinge;
-      - cât stai cu mouse-ul pe ea, aripioarele vârfului bat din aripi, fără oprire, ca ale unei
-        păsări (în jos mai repede, în sus mai încet).
+        mari se mișcă mai lent, cele mici mai repede; o undă trece prin bandă și se stinge.
 
    Fără JavaScript ori pentru cine a cerut mișcare redusă, butonul rămâne cum e. */
 
@@ -102,12 +98,10 @@ function puncteContur(A, B) {
   });
   return pt;
 }
-// punctul cel mai de jos de pe ecran (capătul cozii, la săgeată)
-const celMaiJos = (poligoane) => {
-  let b = [0, 0], y = -Infinity;
-  for (const q of poligoane) for (const P of q) if (P[1] > y) { y = P[1]; b = P; }
-  return b;
-};
+const puncteFine = (pt, p, a, b) => pt.map((o) => {
+  const t0 = a + (b - a) * 0.45 * o.d, t = lin(fereastra(p, t0, t0 + (b - a) * 0.55)), arc = o.amp * Math.sin(Math.PI * t);
+  return [lerp(o.a[0], o.b[0], t) + o.n[0] * arc, lerp(o.a[1], o.b[1], t) + o.n[1] * arc];
+});
 const caleDin = (q) => q.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(2)} ${y.toFixed(2)}`).join("") + "Z";
 
 // culorile: ale butonului și ale panglicii, de la coadă la vârf: mentă pastel pe 90% din ea,
@@ -494,10 +488,6 @@ function pregateste(btn) {
 
   let w = 0, h = 0, A = null, B = null, PC = null, G = null, mx = 0, my = 0, varfFinal = [0, 0];
   let GX = 0, GY = 0, dpr = 1, raza0 = 10;
-  // punctul în care e absorbit butonul și din care răsare panglica (capătul cozii)
-  let gura = null;
-  // aripioarele vârfului: cât bat (0 deloc, 1 de tot) și de cât timp
-  let zbor = 0, faza = 0;
 
   /* Panglica, în coordonatele ei: u în lungul benzii (0 = mijlocul primului pliu), v de-a
      curmezișul (în jos). Coada e o fâșie de hârtie care se îngustează spre capăt și e pliată de
@@ -700,7 +690,7 @@ function pregateste(btn) {
       const puncte = [];
       for (let i = 0; i <= NF; i++) { const d = (dmax * i) / NF, x = pe(d); puncte.push([E(Wc(...x)), ceata(lumineaza(material(tMat(x[0])), normala(d, Wc(...x))), departe(...x))]); }
       return {
-        poli, z: pts3.reduce((a, P) => a + P[2], 0) / Math.max(1, pts3.length), tex: textura(W, 0, 0), capat: E(Wc(G.uE, 0)),
+        poli, z: pts3.reduce((a, P) => a + P[2], 0) / Math.max(1, pts3.length), tex: textura(W, 0, 0),
         grad: degrade(E(Wc(...P0)), sub(E(Wc(...P1)), E(Wc(...P0))), puncte),
       };
     };
@@ -717,7 +707,7 @@ function pregateste(btn) {
       const pts = des(q).map(([u, v]) => W(u, v)), n = primN(mv(Tk.R, [0, 0, 1]));
       const us = q.map((x) => x[0]), u0 = Math.min(...us), u1 = Math.max(...us);
       coada.push({
-        poli: [pts.map(E)], z: pts.reduce((a, P) => a + P[2], 0) / pts.length, tex: textura(W, 0, 0), capat: k === 3 ? E(W(G.uE, 0)) : null,
+        poli: [pts.map(E)], z: pts.reduce((a, P) => a + P[2], 0) / pts.length, tex: textura(W, 0, 0),
         grad: degrade(E(W(u1, 0)), sub(E(W(u1, 1)), E(W(u1, 0))), [0, 0.2, 0.4, 0.6, 0.8, 1].map((k) => lerp(u1, u0, k)).map((u) => [E(W(u, 0)), ceata(lumineaza(material(tMat(u)), Rn(n, W(u, 0))), departe(u, 0))])),
       });
     }
@@ -765,7 +755,7 @@ function pregateste(btn) {
     };
 
     return {
-      banda, coada, cap, aripi, pliu, cuta: strans(st.fi[0] * 3), tot, capat: coada.find((c) => c.capat)?.capat ?? null,
+      banda, coada, cap, aripi, pliu, cuta: strans(st.fi[0] * 3), tot,
       text: E(bandaP(G.uTxt, 0)), varf: E(capP(G.Lh, 0)),
       // un punct de pe mijlocul benzii și cum se văd acolo, pe ecran, un pas în lungul ei și unul
       // de-a curmezișul (literele se pictează pe bandă cu ele: se înclină, se micșorează și se
@@ -829,7 +819,8 @@ function pregateste(btn) {
   const umbraPePamant = (poligoane, ridicare, tarie) => {
     if (tarie <= 0 || !poligoane.length) return;
     // pământul: sub punctul cel mai de jos; trunchiul: acel punct
-    const baza = celMaiJos(poligoane);
+    let baza = null;
+    for (const q of poligoane) for (const P of q) if (!baza || P[1] > baza[1]) baza = P;
     const yP = baza[1], kx = 0.12 + 0.2 * ridicare, ky = 0.05 + 0.07 * ridicare, forma = new Path2D();
     let x1 = baza[0];
     for (const q of poligoane) {
@@ -897,23 +888,7 @@ function pregateste(btn) {
     marime();
     // morphing-ul: câmpurile de distanță ale literelor de pe buton și ale celor de pe bandă
     try { morf = pregatesteMorf(); } catch { morf = null; }
-    const fin = scena(stare(1));
-    varfFinal = fin.varf;
-    /* Absorbția: butonul e tras, ca de un aspirator, în punctul în care va sta capătul cozii.
-       Fiecare punct al conturului pornește după cât e de departe (cele mai apropiate, primele) și
-       e tras tot mai repede; de-a curmezișul drumului se strânge mai repede decât în lungul lui,
-       deci butonul se întinde într-o pâlnie tot mai subțire, cu gura în punct. */
-    const jos = fin.capat ?? celMaiJos([...fin.coada, fin.tot].flatMap((pc) => pc?.poli || []));
-    gura = { x: jos[0], y: jos[1] };
-    const ux0 = w / 2 - gura.x, uy0 = h / 2 - gura.y, ul = Math.hypot(ux0, uy0) || 1, ux = ux0 / ul, uy = uy0 / ul;
-    PC.forEach((o) => {
-      const dx = o.a[0] - gura.x, dy = o.a[1] - gura.y;
-      o.l = dx * ux + dy * uy;            // în lungul drumului spre punct
-      o.q = -dx * uy + dy * ux;           // de-a curmezișul lui
-    });
-    const lm = Math.max(1, ...PC.map((o) => o.l));
-    PC.forEach((o) => { o.s0 = 0.02 + 0.13 * strans(o.l / lm); });
-    gura.u = [ux, uy];
+    varfFinal = scena(stare(1)).varf;
     if (mica) {
       const b = btn.getBoundingClientRect(), s = mica.getBoundingClientRect();
       // în unitățile butonului (pagina poate fi mărită ori micșorată)
@@ -1106,54 +1081,31 @@ function pregateste(btn) {
   const deseneaza = () => {
     if (!A) return;
     if ((window.devicePixelRatio || 1) !== dpr) marime();
-    const st = stare(p);
-    if (zbor > 0) {
-      /* Cât stai pe săgeată, aripioarele bat din aripi, împreună, ca ale unei păsări: se rotesc
-         în jurul marginilor vârfului, spre spate și înapoi spre tine; în jos (bătaia) mai
-         repede, în sus mai încet. Un bătai cam la 0,6 s. */
-      const fi = (2 * Math.PI * faza) / 0.6, b = zbor * (0.25 + 1.15 * Math.sin(fi + 0.45 * Math.sin(fi)));
-      st.phiS += b; st.phiJ += b;
-    }
-    const sc = scena(st);
+    const st = stare(p), sc = scena(st);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, panza.width, panza.height);
     ctx.setTransform(dpr, 0, 0, dpr, GX * dpr, GY * dpr);
 
-    const gx = gura?.x ?? 0, gy = gura?.y ?? 0;
-    if (p < 0.36 && gura) {
-      // 1. butonul e absorbit în punct, ca de un aspirator
-      const [ux, uy] = gura.u;
-      const pf = PC.map((o) => {
-        const t = fereastra(p, o.s0, o.s0 + 0.21);
-        if (t <= 0) return o.a;
-        const e = t * t * (0.4 + 0.6 * t), l = o.l * (1 - e), q = o.q * (1 - e) ** 3;
-        return [gx + l * ux - q * uy, gy + l * uy + q * ux];
-      });
+    if (st.m < 1) {
+      // 1. prefacerea: conturul butonului curge în conturul benzii, culorile trec în ale ei
+      const pf = puncteFine(PC, p, 0.03, 0.27), forma = new Path2D(caleDin(pf));
+      umbraPePamant([pf], 0, st.m);
       ctx.fillStyle = degradeCutie(0, 0, w, h, [[0, rgb(DIN[0])], [0.6, rgb(DIN[1])], [1, rgb(DIN[2])]]);
-      ctx.fill(new Path2D(caleDin(pf)));
-    }
-
-    // 2. foaia răsare din același punct, crescând din capătul cozii, ca un copac; apoi
-    // bucățile, de la cea mai din spate la cea din față (banda, cu vârful și aripile)
-    // (capătul cozii stă tot timpul în punct; literele care s-au așezat pe bandă merg odată cu ea)
-    const cr = resort(fereastra(p, 0.2, 0.5), 6, 10), J = sc.capat ?? [gx, gy], ox = gx - cr * J[0], oy = gy - cr * J[1];
-    const pb = sc.peBanda;
-    sc.peBanda = (u) => {
-      const [P, a, b] = pb(u), k = lin(fereastra(p, 0.3, 0.97)), c = lerp(1, cr, k);
-      return [[lerp(P[0], ox + cr * P[0], k), lerp(P[1], oy + cr * P[1], k)], [a[0] * c, a[1] * c], [b[0] * c, b[1] * c]];
-    };
-    if (cr > 0) {
-      const poligoane = [...sc.coada, sc.tot].flatMap((pc) => pc?.poli || []);
+      ctx.fill(forma);
+      if (st.m > 0) {
+        const x0 = G.x0 + G.uE, x1 = G.x0 + G.Lb + G.Lh, g = ctx.createLinearGradient(x0, 0, x1, 0);
+        for (let i = 0; i <= 20; i++) g.addColorStop(i / 20, rgb(lumineaza(material(i / 20), [0, 0, 1])));
+        ctx.globalAlpha = st.m; ctx.fillStyle = g; ctx.fill(forma); ctx.globalAlpha = 1;
+        fibreLa(forma, [[G.x0, G.yc], [1, 0], [0, 1]], st.m);
+      }
+    } else {
+      // 2. foaia: bucățile, de la cea mai din spate la cea din față (banda, cu vârful și aripile)
       // întâi umbra panglicii, întinsă pe planul cel mai de jos, de sub capătul cozii
-      umbraPePamant(poligoane.map((q) => q.map((P) => [ox + cr * P[0], oy + cr * P[1]])), lin(fereastra(p, 0.27, 0.9)), strans(cr));
-      ctx.save();
-      ctx.transform(cr, 0, 0, cr, ox, oy);
+      umbraPePamant([...sc.coada, sc.tot].flatMap((pc) => pc?.poli || []), lin(fereastra(p, 0.27, 0.9)), 1);
       const fataG = { z: 0.5, desen: () => piesa(sc.tot) };
       [...sc.coada.map((c) => ({ z: c.z, desen: () => piesa(c) })), fataG].sort((a, b) => a.z - b.z).forEach((o) => o.desen());
       // pliurile prind lumina: o linie fină pe muchie
-      if (sc.pliu && sc.cuta > 0) linie(sc.pliu, `rgba(255,255,255,${(0.5 * sc.cuta).toFixed(3)})`, 0.9);
-      ctx.restore();
-    }
+      if (sc.pliu && sc.cuta > 0) linie(sc.pliu, `rgba(255,255,255,${(0.5 * sc.cuta).toFixed(3)})`, 0.9);    }
 
     /* Literele: „Vezi lecțiile” se topesc în „Către lecții” și, odată cu ele, trec de pe buton
        pe bandă. Înapoi, la fel, de-a-ndoaselea. */
@@ -1184,12 +1136,8 @@ function pregateste(btn) {
     ultim = acum;
     // înainte cam 0,58 s, înapoi cam 0,33 s (1,6 s și 0,9 s, grăbite de 1,1 × viteza ori)
     p = tinta > p ? Math.min(tinta, p + (dt * 1.1 * viteza) / 1.6) : Math.max(tinta, p - (dt * 1.1 * viteza) / 0.9);
-    // aripioarele: încep să bată când săgeata e gata și cât rămâi pe ea; când pleci, se opresc
-    const vrea = tinta === 1 && p >= 0.985;
-    zbor = vrea ? Math.min(1, zbor + dt * 2.5) : Math.max(0, zbor - dt * 5);
-    faza = zbor > 0 ? faza + dt : 0;
     deseneaza();
-    cadru = p !== tinta || zbor > 0 || vrea ? requestAnimationFrame(pas) : 0;
+    cadru = p !== tinta ? requestAnimationFrame(pas) : 0;
   };
   const spre = (t) => {
     // la întoarcere, literele se scutură de culoare; dacă pornește iar spre săgeată, nu mai
@@ -1204,8 +1152,7 @@ function pregateste(btn) {
   btn.addEventListener("focus", () => { if (btn.matches(":focus-visible")) spre(1); });
   btn.addEventListener("blur", () => spre(0));
   // pentru verificare: arată transformarea oprită într-un punct (0 buton, 1 săgeată)
-  btn.falfaieLa = (t) => { p = tinta = 1; zbor = 1; faza = t; deseneaza(); };
-  btn.magieLa = (v) => { p = tinta = v; zbor = 0; scut = null; ceasOprit = null; praf.ora = null; praf.lista.length = 0; deseneazaPraf(); deseneaza(); };
+  btn.magieLa = (v) => { p = tinta = v; scut = null; ceasOprit = null; praf.ora = null; praf.lista.length = 0; deseneazaPraf(); deseneaza(); };
   // și scuturatul oprit: plecat de la săgeată, după e secunde, cu p ajuns la v
   btn.scuturaLa = (e, v) => {
     praf.lista.length = 0; praf.ora = 1e6; scut = null; ceasOprit = 1e6; p = tinta = 1; deseneaza();
