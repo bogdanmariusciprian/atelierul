@@ -7,17 +7,16 @@
 // Zero backend: content comes from the shared data modules (DRY).
 // =========================================================
 import {
-  WORDS_OF_DAY,
-  DID_YOU_KNOW,
   WEEKLY_MISTAKES,
   PARONYMS,
-  QUOTES,
   DOOM_NOTES,
-  CHALLENGES,
   WHATS_NEW,
   USEFUL_LINKS,
 } from "../../shared/scripts/news-data.js";
 import { localDayNumber } from "../../shared/scripts/format.js";
+// Provocarea zilei stă separat, deasupra caruselului, cu provocările aprobate.
+// Citatul, cuvântul zilei și „Știai că…” s-au mutat sus (banner și domenii).
+import { mountProvocareAcasa } from "./provocare-acasa.js";
 
 // How often the spotlight card switches to the next one. 5 minutes for
 // now; set to 3 * 60 * 60 * 1000 (3 hours) once the site is finished.
@@ -39,32 +38,6 @@ function card(color, icon, tag, body, extraClass = "") {
       </span>
       ${body}
     </article>`;
-}
-
-function wordCard() {
-  const w = daily(WORDS_OF_DAY);
-  return card(
-    "#7c3aed",
-    "📖",
-    "Cuvântul zilei",
-    `<h3 class="news-card__title">${w.word}
-       <span class="news-card__pos">· ${w.pos}</span></h3>
-     <p class="news-card__text">${w.def}</p>
-     <p class="news-card__quote">„${w.example}”</p>
-     <a class="news-card__link" href="${w.href}" target="_blank" rel="noopener">
-       vezi pe dexonline ↗</a>`
-  );
-}
-
-function didYouKnowCard() {
-  const d = daily(DID_YOU_KNOW);
-  return card(
-    "#f59e0b",
-    "💡",
-    "Știați că…",
-    `<h3 class="news-card__title">${d.title}</h3>
-     <p class="news-card__text">${d.text}</p>`
-  );
 }
 
 function mistakeCard() {
@@ -92,17 +65,6 @@ function paronymCard() {
   );
 }
 
-function quoteCard() {
-  const q = daily(QUOTES);
-  return card(
-    "#16a34a",
-    "❝",
-    "Citatul zilei",
-    `<p class="news-card__quote news-card__quote--big">„${q.text}”</p>
-     <p class="news-card__author">— ${q.author}</p>`
-  );
-}
-
 function doomCard() {
   const d = weekly(DOOM_NOTES);
   return card(
@@ -111,19 +73,6 @@ function doomCard() {
     "Din DOOM",
     `<h3 class="news-card__title">${d.title}</h3>
      <p class="news-card__text">${d.text}</p>`
-  );
-}
-
-function challengeCard() {
-  const c = daily(CHALLENGES);
-  return card(
-    "#db2777",
-    "🎯",
-    "Provocarea zilei",
-    `<p class="news-card__text">${c.question}</p>
-     <button class="news-card__reveal" type="button" aria-expanded="false">
-       Vezi răspunsul</button>
-     <p class="news-card__answer" hidden>${c.answer}</p>`
   );
 }
 
@@ -155,32 +104,15 @@ function linksAside() {
     </aside>`;
 }
 
-// Bind the "Provocarea zilei" reveal button within a freshly rendered card.
-function bindReveal(scope) {
-  const btn = scope.querySelector(".news-card__reveal");
-  if (!btn) return;
-  const answer = btn.nextElementSibling;
-  btn.addEventListener("click", () => {
-    const open = answer.hasAttribute("hidden");
-    answer.toggleAttribute("hidden", !open);
-    btn.setAttribute("aria-expanded", String(open));
-    btn.textContent = open ? "Ascunde răspunsul" : "Vezi răspunsul";
-  });
-}
-
 export function renderNews() {
   const mount = document.getElementById("news-hub");
   if (!mount) return;
 
   // All spotlight cards, built once. Only one is shown at a time.
   const cards = [
-    wordCard(),
-    didYouKnowCard(),
     mistakeCard(),
     paronymCard(),
-    quoteCard(),
     doomCard(),
-    challengeCard(),
     whatsNewCard(),
   ];
 
@@ -188,6 +120,7 @@ export function renderNews() {
     <div class="news">
       ${linksAside()}
       <div class="news-spotlight">
+        <div class="news-provocare" hidden></div>
         <div class="news-spotlight__slot"></div>
         <p class="news-spotlight__hint">Se schimbă la fiecare câteva minute ·
           <button class="news-spotlight__next" type="button">următorul ↻</button></p>
@@ -195,6 +128,7 @@ export function renderNews() {
     </div>`;
 
   const slot = mount.querySelector(".news-spotlight__slot");
+  mountProvocareAcasa(mount.querySelector(".news-provocare"));
 
   // Start on a time-based index so it's not always the same card on load,
   // then advance on the timer. Manual "next" also advances.
@@ -206,7 +140,6 @@ export function renderNews() {
     // Swap after the fade-out (or immediately on first paint).
     const swap = () => {
       slot.innerHTML = cards[index];
-      bindReveal(slot);
       slot.classList.remove("is-fading");
     };
     if (animate) setTimeout(swap, 180);

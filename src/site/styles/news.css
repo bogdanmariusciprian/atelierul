@@ -710,3 +710,39 @@
     position: static;
   }
 }
+
+/* =========================================================
+   Provocarea zilei: card fix, deasupra caruselului (nu se schimbă la „următorul”)
+   ========================================================= */
+.news-provocare[hidden] { display: none; }
+.news-provocare .news-card { border-color: color-mix(in srgb, var(--card-color) 35%, var(--color-border)); border-width: 1.5px; }
+.news-provocare .news-card:hover { transform: none; }
+.pz-cap { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
+.pz-cand { font-size: 0.78rem; color: var(--color-text-muted); }
+.pz-intrebare { margin: 0.7rem 0 0.75rem; font-size: 1.02rem; font-weight: 650; line-height: 1.45; }
+.pz-variante { display: grid; gap: 0.45rem; }
+.pz-var {
+  display: flex; align-items: flex-start; gap: 0.6rem; width: 100%;
+  padding: 0.55rem 0.75rem; text-align: left; font: inherit; font-size: 0.93rem; line-height: 1.4;
+  color: var(--color-text); background: var(--color-bg);
+  border: 1px solid var(--color-border); border-radius: 10px; cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.pz-var:hover:not(:disabled) { border-color: var(--card-color); background: color-mix(in srgb, var(--card-color) 6%, var(--color-bg)); }
+.pz-var:disabled { cursor: default; }
+.pz-var__lit {
+  flex: none; display: inline-grid; place-items: center; width: 1.45rem; height: 1.45rem;
+  border-radius: 50%; font-size: 0.75rem; font-weight: 800;
+  color: var(--card-color); background: color-mix(in srgb, var(--card-color) 12%, transparent);
+}
+.pz-var--ok { border-color: #16a34a; background: #f0fdf4; }
+.pz-var--ok .pz-var__lit { color: #fff; background: #16a34a; }
+.pz-var--gresit { border-color: #dc2626; background: #fef2f2; }
+.pz-var--gresit .pz-var__lit { color: #fff; background: #dc2626; }
+.pz-var--stins { opacity: 0.55; }
+.pz-verdict { margin: 0.7rem 0 0; font-weight: 700; }
+.pz-verdict--ok { color: #15803d; }
+.pz-verdict--gresit { color: #b91c1c; }
+.pz-expl { margin: 0.35rem 0 0; font-size: 0.88rem; line-height: 1.5; color: var(--color-text-muted); }
+.pz-mesaj { margin: 0.65rem 0 0; font-size: 0.82rem; color: var(--color-text-muted); }
+.pz-mesaj a { color: var(--card-color); font-weight: 700; }
