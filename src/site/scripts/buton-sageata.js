@@ -815,14 +815,17 @@ function pregateste(btn) {
      deci își lasă umbra în jos și spre dreapta: una moale și largă (cu cât se ridică mai mult,
      cu atât mai departe și mai difuză) și una strânsă, mai închisă, chiar sub ea. Se desenează
      doar umbra: forma e mutată departe, în afara pânzei, iar umbra e adusă înapoi. */
-  const umbraPe = (forma, tarie, ridicare) => {
+  /* adanc: cât de în spate e bucata (0 în prim-plan, 1 cea mai din spate): cea din spate e mai
+     aproape de pagină, deci umbra ei e mai aproape de ea, mai strânsă și mai închisă (mai
+     definită); cea din față plutește mai sus, deci umbra ei e mai departe și mai difuză. */
+  const umbraPe = (forma, tarie, ridicare, adanc = 0) => {
     if (tarie <= 0) return;
-    const D = 20000;
+    const D = 20000, dep = 1 - 0.7 * adanc, moale = 1 - 0.75 * adanc, inchis = 1 + 0.7 * adanc;
     ctx.save();
     ctx.fillStyle = "#000";
     for (const [a, ox, oy, bl] of [
-      [0.28 * tarie, 3 + 6 * ridicare, 6 + 10 * ridicare, 7 + 12 * ridicare],
-      [0.22 * tarie, 1 + 1.5 * ridicare, 2.2 + 2.5 * ridicare, 2.5 + 2 * ridicare],
+      [0.28 * tarie * inchis, (3 + 6 * ridicare) * dep, (6 + 10 * ridicare) * dep, (7 + 12 * ridicare) * moale],
+      [0.22 * tarie * inchis, (1 + 1.5 * ridicare) * dep, (2.2 + 2.5 * ridicare) * dep, (2.5 + 2 * ridicare) * moale],
     ]) {
       ctx.shadowColor = `rgba(18, 62, 50, ${a.toFixed(3)})`;
       ctx.shadowBlur = bl * dpr; ctx.shadowOffsetX = (ox + D) * dpr; ctx.shadowOffsetY = oy * dpr;
@@ -1076,12 +1079,17 @@ function pregateste(btn) {
       }
     } else {
       // 2. foaia: bucățile, de la cea mai din spate la cea din față (banda, cu vârful și aripile)
-      // întâi umbra întregii panglici pe pagină
-      const toata = new Path2D();
-      for (const pc of [...sc.coada, sc.tot]) {
-        for (const q of pc?.poli || []) { toata.moveTo(q[0][0], q[0][1]); for (let i = 1; i < q.length; i++) toata.lineTo(q[i][0], q[i][1]); toata.closePath(); }
-      }
-      umbraPe(toata, 1, lin(fereastra(p, 0.27, 0.9)));
+      // întâi umbra panglicii pe pagină, bucată cu bucată: cele din spate (coada, pliată tot mai
+      // în spate) au umbra mai definită, cea din față, mai difuză
+      const rid = lin(fereastra(p, 0.27, 0.9)), cozi = [...sc.coada].sort((a, b) => a.z - b.z);
+      [...cozi, sc.tot].forEach((pc, i, toate) => {
+        if (!pc?.poli?.length) return;
+        const f = new Path2D();
+        for (const q of pc.poli) { f.moveTo(q[0][0], q[0][1]); for (let j = 1; j < q.length; j++) f.lineTo(q[j][0], q[j][1]); f.closePath(); }
+        // cât de în spate e: după rând, dar doar cât s-au pliat bucățile în spate
+        const adanc = pc === sc.tot ? 0 : (1 - i / Math.max(1, toate.length - 1)) * rid;
+        umbraPe(f, 1, rid, adanc);
+      });
       const fataG = { z: 0.5, desen: () => piesa(sc.tot) };
       [...sc.coada.map((c) => ({ z: c.z, desen: () => piesa(c) })), fataG].sort((a, b) => a.z - b.z).forEach((o) => o.desen());
       // pliurile prind lumina: o linie fină pe muchie
