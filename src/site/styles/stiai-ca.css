@@ -168,24 +168,36 @@ a.stiai__sursa:hover {
   display: inline-block;
   padding: 9px 18px 7px 17px;
   clip-path: var(--taietura);
-  /* peretele tăiat al cartonului: puțin mai închis decât fața lui */
-  background: linear-gradient(180deg, #c9ded3, #d5e7dd);
+  background: var(--color-bg);          /* foaia din spatele cartonului */
   font-family: Caveat, "Segoe Print", cursive;
   font-size: 22px;
   line-height: 29px;
   color: #16241f;
   text-align: right;
 }
-/* foaia din spatele cartonului, văzută prin fereastră */
-.nota-mana__fereastra::before {
-  content: "";
+/* Cartonul, văzut prin fereastră: tot ce nu e foaie. Foaia se vede printr-o
+   tăietură de aceeași formă, mutată cu 2 px la dreapta și 4 px în jos (cât se vede
+   din grosimea cartonului), deci sus și puțin în stânga rămâne peretele tăiat.
+   Cartonul își lasă umbra pe foaie exact după forma tăieturii: e un strat mai
+   mare decât fereastra (cu 40 px de jur împrejur), cu gaura în el, iar umbra lui
+   cade, puțin în jos și la dreapta, înăuntrul găurii. */
+.nota-mana__carton {
+  position: absolute;
+  inset: -40px;
+  pointer-events: none;
+  /* umbra: întâi una scurtă și clară lângă muchie, apoi una moale, mai departe */
+  filter: drop-shadow(0.5px 1px 0.6px rgba(18, 62, 50, 0.28)) drop-shadow(1.5px 3px 3px rgba(18, 62, 50, 0.14));
+}
+.nota-mana__carton > span {
   position: absolute;
   inset: 0;
-  transform: translate(2px, 4px);
-  clip-path: var(--taietura);
-  background: var(--color-bg);
-  /* umbra cartonului pe foaie, chiar sub peretele lui */
-  box-shadow: inset 2px 3px 5px rgba(18, 62, 50, 0.16);
+  /* peretele tăiat: puțin mai închis decât fața cartonului */
+  background: linear-gradient(180deg, #c6dccf 40px, #d3e6db calc(40px + 0.75rem));
+  /* totul, mai puțin gaura (tăietura mutată cu 2 px și 4 px; cealaltă trecere, în sens invers) */
+  clip-path: polygon(
+    0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+    42px 46px, 45px calc(100% - 36px), calc(100% - 38px) calc(100% - 37px), calc(100% - 39px) 44px, 42px 46px
+  );
 }
 .nota-mana__text { position: relative; }
 .nota-mana a {
