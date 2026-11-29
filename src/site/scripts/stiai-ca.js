@@ -165,11 +165,11 @@ const unghiulFasiei = (th, p, L, tw = 0) => th * (1 + (0.02 + tw) * (2 * p / L -
    iese perfect lină, fără fațete ori fire, și desenul costă aproape nimic. Adâncimea
    (z) hotărăște singură ce strat al ruloului e deasupra. */
 const GL_HARTIE_V = `
-attribute vec2 aP; attribute float aZ; attribute vec3 aN; attribute float aD; attribute float aQ; attribute float aS;
+attribute vec2 aP; attribute float aZ; attribute vec3 aN; attribute float aD; attribute float aQ; attribute float aS; attribute float aO;
 uniform vec2 uR;
-varying vec3 vN; varying float vZ; varying float vD; varying float vQ; varying float vS;
+varying vec3 vN; varying float vZ; varying float vD; varying float vQ; varying float vS; varying float vO;
 void main() {
-  vN = aN; vZ = aZ; vD = aD; vQ = aQ; vS = aS;
+  vN = aN; vZ = aZ; vD = aD; vQ = aQ; vS = aS; vO = aO;
   gl_Position = vec4(aP.x / uR.x * 2.0 - 1.0, 1.0 - aP.y / uR.y * 2.0, clamp(0.9 - aZ / 400.0, 0.0, 1.0), 1.0);
 }`;
 const GL_HARTIE_F = `
@@ -178,7 +178,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec3 vN; varying float vZ; varying float vD; varying float vQ; varying float vS;
+varying vec3 vN; varying float vZ; varying float vD; varying float vQ; varying float vS; varying float vO;
 uniform vec3 uL; uniform vec2 uM; uniform vec3 uA; uniform float uG;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float zg(vec2 p) {
@@ -206,9 +206,9 @@ void main() {
     // se străvede fața (mov-ul bannerului), abia: hârtia e opacă în proporție de vreo 92%
     c = mix(c, fata * vec3(0.94, 0.91, 1.0), 0.06 * uG * (0.4 + 0.6 * max(0.0, dot(nf, uL))));
   } else {
-    I = 1.0 - 0.22 * (1.0 - I);   // fața bannerului rămâne aproape de culoarea lui
-    // ocluzie: în rulou, aproape de foaie
-    I *= 1.0 - 0.12 * exp(-vZ / 8.0) * (1.0 - exp(-vD / 6.0));
+    I = 1.0 - 0.14 * (1.0 - I);   // fața bannerului rămâne aproape de culoarea lui
+    // se întunecă doar cât o acoperă hârtia răsfrântă de deasupra: mult sub colț, deloc spre capete
+    I *= 1.0 - 0.22 * vO;
     c = fata * I;
   }
   // lumina caldă reflectată de foaia crem de dedesubt
@@ -268,7 +268,7 @@ function programGL(gl, vs, fs, atribute) {
 }
 
 function pregatesteGL(gl, M, K) {
-  const hartie = programGL(gl, GL_HARTIE_V, GL_HARTIE_F, ["aP", "aZ", "aN", "aD", "aQ", "aS"]);
+  const hartie = programGL(gl, GL_HARTIE_V, GL_HARTIE_F, ["aP", "aZ", "aN", "aD", "aQ", "aS", "aO"]);
   const muchie = programGL(gl, GL_MUCHIE_V, GL_MUCHIE_F, ["aP", "aZ", "aC"]);
   const ocluzie = programGL(gl, GL_OCLUZIE_V, GL_OCLUZIE_F, ["aP", "aA"]);
   if (!hartie || !muchie || !ocluzie) return null;
@@ -292,7 +292,7 @@ function pregatesteGL(gl, M, K) {
     hartie, muchie, ocluzie, ib, nIdx: idx.length, iob, nIo: io.length,
     ob: gl.createBuffer(), ocl: new Float32Array((M + 1) * 4 * 3),
     vb: gl.createBuffer(), eb: gl.createBuffer(),
-    date: new Float32Array((M + 1) * (K + 1) * 9),
+    date: new Float32Array((M + 1) * (K + 1) * 10),
     muchii: new Float32Array(M * 6 * 7),
   };
 }
@@ -542,7 +542,7 @@ function renderColtulCuCitat(hero) {
   /* Umbra ruloului pe el însuși: din fiecare punct se trage o rază spre lumină, în
      planul fâșiei lui, și se vede dacă o taie altă bucată a aceleiași fâșii. Lumina
      e o sursă întinsă, deci se trag trei raze ușor depărtate: umbra iese cu margine moale. */
-  const LS = new Float32Array(NP), LSt = new Float32Array(K + 1);
+  const LS = new Float32Array(NP), LSt = new Float32Array(K + 1), LO = new Float32Array(NP), LOt = new Float32Array(K + 1);
   const umbraProprie = () => {
     const lu0 = LUM[0] * geo.mx + LUM[1] * geo.my, lz0 = LUM[2];
     const RAZE = [-0.13, 0, 0.13].map((da) => [lu0 * Math.cos(da) - lz0 * Math.sin(da), lu0 * Math.sin(da) + lz0 * Math.cos(da)]);
@@ -550,9 +550,23 @@ function renderColtulCuCitat(hero) {
       const off = i * (K + 1);
       let zmax = 0;
       for (let j = 0; j <= K; j++) zmax = Math.max(zmax, Z[off + j]);
-      if (zmax < 4) { LS.fill(1, off, off + K + 1); continue; }
+      if (zmax < 0.5) { LS.fill(1, off, off + K + 1); LO.fill(0, off, off + K + 1); continue; }
       for (let j = 0; j <= K; j++) {
         const pu = U[off + j], pz = Z[off + j];
+        // cât o acoperă hârtia răsfrântă din fața ei (pe direcția în care privește fața): mai
+        // mult cu cât e mai aproape și mai drept în față; restul peretelui pe care urcă nu contează
+        const ja = Math.max(0, j - 1), jb = Math.min(K, j + 1);
+        const tu = U[off + jb] - U[off + ja], tz = Z[off + jb] - Z[off + ja], tl = Math.hypot(tu, tz) || 1;
+        const nu = -tz / tl, nz = tu / tl;
+        let acop = 0;
+        for (let qq = j + 2; qq <= K; qq++) {
+          const vu = U[off + qq] - pu, vz = Z[off + qq] - pz, vl = Math.hypot(vu, vz) || 1;
+          const c = (vu * nu + vz * nz) / vl;
+          if (c <= 0) continue;
+          const f = Math.exp(-vl / 50) * c * c;
+          if (f > acop) acop = f;
+        }
+        LOt[j] = acop;
         let lumina = 0;
         for (const [du, dz] of RAZE) {
           let liber = true;
@@ -567,7 +581,11 @@ function renderColtulCuCitat(hero) {
         }
         LSt[j] = lumina;
       }
-      for (let j = 0; j <= K; j++) LS[off + j] = (LSt[Math.max(0, j - 1)] + 2 * LSt[j] + LSt[Math.min(K, j + 1)]) / 4;
+      for (let j = 0; j <= K; j++) {
+        const ja = Math.max(0, j - 1), jb = Math.min(K, j + 1);
+        LS[off + j] = (LSt[ja] + 2 * LSt[j] + LSt[jb]) / 4;
+        LO[off + j] = (LOt[ja] + 2 * LOt[j] + LOt[jb]) / 4;
+      }
     }
   };
 
@@ -590,12 +608,13 @@ function renderColtulCuCitat(hero) {
     umbraProprie();
     const A = glP.date;
     for (let i = 0; i <= M; i++) for (let j = 0; j <= K; j++) {
-      const k = i * (K + 1) + j, o = k * 9;
+      const k = i * (K + 1) + j, o = k * 10;
       A[o] = SX[k]; A[o + 1] = SY[k]; A[o + 2] = Z3[k];
       A[o + 3] = NX[k]; A[o + 4] = NY[k]; A[o + 5] = NZ[k];
       A[o + 6] = (DMV[i] * j) / K;
       A[o + 7] = PV[i];
       A[o + 8] = LS[k];
+      A[o + 9] = LO[k];
     }
     gl.viewport(0, 0, cvGL.width, cvGL.height);
     gl.clearColor(0, 0, 0, 0);
@@ -612,7 +631,7 @@ function renderColtulCuCitat(hero) {
         let jm = 0;
         for (let j = 1; j <= K; j++) if (U[off + j] > U[off + jm]) jm = j;
         const um = U[off + jm], zm = Math.max(0, Z[off + jm]);
-        const alfa = 0.3 * Math.exp(-zm / 12) * Math.min(1, zm / 1.5);
+        const alfa = 0.2 * Math.exp(-zm / 12) * Math.min(1, zm / 1.5);
         const lung = Math.min(Math.max(0, dm - um + 6), 3 + 0.9 * zm);
         for (let n = 0; n < 4; n++) {
           const t = n / 3, uu = um - 3 + (lung + 3) * t;
@@ -641,13 +660,14 @@ function renderColtulCuCitat(hero) {
     gl.useProgram(h.pr);
     gl.bindBuffer(gl.ARRAY_BUFFER, glP.vb);
     gl.bufferData(gl.ARRAY_BUFFER, A, gl.DYNAMIC_DRAW);
-    for (let n = 0; n < 6; n++) gl.enableVertexAttribArray(n);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 36, 0);
-    gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 36, 8);
-    gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 36, 12);
-    gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 36, 24);
-    gl.vertexAttribPointer(4, 1, gl.FLOAT, false, 36, 28);
-    gl.vertexAttribPointer(5, 1, gl.FLOAT, false, 36, 32);
+    for (let n = 0; n < 7; n++) gl.enableVertexAttribArray(n);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 40, 0);
+    gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 40, 8);
+    gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 40, 12);
+    gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 40, 24);
+    gl.vertexAttribPointer(4, 1, gl.FLOAT, false, 40, 28);
+    gl.vertexAttribPointer(5, 1, gl.FLOAT, false, 40, 32);
+    gl.vertexAttribPointer(6, 1, gl.FLOAT, false, 40, 36);
     gl.uniform2f(h.uR, W, H);
     gl.uniform3f(h.uA, fundal[0], fundal[1], fundal[2]);
     gl.uniform1f(h.uG, HARTIE.prin);
@@ -655,7 +675,7 @@ function renderColtulCuCitat(hero) {
     gl.uniform2f(h.uM, geo.mx, geo.my);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, glP.ib);
     gl.drawElements(gl.TRIANGLES, glP.nIdx, gl.UNSIGNED_SHORT, 0);
-    gl.disableVertexAttribArray(3); gl.disableVertexAttribArray(4); gl.disableVertexAttribArray(5);
+    for (let n = 3; n < 7; n++) gl.disableVertexAttribArray(n);
 
     // muchia: fâșii subțiri, cu lățimea și lumina după cât de întoarsă e spre noi
     const E = glP.muchii;
@@ -724,7 +744,7 @@ function renderColtulCuCitat(hero) {
     //    Fiecare treaptă se estompează cu o estompare gaussiană adevărată, pe o pânză doar cât
     //    umbra ei, cu atâția pixeli cât îi trebuie (cea de lângă hârtie, la rezoluție întreagă):
     //    marginile ies netede, fără trepte. Fără filtru (browsere vechi), rămâne întinderea.
-    const BENZI = [[2, 6, 1.1, 0.16], [6, 14, 3.2, 0.14], [14, 30, 6.7, 0.11], [30, 1e9, 13, 0.07]];
+    const BENZI = [[2, 6, 1.1, 0.11], [6, 14, 3.2, 0.1], [14, 30, 6.7, 0.08], [30, 1e9, 13, 0.05]];
     const FARA = [0.5, 0.3, 0.17, 0.09];
     BENZI.forEach(([z0, z1, sigma, alfa], n) => {
       let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, ceva = false;
@@ -759,7 +779,7 @@ function renderColtulCuCitat(hero) {
         ox.moveTo(UX[k00], UY[k00]); ox.lineTo(UX[k10], UY[k10]); ox.lineTo(UX[k11], UY[k11]); ox.lineTo(UX[k01], UY[k01]); ox.closePath();
       }
       if (filtru) ox.filter = `blur(${bl.toFixed(2)}px)`;
-      ox.fillStyle = `rgb(62 48 105 / ${alfa})`;
+      ox.fillStyle = `rgb(96 74 82 / ${alfa})`;
       ox.fill("nonzero");
       ox.filter = "none";
       ctx.imageSmoothingEnabled = true;
