@@ -710,6 +710,12 @@ body:has(.admin-quick__panel:not([hidden])) .liceu-fab {
   overflow: visible;
   z-index: -1;
   pointer-events: none;
+}
+/* panglica e desenată aici (o foaie adevărată, cu lumină și umbre); umbra ei pe pagină */
+.magie__panza {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
   filter: drop-shadow(0 10px 12px color-mix(in srgb, var(--color-primary) 38%, transparent));
 }
 
