@@ -75,9 +75,10 @@ const cale = (A, B, t) => {
   return d + "Z";
 };
 
-// culorile: ale butonului și ale panglicii (mentă, spre lavandă), de la coadă la vârf
+// culorile: ale butonului și ale panglicii, de la coadă la vârf: mentă pastel pe 90% din ea,
+// abia spre vârf se îmbujorează în lavandă
 const DIN = [[14, 169, 123], [59, 130, 246], [34, 211, 238]];
-const SPRE = [[78, 205, 163], [134, 170, 236], [167, 139, 250]];
+const PANGLICA = [[0, [178, 234, 212]], [0.55, [160, 226, 200]], [0.84, [168, 228, 208]], [1, [206, 192, 246]]];
 const SCRIS = { text: "Către lecții" };
 
 // lumina: x spre dreapta, y în jos, z spre cel care privește
@@ -85,23 +86,25 @@ const norm = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const LUM = norm([-0.45, -0.3, 0.84]);
 const SEMI = norm([LUM[0], LUM[1], LUM[2] + 1]);   // la jumătate între lumină și privire (luciul)
-const RECE = [96, 84, 170];
+const RECE = [62, 140, 118];   // spre ce se trage dosul (mentă umbrită)
 
 // culoarea materialului e lipită de foaie: depinde doar de locul de pe ea (t: 0 coada, 1 vârful)
 const material = (t) => {
-  const [o, a, b] = t <= 0.6 ? [t / 0.6, SPRE[0], SPRE[1]] : [(t - 0.6) / 0.4, SPRE[1], SPRE[2]];
-  return [0, 1, 2].map((k) => lerp(a[k], b[k], strans(o)));
+  let i = 1;
+  while (i < PANGLICA.length - 1 && t > PANGLICA[i][0]) i++;
+  const [o0, a] = PANGLICA[i - 1], [o1, b] = PANGLICA[i], o = lin(strans((t - o0) / (o1 - o0)));
+  return [0, 1, 2].map((k) => lerp(a[k], b[k], o));
 };
 // cât de luminată e o fâșie: n e normala feței de deasupra; dacă e întoarsă, se vede dosul
 const lumineaza = (c, n) => {
   if (n[2] >= 0) {
-    const dif = Math.max(0, dot3(n, LUM)), luciu = Math.pow(Math.max(0, dot3(n, SEMI)), 40) * 0.4;
-    const k = 0.6 + 0.42 * dif;
+    const dif = Math.max(0, dot3(n, LUM)), luciu = Math.pow(Math.max(0, dot3(n, SEMI)), 22) * 0.2;
+    const k = 0.8 + 0.2 * dif;
     return c.map((x) => Math.min(255, x * k + 255 * luciu));
   }
   // dosul: același material, mat (fără luciu), mai închis și puțin mai rece
-  const dif = Math.max(0, -dot3(n, LUM)), k = 0.78 * (0.6 + 0.42 * dif);
-  return c.map((x, i) => Math.min(255, lerp(x, RECE[i], 0.12) * k));
+  const dif = Math.max(0, -dot3(n, LUM)), k = 0.86 * (0.8 + 0.2 * dif);
+  return c.map((x, i) => Math.min(255, lerp(x, RECE[i], 0.22) * k));
 };
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
 /* Degradeul unei piese, plate ori arcuite: culoarea e aceeași pe fiecare linie de-a curmezișul
@@ -184,7 +187,7 @@ function pregateste(btn) {
   const svg = el("svg", { class: "magie__fundal", "aria-hidden": "true", focusable: "false" });
   const defs = el("defs", {}, svg);
   const raza = el("radialGradient", { id: `${id}a` }, defs);
-  [["0", "#fff", "1"], ["0.35", "#e9e3ff", "0.85"], ["1", "#a78bfa", "0"]].forEach(([o, c, a]) => el("stop", { offset: o, "stop-color": c, "stop-opacity": a }, raza));
+  [["0", "#fff", "1"], ["0.35", "#e6fbf2", "0.85"], ["1", "#8fdcbf", "0"]].forEach(([o, c, a]) => el("stop", { offset: o, "stop-color": c, "stop-opacity": a }, raza));
   const aura = el("circle", { fill: `url(#${id}a)`, r: "0" }, svg);
   const unda = el("circle", { fill: "none", stroke: "#fff", r: "0" }, svg);
   const miez = el("circle", { fill: "#fff", r: "0" }, svg);
@@ -301,13 +304,14 @@ function pregateste(btn) {
       if (jos.poli.length) coada.poli.push(jos.poli.map((q) => E(oglinda(q))));
     }
     // lumina benzii: câte o oprire de culoare pentru fiecare generatoare (se schimbă doar în lungul ei)
-    const opriri = [[G.uE, bandaN(G.uE)], [G.uB0, bandaN(G.uB0)]];
+    const opriri = [];
+    for (let i = 0; i <= 6; i++) { const u = lerp(G.uE, G.uB0, i / 6); opriri.push([u, bandaN(u)]); }
     for (let i = 1; i <= NB; i++) { const u = G.uB0 + i * du; opriri.push([u, bandaN(u)]); }
     banda.grad = degrade(E(bandaP(G.uE, 0)), sub(E(bandaP(G.uB0, 1)), E(bandaP(G.uB0, 0))),
       opriri.map(([u, n]) => [E(bandaP(u, 0)), lumineaza(material(tMat(u)), Rn(n))]));
     const nDos = Rn([0, 0, -1]);
     coada.grad = degrade(E(oglinda([G.uE, 0])), sub(E(oglinda([G.uE, 1])), E(oglinda([G.uE, 0]))),
-      [G.uE, 0.5 * G.oT].map((u) => [E(oglinda([u, 0])), lumineaza(material(tMat(u)), nDos)]));
+      [G.uE, lerp(G.uE, G.oT, 0.5), G.oT].map((u) => [E(oglinda([u, 0])), lumineaza(material(tMat(u)), nDos)]));
 
     // vârful și aripile lui
     const cap = { poli: [] }, aripi = [];
@@ -316,14 +320,14 @@ function pregateste(btn) {
       const miez = [[0, -G.H / 2], [G.sT, -G.H / 2], [G.Lh, 0], [G.sT, G.H / 2], [0, G.H / 2]];
       const cul = (s, n) => lumineaza(material(tMat(G.Lb + s)), Rn(n));
       cap.poli.push(miez.map(([s, v]) => E(capP(s, v))));
-      cap.grad = degrade(E(capP(0, 0)), sub(E(capP(0, 1)), E(capP(0, 0))), [0, G.Lh].map((s) => [E(capP(s, 0)), cul(s, nh)]));
+      cap.grad = degrade(E(capP(0, 0)), sub(E(capP(0, 1)), E(capP(0, 0))), [0, 0.25, 0.5, 0.75, 1].map((k) => [E(capP(k * G.Lh, 0)), cul(k * G.Lh, nh)]));
       [[true, st.phiS, [[0, -G.Hh / 2], [G.sT, -G.H / 2], [0, -G.H / 2]]], [false, st.phiJ, [[0, G.H / 2], [G.sT, G.H / 2], [0, G.Hh / 2]]]]
         .forEach(([sus, phi, tri]) => {
           if (ascuns(phi)) return;
           const a = aripa(sus, phi), m = sus ? -G.H / 2 : G.H / 2, sg = sus ? -1 : 1;
           aripi.push({
             poli: [tri.map(([s, v]) => E(a.P(s, v)))],
-            grad: degrade(E(a.P(0, m)), sub(E(a.P(0, m + sg)), E(a.P(0, m))), [0, G.sT].map((s) => [E(a.P(s, m)), cul(s, a.n)])),
+            grad: degrade(E(a.P(0, m)), sub(E(a.P(0, m + sg)), E(a.P(0, m))), [0, 0.5, 1].map((k) => [E(a.P(k * G.sT, m)), cul(k * G.sT, a.n)])),
           });
         });
     }
@@ -334,12 +338,19 @@ function pregateste(btn) {
       cuta.sort((a, b) => a[1] - b[1]);
       pliu = [E(bandaP(...cuta[0])), E(bandaP(...cuta[cuta.length - 1]))];
     }
-    const sus0 = Math.max(G.uE, Math.min(G.Lb, st.uc + G.oT)), margine = [];
-    for (let i = 0; i <= 24; i++) margine.push(E(bandaP(lerp(sus0, G.Lb, i / 24), -G.H / 2)));
+    const sus0 = Math.max(G.uE, Math.min(G.Lb, st.uc + G.oT)), jos0 = Math.max(G.uE, Math.min(G.Lb, st.uc - G.oT));
+    const margine = [], fir = [[], []], dF = Math.max(1.6, 0.09 * G.H);
+    for (let i = 0; i <= 24; i++) {
+      margine.push(E(bandaP(lerp(sus0, G.Lb, i / 24), -G.H / 2)));
+      // firul urmează marginea, de la pliu (unde îl taie cuta) până la vârf
+      const kP = G.oT / (G.H / 2), us = lerp(Math.max(G.uE + 0.5, st.uc + G.oT - dF * kP), G.Lb, i / 24), uj = lerp(Math.max(G.uE + G.nd, st.uc - G.oT + dF * kP), G.Lb, i / 24);
+      fir[0].push(E(bandaP(us, -G.H / 2 + dF)));
+      fir[1].push(E(bandaP(uj, G.H / 2 - dF)));
+    }
     const balama = th < Math.PI / 2 ? [E(capP(0, -G.H / 2)), E(capP(0, G.H / 2))] : null;
 
     return {
-      banda, coada, cap, aripi, pliu, margine, balama,
+      banda, coada, cap, aripi, pliu, margine, balama, fir,
       cuta: strans((st.uc - G.uStart) / (0.4 * G.H)), deschis: 1 - th / (Math.PI / 2),
       text: E(bandaP(G.uTxt, 0)), varf: E(capP(G.Lh, 0)),
     };
@@ -411,8 +422,8 @@ function pregateste(btn) {
       try { const e = masura.getExtentOfChar(i); x = e.x + e.width / 2; } catch { x = 0; }
       const g = el("g", { opacity: "0" }, scris);
       const atr = { ...font, "font-size": mar.toFixed(2), "text-anchor": "middle", "dominant-baseline": "central" };
-      const relief = [3, 2, 1].map(() => el("text", { ...atr, fill: "#5a3ea6" }, g));
-      const fata = el("text", { ...atr, fill: "#fff" }, g);
+      const relief = [3, 2, 1].map(() => el("text", { ...atr, fill: "#ffffff", "fill-opacity": "0.55" }, g));
+      const fata = el("text", { ...atr, fill: "#1f6e59" }, g);
       [...relief, fata].forEach((t) => { t.textContent = ch; });
       const n = noi.length;
       noi.push({ g, relief, x, rot: (((n * 47) % 11) / 10 - 0.5) * 140, intarz: ((n * 37) % 7) / 7 });
@@ -444,7 +455,7 @@ function pregateste(btn) {
       ctx.fill(forma);
       if (st.m > 0) {
         const x0 = G.x0 + G.uE, x1 = G.x0 + G.Lb + G.Lh, g = ctx.createLinearGradient(x0, 0, x1, 0);
-        [0, 0.6, 1].forEach((o, i) => g.addColorStop(o, rgb(lumineaza(SPRE[i], [0, 0, 1]))));
+        for (let i = 0; i <= 20; i++) g.addColorStop(i / 20, rgb(lumineaza(material(i / 20), [0, 0, 1])));
         ctx.globalAlpha = st.m; ctx.fillStyle = g; ctx.fill(forma); ctx.globalAlpha = 1;
       }
     } else {
@@ -455,7 +466,7 @@ function pregateste(btn) {
         ctx.save();
         ctx.beginPath(); sc.coada.poli.forEach((q) => poligon(q)); ctx.clip();
         const OFF = 4000;
-        ctx.shadowColor = "rgba(46, 24, 92, 0.55)"; ctx.shadowBlur = 4 * dpr;
+        ctx.shadowColor = "rgba(30, 96, 78, 0.4)"; ctx.shadowBlur = 4 * dpr;
         ctx.shadowOffsetX = (OFF + 0.9) * dpr; ctx.shadowOffsetY = 1.8 * dpr;
         ctx.beginPath(); sc.banda.poli.forEach((q) => poligon(q, -OFF)); ctx.fillStyle = "#000"; ctx.fill();
         ctx.restore();
@@ -464,8 +475,9 @@ function pregateste(btn) {
       piesa(sc.cap);
       piesa(sc.banda);
       // muchiile care prind lumina: cuta din stânga, marginea de sus, linia de pliu a vârfului
-      if (sc.pliu && sc.cuta > 0) linie(sc.pliu, `rgba(255,255,255,${(0.55 * sc.cuta).toFixed(3)})`, 1.1);
-      linie(sc.margine, "rgba(255,255,255,0.32)", 0.8);
+      if (sc.pliu && sc.cuta > 0) linie(sc.pliu, `rgba(255,255,255,${(0.7 * sc.cuta).toFixed(3)})`, 1.1);
+      linie(sc.margine, "rgba(255,255,255,0.55)", 0.8);
+      sc.fir.forEach((f) => linie(f, "rgba(255,255,255,0.5)", 0.6));
       if (sc.balama && sc.deschis > 0) linie(sc.balama, `rgba(255,255,255,${(0.2 * sc.deschis).toFixed(3)})`, 0.8);
     }
 
@@ -501,7 +513,7 @@ function pregateste(btn) {
     noi.forEach((l) => {
       const t = fereastra(p, 0.34 + 0.05 * l.intarz, 0.86 + 0.05 * l.intarz);
       if (t <= 0) { l.g.setAttribute("opacity", 0); return; }
-      const f = cuElan(t), mar = lerp(0.15, 1, Math.min(1.08, f)), adanc = lin(t) * 0.75;
+      const f = cuElan(t), mar = lerp(0.15, 1, Math.min(1.08, f)), adanc = lin(t) * 0.22;
       l.g.setAttribute("opacity", lin(fereastra(t, 0, 0.18)).toFixed(3));
       l.g.setAttribute("transform", `translate(${(l.x * f).toFixed(2)} 0) rotate(${(l.rot * (1 - lin(t))).toFixed(1)}) scale(${mar.toFixed(3)})`);
       l.g.style.filter = t < 1 ? `blur(${((1 - lin(t)) * 2.2).toFixed(2)}px)` : "";

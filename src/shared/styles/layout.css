@@ -716,7 +716,7 @@ body:has(.admin-quick__panel:not([hidden])) .liceu-fab {
   position: absolute;
   z-index: -1;
   pointer-events: none;
-  filter: drop-shadow(0 10px 12px color-mix(in srgb, var(--color-primary) 38%, transparent));
+  filter: drop-shadow(0 7px 10px rgb(40 120 98 / 0.2)) drop-shadow(0 1px 1.5px rgb(40 120 98 / 0.18));
 }
 
 /* 404 — the lost snail */
