@@ -1,0 +1,98 @@
+/* =========================================================
+   „Cuvântul zilei”, la capătul grilei cu domenii de pe Acasă.
+   Arată ca o fișă de dicționar: albă, cu chenar punctat și colț
+   îndoit, text aliniat la stânga, cuvântul scris cu serife. Așa
+   nu se confundă cu un domeniu de lecții (colorat, titlu mare la mijloc).
+   ========================================================= */
+.word-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  min-height: 180px;
+  padding: 0.75rem 1.25rem 0.7rem;
+  border: 1.5px dashed color-mix(in srgb, var(--color-primary) 45%, var(--color-border));
+  border-radius: var(--radius);
+  background:
+    repeating-linear-gradient(180deg, transparent 0 27px, color-mix(in srgb, var(--color-primary) 7%, transparent) 27px 28px),
+    #fffdf8;
+  color: var(--color-text);
+  text-decoration: none;
+  text-align: left;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.2s ease;
+}
+
+/* colțul îndoit, ca la o fișă */
+.word-card::after {
+  content: "";
+  position: absolute;
+  top: -1.5px;
+  right: -1.5px;
+  width: 26px;
+  height: 26px;
+  border-radius: 0 var(--radius) 0 6px;
+  background: linear-gradient(225deg, var(--color-bg, #f4fbf8) 50%, color-mix(in srgb, var(--color-primary) 18%, #fff) 50%);
+  box-shadow: -2px 2px 3px rgb(0 0 0 / 0.06);
+}
+
+.word-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-primary);
+}
+
+.word-card__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.3rem;
+  padding: 0.12rem 0.6rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-primary) 10%, #fff);
+  color: var(--color-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.word-card__word {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.word-card__pos {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.word-card__def {
+  margin-top: 0.25rem;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.word-card__link {
+  margin-top: auto;
+  padding-top: 0.3rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.word-card:hover .word-card__link {
+  text-decoration: underline;
+}
+
+.word-card:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}

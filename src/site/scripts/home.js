@@ -5,6 +5,8 @@
 // reusing the same "flee the pointer" motion as the lesson panels.
 // =========================================================
 import { LESSON_DOMAINS } from "../../shared/scripts/domains.js";
+import { WORDS_OF_DAY } from "../../shared/scripts/news-data.js";
+import { localDayNumber } from "../../shared/scripts/format.js";
 
 /** basePath = path from this page back to project root. */
 export function renderDomainCards(basePath = "") {
@@ -29,6 +31,7 @@ export function renderDomainCards(basePath = "") {
   }).join("");
 
   wireWatermarks(mount);
+  renderWordCard(); // fișa „Cuvântul zilei”, la capătul grilei
 }
 
 /**
@@ -57,4 +60,25 @@ function wireWatermarks(mount) {
       wm.style.transform = ""; // back to the CSS resting transform
     });
   });
+}
+
+/**
+ * „Cuvântul zilei”: un card în plus, la capătul grilei cu domenii.
+ * Arată ca o fișă de dicționar (nu ca un domeniu de lecții), ca să se
+ * vadă că e altceva. Același cuvânt ca în Comunitate (aceeași zi locală).
+ */
+export function renderWordCard() {
+  const mount = document.getElementById("domain-cards");
+  if (!mount || !WORDS_OF_DAY.length || mount.querySelector(".word-card")) return;
+  const w = WORDS_OF_DAY[localDayNumber() % WORDS_OF_DAY.length];
+  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  mount.insertAdjacentHTML("beforeend", `
+    <a class="word-card" href="${esc(w.href)}" target="_blank" rel="noopener"
+       aria-label="Cuvântul zilei: ${esc(w.word)}. Deschide pe dexonline">
+      <span class="word-card__tag"><span aria-hidden="true">📖</span> Cuvântul zilei</span>
+      <span class="word-card__word">${esc(w.word)}</span>
+      <span class="word-card__pos">${esc(w.pos)}</span>
+      <span class="word-card__def">${esc(w.def)}</span>
+      <span class="word-card__link">vezi pe dexonline ↗</span>
+    </a>`);
 }
