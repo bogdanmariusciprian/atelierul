@@ -428,8 +428,9 @@ function pregateste(btn) {
     const opriri = [];
     for (let i = 0; i <= 6; i++) { const u = lerp(uMin, G.uB0, i / 6); opriri.push([u, bandaN(u)]); }
     for (let i = 1; i <= NB; i++) { const u = G.uB0 + i * du; opriri.push([u, bandaN(u)]); }
-    banda.grad = degrade(E(bandaP(uMin, 0)), sub(E(bandaP(G.uB0, 1)), E(bandaP(G.uB0, 0))),
-      opriri.map(([u, n]) => [E(bandaP(u, 0)), lumineaza(material(tMat(u)), Rn(n, bandaP(u, 0)))]));
+    const S0 = E(bandaP(uMin, 0)), dvB = sub(E(bandaP(G.uB0, 1)), E(bandaP(G.uB0, 0)));
+    const ptsBanda = opriri.map(([u, n]) => [E(bandaP(u, 0)), lumineaza(material(tMat(u)), Rn(n, bandaP(u, 0)))]);
+    banda.grad = degrade(S0, dvB, ptsBanda);
 
     // capătul cozii, răsucit: d = cât e de departe de pliu, iar foaia se încovoaie tot mai mult
     // cu cât d crește (cât se pliază, atât se și răsucește)
@@ -490,12 +491,14 @@ function pregateste(btn) {
 
     // vârful și aripile lui
     const cap = { poli: [], tex: textura(capP, 0, 0) }, aripi = [];
+    let ptsCap = [];
     const ascuns = (a) => a > Math.PI - 0.015;
     if (!ascuns(th)) {
       const miez = [[0, -G.H / 2], [G.sT, -G.H / 2], [G.Lh, 0], [G.sT, G.H / 2], [0, G.H / 2]];
       const cul = (s, n, P) => lumineaza(material(tMat(G.Lb + s)), Rn(n, P));
       cap.poli.push(des(miez).map(([s, v]) => E(capP(s, v))));
-      cap.grad = degrade(E(capP(0, 0)), sub(E(capP(0, 1)), E(capP(0, 0))), [0, 0.25, 0.5, 0.75, 1].map((k) => [E(capP(k * G.Lh, 0)), cul(k * G.Lh, nh, capP(k * G.Lh, 0))]));
+      ptsCap = [0, 0.25, 0.5, 0.75, 1].map((k) => [E(capP(k * G.Lh, 0)), cul(k * G.Lh, nh, capP(k * G.Lh, 0))]);
+      cap.grad = degrade(E(capP(0, 0)), sub(E(capP(0, 1)), E(capP(0, 0))), ptsCap);
       [[true, st.phiS, [[0, -G.Hh / 2], [G.sT, -G.H / 2], [0, -G.H / 2]]], [false, st.phiJ, [[0, G.H / 2], [G.sT, G.H / 2], [0, G.Hh / 2]]]]
         .forEach(([sus, phi, tri]) => {
           if (ascuns(phi)) return;
@@ -516,8 +519,16 @@ function pregateste(btn) {
     }
     const balama = th < Math.PI / 2 ? [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => E(capP(0, lerp(-G.H / 2, G.H / 2, i / 8)))) : null;
 
+    // când vârful și aripile s-au desfăcut de tot, banda, vârful și aripile sunt o singură foaie:
+    // o singură formă, cu o singură lumină, fără margini și fără umbre între ele
+    const deschisTot = Math.max(Math.abs(th), Math.abs(st.phiS), Math.abs(st.phiJ));
+    const unitar = lin(strans(1 - deschisTot / 0.35));
+    const tot = unitar > 0 && cap.poli.length && aripi.length === 2
+      ? { poli: [...banda.poli, ...cap.poli, ...aripi.flatMap((a) => a.poli)], tex: banda.tex, grad: degrade(S0, dvB, [...ptsBanda, ...ptsCap.slice(1)]) }
+      : null;
+
     return {
-      banda, coada, cap, aripi, pliu, balama, cuta: strans(st.fi[0] * 3), deschis: 1 - th / (Math.PI / 2),
+      banda, coada, cap, aripi, pliu, balama, cuta: strans(st.fi[0] * 3), deschis: 1 - th / (Math.PI / 2), tot, unitar,
       text: E(bandaP(G.uTxt, 0)), varf: E(capP(G.Lh, 0)),
       peBanda: (u) => { const a = E(bandaP(u, 0)), b = E(bandaP(u + 1, 0)); return [a, (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI]; },
     };
@@ -561,7 +572,7 @@ function pregateste(btn) {
     ctx.fillStyle = stil; ctx.fill(forma);
     ctx.restore();
     ctx.strokeStyle = stil; ctx.lineWidth = 0.7; ctx.lineJoin = "round"; ctx.stroke(forma);
-    fibreLa(forma, pc.tex);
+    fibreLa(forma, pc.tex, ctx.globalAlpha);
   };
   const linie = (pts, culoare, gros) => {
     ctx.beginPath();
@@ -649,11 +660,18 @@ function pregateste(btn) {
       }
     } else {
       // 2. foaia: bucățile, de la cea mai din spate la cea din față (banda, cu vârful și aripile)
-      const fataG = { z: 0.5, desen: () => { sc.aripi.forEach(piesa); piesa(sc.cap); piesa(sc.banda); } };
+      const fataG = {
+        z: 0.5,
+        desen: () => {
+          if (!sc.tot || sc.unitar < 1) { sc.aripi.forEach(piesa); piesa(sc.cap); piesa(sc.banda); }
+          if (sc.tot) { ctx.globalAlpha = sc.unitar; piesa(sc.tot); ctx.globalAlpha = 1; }
+        },
+      };
       [...sc.coada.map((c) => ({ z: c.z, desen: () => piesa(c) })), fataG].sort((a, b) => a.z - b.z).forEach((o) => o.desen());
       // pliurile prind lumina: o linie fină pe muchie
       if (sc.pliu && sc.cuta > 0) linie(sc.pliu, `rgba(255,255,255,${(0.5 * sc.cuta).toFixed(3)})`, 0.9);
-      if (sc.balama && sc.deschis > 0) linie(sc.balama, `rgba(255,255,255,${(0.25 * sc.deschis).toFixed(3)})`, 0.8);
+      const bal = 4 * strans(sc.deschis) * (1 - strans(sc.deschis)) * (1 - sc.unitar);
+      if (sc.balama && bal > 0.01) linie(sc.balama, `rgba(255,255,255,${(0.25 * bal).toFixed(3)})`, 0.8);
     }
 
     /* Literele: „Vezi lecțiile” se strâng, în spirală și tot mai repede, într-un singur punct
