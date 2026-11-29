@@ -24,7 +24,11 @@
         ei, după cât e de întoarsă spre lumină; dosul e mai închis; fiecare bucată își lasă
         umbra pe cea din spatele ei;
       - mișcările pornesc încet, trec puțin de capăt și revin ca un resort amortizat; părțile
-        mari se mișcă mai lent, cele mici mai repede; o undă trece prin bandă și se stinge.
+        mari se mișcă mai lent, cele mici mai repede; o undă trece prin bandă și se stinge;
+      - cât stai cu mouse-ul pe ea, panglica plutește ca o hârtie într-o adiere ușoară: unde
+        line trec prin bandă, de la coadă spre vârf, ea se leagănă puțin, se răsucește și se
+        arcuiește, aripioarele vârfului freamătă, iar pliurile cozii respiră. Mișcările sunt
+        mici și lente, fiecare cu ritmul ei, deci nu se repetă la fel.
 
    Fără JavaScript ori pentru cine a cerut mișcare redusă, butonul rămâne cum e. */
 
@@ -488,6 +492,8 @@ function pregateste(btn) {
 
   let w = 0, h = 0, A = null, B = null, PC = null, G = null, mx = 0, my = 0, varfFinal = [0, 0];
   let GX = 0, GY = 0, dpr = 1, raza0 = 10;
+  // adierea, cât stai pe săgeată: cât de tare (0 deloc, 1 de tot) și de cât timp bate
+  let adiere = 0, tAdiere = 0;
 
   /* Panglica, în coordonatele ei: u în lungul benzii (0 = mijlocul primului pliu), v de-a
      curmezișul (în jos). Coada e o fâșie de hârtie care se îngustează spre capăt și e pliată de
@@ -557,7 +563,9 @@ function pregateste(btn) {
     const tau = st.val, inv = tau <= 0 ? 0 : (1 - Math.exp(-20 * tau)) * Math.exp(-3 * tau) * (1 - tau) * (1 - tau);
     for (let i = 0; i <= NB; i++) {
       const xi = i / NB;
-      PS.push(0.16 * inv * Math.sin(2 * Math.PI * (1.3 * xi + 2.4 * tau)) * Math.sin(Math.PI * xi));
+      // (și, în adiere, unde line care trec prin bandă, de la coadă spre vârf)
+      const ad = st.adiere ? st.adiere * Math.sin(Math.PI * xi) * (0.075 * Math.sin(2 * Math.PI * (1.1 * xi - st.tAdiere / 2.3)) + 0.03 * Math.sin(2 * Math.PI * (2.2 * xi - st.tAdiere / 1.35) + 1.3)) : 0;
+      PS.push(0.16 * inv * Math.sin(2 * Math.PI * (1.3 * xi + 2.4 * tau)) * Math.sin(Math.PI * xi) + ad);
     }
     for (let i = 0; i < NB; i++) { const ps = (PS[i] + PS[i + 1]) / 2; X.push(X[i] + du * Math.cos(ps)); Z.push(Z[i] + du * Math.sin(ps)); }
     const ia = (u) => { const f = strans((u - G.uB0) / (G.Lb - G.uB0)) * NB, i = Math.min(NB - 1, Math.floor(f)); return [i, f - i]; };
@@ -1081,7 +1089,21 @@ function pregateste(btn) {
   const deseneaza = () => {
     if (!A) return;
     if ((window.devicePixelRatio || 1) !== dpr) marime();
-    const st = stare(p), sc = scena(st);
+    const st = stare(p);
+    if (adiere > 0) {
+      /* Adierea: hârtia plutește. Fiecare mișcare e mică, lentă și are ritmul ei (perioade care
+         nu se împart una la alta), deci împreună nu se repetă la fel. */
+      const a = adiere, t = tAdiere, und = (T, f = 0) => Math.sin((2 * Math.PI * t) / T + f);
+      st.alfa += a * 0.022 * und(4.1);
+      st.pitch += a * 0.06 * und(5.3, 1);
+      st.tors += a * 0.09 * und(3.7, 2);
+      st.beta += a * 0.045 * und(6.1, 0.5);
+      st.phiS += a * 0.13 * und(1.7) + a * 0.05 * und(0.83, 1);
+      st.phiJ += a * 0.13 * und(1.7, 0.6) + a * 0.05 * und(0.83, 2.1);
+      st.fi = st.fi.map((f, k) => f + a * 0.035 * und(2.9 + 0.4 * k, 1.2 * k));
+      st.adiere = a; st.tAdiere = t;
+    }
+    const sc = scena(st);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, panza.width, panza.height);
     ctx.setTransform(dpr, 0, 0, dpr, GX * dpr, GY * dpr);
@@ -1137,7 +1159,11 @@ function pregateste(btn) {
     // înainte cam 1,17 s, înapoi cam 0,66 s (1,6 s și 0,9 s, grăbite de 1,1 × viteza ori)
     p = tinta > p ? Math.min(tinta, p + (dt * 1.1 * viteza) / 1.6) : Math.max(tinta, p - (dt * 1.1 * viteza) / 0.9);
     deseneaza();
-    cadru = p !== tinta ? requestAnimationFrame(pas) : 0;
+    // adierea: pornește lin când săgeata e gata și ține cât rămâi pe ea; când pleci, se liniștește
+    const vrea = tinta === 1 && p >= 0.985;
+    adiere = vrea ? Math.min(1, adiere + dt * 0.9) : Math.max(0, adiere - dt * 4);
+    tAdiere = adiere > 0 ? tAdiere + dt : 0;
+    cadru = p !== tinta || adiere > 0 || vrea ? requestAnimationFrame(pas) : 0;
   };
   const spre = (t) => {
     // la întoarcere, literele se scutură de culoare; dacă pornește iar spre săgeată, nu mai
@@ -1152,7 +1178,8 @@ function pregateste(btn) {
   btn.addEventListener("focus", () => { if (btn.matches(":focus-visible")) spre(1); });
   btn.addEventListener("blur", () => spre(0));
   // pentru verificare: arată transformarea oprită într-un punct (0 buton, 1 săgeată)
-  btn.magieLa = (v) => { p = tinta = v; scut = null; ceasOprit = null; praf.ora = null; praf.lista.length = 0; deseneazaPraf(); deseneaza(); };
+  btn.adiereLa = (t, a = 1) => { p = tinta = 1; adiere = a; tAdiere = t; deseneaza(); };
+  btn.magieLa = (v) => { p = tinta = v; adiere = 0; scut = null; ceasOprit = null; praf.ora = null; praf.lista.length = 0; deseneazaPraf(); deseneaza(); };
   // și scuturatul oprit: plecat de la săgeată, după e secunde, cu p ajuns la v
   btn.scuturaLa = (e, v) => {
     praf.lista.length = 0; praf.ora = 1e6; scut = null; ceasOprit = 1e6; p = tinta = 1; deseneaza();
