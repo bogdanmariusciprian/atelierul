@@ -20,6 +20,7 @@
 import { listLessonSheets } from "../../shared/scripts/board-repo.js";
 import { tutoringPupils } from "../../shared/scripts/pupils-repo.js";
 import { CURRENT_USER } from "../../shared/scripts/session.js";
+import { showToast } from "../../shared/scripts/toast.js";
 
 export const LECTIE = "lectura-redactare-enunturi";
 
@@ -79,7 +80,12 @@ export function deschideLucrarile(c) {
   voal.className = "tl-voal";
   voal.innerHTML = `<div class="tl-fereastra" role="dialog" aria-modal="true" aria-label="Lucrările">
       <div class="tl-cap"><h2>${c.admin ? "📁 Lucrările elevilor" : "📁 Lucrările mele"}</h2>
-        <span class="tl-numar"></span><span class="tl-g"></span>
+        <span class="tl-numar"></span>
+        <span class="tl-export"><button type="button" class="tl-mic" data-tl="toate" title="Bifează ori debifează toate lucrările din grilă">☑ Toate</button>
+          <span class="tl-export__bifate" hidden><span class="tl-nota" data-tl-cate></span>
+          <button type="button" class="tl-creion" data-tl="copiaza" title="Lucrările bifate, una sub alta, într-o singură imagine, gata de lipit (Ctrl+V)">📋 Copiază ca imagine</button>
+          <button type="button" class="tl-mic" data-tl="jpeg" title="Aceeași imagine, descărcată ca fișier JPEG">⬇ JPEG</button></span></span>
+        <span class="tl-g"></span>
         ${!c.admin && c.laLucrareNoua ? `<button type="button" class="tl-creion" data-tl="nou">✎ Lucrare nouă</button>` : ""}
         <button type="button" class="tl-x" data-tl="inchide" aria-label="Închide">×</button></div>
       <div class="tl-elevi" hidden></div>
@@ -94,6 +100,7 @@ export function deschideLucrarile(c) {
   let elevAles = "toti";
   let deschis = null, treapta = 0, mod = "una";
   let formular = false;      // „Lucrare nouă": opera și tipul eseului
+  const bifate = new Set();  // id-urile lucrărilor bifate pentru imagine
 
   const tipul = (k) => c.tipuri.find((t) => t.cheie === k) || c.tipuri[0];
   const treptele = (k) => tipul(k).trepte.map((t) => t.n);
@@ -152,13 +159,13 @@ export function deschideLucrarile(c) {
           if (!ale.length) return `<td><span class="tl-celula tl-celula--goala">nelucrat încă</span></td>`;
           if (cuNume()) {
             const pe = [...new Set(ale.map((r) => r.user_id))].map((id) => ale.find((r) => r.user_id === id));
-            return `<td><div class="tl-celula">${pe.map((r) => `<button type="button" class="tl-elev-rand" data-tl-deschide="${esc(r.id)}">${av(r.user_id)}<span>${esc(numeElev(r.user_id).split(" ")[0])}</span>${trepteMici(r)}</button>`).join("")}</div></td>`;
+            return `<td><div class="tl-celula">${pe.map((r) => `<div class="tl-bif-rand">${bifa(r.id)}<button type="button" class="tl-elev-rand" data-tl-deschide="${esc(r.id)}">${av(r.user_id)}<span>${esc(numeElev(r.user_id).split(" ")[0])}</span>${trepteMici(r)}</button></div>`).join("")}</div></td>`;
           }
-          return `<td><button type="button" class="tl-celula" data-tl-deschide="${esc(ale[0].id)}">${trepteMici(ale[0])}
-            <span class="tl-nota">${esc(ziFrumoasa(ale[0].data.zi, true))}${ale[0].data.ora ? `, ${esc(ale[0].data.ora)}` : ""}${ale.length > 1 ? ` · ${ale.length} încercări` : ""}</span></button></td>`;
+          return `<td><div class="tl-bif-celula">${bifa(ale[0].id)}<button type="button" class="tl-celula" data-tl-deschide="${esc(ale[0].id)}">${trepteMici(ale[0])}
+            <span class="tl-nota">${esc(ziFrumoasa(ale[0].data.zi, true))}${ale[0].data.ora ? `, ${esc(ale[0].data.ora)}` : ""}${ale.length > 1 ? ` · ${ale.length} încercări` : ""}</span></button></div></td>`;
         }).join("")}</tr>`).join("")}
     </tbody></table>
-    <p class="tl-nota">O căsuță deschide lucrarea cea mai nouă; încercările mai vechi le alegi din ea.</p>`;
+    <p class="tl-nota">O căsuță deschide lucrarea cea mai nouă; încercările mai vechi le alegi din ea. Bifa de lângă ea o pune în imaginea de copiat.</p>`;
   }
 
   function cititor() {
@@ -196,6 +203,7 @@ export function deschideLucrarile(c) {
             ${incercari.length > 1 ? `<span class="tl-nota">încercări:</span>${incercari.map((x) => `<button type="button" class="tl-et tl-incercare${x.id === r.id ? " is-on" : ""}" data-tl-deschide="${esc(x.id)}">${esc(ziFrumoasa(x.data.zi, true))}${x.data.ora ? `, ${esc(x.data.ora)}` : ""}</button>`).join("")}` : ""}
           </div></div>
         <span class="tl-g"></span>
+        <label class="tl-bifa tl-bifa--text" title="O pune în imaginea de copiat">${bifaInput(r.id)} în imagine</label>
         <div class="tl-comut">${treptele(d.tip).map((n) => `<button type="button" data-tl-treapta="${n}" class="${mod === "una" && n === treapta ? "is-on" : ""}"${d.trepte[n] ? "" : " disabled"}>${cate(d, n)}</button>`).join("")}</div>
         <div class="tl-comut"><button type="button" data-tl-mod="una" class="${mod === "una" ? "is-on" : ""}">O treaptă</button><button type="button" data-tl-mod="toate" class="${mod === "toate" ? "is-on" : ""}">Toate alături</button></div>
         ${creion}
@@ -218,14 +226,108 @@ export function deschideLucrarile(c) {
       </div>`;
   }
 
+  /* ---------- bifele și imaginea lucrărilor bifate ---------- */
+  function bifaInput(id) { return `<input type="checkbox" data-tl-bifa="${esc(id)}"${bifate.has(id) ? " checked" : ""}>`; }
+  function bifa(id) { return `<label class="tl-bifa" title="Bifează pentru imagine">${bifaInput(id)}</label>`; }
+  function arataBifate() {
+    const n = [...bifate].filter((id) => randuri.some((r) => r.id === id)).length;
+    voal.querySelector(".tl-export__bifate").hidden = !n;
+    voal.querySelector("[data-tl-cate]").textContent = `${n} ${n === 1 ? "bifată" : "bifate"}`;
+    voal.querySelector('[data-tl="toate"]').hidden = !randuri.length || !!deschis || formular;
+  }
+
+  /* Desenează lucrările bifate, una sub alta, cu treapta lor cea mai mare:
+     titlul (operă · tip), elevul și ziua, apoi părțile cu enunțurile numerotate. */
+  function imagine() {
+    const alese = randuri.filter((r) => bifate.has(r.id))
+      .sort((a, b) => numeOpera(a.data.opera).localeCompare(numeOpera(b.data.opera), "ro") || a.data.tip.localeCompare(b.data.tip)
+        || numeElev(a.user_id).localeCompare(numeElev(b.user_id), "ro"));
+    const L = 1100, PAD = 48, K = 2, LAT = L - 2 * PAD;
+    const acc = (getComputedStyle(document.documentElement).getPropertyValue("--accent") || "").trim() || "#b5562d";
+    const FONT = '"Segoe UI", system-ui, -apple-system, Roboto, sans-serif';
+    const cv = document.createElement("canvas"), x = cv.getContext("2d");
+    const rup = (text, lat) => {
+      const cuv = String(text).split(/\s+/).filter(Boolean), rand = []; let r = "";
+      for (const c0 of cuv) { const t = r ? r + " " + c0 : c0; if (r && x.measureText(t).width > lat) { rand.push(r); r = c0; } else r = t; }
+      if (r) rand.push(r); return rand.length ? rand : [""];
+    };
+    // două treceri: întâi măsor înălțimea, apoi desenez
+    const treci = (deseneaza) => {
+      let y = PAD;
+      const scrie = (text, font, culoare, xx, lat, linie) => {
+        x.font = font; let n = 0;
+        for (const rd of rup(text, lat)) { if (deseneaza) { x.fillStyle = culoare; x.fillText(rd, xx, y + n * linie); } n++; }
+        y += n * linie;
+      };
+      alese.forEach((r, i) => {
+        const d = r.data, t = tipul(d.tip), n = ultima(r), pe = partile(d, n), enunturi = d.trepte[n] || [];
+        if (i > 0) { y += 22; if (deseneaza) { x.fillStyle = "#e6ddd3"; x.fillRect(PAD, y, LAT, 2); } y += 34; }
+        y += 26; scrie(`${numeOpera(d.opera)} · ${c.numeTip(d.tip)}`, `700 26px ${FONT}`, "#2a211b", PAD, LAT, 34);
+        const sub = [c.admin ? numeElev(r.user_id) : "", d.opera?.autor || "", `${ziFrumoasa(d.zi)}${d.ora ? `, ${d.ora}` : ""}`, `${cate(d, n)} enunțuri`].filter(Boolean).join("  ·  ");
+        y += 2; scrie(sub, `400 16px ${FONT}`, "#7a6a5c", PAD, LAT, 24); y += 12;
+        let nr = 0;
+        t.etichete.forEach((et, p) => {
+          const cati = pe[p] || 0, start = nr; nr += cati;
+          y += 14; scrie(et, `700 16px ${FONT}`, acc, PAD, LAT, 24); y += 2;
+          enunturi.slice(start, start + cati).forEach((e, j) => {
+            x.font = `700 18px ${FONT}`; const nrT = `${start + j + 1}.`;
+            if (deseneaza) { x.fillStyle = "#9b8a7b"; x.fillText(nrT, PAD, y + 0); }
+            scrie(e || "(gol)", `400 18px ${FONT}`, e ? "#2a211b" : "#b3a596", PAD + 34, LAT - 34, 27);
+            y += 4;
+          });
+        });
+      });
+      return y + PAD;
+    };
+    x.textBaseline = "top";
+    const H = Math.ceil(treci(false));
+    cv.width = L * K; cv.height = H * K;
+    x.scale(K, K); x.textBaseline = "top";
+    x.fillStyle = "#ffffff"; x.fillRect(0, 0, L, H);
+    treci(true);
+    return { cv, n: alese.length };
+  }
+  const blob = (cv, tip, calit) => new Promise((ok, nu) => cv.toBlob((b) => (b ? ok(b) : nu(new Error("imaginea n-a ieșit"))), tip, calit));
+  function descarca(b, ext) {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(b);
+    a.download = `lucrari-${ziDeAzi()}.${ext}`; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  }
+  async function copiaza() {
+    const { cv, n } = imagine(); if (!n) return;
+    // clipboardul browserelor primește imagini doar ca PNG (JPEG nu e acceptat acolo)
+    const png = blob(cv, "image/png");
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+      showToast(`📋 ${n === 1 ? "Lucrarea e copiată" : `Cele ${n} lucrări sunt copiate`} ca imagine. Lipește cu Ctrl+V.`, { kind: "success", duration: 3600 });
+    } catch {
+      descarca(await png, "png");
+      showToast("Browserul n-a lăsat copierea, așa că imaginea s-a descărcat.", { kind: "info", duration: 4200 });
+    }
+  }
+  async function jpeg() {
+    const { cv, n } = imagine(); if (!n) return;
+    descarca(await blob(cv, "image/jpeg", 0.92), "jpg");
+  }
+
   function deseneaza() {
     deseneazaElevii();
     corp.innerHTML = formular ? lucrareNoua() : deschis ? cititor() : grila();
     if (formular) corp.querySelector("[data-tl-opera]")?.focus();
+    arataBifate();
   }
 
   voal.addEventListener("click", (e) => {
     if (e.target === voal || e.target.closest('[data-tl="inchide"]')) { inchide(); return; }
+    if (e.target.closest("[data-tl-bifa]") || e.target.closest(".tl-bifa")) return; // bifa nu deschide lucrarea
+    if (e.target.closest('[data-tl="copiaza"]')) { copiaza(); return; }
+    if (e.target.closest('[data-tl="jpeg"]')) { jpeg(); return; }
+    if (e.target.closest('[data-tl="toate"]')) {
+      const din = [...corp.querySelectorAll("[data-tl-bifa]")].map((i) => i.dataset.tlBifa);
+      const toate = din.length && din.every((id) => bifate.has(id));
+      for (const id of din) { if (toate) bifate.delete(id); else bifate.add(id); }
+      deseneaza(); return;
+    }
     const el = e.target.closest("[data-tl-elev]");
     if (el) { elevAles = el.dataset.tlElev; deschis = null; deseneaza(); return; }
     const d = e.target.closest("[data-tl-deschide]");
@@ -251,6 +353,12 @@ export function deschideLucrarile(c) {
     if (m) { mod = m.dataset.tlMod; deseneaza(); return; }
     if (e.target.closest('[data-tl="pune"]') && deschis) { const r = deschis; inchide(); c.laPunePeTabla(r, numeElev(r.user_id)); return; }
     if (e.target.closest('[data-tl="singur"]') && deschis) { const r = deschis; inchide(); c.laLucreazaSingur(r); }
+  });
+
+  voal.addEventListener("change", (e) => {
+    const b = e.target.closest?.("[data-tl-bifa]"); if (!b) return;
+    if (b.checked) bifate.add(b.dataset.tlBifa); else bifate.delete(b.dataset.tlBifa);
+    arataBifate();
   });
 
   (async () => {
