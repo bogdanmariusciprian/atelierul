@@ -4,10 +4,11 @@
 
    Cum se face:
    1. Prefacerea (magia): conturul butonului curge în conturul unei benzi drepte, din aceleași
-      12 bucăți curbe; culorile trec în mentă și lavandă. Literele „Vezi lecțiile” se topesc
-      în „Către lecții” (morphing prin câmpuri de distanță, ca la interpolarea fonturilor): se
-      îngroașă, se lățesc ori se îngustează, își schimbă forma, iar „l” și „e” de la capăt se
-      topesc în „i”.
+      12 bucăți curbe; culorile trec în mentă și lavandă. Literele se prefac (morphing prin
+      câmpuri de distanță, ca la interpolarea fonturilor), trecând prin forme care se
+      recunosc: „Vezi” se contopește într-un ochi, care crește și clipește, apoi se face
+      săgeată, țâșnește și se desface în „Către”; „lecțiile” se strânge într-o carte închisă,
+      care crește, se deschide, apoi se desface în „lecții”.
    2. De aici, panglica e o foaie adevărată și se mișcă după legile ei:
       - nu se întinde: orice formă e aceeași foaie, îndoită ori pliată, cu aceeași lungime;
       - se îndoaie doar în jurul unor linii drepte puse de-a curmezișul (generatoarele), deci
@@ -244,68 +245,81 @@ function campDistanta(al, W, H) {
   for (let i = 0; i < N; i++) r[i] = a[i] > 0 ? Math.sqrt(a[i]) - 0.5 : 0.5 - Math.sqrt(b[i]);
   return r;
 }
-// cum se grupează literele: câte litere din „Vezi lecțiile” devin câte litere din „Către lecții”
-// (V→C, e→ă, z→t, i→re; apoi lecți→lecți, iar „ile” de la capăt se topesc într-un singur „i”)
-const GRUP_DIN = [1, 1, 1, 1, 1, 1, 1, 1, 1, 3], GRUP_IN = [1, 1, 1, 2, 1, 1, 1, 1, 1, 1];
-
-/* Fiecare literă își are coregrafia ei, în mai multe trepte (u: 0 începe, 1 a ajuns). În
-   fiecare clipă: m = cât s-a prefăcut forma, pos = cât a mers spre bandă, dil = cât s-a umflat
-   (ori subțiat, negativ), sx/sy = cât s-a lățit și înălțat, rot = rotirea, sw = vârtejul (o
-   răsucire mai mare la mijloc), bul = bombarea (lupa: mijlocul crește; negativ, se strânge),
-   hop = saltul (în em, negativ în sus). La u = 1 toate sunt la locul lor. */
-const umflat = (u, a, b) => Math.sin(Math.PI * fereastra(u, a, b));
-// o tremurătură care se stinge (ca un jeleu), oprită de tot la capăt
-const jeleu = (u, a, amp, om, dec) => (u <= a ? 0 : amp * Math.exp(-dec * (u - a)) * Math.sin(om * (u - a)) * (1 - lin(fereastra(u, 0.86, 1))));
-const COREGRAFII = [
-  // V → C: implozie (se subțiază, se micșorează și se învârte până devine un punct), apoi
-  // explozie (din punct iese C, trece puțin de mărimea lui și revine)
-  (u) => {
-    const a = lin(fereastra(u, 0, 0.42)), e = fereastra(u, 0.42, 1), z = u < 0.42 ? 1 - 0.88 * a : 0.12 + 0.88 * resort(e, 3.5, 12);
-    return { m: lin(fereastra(u, 0.36, 0.48)), pos: lin(fereastra(u, 0, 0.8)), dil: u < 0.42 ? -0.035 * a : -0.035 * (1 - lin(e)),
-      sx: z, sy: z, rot: u < 0.42 ? -2.4 * a : -2.4 * (1 - resort(e, 4, 10)), sw: 1.5 * umflat(u, 0.2, 0.65), bul: 0, hop: 0 };
+// o mărime care trece prin mai multe trepte: [[u, valoare], ...], lin între ele
+const chei = (u, k) => {
+  if (u <= k[0][0]) return k[0][1];
+  for (let i = 1; i < k.length; i++) {
+    if (u <= k[i][0]) { const [a, va] = k[i - 1], [b, vb] = k[i]; return lerp(va, vb, lin((u - a) / (b - a))); }
+  }
+  return k[k.length - 1][1];
+};
+/* Formele în care se contopesc literele: desenate în em (1 em = mărimea literelor), cu
+   mijlocul pe la jumătatea literelor mici. */
+const FORME = {
+  // un ochi: migdala (conturul), irisul plin, cu o sclipire
+  ochi: (x) => {
+    x.beginPath(); x.moveTo(-0.72, 0); x.quadraticCurveTo(0, -0.64, 0.72, 0); x.quadraticCurveTo(0, 0.64, -0.72, 0); x.closePath();
+    x.lineWidth = 0.11; x.lineJoin = "round"; x.stroke();
+    x.beginPath(); x.arc(0, 0, 0.22, 0, 2 * Math.PI); x.fill();
+    x.globalCompositeOperation = "destination-out";
+    x.beginPath(); x.arc(0.075, -0.075, 0.07, 0, 2 * Math.PI); x.fill();
+    x.globalCompositeOperation = "source-over";
   },
-  // e → ă: lățire bombastică (se umflă ca un balon, se preface cât e umflat, se dezumflă tremurând)
-  (u) => {
-    const b = umflat(u, 0, 0.72), w = jeleu(u, 0.62, 0.16, 22, 5);
-    return { m: lin(fereastra(u, 0.25, 0.6)), pos: lin(fereastra(u, 0, 0.85)), dil: 0.045 * b, sx: 1 + 0.35 * b + w, sy: 1 + 0.35 * b - w, rot: 0, sw: 0, bul: 0.4 * b, hop: 0 };
+  // o săgeată groasă, spre dreapta
+  sageata: (x) => {
+    x.beginPath();
+    x.moveTo(-0.72, -0.1); x.lineTo(0.18, -0.1); x.lineTo(0.18, -0.32); x.lineTo(0.74, 0);
+    x.lineTo(0.18, 0.32); x.lineTo(0.18, 0.1); x.lineTo(-0.72, 0.1); x.closePath(); x.fill();
   },
-  // z → t: se întinde în sus (subțire și înalt), se preface, apoi se turtește și revine
-  (u) => {
-    const st = umflat(u, 0, 0.5), sq = umflat(u, 0.45, 0.75), w = jeleu(u, 0.72, 0.1, 20, 6);
-    return { m: lin(fereastra(u, 0.18, 0.45)), pos: lin(fereastra(u, 0, 0.8)), dil: -0.015 * st, sx: 1 - 0.45 * st + 0.3 * sq - w, sy: 1 + 0.75 * st - 0.3 * sq + w,
-      rot: 0.35 * st, sw: 0, bul: 0, hop: -0.25 * st };
+  // o carte deschisă: două pagini curbate, cu rânduri pe ele
+  carte: (x) => {
+    for (const sg of [-1, 1]) {
+      x.beginPath(); x.moveTo(sg * 0.04, -0.24); x.quadraticCurveTo(sg * 0.36, -0.44, sg * 0.74, -0.32);
+      x.lineTo(sg * 0.74, 0.32); x.quadraticCurveTo(sg * 0.36, 0.2, sg * 0.04, 0.38); x.closePath(); x.fill();
+    }
+    x.globalCompositeOperation = "destination-out"; x.lineWidth = 0.05; x.lineCap = "round";
+    for (const sg of [-1, 1]) {
+      for (let k = 0; k < 3; k++) {
+        const y = -0.13 + k * 0.15;
+        x.beginPath(); x.moveTo(sg * 0.16, y); x.quadraticCurveTo(sg * 0.38, y - 0.1, sg * 0.6, y - 0.05); x.stroke();
+      }
+    }
+    x.globalCompositeOperation = "source-over";
   },
-  // i → re: se topește într-o baltă, iar din baltă se ridică „re”
-  (u) => {
-    const t1 = umflat(u, 0, 0.7), w = jeleu(u, 0.62, 0.18, 18, 5);
-    return { m: lin(fereastra(u, 0.3, 0.62)), pos: lin(fereastra(u, 0, 0.85)), dil: 0.05 * t1, sx: 1 + 0.35 * t1 - w, sy: 1 - 0.55 * t1 + w, rot: 0, sw: 0, bul: 0.25 * t1, hop: 0.12 * t1 };
+};
+/* Cuvintele: câte litere de pe buton devin câte litere de pe bandă, prin ce forme trec (în
+   ordine) și coregrafia lor, în trepte (u: 0 începe, 1 a ajuns). m = la ce formă a ajuns
+   (0 cuvântul de pe buton, 1 prima formă, ...), pos = cât a mers spre bandă, s = cât a crescut
+   (zoom), sx/sy = cât s-a lățit și înălțat, rot = rotirea, hop = saltul (în em, negativ în sus),
+   dil = cât s-a umflat, sw = vârtejul, bul = bombarea (ca sub o lupă). */
+const CUVINTE = [
+  {
+    // „Vezi” → ochi (crește, clipește, se uită) → săgeată (se trage înapoi și țâșnește) → „Către”
+    din: 4, in: 5, forme: ["ochi", "sageata"],
+    coreg: (u) => ({
+      m: chei(u, [[0.04, 0], [0.24, 1], [0.42, 1], [0.55, 2], [0.7, 2], [0.92, 3]]),
+      pos: chei(u, [[0, 0], [0.24, 0.12], [0.55, 0.3], [0.63, 0.22], [0.75, 0.8], [0.94, 1]]),
+      s: chei(u, [[0.02, 1], [0.24, 2.1], [0.55, 2.1], [0.7, 1.8], [0.94, 1]]),
+      sx: chei(u, [[0.58, 1], [0.64, 0.8], [0.73, 1.4], [0.82, 1]]),
+      sy: chei(u, [[0.29, 1], [0.33, 0.08], [0.37, 1], [0.58, 1], [0.64, 1.12], [0.73, 0.78], [0.82, 1]]),
+      rot: chei(u, [[0.42, 0], [0.47, 0.12], [0.52, -0.06], [0.56, 0]]),
+      hop: chei(u, [[0, 0], [0.24, -0.55], [0.7, -0.55], [0.94, 0]]),
+      dil: 0, sw: 0, bul: chei(u, [[0.16, 0], [0.24, 0.35], [0.31, 0]]),
+    }),
   },
-  // l: se întoarce ca o carte de joc, în timp ce sare puțin
-  (u) => {
-    const f = lin(fereastra(u, 0.05, 0.75));
-    return { m: lin(fereastra(u, 0.2, 0.6)), pos: lin(fereastra(u, 0, 0.85)), dil: 0.02 * umflat(u, 0, 0.8), sx: Math.cos(2 * Math.PI * f), sy: 1 + 0.1 * umflat(u, 0, 0.75), rot: 0, sw: 0, bul: 0, hop: -0.3 * umflat(u, 0, 0.75) };
-  },
-  // e: vârtej (se răsucește mai tare la mijloc decât pe margini, apoi se desface)
-  (u) => ({ m: lin(fereastra(u, 0.25, 0.65)), pos: lin(fereastra(u, 0, 0.85)), dil: 0.02 * umflat(u, 0, 0.8), sx: 1, sy: 1, rot: 0, sw: 3.2 * umflat(u, 0, 0.85), bul: 0, hop: 0 }),
-  // c: sare sus, se rotește puțin, aterizează turtit și tremură
-  (u) => {
-    const j = umflat(u, 0.05, 0.55), l = umflat(u, 0.5, 0.72), w = jeleu(u, 0.7, 0.1, 22, 6);
-    return { m: lin(fereastra(u, 0.15, 0.5)), pos: lin(fereastra(u, 0, 0.6)), dil: 0, sx: 1 - 0.15 * j + 0.3 * l - w, sy: 1 + 0.2 * j - 0.3 * l + w, rot: -0.5 * j, sw: 0, bul: 0, hop: -0.65 * j };
-  },
-  // ț: se rotește o dată, crescând și ridicându-se, apoi se așază
-  (u) => {
-    const r = lin(fereastra(u, 0.05, 0.8)), b = umflat(u, 0.05, 0.8);
-    return { m: lin(fereastra(u, 0.25, 0.6)), pos: lin(fereastra(u, 0, 0.85)), dil: 0, sx: 1 + 0.3 * b, sy: 1 + 0.3 * b, rot: 2 * Math.PI * r, sw: 0, bul: 0, hop: -0.2 * b };
-  },
-  // i: jeleu (se lățește și se înalță pe rând, tot mai puțin), cu mijlocul bombat
-  (u) => {
-    const w = jeleu(u, 0.1, 0.35, 16, 3.2);
-    return { m: lin(fereastra(u, 0.2, 0.6)), pos: lin(fereastra(u, 0, 0.85)), dil: 0, sx: 1 + w, sy: 1 - w, rot: 0, sw: 0, bul: 0.3 * umflat(u, 0, 0.6), hop: 0 };
-  },
-  // „ile” → i: implozie (totul se strânge spre mijloc, „l” și „e” sunt înghițite de „i”)
-  (u) => {
-    const b = umflat(u, 0, 0.7), w = jeleu(u, 0.6, 0.15, 20, 5);
-    return { m: lin(fereastra(u, 0.15, 0.6)), pos: lin(fereastra(u, 0, 0.85)), dil: -0.02 * b, sx: 1 - 0.2 * b - w, sy: 1 + 0.15 * b + w, rot: 0, sw: 0, bul: -0.7 * b, hop: 0 };
+  {
+    // „lecțiile” → carte (se strânge închisă, crește, se deschide, se clatină) → „lecții”
+    din: 8, in: 6, forme: ["carte"],
+    coreg: (u) => ({
+      m: chei(u, [[0.1, 0], [0.3, 1], [0.66, 1], [0.94, 2]]),
+      pos: chei(u, [[0.08, 0], [0.3, 0.2], [0.66, 0.42], [0.95, 1]]),
+      s: chei(u, [[0.08, 1], [0.3, 1.9], [0.66, 1.9], [0.95, 1]]),
+      sx: chei(u, [[0.08, 1], [0.28, 0.22], [0.36, 0.22], [0.48, 1.12], [0.54, 0.96], [0.6, 1]]),
+      sy: 1,
+      rot: chei(u, [[0.56, 0], [0.6, -0.08], [0.64, 0.04], [0.68, 0]]),
+      hop: chei(u, [[0.08, 0], [0.3, 0.5], [0.66, 0.5], [0.95, 0]]),
+      dil: 0, sw: 0, bul: 0,
+    }),
   },
 ];
 // un câmp de distanță citit între punctele grilei (în afara ei: foarte departe)
@@ -738,41 +752,49 @@ function pregateste(btn) {
     const fsT = Math.min(G.H * 0.6, (0.9 * (G.Lb - 0.6 * G.oT)) / (L0 + (0.2 / 20) * (tot.length - 1)));
     const ls = 0.2 / fsT, W0 = L0 + ls * (tot.length - 1), tinte = [];
     tot.forEach((ch, i) => { if (ch !== " ") tinte.push({ ch, xo: lat(tot.slice(0, i).join("")) + ls * i - W0 / 2, adv: lat(ch) }); });
-    // grupurile (dacă textele nu se potrivesc cu ele, fiecare text e un singur grup)
-    let gd = GRUP_DIN, gi = GRUP_IN;
-    if (gd.reduce((a, b) => a + b, 0) !== din.length || gi.reduce((a, b) => a + b, 0) !== tinte.length) { gd = [din.length]; gi = [tinte.length]; }
-    const A = Math.max(AD, AI) + 0.3, D = Math.max(DD, DI) + 0.25, X0 = -0.35, grupuri = [];
+    // cuvintele (dacă textele nu se potrivesc cu ele, totul e un singur cuvânt, fără forme)
+    const sum = (k) => CUVINTE.reduce((a, w0) => a + w0[k], 0);
+    const cuv = sum("din") === din.length && sum("in") === tinte.length ? CUVINTE
+      : [{ din: din.length, in: tinte.length, forme: [], coreg: (u) => ({ m: lin(u), pos: lin(u), s: 1, sx: 1, sy: 1, rot: 0, hop: 0, dil: 0, sw: 0, bul: 0 }) }];
+    const A = Math.max(AD, AI) + 0.5, D = Math.max(DD, DI) + 0.45, grupuri = [];
     let id0 = 0, it0 = 0;
-    gd.forEach((nd, g) => {
-      const ni = gi[g], S = din.slice(id0, id0 + nd), T = tinte.slice(it0, it0 + ni);
-      id0 += nd; it0 += ni;
+    cuv.forEach((w0) => {
+      const S = din.slice(id0, id0 + w0.din), T = tinte.slice(it0, it0 + w0.in);
+      id0 += w0.din; it0 += w0.in;
       if (!S.length || !T.length) return;
-      // grila e cât cel mai lat dintre cele două grupuri; amândouă stau pe ea la mărimea lor,
-      // aliniate la prima literă (ce n-are pereche se micșorează și dispare ori crește din nimic)
-      const Ws = (S[nd - 1].x + S[nd - 1].w - S[0].x) / fs || 1, Wt = T[ni - 1].xo + T[ni - 1].adv - T[0].xo || 1;
-      const Wg = Math.max(Ws, Wt), kS = 1, kT = 1;
-      const W = Math.ceil((Wg - 2 * X0) * RM), H = Math.ceil((A + D) * RM);
-      const camp = (font, lit, xOf, k) => {
+      // fiecare cuvânt, centrat pe grila lui; formele, tot în mijlocul ei
+      const sS = S[0].x, eS = S[S.length - 1].x + S[S.length - 1].w, cS = (sS + eS) / 2, Ws = (eS - sS) / fs;
+      const sT = T[0].xo, eT = T[T.length - 1].xo + T[T.length - 1].adv, cT = (sT + eT) / 2, Wt = eT - sT;
+      const Wg = Math.max(Ws, Wt, 1.6) + 0.7, X0 = -Wg / 2;
+      const W = Math.ceil(Wg * RM), H = Math.ceil((A + D) * RM);
+      const camp = (deseneaza) => {
         c.width = W; c.height = H;
-        x.font = font; x.textBaseline = "alphabetic"; x.fillStyle = "#000";
-        x.setTransform(k, 0, 0, 1, -X0 * RM, A * RM);
-        lit.forEach((l) => x.fillText(l.ch, xOf(l) * RM, 0));
-        x.setTransform(1, 0, 0, 1, 0, 0);
+        x.fillStyle = "#000"; x.strokeStyle = "#000"; x.globalCompositeOperation = "source-over";
+        deseneaza();
+        x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over";
         const px = x.getImageData(0, 0, W, H).data, al = new Uint8Array(W * H);
         for (let i = 0; i < W * H; i++) al[i] = px[i * 4 + 3];
         return campDistanta(al, W, H);
       };
-      const Ds = camp(fD, S, (l) => (l.x - S[0].x) / fs, kS), Dt = camp(fI, T, (l) => l.xo - T[0].xo, kT);
+      const scrie = (font, lit, xOf) => () => {
+        x.setTransform(1, 0, 0, 1, -X0 * RM, A * RM);
+        x.font = font; x.textBaseline = "alphabetic";
+        lit.forEach((l) => x.fillText(l.ch, xOf(l) * RM, 0));
+      };
+      const F = [
+        camp(scrie(fD, S, (l) => (l.x - cS) / fs)),
+        ...w0.forme.map((f) => camp(() => { x.setTransform(RM, 0, 0, RM, -X0 * RM, (A - 0.33) * RM); FORME[f](x); })),
+        camp(scrie(fI, T, (l) => l.xo - cT)),
+      ];
       const cv = [0, 1].map(() => { const e = document.createElement("canvas"); e.width = W; e.height = H; return e; });
-      const a = 0.04 + (0.25 * g) / gd.length;
       grupuri.push({
-        W, H, Ds, Dt, kS, kT, Wt, x0: S[0].x, base: S[0].y, cu: T[0].xo + Wt / 2, a, b: a + 0.62, cv, im: cv.map((e) => e.getContext("2d").createImageData(W, H)), cheie: "",
-        // mijlocul grupului pe grilă (pe la jumătatea înălțimii literelor mici) și cât de larg
-        // e locul unde lucrează vârtejul și bombarea
-        cx: (Wg / 2 - X0) * RM, cy: (A - 0.28) * RM, R2: (0.5 * RM * Math.max(0.8, Wg)) ** 2, coreg: COREGRAFII[g % COREGRAFII.length],
+        W, H, F, X0, cS, base: S[0].y, cu: cT, cv, im: cv.map((e) => e.getContext("2d").createImageData(W, H)), cheie: "",
+        // mijlocul cuvântului pe grilă (pe la jumătatea literelor mici): în jurul lui crește,
+        // se rotește, se bombează
+        cx: -X0 * RM, cy: (A - 0.33) * RM, R2: (0.6 * RM) ** 2, coreg: w0.coreg,
       });
     });
-    return { fs, fsT, A, X0, dyT: (AI - DI) / 2, grupuri };
+    return { fs, fsT, A, dyT: (AI - DI) / 2, grupuri };
   };
 
   // literele care se topesc unele în altele, desenate pe pânză (peste panglică)
@@ -780,41 +802,44 @@ function pregateste(btn) {
     const intra = fereastra(p, 0, 0.035);
     litere.forEach((l) => { l.style.opacity = morf ? (1 - intra).toFixed(3) : ""; });
     if (!morf || intra <= 0) return;
-    const { fs, fsT, A, X0, dyT, grupuri } = morf;
+    const { fs, fsT, A, dyT, grupuri } = morf;
     const c = lin(fereastra(p, 0.03, 0.28)), adanc = 0.22 * lin(fereastra(p, 0.45, 0.85));
     const cul = [255, 255, 255].map((v, i) => Math.round(lerp(v, [31, 110, 89][i], c)));
     ctx.save();
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
     for (const g of grupuri) {
-      const k = g.coreg(fereastra(p, g.a, g.b)), t = k.pos;
-      // unde stă grila: pe buton (grupul strâns înapoi cât era) și pe bandă (în perspectiva ei)
-      const [P, a, b] = sc.peBanda(G.uTxt + g.cu * fsT), s = fs / RM, kt = fsT / RM;
-      const Xc = X0 / g.kT - g.Wt / 2, Yc = -A + dyT;
-      const Ms = [s / g.kS, 0, 0, s, g.x0 + (fs * X0) / g.kS, g.base - fs * A];
-      const Mt = [(a[0] * kt) / g.kT, (a[1] * kt) / g.kT, b[0] * kt, b[1] * kt, P[0] + (a[0] * Xc + b[0] * Yc) * fsT, P[1] + (a[1] * Xc + b[1] * Yc) * fsT];
+      const k = g.coreg(fereastra(p, 0.03, 0.97)), t = k.pos;
+      // unde stă grila: pe buton și pe bandă (în perspectiva ei), cu mijlocul cuvântului în mijloc
+      const [P, a, b] = sc.peBanda(G.uTxt + g.cu * fsT), s = fs / RM, kt = fsT / RM, Yc = -A + dyT;
+      const Ms = [s, 0, 0, s, g.cS + fs * g.X0, g.base - fs * A];
+      const Mt = [a[0] * kt, a[1] * kt, b[0] * kt, b[1] * kt, P[0] + (a[0] * g.X0 + b[0] * Yc) * fsT, P[1] + (a[1] * g.X0 + b[1] * Yc) * fsT];
       const M0 = Ms.map((v, i) => lerp(v, Mt[i], t));
-      // treapta din coregrafie: lățire, înălțare și rotire în jurul mijlocului grupului, plus saltul
-      const cr = Math.cos(k.rot), sr = Math.sin(k.rot), la = cr * k.sx, lb = sr * k.sx, lc = -sr * k.sy, ld = cr * k.sy;
+      // treapta din coregrafie: crește (zoom), se lățește, se înalță și se rotește în jurul
+      // mijlocului cuvântului, plus saltul
+      const cr = Math.cos(k.rot), sr = Math.sin(k.rot), zx = k.s * k.sx, zy = k.s * k.sy;
+      const la = cr * zx, lb = sr * zx, lc = -sr * zy, ld = cr * zy;
       const le = g.cx - (la * g.cx + lc * g.cy), lf = g.cy - (lb * g.cx + ld * g.cy), fsC = lerp(fs, fsT, t);
       const M = [M0[0] * la + M0[2] * lb, M0[1] * la + M0[3] * lb, M0[0] * lc + M0[2] * ld, M0[1] * lc + M0[3] * ld,
         M0[0] * le + M0[2] * lf + M0[4], M0[1] * le + M0[3] * lf + M0[5] + k.hop * fsC];
-      // forma: unde amestecul distanțelor (umflat ori subțiat, răsucit ori bombat) trece prin
-      // zero, cu marginea netezită pe un pixel
-      const px = Math.sqrt(Math.abs(M0[0] * M0[3] - M0[1] * M0[2])) * dpr * Math.max(0.35, Math.sqrt(Math.abs(k.sx * k.sy)));
+      // forma: între două forme vecine din șir, unde amestecul distanțelor (umflat, răsucit ori
+      // bombat) trece prin zero, cu marginea netezită pe un pixel
+      const px = dpr * Math.max(Math.sqrt(Math.abs(M[0] * M[3] - M[1] * M[2])), 0.35 * Math.sqrt(Math.abs(M0[0] * M0[3] - M0[1] * M0[2])));
       const cheie = [k.m, k.dil, k.sw, k.bul, px].map((v) => v.toFixed(4)).join("|") + cul;
       if (cheie !== g.cheie) {
         g.cheie = cheie;
-        const d0 = g.im[0].data, d1 = g.im[1].data, W = g.W, H = g.H, m = k.m, dil = k.dil * RM, deformat = k.sw !== 0 || k.bul !== 0;
+        const nF = g.F.length - 1, mm = Math.max(0, Math.min(nF, k.m)), i0 = Math.min(nF - 1, Math.floor(mm)), m = mm - i0;
+        const FA = g.F[i0], FB = g.F[i0 + 1];
+        const d0 = g.im[0].data, d1 = g.im[1].data, W = g.W, H = g.H, dil = k.dil * RM, deformat = k.sw !== 0 || k.bul !== 0;
         for (let y = 0, i = 0; y < H; y++) {
           for (let x = 0; x < W; x++, i++) {
             let D;
-            if (!deformat) D = lerp(g.Ds[i], g.Dt[i], m);
+            if (!deformat) D = lerp(FA[i], FB[i], m);
             else {
               const dx = x - g.cx, dy = y - g.cy, f = Math.exp(-(dx * dx + dy * dy) / g.R2), q = 1 - k.bul * f;
               let qx = dx * q, qy = dy * q;
               if (k.sw) { const an = k.sw * f, c1 = Math.cos(an), s1 = Math.sin(an); const r = qx * c1 - qy * s1; qy = qx * s1 + qy * c1; qx = r; }
               const sx = g.cx + qx, sy = g.cy + qy;
-              D = lerp(citeste(g.Ds, W, H, sx, sy), citeste(g.Dt, W, H, sx, sy), m);
+              D = lerp(citeste(FA, W, H, sx, sy), citeste(FB, W, H, sx, sy), m);
             }
             let o = 0.5 - (D - dil) * px;
             o = o <= 0 ? 0 : o >= 1 ? 255 : o * 255;
