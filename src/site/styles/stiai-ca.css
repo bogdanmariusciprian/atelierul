@@ -1,0 +1,139 @@
+/* =========================================================
+   „Știai că…”: bilețel galben lipit cu bandă în colțul
+   din dreapta sus al bannerului de pe Acasă.
+   Pe ecrane mai înguste stă sub banner, în același stil.
+   ========================================================= */
+.page-hero--cu-bilet {
+  position: relative;
+  container-type: inline-size;
+}
+
+.stiai {
+  position: relative;
+  width: 172px;
+  margin: var(--space-lg) auto 0;
+  padding: 20px 14px 10px;
+  text-align: left;
+  color: #3f3512;
+  font-family: "Caveat", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.35), transparent 30%),
+    linear-gradient(165deg, #fff8bf 0%, #ffef8f 60%, #fde67c 100%);
+  border-radius: 2px 2px 3px 18px / 2px 2px 3px 8px;
+  box-shadow:
+    0 1px 1px rgb(80 60 0 / 0.08),
+    0 12px 18px -10px rgb(80 60 0 / 0.45),
+    inset 0 -14px 18px -16px rgb(120 90 0 / 0.35);
+  transform: rotate(2.5deg);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  z-index: 1;
+}
+
+/* banda adezivă, semitransparentă, puțin strâmbă */
+.stiai::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 64px;
+  height: 21px;
+  transform: translateX(-50%) rotate(-5deg);
+  background: rgb(255 255 255 / 0.55);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  -webkit-mask: linear-gradient(90deg, transparent 0 2px, #000 2px calc(100% - 2px), transparent 0);
+          mask: linear-gradient(90deg, transparent 0 2px, #000 2px calc(100% - 2px), transparent 0);
+}
+
+.stiai:hover {
+  transform: rotate(0.5deg) translateY(-2px);
+  box-shadow:
+    0 1px 1px rgb(80 60 0 / 0.08),
+    0 16px 22px -10px rgb(80 60 0 / 0.45),
+    inset 0 -14px 18px -16px rgb(120 90 0 / 0.35);
+}
+
+.stiai__cap {
+  margin: 0 0 2px;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #8a5a00;
+}
+
+.stiai__text {
+  margin: 0;
+  font-size: 1.12rem;
+  line-height: 1.12;
+}
+
+.stiai__jos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.stiai__sursa {
+  font: 500 0.68rem/1.2 var(--font-body, system-ui, sans-serif);
+  color: rgb(63 53 18 / 0.65);
+  text-decoration: none;
+}
+
+a.stiai__sursa:hover {
+  color: #3f3512;
+  text-decoration: underline;
+}
+
+.stiai__alt {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(138 90 0 / 0.1);
+  color: #8a5a00;
+  font: 700 0.85rem/1 var(--font-body, system-ui, sans-serif);
+  cursor: pointer;
+}
+
+.stiai__alt:hover {
+  background: rgb(138 90 0 / 0.2);
+}
+
+.stiai__alt:focus-visible {
+  outline: 2px solid #8a5a00;
+  outline-offset: 2px;
+}
+
+.stiai--intoarce .stiai__text {
+  animation: stiai-apare 0.35s ease;
+}
+
+@keyframes stiai-apare {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* banner lat: bilețelul se lipește în colțul din dreapta sus, ieșind puțin peste margine */
+@container (min-width: 1020px) {
+  .stiai {
+    position: absolute;
+    top: -16px;
+    right: -14px;
+    width: 152px;
+    margin: 0;
+    padding: 18px 12px 9px;
+  }
+  .stiai__cap { font-size: 1.25rem; }
+  .stiai__text { font-size: 1.05rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stiai,
+  .stiai--intoarce .stiai__text {
+    transition: none;
+    animation: none;
+  }
+}
