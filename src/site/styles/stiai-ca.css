@@ -140,18 +140,16 @@ a.stiai__sursa:hover {
 
 /* =========================================================
    Biletul scris de mână (Acasă): footerul are, sus, pe dreapta, un buzunar
-   cusut din același material ca el, iar biletul e băgat în buzunar: partea
-   de sus, cu scrisul, iese afară, restul e înăuntru, după fața buzunarului.
+   croit în el (ca la sacouri): o tăietură orizontală, cu un paramânt îngust
+   dedesubt, cusut la capete, iar footerul de sub ea e fața buzunarului.
+   Biletul e băgat în buzunar: partea de sus, cu scrisul, iese afară, restul e
+   înăuntru, iar marginile lui se ghicesc prin fața buzunarului.
+   - Gura buzunarului: o tăietură întunecată, mai lată decât biletul, cu buza
+     de sus luminată.
    - Biletul: o foaie, puțin strâmbă, care își lasă umbra; spre gura
-     buzunarului intră în umbră.
-   - Gura buzunarului: se cască puțin, iar de o parte și de alta a biletului
-     se vede întunericul dinăuntru.
-   - Fața buzunarului: țesătură (fire în diagonală, abia văzute), puțin
-     umflată de bilet (lumina vine de sus din stânga), cu buza de sus ușor
-     arcuită, cu tivul întors și cusut, cu o cusătură de jur împrejur, din
-     ață deschisă la culoare, și cu câte o întăritură în colțurile de sus;
-     marginile biletului se ghicesc prin ea; e cusută peste footer, deci își
-     lasă o umbră scurtă pe el.
+     buzunarului intră în umbră; e puțin șifonată, doar în colțul din
+     dreapta (două cute, ca la hârtie: o muchie clară, luminată, și o față
+     în umbră lângă ea).
    (Fără JavaScript, biletul rămâne deasupra footerului, tot în buzunarul lui.)
    ========================================================= */
 .nota-mana {
@@ -161,34 +159,37 @@ a.stiai__sursa:hover {
   margin-bottom: 0;
 }
 .site-footer > .nota-mana { margin-top: 0; padding-top: 0.9rem; }
-.site-footer > .nota-mana + .site-footer__cols { padding-top: 0.9rem; }
+.site-footer > .nota-mana + .site-footer__cols { padding-top: 0.7rem; }
 .nota-mana__buzunar {
-  --ata: rgba(246, 251, 248, 0.92);          /* ața cusăturilor */
-  --ata-umbra: rgba(18, 62, 50, 0.28);
+  --adanc: 30px;                   /* cât din bilet e în buzunar */
+  --ata: rgba(18, 62, 50, 0.2);    /* ața cusăturilor */
   position: relative;
   display: inline-block;
-  margin-right: 16px;
-  padding-bottom: 18px;            /* cât coboară fața buzunarului sub bilet */
+  margin-right: 22px;
+  padding-bottom: 16px;            /* cât coboară buzunarul sub bilet */
 }
-/* întunericul dinăuntru, la gura buzunarului (se vede pe lângă bilet) */
+/* gura buzunarului: tăietura, cu întunericul dinăuntru (se vede pe lângă bilet) */
 .nota-mana__gura {
   position: absolute;
-  left: -12px;
-  right: -12px;
-  bottom: 40px;
-  height: 9px;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 100%, rgba(10, 40, 32, 0.5), rgba(10, 40, 32, 0.22) 60%, transparent 75%);
+  left: -18px;
+  right: -18px;
+  bottom: calc(var(--adanc) + 16px - 1px);
+  height: 5px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0 1px, rgba(10, 40, 32, 0.3) 1px, rgba(10, 40, 32, 0.62));
 }
 .nota-mana__bilet {
   position: relative;
   display: block;
-  padding: 7px 18px 34px 18px;     /* jos: partea din buzunar */
-  transform: rotate(-1.3deg);
+  padding: 7px 18px var(--adanc) 18px;
+  transform: rotate(-1.2deg);
   transform-origin: 50% 100%;
   border-radius: 2px;
-  /* hârtia: albă, spre gura buzunarului tot mai în umbră */
-  background: linear-gradient(180deg, #fffefa 50%, #e6ece8 100%);
+  /* hârtia: albă, spre gura buzunarului tot mai în umbră; spre dreapta, puțin mai mată,
+     acolo unde e șifonată */
+  background:
+    radial-gradient(60px 40px at calc(100% - 26px) 30%, rgba(18, 62, 50, 0.035), transparent),
+    linear-gradient(180deg, #fffefa calc(100% - var(--adanc) - 14px), #e8ede9 calc(100% - var(--adanc)), #d9e2dd);
   box-shadow: 1px 2px 4px rgba(18, 62, 50, 0.16), 0 0 0 1px rgba(18, 62, 50, 0.05);
   font-family: Caveat, "Segoe Print", cursive;
   font-size: 22px;
@@ -196,53 +197,88 @@ a.stiai__sursa:hover {
   color: #16241f;
   text-align: right;
 }
-/* fața buzunarului: acoperă partea de jos a biletului */
+/* cutele (două, doar în colțul din dreapta): fiecare e o muchie subțire care prinde lumina,
+   cu o față puțin în umbră lângă ea, care se stinge treptat, ca la hârtia îndoită și
+   netezită la loc */
+.nota-mana__bilet::before,
+.nota-mana__bilet::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  pointer-events: none;
+}
+/* prima: de pe marginea de sus până pe cea din dreapta (colțul a fost îndoit) */
+.nota-mana__bilet::before {
+  top: 0;
+  width: 58px;
+  height: 44px;
+  border-top-right-radius: 2px;
+  background: linear-gradient(to top right,
+    transparent 38%, rgba(18, 62, 50, 0.07) 49.4%,
+    rgba(255, 255, 255, 1) 49.6% 50.6%,
+    rgba(18, 62, 50, 0.05) 51%, rgba(18, 62, 50, 0.025) 100%);
+}
+/* a doua: pornește de pe marginea din dreapta, mai jos, și se stinge spre text */
+.nota-mana__bilet::after {
+  top: 46%;
+  width: 84px;
+  height: 14px;
+  background: linear-gradient(to bottom right,
+    transparent 30%, rgba(255, 255, 255, 0.9) 49.5% 50.5%,
+    rgba(18, 62, 50, 0.07) 51%, transparent 72%);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 75%);
+  mask-image: linear-gradient(90deg, transparent, #000 75%);
+}
+/* fața buzunarului: e chiar footerul (aceeași culoare), deci nu se vede decât paramântul */
 .nota-mana__fata {
   position: absolute;
-  left: -16px;
-  right: -16px;
+  left: -22px;
+  right: -22px;
   bottom: 0;
-  height: 48px;
-  /* buza de sus, ușor arcuită (o umflă biletul); jos, colțuri rotunjite */
-  border-radius: 50% 50% 11px 11px / 4px 4px 11px 11px;
-  background:
-    /* întăriturile din colțurile de sus (cusături dese) */
-    linear-gradient(var(--ata-umbra), var(--ata-umbra)) 7px 3px / 2px 9px no-repeat,
-    linear-gradient(var(--ata-umbra), var(--ata-umbra)) calc(100% - 7px) 3px / 2px 9px no-repeat,
-    /* tivul de sus, întors: muchia luminată, apoi pliul lui, în umbră */
-    linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0 1px, rgba(255, 255, 255, 0.14) 1px 8px, rgba(18, 62, 50, 0.1) 8px 9px, transparent 9px),
-    /* marginile biletului se ghicesc prin țesătură */
-    linear-gradient(90deg, transparent 15px, rgba(18, 62, 50, 0.05) 15px 17px, transparent 17px calc(100% - 17px), rgba(18, 62, 50, 0.05) calc(100% - 17px) calc(100% - 15px), transparent calc(100% - 15px)),
-    /* umflătura: lumină sus-stânga, umbră jos-dreapta */
-    radial-gradient(ellipse 70% 120% at 35% 10%, rgba(255, 255, 255, 0.28), transparent 70%),
-    linear-gradient(175deg, transparent 50%, rgba(18, 62, 50, 0.07)),
-    /* țesătura: fire fine în diagonală */
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(-45deg, rgba(18, 62, 50, 0.035) 0 1px, transparent 1px 3px),
-    var(--color-surface);
-  /* cusută peste footer: o umbră scurtă pe el */
-  box-shadow: 0 1px 1px rgba(18, 62, 50, 0.14), 0 3px 6px rgba(18, 62, 50, 0.1), inset 0 -1px 1px rgba(18, 62, 50, 0.06);
+  height: calc(var(--adanc) + 16px);
+  background: var(--color-surface);
 }
-/* cusăturile, din ață deschisă, cu umbra lor: a tivului și cea de jur împrejur */
-.nota-mana__fata::before,
+/* paramântul: o fâșie îngustă, puțin în relief, sub gura buzunarului */
+.nota-mana__fata::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 0;
+  height: 9px;
+  border-radius: 2px;
+  /* rotunjit ca o fâșie de material îndoită: buza de sus prinde lumina, jos intră în umbră
+     și își lasă o umbră scurtă pe footer */
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0 1px, rgba(255, 255, 255, 0.3) 2px, rgba(255, 255, 255, 0.05) 5px, rgba(18, 62, 50, 0.07) 8px, rgba(18, 62, 50, 0.16) 9px);
+  box-shadow: 0 1px 2px rgba(18, 62, 50, 0.12);
+}
+/* cusăturile: la capete, câte o întăritură scurtă, din ață de aceeași culoare; sub
+   paramânt, o cusătură măruntă */
 .nota-mana__fata::after {
   content: "";
   position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 0;
+  height: 13px;
+  background:
+    repeating-linear-gradient(180deg, var(--ata) 0 1px, transparent 1px 2px) 3px 1px / 3px 8px no-repeat,
+    repeating-linear-gradient(180deg, var(--ata) 0 1px, transparent 1px 2px) calc(100% - 3px) 1px / 3px 8px no-repeat,
+    repeating-linear-gradient(90deg, var(--ata) 0 3px, transparent 3px 6px) 8px 12px / calc(100% - 16px) 1px no-repeat;
+}
+/* biletul, prin fața buzunarului: i se ghicesc marginile (sub paramânt) */
+.nota-mana__urma {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 16px;
+  height: calc(var(--adanc) - 12px);
+  transform: rotate(-1.2deg);
+  transform-origin: 50% 100%;
+  /* materialul, întins peste hârtie, e un pic mai luminos; pe margini se îndoaie moale */
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: -1px 0 1px rgba(255, 255, 255, 0.45), 1px 1px 2px rgba(18, 62, 50, 0.07), 0 2px 3px rgba(18, 62, 50, 0.04);
   pointer-events: none;
-  filter: drop-shadow(0 0.8px 0 var(--ata-umbra));
-}
-.nota-mana__fata::before {
-  left: 12px;
-  right: 12px;
-  top: 5px;
-  height: 1.5px;
-  background: repeating-linear-gradient(90deg, var(--ata) 0 5px, transparent 5px 8px);
-}
-.nota-mana__fata::after {
-  inset: 13px 5px 5px;
-  border: 1.5px dashed var(--ata);
-  border-top: 0;
-  border-radius: 0 0 8px 8px;
 }
 .nota-mana a {
   color: #088060;
