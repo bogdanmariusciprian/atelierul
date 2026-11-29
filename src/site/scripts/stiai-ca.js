@@ -96,7 +96,7 @@ export function renderStiaiCa() {
    ========================================================= */
 const COLT = {
   // l: lungimea pe care se face îndoirea; t: unghiul la care ajunge (2,6 rad ≈ 150°)
-  repaus: { a: 150, b: 240, l: 118, t: 2.55 },
+  repaus: { a: 136, b: 216, l: 112, t: 2.55 },
   ridicat: { a: 132, b: 600, l: 124, t: 2.7 },
   W: 640, H: 300,
   M: 48, K: 32,              // fâșii de-a lungul pliului × puncte pe fâșie
@@ -274,6 +274,16 @@ varying vec3 vN; varying float vZ; varying float vD; varying float vQ; varying v
 uniform vec3 uL; uniform vec2 uM; uniform vec3 uA; uniform float uG;
 uniform vec2 uF; uniform vec2 uU; uniform vec2 uHero; uniform vec3 uGd;
 uniform vec3 uBg; uniform vec3 uC0; uniform vec3 uC1; uniform vec2 uAlf; uniform float uTarie;
+uniform vec4 uLinSt; uniform vec4 uLinJos;
+// cât din pixel acoperă linia de 1 px de pe marginea hârtiei (v: depărtarea de margine)
+float peMargine(float v) {
+#ifdef GL_OES_standard_derivatives
+  float w = max(fwidth(v), 0.05);
+  return clamp((1.0 - v) / w + 0.5, 0.0, 1.0);
+#else
+  return 1.0 - step(1.0, v);
+#endif
+}
 float zg(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y);
@@ -293,6 +303,10 @@ void main() {
   vec2 hp = vec2(mat.x, uHero.y - mat.y);
   float t = clamp(0.5 + dot(hp - 0.5 * uHero, uGd.xy) / uGd.z, 0.0, 1.0);
   vec3 fata = mix(uBg, mix(uC0, uC1, t), mix(uAlf.x, uAlf.y, t));
+  // liniile subțiri de pe marginile bannerului (albă pe stânga, mov-pal jos) sunt pe hârtie:
+  // se ridică odată cu ea, nu se opresc la pliu
+  fata = mix(fata, uLinJos.rgb, uLinJos.a * peMargine(mat.y));
+  fata = mix(fata, uLinSt.rgb, uLinSt.a * peMargine(mat.x));
   vec3 c;
   if (dos) {
     c = vec3(248.0, 247.0, 250.0) / 255.0 * I;
@@ -420,10 +434,18 @@ function renderColtulCuCitat(hero) {
     let fond = rgba(getComputedStyle(hero).backgroundColor);
     for (let el = hero.parentElement; !opac(fond) && el; el = el.parentElement) fond = rgba(getComputedStyle(el).backgroundColor);
     const bg = opac(fond) ? fond.slice(0, 3).map((v) => v / 255) : [1, 1, 1];
+    // liniile de pe margini: umbrele „inset” de 1 px din stil (spre dreapta = stânga, în sus = jos)
+    const linie = (dx, dy) => {
+      for (const m of getComputedStyle(hero).boxShadow.matchAll(/(rgba?\([^)]*\))\s+(-?[\d.]+)px\s+(-?[\d.]+)px[^,]*?inset/g)) {
+        if (+m[2] === dx && +m[3] === dy) { const c = rgba(m[1]); return [c[0] / 255, c[1] / 255, c[2] / 255, c.length > 3 ? c[3] : 1]; }
+      }
+      return [0, 0, 0, 0];
+    };
+    const linSt = linie(1, 0), linJos = linie(0, -1);
     const g = getComputedStyle(hero).backgroundImage.match(/linear-gradient\(\s*([\d.]+)deg\s*,\s*(rgba?\([^)]*\))[^,]*,\s*(rgba?\([^)]*\))/);
-    if (!g) return { bg, c0: FATA.map((v) => v / 255), c1: FATA.map((v) => v / 255), a0: 1, a1: 1, ung: Math.PI * 0.75 };
+    if (!g) return { bg, linSt, linJos, c0: FATA.map((v) => v / 255), c1: FATA.map((v) => v / 255), a0: 1, a1: 1, ung: Math.PI * 0.75 };
     const c0 = rgba(g[2]), c1 = rgba(g[3]);
-    return { bg, c0: c0.slice(0, 3).map((v) => v / 255), c1: c1.slice(0, 3).map((v) => v / 255), a0: c0.length > 3 ? c0[3] : 1, a1: c1.length > 3 ? c1[3] : 1, ung: (+g[1] * Math.PI) / 180 };
+    return { bg, linSt, linJos, c0: c0.slice(0, 3).map((v) => v / 255), c1: c1.slice(0, 3).map((v) => v / 255), a0: c0.length > 3 ? c0[3] : 1, a1: c1.length > 3 ? c1[3] : 1, ung: (+g[1] * Math.PI) / 180 };
   })();
   /* lumina pentru umbre: o bază legată de direcția ei și cât cuprinde harta umbrelor */
   const LZ = (() => {
@@ -757,6 +779,7 @@ function renderColtulCuCitat(hero) {
     gl.uniform3f(u("uBg"), ...banner.bg); gl.uniform3f(u("uC0"), ...banner.c0); gl.uniform3f(u("uC1"), ...banner.c1);
     gl.uniform2f(u("uAlf"), banner.a0, banner.a1);
     gl.uniform1f(u("uTarie"), TARIE_UMBRA);
+    gl.uniform4f(u("uLinSt"), ...banner.linSt); gl.uniform4f(u("uLinJos"), ...banner.linJos);
     lumina(h);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, glP.ib);
     gl.drawElements(gl.TRIANGLES, glP.nIdx, gl.UNSIGNED_SHORT, 0);
