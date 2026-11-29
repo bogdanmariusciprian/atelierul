@@ -65,6 +65,11 @@
   color: var(--color-text);
 }
 
+.news-links__label sub {
+  font-size: 0.7em;
+  line-height: 0;
+}
+
 .news-links__note {
   font-size: 0.85rem;
   color: var(--color-text-muted);

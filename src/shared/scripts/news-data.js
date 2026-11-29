@@ -172,8 +172,10 @@ export const WHATS_NEW = [
 ];
 
 // --- Linkuri utile (fixed, left column) -------------------
+// `label` e HTML (DOOM are „3” ca indice).
 export const USEFUL_LINKS = [
-  { label: "dexonline.ro", note: "Dicționar explicativ", href: "https://dexonline.ro" },
-  { label: "DOOM 3", note: "Norme ortografice", href: "https://dexonline.ro" },
-  { label: "Sinonime & antonime", note: "Caută pe dexonline", href: "https://dexonline.ro" },
+  { label: "DEX", note: "Dicționarul explicativ", href: "https://dexonline.ro/" },
+  { label: "DOOM<sub>3</sub>", note: "Cum se scrie corect", href: "https://doom.lingv.ro/" },
+  { label: "DELR", note: "Dicționarul etimologic", href: "https://delr.lingv.ro/" },
+  { label: "Etymonline", note: "Etimologii englezești", href: "https://www.etymonline.com/" },
 ];
