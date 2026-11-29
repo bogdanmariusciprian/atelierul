@@ -263,7 +263,7 @@ function pregateste(btn) {
     const H = 0.62 * h, hw0 = H / 2;
     const g = {
       H, hw0, hwT: 0.46 * hw0, yc: 0.38 * h, x0: 0.07 * w, Lb: 0.62 * w, Lh: 0.42 * w, Hh: 1.24 * h,
-      alfaF: -Math.atan2(0.1 * h, 0.68 * w), Zc: 4.5 * h,
+      alfaF: -Math.atan2(0.1 * h, 0.68 * w), Zc: 3.2 * h,
     };
     const lung = [0.27 * w, 0.37 * w, 0.2 * w];         // bucățile cozii, din față spre spate
     g.varfC = 0.07 * w;                                 // capătul cozii, tăiat în vârf
@@ -310,7 +310,7 @@ function pregateste(btn) {
     phiJ: Math.PI * (1 - resort(fereastra(p, 0.52, 0.82), 7, 13)),      // aripa de jos, puțin după
     // pliurile cozii, unul după altul, din față spre spate; bucățile mai mici, mai repede
     fi: [[0.29, 0.7, 6], [0.37, 0.78, 7.5], [0.45, 0.86, 9]].map(([a, b, om]) => resort(fereastra(p, a, b), 7.5, om)),
-    beta: 0.2 * resort(fereastra(p, 0.32, 0.95), 5, 8),                 // arcuirea benzii (hârtia e țeapănă)
+    beta: 0.42 * resort(fereastra(p, 0.32, 0.95), 5, 8),                // arcuirea benzii
     val: fereastra(p, 0.5, 1),                                           // unda care trece prin bandă
   });
 
@@ -322,7 +322,7 @@ function pregateste(btn) {
     const tau = st.val, inv = tau <= 0 ? 0 : (1 - Math.exp(-20 * tau)) * Math.exp(-3 * tau) * (1 - tau) * (1 - tau);
     for (let i = 0; i <= NB; i++) {
       const xi = i / NB;
-      PS.push(st.beta * Math.sin(2 * Math.PI * xi) + 0.16 * inv * Math.sin(2 * Math.PI * (1.3 * xi + 2.4 * tau)) * Math.sin(Math.PI * xi));
+      PS.push(st.beta * Math.sin(1.5 * Math.PI * xi) + 0.16 * inv * Math.sin(2 * Math.PI * (1.3 * xi + 2.4 * tau)) * Math.sin(Math.PI * xi));
     }
     for (let i = 0; i < NB; i++) { const ps = (PS[i] + PS[i + 1]) / 2; X.push(X[i] + du * Math.cos(ps)); Z.push(Z[i] + du * Math.sin(ps)); }
     const ia = (u) => { const f = strans((u - G.uB0) / (G.Lb - G.uB0)) * NB, i = Math.min(NB - 1, Math.floor(f)); return [i, f - i]; };
@@ -388,6 +388,46 @@ function pregateste(btn) {
     banda.grad = degrade(E(bandaP(uMin, 0)), sub(E(bandaP(G.uB0, 1)), E(bandaP(G.uB0, 0))),
       opriri.map(([u, n]) => [E(bandaP(u, 0)), lumineaza(material(tMat(u)), Rn(n))]));
 
+    // capătul cozii, răsucit: d = cât e de departe de pliu, iar foaia se încovoaie tot mai mult
+    // cu cât d crește (cât se pliază, atât se și răsucește)
+    const rasucita = (q, Tk, W) => {
+      const pf = G.pliuri[2], nu = pf.nu, l3 = [pf.l[0], pf.l[1], 0];
+      const dist = (x) => -fp(2)(x), dmax = Math.max(1, ...q.map(dist)), kap = (1.1 * st.fi[2]) / dmax;
+      const loc = (u, v, sg) => {
+        const d = Math.max(0, dist([u, v])), a = (u - pf.M) * pf.l[0] + v * pf.l[1];
+        const s1 = Math.sin(kap * d) / kap, c1 = (1 - Math.cos(kap * d)) / kap;
+        return [pf.M + a * pf.l[0] - s1 * nu[0], a * pf.l[1] - s1 * nu[1], sg * c1];
+      };
+      // se răsucește spre spate (departe de cel care privește)
+      const vf = q.reduce((b, x) => (dist(x) > dist(b) ? x : b), q[0]);
+      const sg = aplica(Tk, loc(vf[0], vf[1], 1))[2] < W(vf[0], vf[1])[2] ? 1 : -1;
+      const Wc = (u, v) => { const r = aplica(Tk, loc(u, v, sg)); return [G.x0 + r[0], G.yc + r[1], r[2]]; };
+      const normala = (d) => {
+        const dd = [-Math.cos(kap * d) * nu[0], -Math.cos(kap * d) * nu[1], sg * Math.sin(kap * d)];
+        let n = [l3[1] * dd[2] - l3[2] * dd[1], l3[2] * dd[0] - l3[0] * dd[2], l3[0] * dd[1] - l3[1] * dd[0]];
+        if (l3[0] * -nu[1] - l3[1] * -nu[0] < 0) n = n.map((x) => -x);
+        return Rn(mv(Tk.R, n));
+      };
+      // în fâșii paralele cu pliul (ca să urmeze încovoierea), toate într-o singură formă
+      const NF = 10, poli = [], pts3 = [];
+      for (let i = 0; i < NF; i++) {
+        let f = taie(q, (x) => dist(x) - (dmax * i) / NF).poli;
+        if (f.length) f = taie(f, (x) => (dmax * (i + 1)) / NF - dist(x)).poli;
+        if (!f.length) continue;
+        const pts = f.map(([u, v]) => Wc(u, v));
+        pts3.push(...pts); poli.push(pts.map(E));
+      }
+      const am = q.reduce((a, x) => a + (x[0] - pf.M) * pf.l[0] + x[1] * pf.l[1], 0) / q.length;
+      const pe = (d) => [pf.M + am * pf.l[0] - d * nu[0], am * pf.l[1] - d * nu[1]];
+      const P0 = pe(0), P1 = [P0[0] + pf.l[0], P0[1] + pf.l[1]];
+      const puncte = [];
+      for (let i = 0; i <= NF; i++) { const d = (dmax * i) / NF, x = pe(d); puncte.push([E(Wc(...x)), lumineaza(material(tMat(x[0])), normala(d))]); }
+      return {
+        poli, z: pts3.reduce((a, P) => a + P[2], 0) / Math.max(1, pts3.length), tex: textura(W, 0, 0),
+        grad: degrade(E(Wc(...P0)), sub(E(Wc(...P1)), E(Wc(...P0))), puncte),
+      };
+    };
+
     // bucățile cozii: fiecare plată, cu tonul ei, întoarsă de pliurile dinaintea ei
     const coada = [];
     for (let k = 1; k <= 3; k++) {
@@ -396,6 +436,7 @@ function pregateste(btn) {
       if (!q.length) continue;
       const Tk = lant(G.pliuri, ung, k);
       const W = (u, v) => { const r = aplica(Tk, [u, v, 0]); return [G.x0 + r[0], G.yc + r[1], r[2]]; };
+      if (k === 3 && st.fi[2] > 0.01) { coada.push(rasucita(q, Tk, W)); continue; }
       const pts = q.map(([u, v]) => W(u, v)), n = Rn(mv(Tk.R, [0, 0, 1]));
       const us = q.map((x) => x[0]), u0 = Math.min(...us), u1 = Math.max(...us);
       coada.push({
