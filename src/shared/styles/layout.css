@@ -360,6 +360,46 @@ body:has(.admin-quick__panel:not([hidden])) .liceu-fab {
   color: var(--color-text-muted);
 }
 
+/* rândurile textului se împart egal (nu rămâne un cuvânt singur pe ultimul rând) */
+.page-hero__lead--echilibrat { text-wrap: balance; }
+
+/* „altfel” din bannerul de pe Acasă: scris de mână, subliniat cu o linie trasă de mână,
+   care se desenează o singură dată, când se deschide pagina */
+.altfel {
+  position: relative;
+  display: inline-block;
+  margin-left: 0.08em;
+  font-family: Caveat, "Segoe Print", cursive;
+  font-weight: 700;
+  font-size: 1.55em;
+  line-height: 1;
+  color: var(--color-primary);
+  transform: rotate(-3deg) translateY(0.04em);
+}
+.altfel__linie {
+  position: absolute;
+  left: -2%;
+  bottom: -0.16em;
+  width: 104%;
+  height: 0.3em;
+  overflow: visible;
+}
+.altfel__linie path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.55;
+  stroke-dasharray: 110;
+  stroke-dashoffset: 110;
+  animation: altfel-linie 0.7s 0.5s ease-out forwards;
+}
+@keyframes altfel-linie { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .altfel__linie path { animation: none; stroke-dashoffset: 0; }
+}
+
 /* Banner strâns, cam la jumătate din înălțime: pe paginile unde ce contează
    e dedesubt (lista de lecții), nu titlul. Celelalte pagini rămân cu cel mare. */
 .page-hero--strans { padding-block: var(--space-md); }
@@ -622,6 +662,31 @@ body:has(.admin-quick__panel:not([hidden])) .liceu-fab {
 .btn--hero:hover {
   transform: translateY(-2px);
   box-shadow: 0 18px 36px -12px color-mix(in srgb, var(--color-primary) 80%, transparent);
+}
+/* săgeata subțire din butonul mare: la trecerea mouse-ului, coada se lungește și vârful
+   înaintează puțin */
+.sageata {
+  width: 1.15em;
+  height: 0.65em;
+  margin-left: 0.5em;
+  vertical-align: -0.02em;
+  overflow: visible;
+}
+.sageata path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.25s ease;
+}
+.sageata__coada { transform-origin: 4px 6px; }
+.btn--hero:hover .sageata__coada,
+.btn--hero:focus-visible .sageata__coada { transform: scaleX(1.2); }
+.btn--hero:hover .sageata__varf,
+.btn--hero:focus-visible .sageata__varf { transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) {
+  .sageata path { transition: none; }
 }
 
 /* 404 — the lost snail */
