@@ -72,13 +72,15 @@ export function renderWordCard() {
   if (!mount || !WORDS_OF_DAY.length || mount.querySelector(".word-card")) return;
   const w = WORDS_OF_DAY[localDayNumber() % WORDS_OF_DAY.length];
   const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const azi = new Date().toLocaleDateString("ro-RO", { day: "numeric", month: "short" });
   mount.insertAdjacentHTML("beforeend", `
     <a class="word-card" href="${esc(w.href)}" target="_blank" rel="noopener"
        aria-label="Cuvântul zilei: ${esc(w.word)}. Deschide pe dexonline">
-      <span class="word-card__tag"><span aria-hidden="true">📖</span> Cuvântul zilei</span>
+      <span class="word-card__pin" aria-hidden="true"></span>
+      <span class="word-card__cap"><span>Cuvântul zilei</span><span>${esc(azi)}</span></span>
       <span class="word-card__word">${esc(w.word)}</span>
       <span class="word-card__pos">${esc(w.pos)}</span>
       <span class="word-card__def">${esc(w.def)}</span>
-      <span class="word-card__link">vezi pe dexonline ↗</span>
+      <span class="word-card__link">dexonline ↗</span>
     </a>`);
 }
