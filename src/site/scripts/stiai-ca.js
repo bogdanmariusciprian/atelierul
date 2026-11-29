@@ -70,7 +70,7 @@ export function renderStiaiCa() {
      lungimea, doar se îndoaie;
    · se rulează pe un con, nu pe un cilindru: strâns spre capetele pliului,
      larg la mijloc, unde s-a ridicat mai multă hârtie;
-   · e moale: curbura scade lin de la pliu spre vârf, nu se frânge într-o muchie;
+   · e moale: curbura pornește de la zero la pliu, crește lin, apoi scade spre vârf;
      când tragi de ea, ruloul se lărgește;
    · gravitația lasă vârful puțin în jos;
    · ține minte: după ce a fost ridicată, rămâne un timp ușor ondulată;
@@ -79,8 +79,8 @@ export function renderStiaiCa() {
    · inerția la scroll: când pagina pornește ori se oprește, colțul rămâne în
      urmă, apoi se leagănă;
    · aerul frânează mișcările repezi și, la scroll iute, o face să fluture;
-   · lipiciul: se dezlipește greu la început, apoi deodată, și se lipește la
-     loc încet;
+   · foaia nu e lipită, doar stă pe masă: se ridică lin, fără muchie la pliu,
+     și se așază la loc încet, pe perna de aer de dedesubt;
    · revine ca un arc (trece puțin de poziție, apoi se așază);
    · o clapă mai mare se leagănă mai rar decât una mică;
    · paralaxa: ce e ridicat e mai aproape de ochi, deci se mișcă altfel la scroll.
@@ -115,13 +115,15 @@ const CREM = [255, 236, 198];                      // lumina reflectată de foai
    deci curbura e cea mai mare la pliu și se stinge spre vârf. Întoarce U (cât
    înaintează spre colț) și Z (cât se ridică) în K+1 puncte egal depărtate. */
 function fasie(dm, r, th, kapa, K, U, Z, off) {
-  const lam = Math.max(3, 0.62 * r * th), SUB = 3, h = dm / (K * SUB);
+  const lam = Math.max(2, 0.31 * r * th), SUB = 3, h = dm / (K * SUB);
   let u = 0, z = 0, d = 0;
   U[off] = 0; Z[off] = 0;
   for (let j = 1; j <= K; j++) {
     for (let q = 0; q < SUB; q++) {
-      const dm2 = d + h / 2;
-      const phi = Math.min(Math.PI - 0.04, th * (1 - Math.exp(-dm2 / lam)) + kapa * dm2);
+      const dm2 = d + h / 2, x = dm2 / lam;
+      // foaia stă pe masă, nu e lipită: la linia de unde se ridică, curbura e zero
+      // și crește lin (nicio muchie acolo); cea mai strânsă e puțin mai încolo
+      const phi = Math.min(Math.PI - 0.04, th * (1 - Math.exp(-x) * (1 + x)) + kapa * dm2 * x / (1 + x));
       u += Math.cos(phi) * h; z += Math.sin(phi) * h; d += h;
     }
     U[off + j] = u; Z[off + j] = z;
@@ -487,7 +489,9 @@ function renderColtulCuCitat(hero) {
 
     // 1. foaia descoperită, cu citatul
     ctx.save();
-    ctx.beginPath(); ctx.moveTo(0, H - a); ctx.lineTo(b, H); ctx.lineTo(0, H); ctx.closePath();
+    // (cu 1,5 px înăuntru: la marginea hârtiei ridicate nu se zărește foaia întunecată de sub ea)
+    const ins = 1.5 * Math.hypot(a, b) / b, insb = 1.5 * Math.hypot(a, b) / a;
+    ctx.beginPath(); ctx.moveTo(0, H - a + ins); ctx.lineTo(b - insb, H); ctx.lineTo(0, H); ctx.closePath();
     ctx.clip();
     const pc = geo.L * a * a / (a * a + b * b);
     const fx = pc * geo.ux, fy = H - (a + pc * geo.uy);
@@ -517,7 +521,9 @@ function renderColtulCuCitat(hero) {
 
     // 2. umbra: trei benzi după înălțime, tot mai difuze. Fiecare se desenează pe
     //    o pânză mică (1/3, 1/6, 1/12) și se întinde la loc: se estompează singură.
-    const BENZI = [[0, 8, 0.34, 0.2], [8, 26, 0.17, 0.12], [26, 1e9, 0.085, 0.06]];
+    //    Unde hârtia încă atinge masa (mai jos de 2 px) nu e nicio umbră: altfel umbra
+    //    estompată ar ieși peste banner, ca un fir de-a lungul pliului.
+    const BENZI = [[2, 8, 0.34, 0.2], [8, 26, 0.17, 0.12], [26, 1e9, 0.085, 0.06]];
     BENZI.forEach(([z0, z1, sc, alfa], n) => {
       const oc = umbre[n], ox = oc.getContext("2d");
       const w = Math.ceil(W * sc * dpr), h = Math.ceil(H * sc * dpr);
@@ -624,8 +630,8 @@ function renderColtulCuCitat(hero) {
     const T = st.peste ? st.tinta : st.mem;
     // dezlipirea: lipiciul ține la început, apoi cedează; înapoi se lipește încet
     const ks = 70 * mar * mar, cs = 1.1 * Math.sqrt(ks);
-    let Fs = T > st.s ? ks * (T - st.s) * (1 - 0.65 * Math.exp(-Math.max(0, st.s - st.mem) / 0.05)) : ks * 0.35 * (T - st.s);
-    if (T < st.s && st.s - st.mem < 0.06) Fs += ks * 0.8 * (T - st.s);           // se prinde la loc
+    // fără lipici: se ridică lin; la coborâre aerul de sub foaie o lasă să se așeze încet
+    let Fs = T > st.s ? ks * (T - st.s) : ks * 0.5 * (T - st.s);
     Fs += -cs * st.vs - 1.5 * st.vs * Math.abs(st.vs) - aPag * 0.00003 + ks * 0.006 * adiere(st.timp, 2.4);
     st.vs += Fs * dt; st.s += st.vs * dt; st.s = strans(st.s, -0.2, 1.4);
     // unghiul ruloului: arc mai moale, frecvența după mărime, aer și flutur la scroll iute
