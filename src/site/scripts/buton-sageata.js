@@ -11,11 +11,12 @@
       - se îndoaie doar în jurul unor linii drepte puse de-a curmezișul (generatoarele), deci
         lumina e aceeași pe fiecare astfel de linie și se schimbă doar în lungul benzii;
       - vârful stă pliat în spatele benzii și se rotește în afară în jurul liniei de pliu,
-        apoi se desfac și aripile lui; capătul din stânga se rulează pe sub bandă: linia de
-        pliu înaintează pe bandă, iar ce trece de ea iese dedesubt, oglindit, ca o coadă;
-      - lumina vine de sus din stânga: fiecare fâșie e luminată după cât e de întoarsă spre
-        ea, are un luciu de satin, iar dosul e mai mat și mai închis; banda își lasă umbra pe
-        coadă;
+        apoi se desfac și aripile lui; coada (o fâșie care se îngustează spre capăt) se pliază
+        de trei ori, în zigzag, tot mai în spate, deci bucățile ei sunt tot mai mici, iar
+        perspectiva le micșorează și ea;
+      - e hârtie: mată, cu fibre; lumina vine de sus din stânga și fiecare față plată are tonul
+        ei, după cât e de întoarsă spre lumină; dosul e mai închis; fiecare bucată își lasă
+        umbra pe cea din spatele ei;
       - mișcările pornesc încet, trec puțin de capăt și revin ca un resort amortizat; părțile
         mari se mișcă mai lent, cele mici mai repede; o undă trece prin bandă și se stinge.
 
@@ -54,15 +55,16 @@ function conturButon(w, h, R) {
     drept([0, h - R], [0, h / 2]),
   ];
 }
-// conturul benzii drepte în care se preface butonul (capătul din stânga tăiat în V)
+// conturul benzii drepte în care se preface butonul: lată cât banda pe porțiunea din față,
+// apoi tot mai îngustă spre capătul cozii, care e tăiat în vârf
 function conturBanda(G) {
   const P = (u, v) => [G.x0 + u, G.yc + v];
-  const a = G.uE, b = G.Lb, s = -G.H / 2, j = G.H / 2, d = Math.min(6, (b - a) * 0.05), m = (a + b) / 2;
-  const V = P(a + G.nd, 0);
+  const a = G.uE, c = G.uE + G.varfC, b = G.Lb, s = -G.hw0, j = G.hw0, t = G.hwT, d = Math.min(6, b * 0.05);
+  const ms = P(c / 2, (-t + s) / 2), mj = P(c / 2, (t + j) / 2);
   return [
-    drept(V, P(a, s)), drept(P(a, s), P(a + d, s)), drept(P(a + d, s), P(m, s)), drept(P(m, s), P(b - d, s)),
+    drept(P(a, 0), P(c, -t)), drept(P(c, -t), ms), drept(ms, P(0, s)), drept(P(0, s), P(b - d, s)),
     drept(P(b - d, s), P(b, s)), drept(P(b, s), P(b, 0)), drept(P(b, 0), P(b, j)), drept(P(b, j), P(b - d, j)),
-    drept(P(b - d, j), P(m, j)), drept(P(m, j), P(a + d, j)), drept(P(a + d, j), P(a, j)), drept(P(a, j), V),
+    drept(P(b - d, j), P(0, j)), drept(P(0, j), mj), drept(mj, P(c, t)), drept(P(c, t), P(a, 0)),
   ];
 }
 const cale = (A, B, t) => {
@@ -85,7 +87,6 @@ const SCRIS = { text: "Către lecții" };
 const norm = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); };
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const LUM = norm([-0.45, -0.3, 0.84]);
-const SEMI = norm([LUM[0], LUM[1], LUM[2] + 1]);   // la jumătate între lumină și privire (luciul)
 const RECE = [62, 140, 118];   // spre ce se trage dosul (mentă umbrită)
 
 // culoarea materialului e lipită de foaie: depinde doar de locul de pe ea (t: 0 coada, 1 vârful)
@@ -95,16 +96,66 @@ const material = (t) => {
   const [o0, a] = PANGLICA[i - 1], [o1, b] = PANGLICA[i], o = lin(strans((t - o0) / (o1 - o0)));
   return [0, 1, 2].map((k) => lerp(a[k], b[k], o));
 };
-// cât de luminată e o fâșie: n e normala feței de deasupra; dacă e întoarsă, se vede dosul
+// hârtie: mată (lumina se împrăștie, nu strălucește); fiecare față plată are tonul ei, după cât
+// e de întoarsă spre lumină; dosul e mai închis
 const lumineaza = (c, n) => {
   if (n[2] >= 0) {
-    const dif = Math.max(0, dot3(n, LUM)), luciu = Math.pow(Math.max(0, dot3(n, SEMI)), 22) * 0.2;
-    const k = 0.8 + 0.2 * dif;
-    return c.map((x) => Math.min(255, x * k + 255 * luciu));
+    const k = 0.72 + 0.32 * Math.max(0, dot3(n, LUM));
+    return c.map((x) => Math.min(255, x * k));
   }
-  // dosul: același material, mat (fără luciu), mai închis și puțin mai rece
-  const dif = Math.max(0, -dot3(n, LUM)), k = 0.86 * (0.8 + 0.2 * dif);
-  return c.map((x, i) => Math.min(255, lerp(x, RECE[i], 0.22) * k));
+  const k = 0.74 * (0.72 + 0.32 * Math.max(0, -dot3(n, LUM)));
+  return c.map((x, i) => Math.min(255, lerp(x, RECE[i], 0.3) * k));
+};
+
+// rotații în spațiu (pliurile): matrice 3x3, pe rânduri, și transformări rigide { R, t }
+const rotatie = ([x, y, z], a) => {
+  const c = Math.cos(a), s = Math.sin(a), C = 1 - c;
+  return [c + x * x * C, x * y * C - z * s, x * z * C + y * s,
+    y * x * C + z * s, c + y * y * C, y * z * C - x * s,
+    z * x * C - y * s, z * y * C + x * s, c + z * z * C];
+};
+const mm = (A, B) => [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => A[3 * i] * B[j] + A[3 * i + 1] * B[3 + j] + A[3 * i + 2] * B[6 + j]));
+const mv = (A, v) => [A[0] * v[0] + A[1] * v[1] + A[2] * v[2], A[3] * v[0] + A[4] * v[1] + A[5] * v[2], A[6] * v[0] + A[7] * v[1] + A[8] * v[2]];
+const I3 = { R: [1, 0, 0, 0, 1, 0, 0, 0, 1], t: [0, 0, 0] };
+const compune = (T, U) => ({ R: mm(T.R, U.R), t: mv(T.R, U.t).map((x, i) => x + T.t[i]) });
+const aplica = (T, p) => mv(T.R, p).map((x, i) => x + T.t[i]);
+// rotația în jurul unei linii de pliu (prin punctul c, de-a lungul lui l, în planul foii)
+const inJurul = (c, l, a) => {
+  const R = rotatie([l[0], l[1], 0], a), Rc = mv(R, c);
+  return { R, t: [c[0] - Rc[0], c[1] - Rc[1], c[2] - Rc[2]] };
+};
+// unde ajunge bucata n a cozii, după primele n pliuri (fiecare cu unghiul lui)
+const lant = (pliuri, unghiuri, n) => {
+  let T = I3;
+  for (let k = 0; k < n; k++) T = compune(T, inJurul([pliuri[k].M, 0, 0], pliuri[k].l, unghiuri[k]));
+  return T;
+};
+
+// fibrele hârtiei: o textură mică, mereu aceeași, care se repetă (se înmulțește cu culoarea)
+let FIBRE = null;
+const fibre = () => {
+  if (FIBRE) return FIBRE;
+  const N = 128, c = document.createElement("canvas");
+  c.width = c.height = N;
+  const x = c.getContext("2d"), img = x.createImageData(N, N);
+  let sem = 12345;
+  const r = () => (sem = (sem * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const P = 8, grila = Array.from({ length: P * P }, r), la = (a, b) => grila[(b % P) * P + (a % P)];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const gx = (i / N) * P, gy = (j / N) * P, ix = Math.floor(gx), iy = Math.floor(gy), fx = lin(gx - ix), fy = lin(gy - iy);
+    const nor = lerp(lerp(la(ix, iy), la(ix + 1, iy), fx), lerp(la(ix, iy + 1), la(ix + 1, iy + 1), fx), fy);
+    const v = 255 - 8 * nor - 13 * r() ** 3, o = 4 * (j * N + i);
+    img.data[o] = img.data[o + 1] = img.data[o + 2] = v; img.data[o + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  x.globalAlpha = 0.07; x.strokeStyle = "#000"; x.lineWidth = 0.6;
+  for (let k = 0; k < 46; k++) {
+    const a = 8 + r() * (N - 16), b = 8 + r() * (N - 16), u = r() * 6.283, l = 3 + r() * 8;
+    x.beginPath(); x.moveTo(a, b);
+    x.quadraticCurveTo(a + (Math.cos(u) * l) / 2 + (r() - 0.5) * 3, b + (Math.sin(u) * l) / 2 + (r() - 0.5) * 3, a + Math.cos(u) * l, b + Math.sin(u) * l);
+    x.stroke();
+  }
+  return (FIBRE = c);
 };
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
 /* Degradeul unei piese, plate ori arcuite: culoarea e aceeași pe fiecare linie de-a curmezișul
@@ -205,21 +256,48 @@ function pregateste(btn) {
   let w = 0, h = 0, A = null, B = null, G = null, mx = 0, my = 0, varfFinal = [0, 0];
   let GX = 0, GY = 0, dpr = 1, raza0 = 10;
 
-  /* Panglica, în coordonatele ei: u în lungul benzii (0 = mijlocul pliului din stânga), v de-a
-     curmezișul (în jos). Totul se măsoară din mărimea butonului. */
+  /* Panglica, în coordonatele ei: u în lungul benzii (0 = mijlocul primului pliu), v de-a
+     curmezișul (în jos). Coada e o fâșie de hârtie care se îngustează spre capăt și e pliată de
+     trei ori, în zigzag, tot mai în spate: fiecare bucată e mai mică decât cea din fața ei. */
   const geometrie = () => {
-    const H = 0.62 * h, l = norm([-1.42, 0.91]);     // l: direcția pliului din stânga
+    const H = 0.62 * h, hw0 = H / 2;
     const g = {
-      H, yc: 0.42 * h, x0: 0.05 * w, Lb: 0.63 * w, Lh: 0.42 * w, Hh: 1.24 * h, nd: 0.34 * H, uE: -0.9 * h,
-      l, nf: [l[1], -l[0]],                            // nf: perpendiculara pe pliu, spre bandă
-      alfaF: -Math.atan2(0.1 * h, 0.68 * w),           // cât se înclină, în sus spre vârf
+      H, hw0, hwT: 0.46 * hw0, yc: 0.38 * h, x0: 0.07 * w, Lb: 0.62 * w, Lh: 0.42 * w, Hh: 1.24 * h,
+      alfaF: -Math.atan2(0.1 * h, 0.68 * w), Zc: 4.5 * h,
     };
-    g.oT = (-l[0] * H) / (2 * l[1]);                   // cât e de pieziș pliul, pe jumătate de lățime
-    g.uStart = g.uE - g.oT - 0.5;                      // pliul, înainte să apuce ceva din bandă
+    const lung = [0.27 * w, 0.37 * w, 0.2 * w];         // bucățile cozii, din față spre spate
+    g.varfC = 0.07 * w;                                 // capătul cozii, tăiat în vârf
+    g.uE = -lung.reduce((a, b) => a + b, 0) - g.varfC;
+    // încotro merge fiecare bucată, pe ecran: întâi se întoarce pe sub bandă (spre dreapta, i se
+    // vede dosul), apoi iese spre stânga, apoi iar spre dreapta, tot mai jos și tot mai în spate
+    const dir = [[-1, 0], norm([0.9, 0.42]), norm([-0.95, 0.3]), norm([0.9, 0.42])];
+    // fiecare pliu e bisectoarea dintre direcția dinainte și cea de după; în coordonatele foii,
+    // îl aflăm întorcând (ca la pliatul plat) prin pliurile de dinainte
+    let L = [[1, 0], [0, 1]], M = 0;
+    g.pliuri = [];
+    for (let k = 0; k < 3; k++) {
+      const lw = norm([dir[k][0] + dir[k + 1][0], dir[k][1] + dir[k + 1][1]]);
+      const l = [L[0][0] * lw[0] + L[1][0] * lw[1], L[0][1] * lw[0] + L[1][1] * lw[1]];
+      let nu = [-l[1], l[0]];
+      if (nu[0] < 0) nu = [-nu[0], -nu[1]];
+      g.pliuri.push({ M, l, nu, unghi: Math.PI - [0.35, 0.45, 0.55][k], semn: 1 });
+      const R = [[2 * l[0] * l[0] - 1, 2 * l[0] * l[1]], [2 * l[0] * l[1], 2 * l[1] * l[1] - 1]];
+      L = [[L[0][0] * R[0][0] + L[0][1] * R[1][0], L[0][0] * R[0][1] + L[0][1] * R[1][1]],
+        [L[1][0] * R[0][0] + L[1][1] * R[1][0], L[1][0] * R[0][1] + L[1][1] * R[1][1]]];
+      M -= lung[k];
+    }
+    // fiecare bucată se rotește spre spate: în spatele celei din fața ei (zigzag, ca o armonică)
+    for (let k = 0; k < 3; k++) {
+      const ung = g.pliuri.map((f, j) => (j < k ? f.semn * f.unghi : j === k ? Math.PI / 2 : 0));
+      const z1 = aplica(lant(g.pliuri, ung, k + 1), [g.pliuri[k].M - 0.2 * h, 0, 0])[2];
+      const z0 = aplica(lant(g.pliuri, ung, k), [g.pliuri[k].M, 0, 0])[2];
+      if (z1 > z0) g.pliuri[k].semn = -1;
+    }
+    g.oT = Math.abs(g.pliuri[0].l[0] / g.pliuri[0].l[1]) * hw0;   // cât e de pieziș primul pliu
     g.uB0 = g.oT + 0.15 * H;                           // de aici încolo banda se poate arcui
     g.sT = g.Lh * (1 - H / g.Hh);                      // unde ies aripile vârfului din lățimea benzii
     g.piv = [g.x0 + (g.uB0 + g.Lb) / 2, g.yc];
-    g.uTxt = g.Lb / 2 + 0.02 * w;
+    g.uTxt = g.Lb / 2 + 0.03 * w;
     return g;
   };
 
@@ -230,8 +308,9 @@ function pregateste(btn) {
     theta: Math.PI * (1 - resort(fereastra(p, 0.28, 0.64), 6.5, 10)),   // vârful iese din spate
     phiS: Math.PI * (1 - resort(fereastra(p, 0.48, 0.78), 7, 13)),      // aripa de sus (mică: repede)
     phiJ: Math.PI * (1 - resort(fereastra(p, 0.52, 0.82), 7, 13)),      // aripa de jos, puțin după
-    uc: lerp(G.uStart, 0, resort(fereastra(p, 0.3, 0.85), 7, 5)),       // pliul se rulează pe sub bandă
-    beta: 0.32 * resort(fereastra(p, 0.32, 0.95), 5, 8),                // arcuirea benzii
+    // pliurile cozii, unul după altul, din față spre spate; bucățile mai mici, mai repede
+    fi: [[0.29, 0.7, 6], [0.37, 0.78, 7.5], [0.45, 0.86, 9]].map(([a, b, om]) => resort(fereastra(p, a, b), 7.5, om)),
+    beta: 0.2 * resort(fereastra(p, 0.32, 0.95), 5, 8),                 // arcuirea benzii (hârtia e țeapănă)
     val: fereastra(p, 0.5, 1),                                           // unda care trece prin bandă
   });
 
@@ -243,7 +322,7 @@ function pregateste(btn) {
     const tau = st.val, inv = tau <= 0 ? 0 : (1 - Math.exp(-20 * tau)) * Math.exp(-3 * tau) * (1 - tau) * (1 - tau);
     for (let i = 0; i <= NB; i++) {
       const xi = i / NB;
-      PS.push(st.beta * Math.sin(2 * Math.PI * xi) + 0.28 * inv * Math.sin(2 * Math.PI * (1.3 * xi + 2.4 * tau)) * Math.sin(Math.PI * xi));
+      PS.push(st.beta * Math.sin(2 * Math.PI * xi) + 0.16 * inv * Math.sin(2 * Math.PI * (1.3 * xi + 2.4 * tau)) * Math.sin(Math.PI * xi));
     }
     for (let i = 0; i < NB; i++) { const ps = (PS[i] + PS[i + 1]) / 2; X.push(X[i] + du * Math.cos(ps)); Z.push(Z[i] + du * Math.sin(ps)); }
     const ia = (u) => { const f = strans((u - G.uB0) / (G.Lb - G.uB0)) * NB, i = Math.min(NB - 1, Math.floor(f)); return [i, f - i]; };
@@ -280,41 +359,53 @@ function pregateste(btn) {
       return { P, n: nb };
     };
 
-    // înclinarea întregii panglici (în planul ecranului) și ce se vede pe ecran
+    // înclinarea întregii panglici (în planul ecranului), apoi perspectiva: ce e mai în spate
+    // se vede mai mic
     const ca = Math.cos(st.alfa), sa = Math.sin(st.alfa), [px, py] = G.piv;
-    const E = (P) => [px + (P[0] - px) * ca - (P[1] - py) * sa, py + (P[0] - px) * sa + (P[1] - py) * ca];
+    const E = (P) => {
+      const x = (P[0] - px) * ca - (P[1] - py) * sa, y = (P[0] - px) * sa + (P[1] - py) * ca, k = G.Zc / (G.Zc - P[2]);
+      return [px + x * k, py + y * k];
+    };
     const Rn = (n) => [n[0] * ca - n[1] * sa, n[0] * sa + n[1] * ca, n[2]];
     const tMat = (u) => strans((u - G.uE) / (G.Lb + G.Lh - G.uE));
+    // cum stă textura hârtiei pe o față (ca să se miște odată cu ea)
+    const textura = (f, u, v) => { const O = E(f(u, v)); return [O, sub(E(f(u + 1, v)), O), sub(E(f(u, v + 1)), O)]; };
 
-    // banda, cu capătul în V, în două jumătăți convexe (sus și jos)
-    const jumatati = [
-      [[G.uE, -G.H / 2], [G.Lb, -G.H / 2], [G.Lb, 0], [G.uE + G.nd, 0]],
-      [[G.uE + G.nd, 0], [G.Lb, 0], [G.Lb, G.H / 2], [G.uE, G.H / 2]],
-    ];
-    const c = [st.uc, 0], fPliu = (p) => (p[0] - c[0]) * G.nf[0] + (p[1] - c[1]) * G.nf[1];
-    const nF = Math.max(8, Math.ceil((G.Lb - G.uE) / 4));
-    const oglinda = (p) => { const d = 2 * fPliu(p); return [G.x0 + p[0] - d * G.nf[0], G.yc + p[1] - d * G.nf[1], -1]; };
-    const banda = { poli: [] }, coada = { poli: [] }, cuta = [];
-    for (const j of jumatati) {
-      const sus = taie(j, fPliu), jos = taie(j, (p) => -fPliu(p));
-      cuta.push(...sus.taietura);
-      // banda: în fâșii (ca să urmeze arcuirea), dar toate într-o singură formă
-      if (sus.poli.length) for (const f of felii(sus.poli, G.uE, G.Lb, nF)) banda.poli.push(f.poli.map(([u, v]) => E(bandaP(u, v))));
-      // ce a trecut de pliu: oglindit față de el, pe sub bandă; i se vede dosul
-      if (jos.poli.length) coada.poli.push(jos.poli.map((q) => E(oglinda(q))));
-    }
+    // foaia întreagă (dreaptă), apoi tăiată de pliuri în bucăți
+    const foaie = [[G.uE + G.varfC, -G.hwT], [0, -G.hw0], [G.Lb, -G.hw0], [G.Lb, G.hw0], [0, G.hw0], [G.uE + G.varfC, G.hwT], [G.uE, 0]];
+    const fp = (k) => (q) => (q[0] - G.pliuri[k].M) * G.pliuri[k].nu[0] + q[1] * G.pliuri[k].nu[1];
+    const ung = G.pliuri.map((f, k) => f.semn * f.unghi * st.fi[k]);
+
+    // bucata din față: banda, în fâșii (ca să urmeze arcuirea), dar toate într-o singură formă
+    const fata = taie(foaie, fp(0));
+    const nF = Math.max(8, Math.ceil((G.Lb - G.uE) / 4)), uMin = Math.min(...fata.poli.map((q) => q[0]));
+    const banda = { poli: [], tex: textura(bandaP, 0, 0) };
+    for (const f of felii(fata.poli, uMin, G.Lb, nF)) banda.poli.push(f.poli.map(([u, v]) => E(bandaP(u, v))));
     // lumina benzii: câte o oprire de culoare pentru fiecare generatoare (se schimbă doar în lungul ei)
     const opriri = [];
-    for (let i = 0; i <= 6; i++) { const u = lerp(G.uE, G.uB0, i / 6); opriri.push([u, bandaN(u)]); }
+    for (let i = 0; i <= 6; i++) { const u = lerp(uMin, G.uB0, i / 6); opriri.push([u, bandaN(u)]); }
     for (let i = 1; i <= NB; i++) { const u = G.uB0 + i * du; opriri.push([u, bandaN(u)]); }
-    banda.grad = degrade(E(bandaP(G.uE, 0)), sub(E(bandaP(G.uB0, 1)), E(bandaP(G.uB0, 0))),
+    banda.grad = degrade(E(bandaP(uMin, 0)), sub(E(bandaP(G.uB0, 1)), E(bandaP(G.uB0, 0))),
       opriri.map(([u, n]) => [E(bandaP(u, 0)), lumineaza(material(tMat(u)), Rn(n))]));
-    const nDos = Rn([0, 0, -1]);
-    coada.grad = degrade(E(oglinda([G.uE, 0])), sub(E(oglinda([G.uE, 1])), E(oglinda([G.uE, 0]))),
-      [G.uE, lerp(G.uE, G.oT, 0.5), G.oT].map((u) => [E(oglinda([u, 0])), lumineaza(material(tMat(u)), nDos)]));
+
+    // bucățile cozii: fiecare plată, cu tonul ei, întoarsă de pliurile dinaintea ei
+    const coada = [];
+    for (let k = 1; k <= 3; k++) {
+      let q = taie(foaie, (x) => -fp(k - 1)(x)).poli;
+      if (q.length && k < 3) q = taie(q, fp(k)).poli;
+      if (!q.length) continue;
+      const Tk = lant(G.pliuri, ung, k);
+      const W = (u, v) => { const r = aplica(Tk, [u, v, 0]); return [G.x0 + r[0], G.yc + r[1], r[2]]; };
+      const pts = q.map(([u, v]) => W(u, v)), n = Rn(mv(Tk.R, [0, 0, 1]));
+      const us = q.map((x) => x[0]), u0 = Math.min(...us), u1 = Math.max(...us);
+      coada.push({
+        poli: [pts.map(E)], z: pts.reduce((a, P) => a + P[2], 0) / pts.length, tex: textura(W, 0, 0),
+        grad: degrade(E(W(u1, 0)), sub(E(W(u1, 1)), E(W(u1, 0))), [u1, (u0 + u1) / 2, u0].map((u) => [E(W(u, 0)), lumineaza(material(tMat(u)), n)])),
+      });
+    }
 
     // vârful și aripile lui
-    const cap = { poli: [] }, aripi = [];
+    const cap = { poli: [], tex: textura(capP, 0, 0) }, aripi = [];
     const ascuns = (a) => a > Math.PI - 0.015;
     if (!ascuns(th)) {
       const miez = [[0, -G.H / 2], [G.sT, -G.H / 2], [G.Lh, 0], [G.sT, G.H / 2], [0, G.H / 2]];
@@ -326,32 +417,22 @@ function pregateste(btn) {
           if (ascuns(phi)) return;
           const a = aripa(sus, phi), m = sus ? -G.H / 2 : G.H / 2, sg = sus ? -1 : 1;
           aripi.push({
-            poli: [tri.map(([s, v]) => E(a.P(s, v)))],
+            poli: [tri.map(([s, v]) => E(a.P(s, v)))], tex: textura(a.P, 0, m),
             grad: degrade(E(a.P(0, m)), sub(E(a.P(0, m + sg)), E(a.P(0, m))), [0, 0.5, 1].map((k) => [E(a.P(k * G.sT, m)), cul(k * G.sT, a.n)])),
           });
         });
     }
 
-    // cuta din stânga (capetele ei pe marginile benzii) și marginea de sus a benzii
+    // primul pliu, văzut pe bandă (capetele lui pe marginile ei), și linia de pliu a vârfului
     let pliu = null;
-    if (cuta.length >= 2) {
-      cuta.sort((a, b) => a[1] - b[1]);
-      pliu = [E(bandaP(...cuta[0])), E(bandaP(...cuta[cuta.length - 1]))];
-    }
-    const sus0 = Math.max(G.uE, Math.min(G.Lb, st.uc + G.oT)), jos0 = Math.max(G.uE, Math.min(G.Lb, st.uc - G.oT));
-    const margine = [], fir = [[], []], dF = Math.max(1.6, 0.09 * G.H);
-    for (let i = 0; i <= 24; i++) {
-      margine.push(E(bandaP(lerp(sus0, G.Lb, i / 24), -G.H / 2)));
-      // firul urmează marginea, de la pliu (unde îl taie cuta) până la vârf
-      const kP = G.oT / (G.H / 2), us = lerp(Math.max(G.uE + 0.5, st.uc + G.oT - dF * kP), G.Lb, i / 24), uj = lerp(Math.max(G.uE + G.nd, st.uc - G.oT + dF * kP), G.Lb, i / 24);
-      fir[0].push(E(bandaP(us, -G.H / 2 + dF)));
-      fir[1].push(E(bandaP(uj, G.H / 2 - dF)));
+    if (fata.taietura.length >= 2 && st.fi[0] > 0.02) {
+      const c = [...fata.taietura].sort((a, b) => a[1] - b[1]);
+      pliu = [E(bandaP(...c[0])), E(bandaP(...c[c.length - 1]))];
     }
     const balama = th < Math.PI / 2 ? [E(capP(0, -G.H / 2)), E(capP(0, G.H / 2))] : null;
 
     return {
-      banda, coada, cap, aripi, pliu, margine, balama, fir,
-      cuta: strans((st.uc - G.uStart) / (0.4 * G.H)), deschis: 1 - th / (Math.PI / 2),
+      banda, coada, cap, aripi, pliu, balama, cuta: strans(st.fi[0] * 3), deschis: 1 - th / (Math.PI / 2),
       text: E(bandaP(G.uTxt, 0)), varf: E(capP(G.Lh, 0)),
     };
   };
@@ -362,7 +443,18 @@ function pregateste(btn) {
     ctx.closePath();
   };
   // o piesă a foii: plină, cu o margine subțire de aceeași culoare (văzută din profil, foaia
-  // are totuși grosime)
+  // are totuși grosime); își lasă umbra pe ce e în spatele ei, iar peste culoare, fibrele hârtiei
+  const hartie = ctx.createPattern(fibre(), "repeat");
+  const fibreLa = (forma, tex, alfa = 1) => {
+    if (!hartie || !tex || !hartie.setTransform) return;
+    const [O, U, V] = tex;
+    ctx.save();
+    ctx.clip(forma);
+    hartie.setTransform(new DOMMatrix([U[0], U[1], V[0], V[1], O[0], O[1]]));
+    ctx.globalCompositeOperation = "multiply"; ctx.globalAlpha = alfa;
+    ctx.fillStyle = hartie; ctx.fill(forma);
+    ctx.restore();
+  };
   const piesa = (pc) => {
     if (!pc || !pc.poli.length || !pc.grad) return;
     let stil;
@@ -371,9 +463,19 @@ function pregateste(btn) {
       stil = ctx.createLinearGradient(pc.grad.a[0], pc.grad.a[1], pc.grad.b[0], pc.grad.b[1]);
       pc.grad.opriri.forEach(([o, c]) => stil.addColorStop(o, rgb(c)));
     }
-    ctx.beginPath(); pc.poli.forEach((q) => poligon(q));
-    ctx.fillStyle = stil; ctx.strokeStyle = stil; ctx.lineWidth = 0.7; ctx.lineJoin = "round";
-    ctx.fill(); ctx.stroke();
+    const forma = new Path2D();
+    pc.poli.forEach((q) => {
+      forma.moveTo(q[0][0], q[0][1]);
+      for (let i = 1; i < q.length; i++) forma.lineTo(q[i][0], q[i][1]);
+      forma.closePath();
+    });
+    ctx.save();
+    ctx.shadowColor = "rgba(28, 84, 68, 0.26)"; ctx.shadowBlur = 3 * dpr;
+    ctx.shadowOffsetX = 0.4 * dpr; ctx.shadowOffsetY = 1.1 * dpr;
+    ctx.fillStyle = stil; ctx.fill(forma);
+    ctx.restore();
+    ctx.strokeStyle = stil; ctx.lineWidth = 0.7; ctx.lineJoin = "round"; ctx.stroke(forma);
+    fibreLa(forma, pc.tex);
   };
   const linie = (pts, culoare, gros) => {
     ctx.beginPath();
@@ -392,7 +494,7 @@ function pregateste(btn) {
 
   const marime = () => {
     dpr = window.devicePixelRatio || 1;
-    GX = Math.ceil(0.36 * w); GY = Math.ceil(0.75 * h);
+    GX = Math.ceil(0.95 * w); GY = Math.ceil(1.0 * h);
     panza.width = Math.round((w + 2 * GX) * dpr); panza.height = Math.round((h + 2 * GY) * dpr);
     Object.assign(panza.style, { left: `${-GX}px`, top: `${-GY}px`, width: `${w + 2 * GX}px`, height: `${h + 2 * GY}px` });
   };
@@ -457,28 +559,15 @@ function pregateste(btn) {
         const x0 = G.x0 + G.uE, x1 = G.x0 + G.Lb + G.Lh, g = ctx.createLinearGradient(x0, 0, x1, 0);
         for (let i = 0; i <= 20; i++) g.addColorStop(i / 20, rgb(lumineaza(material(i / 20), [0, 0, 1])));
         ctx.globalAlpha = st.m; ctx.fillStyle = g; ctx.fill(forma); ctx.globalAlpha = 1;
+        fibreLa(forma, [[G.x0, G.yc], [1, 0], [0, 1]], st.m);
       }
     } else {
-      // 2. foaia: întâi ce e în spate (coada, aripile, vârful), apoi banda
-      piesa(sc.coada);
-      if (sc.coada.poli.length && sc.banda.poli.length) {
-        // umbra benzii pe coadă: aproape de ea, deci scurtă și puțin estompată
-        ctx.save();
-        ctx.beginPath(); sc.coada.poli.forEach((q) => poligon(q)); ctx.clip();
-        const OFF = 4000;
-        ctx.shadowColor = "rgba(30, 96, 78, 0.4)"; ctx.shadowBlur = 4 * dpr;
-        ctx.shadowOffsetX = (OFF + 0.9) * dpr; ctx.shadowOffsetY = 1.8 * dpr;
-        ctx.beginPath(); sc.banda.poli.forEach((q) => poligon(q, -OFF)); ctx.fillStyle = "#000"; ctx.fill();
-        ctx.restore();
-      }
-      sc.aripi.forEach(piesa);
-      piesa(sc.cap);
-      piesa(sc.banda);
-      // muchiile care prind lumina: cuta din stânga, marginea de sus, linia de pliu a vârfului
-      if (sc.pliu && sc.cuta > 0) linie(sc.pliu, `rgba(255,255,255,${(0.7 * sc.cuta).toFixed(3)})`, 1.1);
-      linie(sc.margine, "rgba(255,255,255,0.55)", 0.8);
-      sc.fir.forEach((f) => linie(f, "rgba(255,255,255,0.5)", 0.6));
-      if (sc.balama && sc.deschis > 0) linie(sc.balama, `rgba(255,255,255,${(0.2 * sc.deschis).toFixed(3)})`, 0.8);
+      // 2. foaia: bucățile, de la cea mai din spate la cea din față (banda, cu vârful și aripile)
+      const fataG = { z: 0.5, desen: () => { sc.aripi.forEach(piesa); piesa(sc.cap); piesa(sc.banda); } };
+      [...sc.coada.map((c) => ({ z: c.z, desen: () => piesa(c) })), fataG].sort((a, b) => a.z - b.z).forEach((o) => o.desen());
+      // pliurile prind lumina: o linie fină pe muchie
+      if (sc.pliu && sc.cuta > 0) linie(sc.pliu, `rgba(255,255,255,${(0.5 * sc.cuta).toFixed(3)})`, 0.9);
+      if (sc.balama && sc.deschis > 0) linie(sc.balama, `rgba(255,255,255,${(0.25 * sc.deschis).toFixed(3)})`, 0.8);
     }
 
     /* Literele: „Vezi lecțiile” se strâng, în spirală și tot mai repede, într-un singur punct
