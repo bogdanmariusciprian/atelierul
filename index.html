@@ -61,6 +61,9 @@
     </section>
   </main>
 
+  <!-- un rând scris de mână, așezat chiar pe linia de sus a footerului -->
+  <p class="container nota-mana">Dacă vrei să-ți clarifici unele nedumeriri, <a href="#" id="nota-mana-scrie">mă găsești aici</a>.</p>
+
   <div id="footer"></div>
 
   <script type="module">
@@ -74,6 +77,12 @@
     renderLeaderboard();
     renderNews();
     renderStiaiCa();
+    // „mă găsești aici” deschide același „Scrie-i profesorului” ca butonul din footer
+    document.getElementById("nota-mana-scrie")?.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation(); // altfel același clic, ajuns la pagină, închide fereastra abia deschisă
+      setTimeout(() => document.getElementById("footer-contact")?.click(), 0);
+    });
   </script>
 </body>
 </html>

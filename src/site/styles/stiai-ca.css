@@ -137,3 +137,26 @@ a.stiai__sursa:hover {
     fill: #8a7556;
   }
 }
+
+/* =========================================================
+   Rândul scris de mână de deasupra footerului (Acasă): stă chiar pe linia
+   de sus a footerului, ca un rând scris pe o foaie liniată.
+   ========================================================= */
+.nota-mana {
+  position: relative;
+  z-index: 1;
+  margin-top: 56px;
+  margin-bottom: -70px;   /* se adună cu cei 64px de deasupra footerului: rândul coboară pe linia lui */
+  font-family: Caveat, "Segoe Print", cursive;
+  font-size: 22px;
+  line-height: 29px;
+  color: #16241f;
+}
+.nota-mana a {
+  color: #088060;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in srgb, #088060 45%, transparent);
+}
+.nota-mana a:hover { text-decoration-color: #088060; }
