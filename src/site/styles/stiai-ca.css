@@ -105,3 +105,57 @@ a.stiai__sursa:hover {
     transition: none;
   }
 }
+
+/* =========================================================
+   Colțul ridicat al bannerului, cu citatul zilei dedesubt (stânga-jos).
+   Doar pe ecrane late: pe cele înguste ar intra peste butoane.
+   ========================================================= */
+.colt { display: none; }
+@media (min-width: 1100px) {
+  .colt {
+    display: block;
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: var(--cw);
+    height: var(--ch);
+    pointer-events: none;
+  }
+  .colt > span { position: absolute; inset: 0; }
+  /* foaia de sub banner: hârtie caldă, puțin umbrită spre pliu */
+  .colt__foaie {
+    background:
+      linear-gradient(13deg, transparent 55%, rgb(60 45 20 / 0.10) 100%),
+      #fbf6e8;
+    border-bottom-left-radius: var(--radius);
+  }
+  /* umbra clapei pe banner */
+  .colt__umbra { background: rgb(40 30 70 / 0.07); }
+  /* dosul bannerului, ridicat: lumină pe pliu, mai închis spre vârf */
+  .colt__clapa {
+    background: linear-gradient(13deg, #ffffff 0%, #f6f3fc 38%, #e4def3 72%, #cfc6e8 100%);
+  }
+  .colt__text {
+    position: absolute;
+    left: 0;
+    transform-origin: 0 0;
+    font-family: Georgia, "Times New Roman", serif;
+    color: #4a3f2e;
+    white-space: nowrap;
+  }
+  .colt__citat {
+    display: inline-block;
+    margin: 0;
+    font-size: 14px;
+    font-style: italic;
+    line-height: 1.25;
+  }
+  .colt__autor {
+    margin: 0.1rem 0 0 1.2rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #8a7556;
+  }
+  .colt__autor::before { content: "— "; }
+}
