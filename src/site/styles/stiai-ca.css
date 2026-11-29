@@ -139,19 +139,52 @@ a.stiai__sursa:hover {
 }
 
 /* =========================================================
-   Rândul scris de mână de deasupra footerului (Acasă): stă chiar pe linia
-   de sus a footerului, ca un rând scris pe o foaie liniată.
+   Rândul scris de mână de deasupra footerului (Acasă). Aici, linia de sus a
+   footerului urcă în trepte, de la stânga la dreapta, iar pe fiecare treaptă
+   stă câte un cuvânt. Fiecare treaptă e un bloc cu fondul footerului, lipit de
+   el (îi acoperă linia), cu muchia de sus (unde stă cuvântul) și cu urcușul din
+   stânga trase cu culoarea liniei; ultima treaptă coboară, în dreapta, înapoi
+   pe linia footerului.
    ========================================================= */
 .nota-mana {
+  --urcus: 7px;           /* cât urcă fiecare treaptă */
   position: relative;
   z-index: 1;
+  display: flex;
+  justify-content: flex-end;   /* pe dreapta, deasupra footerului */
+  align-items: flex-end;
   margin-top: 56px;
-  margin-bottom: -70px;   /* se adună cu cei 64px de deasupra footerului: rândul coboară pe linia lui */
+  margin-bottom: -64px;   /* cât e deasupra footerului: treptele pornesc chiar de pe linia lui */
   font-family: Caveat, "Segoe Print", cursive;
   font-size: 22px;
   line-height: 29px;
   color: #16241f;
-  text-align: right;      /* pe dreapta, deasupra footerului */
+}
+.treapta {
+  display: flex;
+  flex-direction: column;
+}
+.treapta__cuvant {
+  padding: 0 0.3em 1px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.treapta::after {
+  content: "";
+  height: calc((var(--i) + 1) * var(--urcus));
+  margin-bottom: -1px;    /* acoperă linia footerului de sub treaptă */
+  border-top: 1px solid var(--color-border);
+  /* urcușul: doar bucata de deasupra treptei din stânga (mai jos, cele două trepte se lipesc) */
+  background:
+    linear-gradient(var(--color-border), var(--color-border)) left top / 1px calc(var(--urcus) + 1px) no-repeat,
+    var(--color-surface);
+}
+/* ultima treaptă coboară, în dreapta, înapoi pe linia footerului */
+.treapta:last-child::after {
+  background:
+    linear-gradient(var(--color-border), var(--color-border)) left top / 1px calc(var(--urcus) + 1px) no-repeat,
+    linear-gradient(var(--color-border), var(--color-border)) right top / 1px 100% no-repeat,
+    var(--color-surface);
 }
 .nota-mana a {
   color: #088060;
@@ -161,3 +194,9 @@ a.stiai__sursa:hover {
   text-decoration-color: color-mix(in srgb, #088060 45%, transparent);
 }
 .nota-mana a:hover { text-decoration-color: #088060; }
+/* pe telefon nu încap treptele: rândul se rupe și stă, ca înainte, pe linia footerului */
+@media (max-width: 640px) {
+  .nota-mana { flex-wrap: wrap; margin-bottom: -70px; }
+  .treapta__cuvant { padding: 0 0 0 0.3em; line-height: 29px; }
+  .treapta::after { display: none; }
+}

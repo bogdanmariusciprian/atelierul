@@ -60,8 +60,19 @@
     </section>
   </main>
 
-  <!-- un rând scris de mână, așezat chiar pe linia de sus a footerului -->
-  <p class="container nota-mana">Dacă vrei să-ți clarifici unele nedumeriri, <a href="#" id="nota-mana-scrie">mă găsești aici</a>.</p>
+  <!-- un rând scris de mână, deasupra footerului: linia dintre pagină și footer urcă aici în
+       trepte, iar pe fiecare treaptă stă câte un cuvânt -->
+  <p class="container nota-mana">
+    <span class="treapta" style="--i:0"><span class="treapta__cuvant">Dacă</span></span>
+    <span class="treapta" style="--i:1"><span class="treapta__cuvant">vrei</span></span>
+    <span class="treapta" style="--i:2"><span class="treapta__cuvant">să-ți</span></span>
+    <span class="treapta" style="--i:3"><span class="treapta__cuvant">clarifici</span></span>
+    <span class="treapta" style="--i:4"><span class="treapta__cuvant">unele</span></span>
+    <span class="treapta" style="--i:5"><span class="treapta__cuvant">nedumeriri,</span></span>
+    <span class="treapta" style="--i:6"><span class="treapta__cuvant"><a href="#" class="nota-mana__scrie">mă</a></span></span>
+    <span class="treapta" style="--i:7"><span class="treapta__cuvant"><a href="#" class="nota-mana__scrie">găsești</a></span></span>
+    <span class="treapta" style="--i:8"><span class="treapta__cuvant"><a href="#" class="nota-mana__scrie">aici</a>.</span></span>
+  </p>
 
   <div id="footer"></div>
 
@@ -79,11 +90,11 @@
     renderNews();
     renderStiaiCa();
     // „mă găsești aici” deschide același „Scrie-i profesorului” ca butonul din footer
-    document.getElementById("nota-mana-scrie")?.addEventListener("click", (e) => {
+    document.querySelectorAll(".nota-mana__scrie").forEach((a) => a.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation(); // altfel același clic, ajuns la pagină, închide fereastra abia deschisă
       setTimeout(() => document.getElementById("footer-contact")?.click(), 0);
-    });
+    }));
   </script>
 </body>
 </html>
