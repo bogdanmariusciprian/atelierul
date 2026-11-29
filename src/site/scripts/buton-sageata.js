@@ -928,7 +928,9 @@ function pregateste(btn) {
     const u = fereastra(p, 0.03, 0.97), f = u * PASI, i0 = Math.min(PASI - 1, Math.floor(f)), fr = f - i0, t = u * TS;
     const gata = lin(fereastra(u, 0.88, 1)), lipire = lin(fereastra(p, 0.3, 0.97)), wL = spreBanda(t);
     // scuturatul: cât a trecut de când a început (în secunde, după viteza butonului)
-    const acum = ceas(), e = scut ? ((acum - scut.t0) / 1000) * viteza : -1, sh = scut ? fereastra(e, 0, 0.5) : 0;
+    // întâi tremură (pornește repede, ține, apoi se liniștește), abia apoi se desprinde culoarea
+    const acum = ceas(), e = scut ? ((acum - scut.t0) / 1000) * viteza : -1,
+      am = scut ? lin(fereastra(e, 0, 0.1)) * (1 - lin(fereastra(e, 0.5, 0.7))) : 0, scurs = scut ? lin(fereastra(e, 0.16, 0.62)) : 0;
     const pus = corpuri.map((b, k) => {
       const o = (k * (PASI + 1) + i0) * NR, v = (j) => lerp(R[o + j], R[o + NR + j], fr);
       // locul de pe bandă, acum (banda încă se mișcă) și cum se văd acolo literele
@@ -944,9 +946,8 @@ function pregateste(btn) {
       const cr = Math.cos(ung) * z, sr = Math.sin(ung) * z;
       const Rf = [cr * F[0] - sr * F[1], sr * F[0] + cr * F[1], cr * F[2] - sr * F[3], sr * F[2] + cr * F[3]];
       let L = [d00 * Rf[0] + d01 * Rf[1], d01 * Rf[0] + d11 * Rf[1], d00 * Rf[2] + d01 * Rf[3], d01 * Rf[2] + d11 * Rf[3]].map((q) => q / RM);
-      if (sh > 0 && sh < 1) {
+      if (am > 0) {
         // tremură: se zgâlțâie repede, încolo și încoace, și se clatină puțin
-        const am = Math.sin(Math.PI * sh);
         X += 1.2 * am * Math.sin(e * 95 + k * 7.3); Y += 0.8 * am * Math.cos(e * 83 + k * 3.1);
         const fi = 0.08 * am * Math.sin(e * 71 + k * 5.7), c1 = Math.cos(fi), s1 = Math.sin(fi);
         L = [c1 * L[0] - s1 * L[1], s1 * L[0] + c1 * L[1], c1 * L[2] - s1 * L[3], s1 * L[2] + c1 * L[3]];
@@ -958,7 +959,7 @@ function pregateste(btn) {
       // culoarea: din alb în mentă închisă, încet, pe tot drumul (odată cu prefacerea literei)
       // (la întoarcere, culoarea se scurge de pe ea odată cu grăunțele care se desprind)
       let cc = lin(0.5 * cP + 0.5 * m);
-      if (scut) cc = Math.min(cc, b.cc0 * (1 - lin(sh)));
+      if (scut) cc = Math.min(cc, b.cc0 * (1 - scurs));
       b.ccUltim = cc;
       const cul = [255, 255, 255].map((q, i) => Math.round(lerp(q, [31, 110, 89][i], cc)));
       // grăunțele care s-au desprins acum pleacă din locul lor de pe literă
@@ -1021,7 +1022,7 @@ function pregateste(btn) {
         if (al[(y * b.W + x) * 4 + 3] < 150) continue;
         const z = Math.random();
         b.boabe.push({
-          gx: x + Math.random(), gy: y + Math.random(), r: 0.03 + 0.42 * Math.pow(Math.random(), 0.8), nascut: false,
+          gx: x + Math.random(), gy: y + Math.random(), r: 0.16 + 0.44 * Math.pow(Math.random(), 0.8), nascut: false,
           // mentă închisă, unele grăunțe mai deschise ori mai închise
           c: z < 0.6 ? "rgb(31,110,89)" : z < 0.85 ? "rgb(52,150,118)" : "rgb(18,84,66)",
         });
@@ -1107,7 +1108,7 @@ function pregateste(btn) {
   // și scuturatul oprit: plecat de la săgeată, după e secunde, cu p ajuns la v
   btn.scuturaLa = (e, v) => {
     praf.lista.length = 0; praf.ora = 1e6; scut = null; ceasOprit = 1e6; p = tinta = 1; deseneaza();
-    incepeScuturat(); ceasOprit = praf.ora = 1e6 + Math.min(e, 0.5) * 1000; p = tinta = Math.max(v, 1 - 1.22 * Math.min(e, 0.5)); deseneaza();
+    incepeScuturat(); ceasOprit = praf.ora = 1e6 + Math.min(e, 0.62) * 1000; p = tinta = Math.max(v, 1 - 1.22 * Math.min(e, 0.62)); deseneaza();
     ceasOprit = praf.ora = 1e6 + e * 1000; p = tinta = v; deseneaza(); deseneazaPraf();
   };
   if ("ResizeObserver" in window) new ResizeObserver(masoara).observe(btn);
