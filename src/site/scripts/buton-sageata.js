@@ -534,7 +534,13 @@ function pregateste(btn) {
     return {
       banda, coada, cap, aripi, pliu, cuta: strans(st.fi[0] * 3), tot,
       text: E(bandaP(G.uTxt, 0)), varf: E(capP(G.Lh, 0)),
-      peBanda: (u) => { const a = E(bandaP(u, 0)), b = E(bandaP(u + 1, 0)); return [a, (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI]; },
+      // un punct de pe mijlocul benzii și cum se văd acolo, pe ecran, un pas în lungul ei și unul
+      // de-a curmezișul (literele se pictează pe bandă cu ele: se înclină, se micșorează și se
+      // turtesc odată cu ea, în perspectivă)
+      peBanda: (u) => {
+        const P = E(bandaP(u, 0)), a = sub(E(bandaP(u + 1, 0)), E(bandaP(u - 1, 0))), b = sub(E(bandaP(u, 1)), E(bandaP(u, -1)));
+        return [P, [a[0] / 2, a[1] / 2], [b[0] / 2, b[1] / 2]];
+      },
     };
   };
 
@@ -703,8 +709,9 @@ function pregateste(btn) {
       if (t <= 0) { l.g.setAttribute("opacity", 0); return; }
       const f = cuElan(t), mar = lerp(0.15, 1, Math.min(1.08, f)), adanc = lin(t) * 0.22;
       l.g.setAttribute("opacity", lin(fereastra(t, 0, 0.18)).toFixed(3));
-      const [P, ang] = sc.peBanda(G.uTxt + l.x), X = Sx + (P[0] - Sx) * f, Y = Sy + (P[1] - Sy) * f;
-      l.g.setAttribute("transform", `translate(${X.toFixed(2)} ${Y.toFixed(2)}) rotate(${(ang + l.rot * (1 - lin(t))).toFixed(1)}) scale(${mar.toFixed(3)})`);
+      const [P, a, b] = sc.peBanda(G.uTxt + l.x), X = Sx + (P[0] - Sx) * f, Y = Sy + (P[1] - Sy) * f;
+      const M = [a[0], a[1], b[0], b[1]].map((x) => x.toFixed(4)).join(" ");
+      l.g.setAttribute("transform", `translate(${X.toFixed(2)} ${Y.toFixed(2)}) matrix(${M} 0 0) rotate(${(l.rot * (1 - lin(t))).toFixed(1)}) scale(${mar.toFixed(3)})`);
       l.g.style.filter = t < 1 ? `blur(${((1 - lin(t)) * 2.2).toFixed(2)}px)` : "";
       l.relief.forEach((r, i) => { const k = (3 - i) * adanc; r.setAttribute("x", k.toFixed(2)); r.setAttribute("y", (k * 1.15).toFixed(2)); });
     });
