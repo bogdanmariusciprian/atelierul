@@ -397,6 +397,7 @@ function pregateste(btn) {
   const text = btn.querySelector(".magie__text"), mica = btn.querySelector(".sageata");
   if (!text) return;
   btn.setAttribute("aria-label", text.textContent.trim());
+  const viteza = parseFloat(btn.dataset.viteza) || 1;
 
   // literele, fiecare a ei
   const litere = [];
@@ -971,8 +972,9 @@ function pregateste(btn) {
   const pas = (acum) => {
     const dt = Math.max(0, Math.min(0.05, (acum - ultim) / 1000 || 0.016));
     ultim = acum;
-    // cu 10% mai repede decât 1,6 s înainte și 0,9 s înapoi
-    p = tinta > p ? Math.min(tinta, p + (dt * 1.1) / 1.6) : Math.max(tinta, p - (dt * 1.1) / 0.9);
+    // cu 10% mai repede decât 1,6 s înainte și 0,9 s înapoi (data-viteza: de câte ori mai
+    // repede de atât, pentru încercări)
+    p = tinta > p ? Math.min(tinta, p + (dt * 1.1 * viteza) / 1.6) : Math.max(tinta, p - (dt * 1.1 * viteza) / 0.9);
     deseneaza();
     cadru = p !== tinta ? requestAnimationFrame(pas) : 0;
   };
