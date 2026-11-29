@@ -158,6 +158,7 @@ const fibre = () => {
   return (FIBRE = c);
 };
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 /* Degradeul unei piese, plate ori arcuite: culoarea e aceeași pe fiecare linie de-a curmezișul
    foii (dv: direcția ei pe ecran) și se schimbă doar perpendicular pe ea. puncte: [loc pe ecran,
    culoare], în ordine în lungul foii. */
@@ -185,6 +186,15 @@ function taie(poli, f) {
     }
   }
   return { poli: r.length >= 3 ? r : [], taietura };
+}
+// un poligon cu laturile împărțite în bucăți mici, ca să se poată curba odată cu foaia
+function des(poli, pas = 3) {
+  const r = [];
+  for (let i = 0; i < poli.length; i++) {
+    const a = poli[i], b = poli[(i + 1) % poli.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / pas));
+    for (let k = 0; k < n; k++) r.push([lerp(a[0], b[0], k / n), lerp(a[1], b[1], k / n)]);
+  }
+  return r;
 }
 // un poligon (convex) tăiat în fâșii de-a curmezișul, între u0 și u1
 function felii(poli, u0, u1, n) {
@@ -310,7 +320,8 @@ function pregateste(btn) {
     phiJ: Math.PI * (1 - resort(fereastra(p, 0.52, 0.82), 7, 13)),      // aripa de jos, puțin după
     // pliurile cozii, unul după altul, din față spre spate; bucățile mai mici, mai repede
     fi: [[0.29, 0.7, 6], [0.37, 0.78, 7.5], [0.45, 0.86, 9]].map(([a, b, om]) => resort(fereastra(p, a, b), 7.5, om)),
-    beta: 0.36 * resort(fereastra(p, 0.32, 0.95), 5, 8),                // arcuirea benzii (cât din cilindru)
+    beta: 0.36 * resort(fereastra(p, 0.32, 0.95), 5, 8),                // arcuirea panglicii (cât din cilindru)
+    tors: -0.55 * resort(fereastra(p, 0.34, 0.97), 5, 8),                // răsucirea, de la coadă la vârf
     pitch: 0.6 * resort(fereastra(p, 0.32, 0.95), 5, 8),                // privirea, puțin de sus
     val: fereastra(p, 0.5, 1),                                           // unda care trece prin bandă
   });
@@ -323,7 +334,7 @@ function pregateste(btn) {
     const tau = st.val, inv = tau <= 0 ? 0 : (1 - Math.exp(-20 * tau)) * Math.exp(-3 * tau) * (1 - tau) * (1 - tau);
     for (let i = 0; i <= NB; i++) {
       const xi = i / NB;
-      PS.push(st.beta * (1 - 2 * xi) + 0.16 * inv * Math.sin(2 * Math.PI * (1.3 * xi + 2.4 * tau)) * Math.sin(Math.PI * xi));
+      PS.push(0.16 * inv * Math.sin(2 * Math.PI * (1.3 * xi + 2.4 * tau)) * Math.sin(Math.PI * xi));
     }
     for (let i = 0; i < NB; i++) { const ps = (PS[i] + PS[i + 1]) / 2; X.push(X[i] + du * Math.cos(ps)); Z.push(Z[i] + du * Math.sin(ps)); }
     const ia = (u) => { const f = strans((u - G.uB0) / (G.Lb - G.uB0)) * NB, i = Math.min(NB - 1, Math.floor(f)); return [i, f - i]; };
@@ -368,12 +379,26 @@ function pregateste(btn) {
     // se vede mai mic
     const ca = Math.cos(st.alfa), sa = Math.sin(st.alfa), [px, py] = G.piv;
     const cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
-    const E = (P) => {
+    // centrul: la baza vârfului (vârful stă pe creștetul arcului, coada coboară și se răsucește)
+    const cx = G.x0 + G.Lb + 0.25 * G.Lh, kap = (1.7 * st.beta) / w, tor = st.tors / w;
+    const Df = (P) => {
+      const dx = P[0] - cx, f = tor * dx, cf = Math.cos(f), sf = Math.sin(f), y = P[1] - G.yc;
+      const y1 = y * cf - P[2] * sf, z1 = y * sf + P[2] * cf, a = kap * dx;
+      const s1 = kap < 1e-9 ? dx : Math.sin(a) / kap, c1 = kap < 1e-9 ? 0 : (1 - Math.cos(a)) / kap;
+      return [cx + s1 + z1 * Math.sin(a), G.yc + y1, z1 * Math.cos(a) - c1];
+    };
+    const E = (P0) => {
+      const P = Df(P0);
       const x = (P[0] - px) * ca - (P[1] - py) * sa, y = (P[0] - px) * sa + (P[1] - py) * ca;
       const y2 = y * cp - P[2] * sp, z2 = y * sp + P[2] * cp, k = G.Zc / (G.Zc - z2);
       return [px + x * k, py + y2 * k];
     };
-    const Rn = (n) => { const y = n[0] * sa + n[1] * ca; return [n[0] * ca - n[1] * sa, y * cp - n[2] * sp, y * sp + n[2] * cp]; };
+    // normala unei fețe în punctul P, după ce foaia s-a răsucit și s-a curbat
+    const Rn = (n0, P) => {
+      const a = Df(P), b = Df([P[0] + 0.5 * n0[0], P[1] + 0.5 * n0[1], P[2] + 0.5 * n0[2]]), n = norm(sub3(b, a));
+      const y = n[0] * sa + n[1] * ca;
+      return [n[0] * ca - n[1] * sa, y * cp - n[2] * sp, y * sp + n[2] * cp];
+    };
     const tMat = (u) => strans((u - G.uE) / (G.Lb + G.Lh - G.uE));
     // cum stă textura hârtiei pe o față (ca să se miște odată cu ea)
     const textura = (f, u, v) => { const O = E(f(u, v)); return [O, sub(E(f(u + 1, v)), O), sub(E(f(u, v + 1)), O)]; };
@@ -393,7 +418,7 @@ function pregateste(btn) {
     for (let i = 0; i <= 6; i++) { const u = lerp(uMin, G.uB0, i / 6); opriri.push([u, bandaN(u)]); }
     for (let i = 1; i <= NB; i++) { const u = G.uB0 + i * du; opriri.push([u, bandaN(u)]); }
     banda.grad = degrade(E(bandaP(uMin, 0)), sub(E(bandaP(G.uB0, 1)), E(bandaP(G.uB0, 0))),
-      opriri.map(([u, n]) => [E(bandaP(u, 0)), lumineaza(material(tMat(u)), Rn(n))]));
+      opriri.map(([u, n]) => [E(bandaP(u, 0)), lumineaza(material(tMat(u)), Rn(n, bandaP(u, 0)))]));
 
     // capătul cozii, răsucit: d = cât e de departe de pliu, iar foaia se încovoaie tot mai mult
     // cu cât d crește (cât se pliază, atât se și răsucește)
@@ -409,11 +434,11 @@ function pregateste(btn) {
       const vf = q.reduce((b, x) => (dist(x) > dist(b) ? x : b), q[0]);
       const sg = aplica(Tk, loc(vf[0], vf[1], 1))[2] < aplica(Tk, [vf[0], vf[1], 0])[2] ? 1 : -1;
       const Wc = (u, v) => { const r = aplica(Tk, loc(u, v, sg)), [x, z] = prim(r[0] - G.uB0, r[2]); return [G.x0 + x, G.yc + r[1], z]; };
-      const normala = (d) => {
+      const normala = (d, P) => {
         const dd = [-Math.cos(kap * d) * nu[0], -Math.cos(kap * d) * nu[1], sg * Math.sin(kap * d)];
         let n = [l3[1] * dd[2] - l3[2] * dd[1], l3[2] * dd[0] - l3[0] * dd[2], l3[0] * dd[1] - l3[1] * dd[0]];
         if (l3[0] * -nu[1] - l3[1] * -nu[0] < 0) n = n.map((x) => -x);
-        return Rn(primN(mv(Tk.R, n)));
+        return Rn(primN(mv(Tk.R, n)), P);
       };
       // în fâșii paralele cu pliul (ca să urmeze încovoierea), toate într-o singură formă
       const NF = 10, poli = [], pts3 = [];
@@ -421,14 +446,14 @@ function pregateste(btn) {
         let f = taie(q, (x) => dist(x) - (dmax * i) / NF).poli;
         if (f.length) f = taie(f, (x) => (dmax * (i + 1)) / NF - dist(x)).poli;
         if (!f.length) continue;
-        const pts = f.map(([u, v]) => Wc(u, v));
+        const pts = des(f).map(([u, v]) => Wc(u, v));
         pts3.push(...pts); poli.push(pts.map(E));
       }
       const am = q.reduce((a, x) => a + (x[0] - pf.M) * pf.l[0] + x[1] * pf.l[1], 0) / q.length;
       const pe = (d) => [pf.M + am * pf.l[0] - d * nu[0], am * pf.l[1] - d * nu[1]];
       const P0 = pe(0), P1 = [P0[0] + pf.l[0], P0[1] + pf.l[1]];
       const puncte = [];
-      for (let i = 0; i <= NF; i++) { const d = (dmax * i) / NF, x = pe(d); puncte.push([E(Wc(...x)), lumineaza(material(tMat(x[0])), normala(d))]); }
+      for (let i = 0; i <= NF; i++) { const d = (dmax * i) / NF, x = pe(d); puncte.push([E(Wc(...x)), lumineaza(material(tMat(x[0])), normala(d, Wc(...x)))]); }
       return {
         poli, z: pts3.reduce((a, P) => a + P[2], 0) / Math.max(1, pts3.length), tex: textura(W, 0, 0),
         grad: degrade(E(Wc(...P0)), sub(E(Wc(...P1)), E(Wc(...P0))), puncte),
@@ -444,11 +469,11 @@ function pregateste(btn) {
       const Tk = lant(G.pliuri, ung, k);
       const W = (u, v) => { const r = aplica(Tk, [u, v, 0]), [x, z] = prim(r[0] - G.uB0, r[2]); return [G.x0 + x, G.yc + r[1], z]; };
       if (k === 3 && st.fi[2] > 0.01) { coada.push(rasucita(q, Tk, W)); continue; }
-      const pts = q.map(([u, v]) => W(u, v)), n = Rn(primN(mv(Tk.R, [0, 0, 1])));
+      const pts = des(q).map(([u, v]) => W(u, v)), n = primN(mv(Tk.R, [0, 0, 1]));
       const us = q.map((x) => x[0]), u0 = Math.min(...us), u1 = Math.max(...us);
       coada.push({
         poli: [pts.map(E)], z: pts.reduce((a, P) => a + P[2], 0) / pts.length, tex: textura(W, 0, 0),
-        grad: degrade(E(W(u1, 0)), sub(E(W(u1, 1)), E(W(u1, 0))), [u1, (u0 + u1) / 2, u0].map((u) => [E(W(u, 0)), lumineaza(material(tMat(u)), n)])),
+        grad: degrade(E(W(u1, 0)), sub(E(W(u1, 1)), E(W(u1, 0))), [0, 0.2, 0.4, 0.6, 0.8, 1].map((k) => lerp(u1, u0, k)).map((u) => [E(W(u, 0)), lumineaza(material(tMat(u)), Rn(n, W(u, 0)))])),
       });
     }
 
@@ -457,16 +482,16 @@ function pregateste(btn) {
     const ascuns = (a) => a > Math.PI - 0.015;
     if (!ascuns(th)) {
       const miez = [[0, -G.H / 2], [G.sT, -G.H / 2], [G.Lh, 0], [G.sT, G.H / 2], [0, G.H / 2]];
-      const cul = (s, n) => lumineaza(material(tMat(G.Lb + s)), Rn(n));
-      cap.poli.push(miez.map(([s, v]) => E(capP(s, v))));
-      cap.grad = degrade(E(capP(0, 0)), sub(E(capP(0, 1)), E(capP(0, 0))), [0, 0.25, 0.5, 0.75, 1].map((k) => [E(capP(k * G.Lh, 0)), cul(k * G.Lh, nh)]));
+      const cul = (s, n, P) => lumineaza(material(tMat(G.Lb + s)), Rn(n, P));
+      cap.poli.push(des(miez).map(([s, v]) => E(capP(s, v))));
+      cap.grad = degrade(E(capP(0, 0)), sub(E(capP(0, 1)), E(capP(0, 0))), [0, 0.25, 0.5, 0.75, 1].map((k) => [E(capP(k * G.Lh, 0)), cul(k * G.Lh, nh, capP(k * G.Lh, 0))]));
       [[true, st.phiS, [[0, -G.Hh / 2], [G.sT, -G.H / 2], [0, -G.H / 2]]], [false, st.phiJ, [[0, G.H / 2], [G.sT, G.H / 2], [0, G.Hh / 2]]]]
         .forEach(([sus, phi, tri]) => {
           if (ascuns(phi)) return;
           const a = aripa(sus, phi), m = sus ? -G.H / 2 : G.H / 2, sg = sus ? -1 : 1;
           aripi.push({
-            poli: [tri.map(([s, v]) => E(a.P(s, v)))], tex: textura(a.P, 0, m),
-            grad: degrade(E(a.P(0, m)), sub(E(a.P(0, m + sg)), E(a.P(0, m))), [0, 0.5, 1].map((k) => [E(a.P(k * G.sT, m)), cul(k * G.sT, a.n)])),
+            poli: [des(tri).map(([s, v]) => E(a.P(s, v)))], tex: textura(a.P, 0, m),
+            grad: degrade(E(a.P(0, m)), sub(E(a.P(0, m + sg)), E(a.P(0, m))), [0, 0.5, 1].map((k) => [E(a.P(k * G.sT, m)), cul(k * G.sT, a.n, a.P(k * G.sT, m))])),
           });
         });
     }
@@ -475,9 +500,10 @@ function pregateste(btn) {
     let pliu = null;
     if (fata.taietura.length >= 2 && st.fi[0] > 0.02) {
       const c = [...fata.taietura].sort((a, b) => a[1] - b[1]);
-      pliu = [E(bandaP(...c[0])), E(bandaP(...c[c.length - 1]))];
+      const a = c[0], b = c[c.length - 1];
+      pliu = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => E(bandaP(lerp(a[0], b[0], i / 8), lerp(a[1], b[1], i / 8))));
     }
-    const balama = th < Math.PI / 2 ? [E(capP(0, -G.H / 2)), E(capP(0, G.H / 2))] : null;
+    const balama = th < Math.PI / 2 ? [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => E(capP(0, lerp(-G.H / 2, G.H / 2, i / 8)))) : null;
 
     return {
       banda, coada, cap, aripi, pliu, balama, cuta: strans(st.fi[0] * 3), deschis: 1 - th / (Math.PI / 2),
