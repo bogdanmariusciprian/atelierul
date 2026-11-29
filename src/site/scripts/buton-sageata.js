@@ -846,8 +846,8 @@ function pregateste(btn) {
     xs.restore();
     const L = -GX - 50, R = w + GX + 50, g = xs.createLinearGradient(L, 0, R, 0), f = (x) => strans((x - L) / (R - L));
     g.addColorStop(0, "rgba(0,0,0,1)");
-    g.addColorStop(f(x0 + 0.14 * lat), "rgba(0,0,0,1)");
-    g.addColorStop(f(x0 + 0.26 * lat), "rgba(0,0,0,0)");
+    g.addColorStop(f(x0 + 0.03 * lat), "rgba(0,0,0,1)");
+    g.addColorStop(f(x0 + 0.09 * lat), "rgba(0,0,0,0)");
     g.addColorStop(1, "rgba(0,0,0,0)");
     xs.globalCompositeOperation = "destination-in"; xs.fillStyle = g; xs.fillRect(L, -GY - 50, R - L, h + 2 * GY + 100);
     ctx.save();
