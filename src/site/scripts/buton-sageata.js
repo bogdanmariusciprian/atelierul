@@ -330,7 +330,7 @@ function simuleaza(cp, sus, jos) {
       if (b.y > jos - r && b.vy > 0 && t < 1.05) {
         const st = Math.min(1, b.vy / (9 * c.fs));
         b.vy = -0.62 * b.vy; b.y = jos - r; b.vx *= 0.9;
-        if (st > 0.04) { b.ev.push({ t, u: Math.PI / 2, st }); b.mT = Math.min(0.85, b.mT + 0.15 + 0.3 * st); }
+        if (st > 0.04) { b.ev.push({ t, u: Math.PI / 2, st }); b.mT = Math.min(0.9, b.mT + 0.04 + 0.08 * st); }
       }
       b.r = r * lerp(1, c.fsT / c.fs, spreBanda(t)) * activ;
     }
@@ -361,14 +361,15 @@ function simuleaza(cp, sus, jos) {
         }
         const st = Math.min(1, -vr / (9 * cp[i].fs)), u = Math.atan2(ny, nx);
         if (st > 0.04) {
-          for (const b of [A, B]) { b.ev.push({ t, u, st }); b.mT = Math.min(0.85, b.mT + 0.22 + 0.4 * st); }
+          for (const b of [A, B]) { b.ev.push({ t, u, st }); b.mT = Math.min(0.9, b.mT + 0.05 + 0.1 * st); }
         }
       }
     }
-    // prefacerea: la fiecare lovitură face un pas spre litera nouă; oricum, la sfârșit, ajunge
+    // prefacerea: curge încet și lin pe tot zborul (sute de trepte mici), iar fiecare lovitură
+    // o împinge puțin înainte; la sfârșit ajunge sigur
     for (const b of S) {
-      b.mT = Math.max(b.mT, 0.15 * fereastra(t, 0, 0.9), lin(fereastra(t, 0.95, 1.4)));
-      b.m += (b.mT - b.m) * (1 - Math.exp(-dt / 0.06));
+      b.mT = Math.max(b.mT, 0.9 * fereastra(t, 0.04, 1.3), lin(fereastra(t, 1.05, 1.45)));
+      b.m += (b.mT - b.m) * (1 - Math.exp(-dt / 0.12));
     }
     scrie(pas, t);
   }
@@ -860,8 +861,7 @@ function pregateste(btn) {
     litere.forEach((l) => { l.style.opacity = morf ? (1 - intra).toFixed(3) : ""; });
     if (!morf || intra <= 0) return;
     const { fs, fsT, corpuri, R } = morf;
-    const c = lin(fereastra(p, 0.03, 0.28)), adanc = 0.22 * lin(fereastra(p, 0.45, 0.85));
-    const cul = [255, 255, 255].map((v, i) => Math.round(lerp(v, [31, 110, 89][i], c)));
+    const adanc = 0.22 * lin(fereastra(p, 0.45, 0.85)), cP = fereastra(p, 0.03, 0.85);
     // unde a ajuns simularea (între doi pași, lin) și cât s-a așezat pe bandă
     const u = fereastra(p, 0.03, 0.97), f = u * PASI, i0 = Math.min(PASI - 1, Math.floor(f)), fr = f - i0, t = u * TS;
     const gata = lin(fereastra(u, 0.88, 1)), lipire = lin(fereastra(p, 0.3, 0.97)), wL = spreBanda(t);
@@ -884,6 +884,8 @@ function pregateste(btn) {
       // forma: unde amestecul distanțelor celor două litere trece prin zero, cu marginea
       // netezită pe un pixel
       const px = dpr * Math.sqrt(Math.abs(L[0] * L[3] - L[1] * L[2]));
+      // culoarea: din alb în mentă închisă, încet, pe tot drumul (odată cu prefacerea literei)
+      const cc = lin(0.5 * cP + 0.5 * m), cul = [255, 255, 255].map((q, i) => Math.round(lerp(q, [31, 110, 89][i], cc)));
       const cheie = `${m.toFixed(3)}|${px.toFixed(3)}|${cul}`;
       if (cheie !== b.cheie) {
         b.cheie = cheie;
