@@ -3,9 +3,10 @@
    prin aceleași stări, înapoi.
 
    Cum se face:
-   1. Prefacerea (magia): lângă capătul cozii se deschide o gaură în pagină („pământul”), iar
-      butonul curge în ea, întâi partea cea mai apropiată, ultima cea mai depărtată; din aceeași
-      gaură răsare panglica, crescând din capătul cozii, ca un copac. Literele sar de pe buton, cresc,
+   1. Prefacerea (magia): butonul e absorbit, ca de un aspirator, într-un singur punct, cel în
+      care va sta capătul cozii: întâi partea cea mai apropiată, ultima cea mai depărtată, tot
+      mai repede și tot mai subțire spre punct; din același punct răsare panglica, crescând din
+      capătul cozii, ca un copac. Literele sar de pe buton, cresc,
       zboară și se ciocnesc între ele după legile fizicii; la fiecare lovitură se turtesc,
       tremură și se prefac tot mai mult (morphing prin câmpuri de distanță, ca la
       interpolarea fonturilor), până ajung pe bandă: „Către lecții”. „e” de la capăt zboară
@@ -493,8 +494,8 @@ function pregateste(btn) {
 
   let w = 0, h = 0, A = null, B = null, PC = null, G = null, mx = 0, my = 0, varfFinal = [0, 0];
   let GX = 0, GY = 0, dpr = 1, raza0 = 10;
-  // gaura din pagină, sub capătul cozii (centrul și razele, la deschiderea deplină)
-  let gaura = null;
+  // punctul în care e absorbit butonul și din care răsare panglica (capătul cozii)
+  let gura = null;
   // aripioarele vârfului: cât bat (0 deloc, 1 de tot) și de cât timp
   let zbor = 0, faza = 0;
 
@@ -862,41 +863,6 @@ function pregateste(btn) {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(strat, 0, 0);
     ctx.restore();
   };
-  /* Gaura: o deschidere în pagină. Înăuntru e întuneric (peretele din spate, sus, mai prinde
-     puțină lumină); marginea din spate e în umbră, iar buza din față, muchia paginii tăiate,
-     prinde lumina. Ce intră în ea se pierde în întuneric, apoi trece sub buza din față. */
-  const fundGaura = (x, y, rx, ry) => {
-    ctx.save();
-    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 2 * Math.PI);
-    const g = ctx.createLinearGradient(0, y - ry, 0, y + ry);
-    g.addColorStop(0, "rgba(40, 92, 76, 0.94)"); g.addColorStop(0.4, "rgba(12, 40, 32, 0.96)"); g.addColorStop(1, "rgba(4, 20, 16, 0.98)");
-    ctx.fillStyle = g; ctx.fill();
-    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, Math.PI, 2 * Math.PI);
-    ctx.strokeStyle = "rgba(10, 44, 36, 0.55)"; ctx.lineWidth = 1.2; ctx.stroke();
-    ctx.restore();
-  };
-  const intunericGaura = (x, y, rx, ry) => {
-    ctx.save();
-    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 2 * Math.PI); ctx.clip();
-    const g = ctx.createLinearGradient(0, y - ry, 0, y + ry);
-    g.addColorStop(0, "rgba(4, 20, 16, 0)"); g.addColorStop(1, "rgba(4, 20, 16, 0.7)");
-    ctx.fillStyle = g; ctx.fillRect(x - rx, y - ry, 2 * rx, 2 * ry);
-    ctx.restore();
-  };
-  const buzaGaura = (x, y, rx, ry) => {
-    ctx.save();
-    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.75)"; ctx.lineWidth = 1.1; ctx.lineCap = "round"; ctx.stroke();
-    ctx.restore();
-  };
-  // sub pământ: ce e sub buza din față a găurii (de acolo în jos, cât e de lată gaura)
-  const subPamant = (x, y, rx, ry) => {
-    const c = new Path2D();
-    c.rect(-1e4, -1e4, 2e4, 2e4);
-    c.moveTo(x - rx, y); c.ellipse(x, y, rx, ry, 0, Math.PI, 0, true);
-    c.lineTo(x + rx, y + 1e4); c.lineTo(x - rx, y + 1e4); c.closePath();
-    return c;
-  };
   const linie = (pts, culoare, gros) => {
     ctx.beginPath();
     ctx.moveTo(...pts[0]);
@@ -933,19 +899,21 @@ function pregateste(btn) {
     try { morf = pregatesteMorf(); } catch { morf = null; }
     const fin = scena(stare(1));
     varfFinal = fin.varf;
-    /* Gaura: la capătul cozii, o deschidere eliptică (pagina se vede turtită, în perspectivă).
-       Fiecare punct al conturului butonului alunecă pe pagină până la gura ei, apoi cade
-       înăuntru: întâi cele mai apropiate, ultimele cele mai depărtate. */
+    /* Absorbția: butonul e tras, ca de un aspirator, în punctul în care va sta capătul cozii.
+       Fiecare punct al conturului pornește după cât e de departe (cele mai apropiate, primele) și
+       e tras tot mai repede; de-a curmezișul drumului se strânge mai repede decât în lungul lui,
+       deci butonul se întinde într-o pâlnie tot mai subțire, cu gura în punct. */
     const jos = fin.capat ?? celMaiJos([...fin.coada, fin.tot].flatMap((pc) => pc?.poli || []));
-    gaura = { x: jos[0], y: jos[1], rx: 0.13 * w, ry: 0.042 * w };
-    const dm = Math.max(1, ...PC.map((o) => Math.hypot(o.a[0] - gaura.x, o.a[1] - gaura.y)));
+    gura = { x: jos[0], y: jos[1] };
+    const ux0 = w / 2 - gura.x, uy0 = h / 2 - gura.y, ul = Math.hypot(ux0, uy0) || 1, ux = ux0 / ul, uy = uy0 / ul;
     PC.forEach((o) => {
-      // (de la stânga la dreapta butonului, de la stânga la dreapta găurii)
-      const rel = Math.max(-1, Math.min(1, (o.a[0] - w / 2) / (w / 2))), ex = gaura.x + 0.7 * gaura.rx * rel;
-      o.s0 = 0.02 + 0.12 * (Math.hypot(o.a[0] - gaura.x, o.a[1] - gaura.y) / dm);
-      o.c = [ex, gaura.y];
-      o.e = [ex, gaura.y + 2.5 * h];
+      const dx = o.a[0] - gura.x, dy = o.a[1] - gura.y;
+      o.l = dx * ux + dy * uy;            // în lungul drumului spre punct
+      o.q = -dx * uy + dy * ux;           // de-a curmezișul lui
     });
+    const lm = Math.max(1, ...PC.map((o) => o.l));
+    PC.forEach((o) => { o.s0 = 0.02 + 0.13 * strans(o.l / lm); });
+    gura.u = [ux, uy];
     if (mica) {
       const b = btn.getBoundingClientRect(), s = mica.getBoundingClientRect();
       // în unitățile butonului (pagina poate fi mărită ori micșorată)
@@ -1151,35 +1119,23 @@ function pregateste(btn) {
     ctx.clearRect(0, 0, panza.width, panza.height);
     ctx.setTransform(dpr, 0, 0, dpr, GX * dpr, GY * dpr);
 
-    // gaura: se deschide la început, apoi, cât capătul cozii stă înfipt în ea, se strânge în
-    // jurul lui
-    const gs = gaura ? lin(fereastra(p, 0, 0.06)) * lerp(1, 0.55, lin(fereastra(p, 0.45, 1))) : 0;
-    const gx = gaura?.x ?? 0, gy = gaura?.y ?? 0, grx = (gaura?.rx ?? 0) * gs, gry = (gaura?.ry ?? 0) * gs;
-    if (gs > 0) fundGaura(gx, gy, grx, gry);
-
-    if (p < 0.345) {
-      // 1. butonul curge în gaură: fiecare punct al conturului alunecă spre gura ei și cade
-      // înăuntru; ce a trecut de buza din față nu se mai vede
+    const gx = gura?.x ?? 0, gy = gura?.y ?? 0;
+    if (p < 0.36 && gura) {
+      // 1. butonul e absorbit în punct, ca de un aspirator
+      const [ux, uy] = gura.u;
       const pf = PC.map((o) => {
-        const t = fereastra(p, o.s0, o.s0 + 0.2);
+        const t = fereastra(p, o.s0, o.s0 + 0.21);
         if (t <= 0) return o.a;
-        // alunecă până la gură (lin), apoi cade, tot mai repede
-        if (t < 0.65) { const k = lin(t / 0.65); return [lerp(o.a[0], o.c[0], k), lerp(o.a[1], o.c[1], k)]; }
-        const k = ((t - 0.65) / 0.35) ** 2;
-        return [o.c[0], lerp(o.c[1], o.e[1], k)];
+        const e = t * t * (0.4 + 0.6 * t), l = o.l * (1 - e), q = o.q * (1 - e) ** 3;
+        return [gx + l * ux - q * uy, gy + l * uy + q * ux];
       });
-      const forma = new Path2D(caleDin(pf));
-      ctx.save();
-      if (gs > 0) ctx.clip(subPamant(gx, gy, grx, gry), "evenodd");
       ctx.fillStyle = degradeCutie(0, 0, w, h, [[0, rgb(DIN[0])], [0.6, rgb(DIN[1])], [1, rgb(DIN[2])]]);
-      ctx.fill(forma);
-      ctx.restore();
-      if (gs > 0) intunericGaura(gx, gy, grx, gry);
+      ctx.fill(new Path2D(caleDin(pf)));
     }
 
-    // 2. foaia răsare din gaură, crescând din capătul cozii (înfipt în ea), ca un copac; apoi
+    // 2. foaia răsare din același punct, crescând din capătul cozii, ca un copac; apoi
     // bucățile, de la cea mai din spate la cea din față (banda, cu vârful și aripile)
-    // (capătul cozii stă tot timpul în gaură; literele care s-au așezat pe bandă merg odată cu ea)
+    // (capătul cozii stă tot timpul în punct; literele care s-au așezat pe bandă merg odată cu ea)
     const cr = resort(fereastra(p, 0.2, 0.5), 6, 10), J = sc.capat ?? [gx, gy], ox = gx - cr * J[0], oy = gy - cr * J[1];
     const pb = sc.peBanda;
     sc.peBanda = (u) => {
@@ -1198,7 +1154,6 @@ function pregateste(btn) {
       if (sc.pliu && sc.cuta > 0) linie(sc.pliu, `rgba(255,255,255,${(0.5 * sc.cuta).toFixed(3)})`, 0.9);
       ctx.restore();
     }
-    if (gs > 0) buzaGaura(gx, gy, grx, gry);
 
     /* Literele: „Vezi lecțiile” se topesc în „Către lecții” și, odată cu ele, trec de pe buton
        pe bandă. Înapoi, la fel, de-a-ndoaselea. */
