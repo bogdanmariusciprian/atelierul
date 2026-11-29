@@ -174,7 +174,7 @@ const unghiulFasiei = (th, p, L, tw = 0) => th * (1 + (0.02 + tw) * (2 * p / L -
    umbresc, apoi se face media pe o arie pe măsură). */
 const GL_LUMINA = `
 uniform sampler2D uSM; uniform vec3 uE1; uniform vec3 uE2; uniform vec3 uLs;
-uniform vec4 uB; uniform vec2 uDz; uniform float uPen; uniform float uCaut; uniform float uTx;
+uniform vec4 uB; uniform vec2 uDz; uniform float uPen; uniform float uCaut; uniform float uTx; uniform float uBias;
 float adanc(vec2 uv) { return dot(texture2D(uSM, uv), vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375.0)); }
 // cât din lumină trece pe la o probă: cele patru pătrățele vecine ale hărții, cântărite după
 // cât de aproape sunt (altfel fiecare probă e „da sau nu” și umbra iese în grăunțe)
@@ -188,7 +188,7 @@ float lumina(vec3 P) {
   vec2 uv = (vec2(dot(P, uE1), dot(P, uE2)) - uB.xy) * uB.zw;
   float d = (dot(P, uLs) - uDz.x) * uDz.y;
   vec2 g = vec2(0.0);
-  float bias = 1.0 * uDz.y;
+  float bias = uBias * uDz.y;
 #ifdef GL_OES_standard_derivatives
   // panta suprafeței pe hartă: fiecare probă se compară cu suprafața ei, nu cu un plan drept,
   // ca hârtia să nu-și facă singură umbră acolo unde e doar înclinată
@@ -196,25 +196,38 @@ float lumina(vec3 P) {
   float ddx = dFdx(d), ddy = dFdy(d), det = dx.x * dy.y - dx.y * dy.x;
   if (abs(det) > 1e-14) g = clamp(vec2(ddx * dy.y - ddy * dx.y, ddy * dx.x - ddx * dy.x) / det, vec2(-30.0), vec2(30.0));
 #else
-  bias = 3.0 * uDz.y;
+  bias = (uBias + 2.0) * uDz.y;
 #endif
   float rot = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   float s = 0.0, n = 0.0;
-  for (int i = 0; i < 16; i++) {
-    float fi = float(i), r = sqrt((fi + 0.5) / 16.0) * uCaut, a = fi * 2.39996 + rot;
+  // căutarea a ce umbrește: aceeași pentru toți pixelii (rotită la fiecare pixel, unii nu
+  // găseau nimic și ieșeau luminați de tot, ca niște puncte albe în marginea umbrei)
+  for (int i = 0; i < 24; i++) {
+    float fi = float(i), r = sqrt((fi + 0.5) / 24.0) * uCaut, a = fi * 2.39996;
     vec2 o = r * vec2(cos(a), sin(a));
     float db = adanc(uv + o), dr = d + dot(g, o);
     if (db > dr + bias) { s += db - dr; n += 1.0; }
   }
-  if (n < 0.5) return 1.0;
-  float pen = max(1.5 * uTx, (s / n) / uDz.y * uPen);
+  if (n < 0.5) {
+    // nimic în cercul mare; dar o margine de hârtie foarte subțire (lângă pliu) poate scăpa
+    // printre probele lui: se mai caută des, chiar lângă punct
+    for (int i = 0; i < 8; i++) {
+      float a = float(i) * 0.785398 + 0.3927;
+      vec2 o = 3.0 * uTx * vec2(cos(a), sin(a));
+      float db = adanc(uv + o), dr = d + dot(g, o);
+      if (db > dr + bias) { s += db - dr; n += 1.0; }
+    }
+    if (n < 0.5) return 1.0;
+  }
+  // cea mai mică estompare: cât 3 pătrățele ale hărții (mai puțin ar ieși în trepte)
+  float pen = max(3.0 * uTx, (s / n) / uDz.y * uPen);
   float lit = 0.0;
-  for (int i = 0; i < 32; i++) {
-    float fi = float(i), r = sqrt((fi + 0.5) / 32.0) * pen, a = fi * 2.39996 + rot;
+  for (int i = 0; i < 48; i++) {
+    float fi = float(i), r = sqrt((fi + 0.5) / 48.0) * pen, a = fi * 2.39996 + rot;
     vec2 o = r * vec2(cos(a), sin(a));
     lit += trece(uv + o, d + dot(g, o) + bias);
   }
-  return lit / 32.0;
+  return lit / 48.0;
 }`;
 // cât trece pânza hârtiei ridicate dincolo de colțul bannerului (pentru umbră)
 const MARGINE = 48;
@@ -715,13 +728,17 @@ function renderColtulCuCitat(hero) {
     const kA = i * (K + 1) + K, kB = kA + K + 1;
     const e = unitar([X3[kA] - X3[kA - 1] + X3[kB] - X3[kB - 1], Y3[kA] - Y3[kA - 1] + Y3[kB] - Y3[kB - 1], Z3[kA] - Z3[kA - 1] + Z3[kB] - Z3[kB - 1]]);
     if (e[2] < 0.05) return null;
+    // muchia se vede doar cât hârtia e ridicată: la capătul pliului, unde abia s-a dezlipit de
+    // foaie, nu e nicio muchie luminată (ieșeau puncte albe sub marginea bannerului)
+    const sus = Math.min(1, Math.min(Z3[kA], Z3[kB]) / 3);
+    if (sus < 0.02) return null;
     const lam = Math.max(0, e[0] * LUM[0] + e[1] * LUM[1] + e[2] * LUM[2]);
     const I = (AMB + DIF * lam) / PLAT;
     // unde lumina cade pe fața pe care n-o vedem, muchia subțire se luminează pe dinăuntru
     const sv = NZ[kA] >= 0 ? 1 : -1;
     const prin = Math.max(0, -sv * (NX[kA] * LUM[0] + NY[kA] * LUM[1] + NZ[kA] * LUM[2])) * HARTIE.prin;
     const c = DOS.map((v, n) => lerp(strans(v * (0.72 + 0.34 * I), 0, 255), [255, 251, 242][n], Math.min(1, 0.55 * prin)));
-    return { kA, kB, c, alfa: Math.min(1, 0.35 + 0.6 * e[2] + 0.15 * prin), lat: (0.4 + 1.1 * e[2]) * HARTIE.gros };
+    return { kA, kB, c, alfa: sus * Math.min(1, 0.35 + 0.6 * e[2] + 0.15 * prin), lat: (0.4 + 1.1 * e[2]) * HARTIE.gros };
   };
 
   const desenGL = () => {
@@ -770,6 +787,9 @@ function renderColtulCuCitat(hero) {
       pune(P);
       gl.uniform1i(P.u("uSM"), 0);
       gl.uniform1f(P.u("uPen"), LZ.pen); gl.uniform1f(P.u("uCaut"), LZ.caut); gl.uniform1f(P.u("uTx"), 1 / glP.SM);
+      // pe foaie și pe banner: hârtia ridicată sub 2 px nu face umbră (o ascunde chiar ea), iar
+      // harta n-o poate deosebi de foaie: ar ieși o linie punctată
+      gl.uniform1f(P.u("uBias"), P === glP.jos ? 2.0 : 1.0);
     };
 
     // 2. umbra care cade pe foaia de dedesubt și pe banner
