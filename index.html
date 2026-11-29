@@ -60,9 +60,9 @@
     </section>
   </main>
 
-  <!-- un rând scris de mână, care se vede printr-o fereastră decupată în footer, pe foaia din
-       spatele lui (scriptul de jos îl mută în footer, sus, pe dreapta) -->
-  <p class="container nota-mana"><span class="nota-mana__fereastra"><span class="nota-mana__carton" aria-hidden="true"><span></span></span><span class="nota-mana__text">Dacă vrei să-ți clarifici unele nedumeriri, <a href="#" class="nota-mana__scrie">mă găsești aici</a>.</span></span></p>
+  <!-- un bilet scris de mână, băgat într-un buzunar cusut pe footer (scriptul de jos îl mută în
+       footer, sus, pe dreapta) -->
+  <p class="container nota-mana"><span class="nota-mana__buzunar"><span class="nota-mana__bilet">Dacă vrei să-ți clarifici unele nedumeriri, <a href="#" class="nota-mana__scrie">mă găsești aici</a>.</span><span class="nota-mana__fata" aria-hidden="true"></span></span></p>
 
   <div id="footer"></div>
 
@@ -75,7 +75,7 @@
     import { renderNews } from "./src/site/scripts/news-hub.js";
     import { renderStiaiCa } from "./src/site/scripts/stiai-ca.js";
     renderChrome("").then(() => { // root page: no prefix needed
-      // nota scrisă de mână intră în footer, sus (se vede printr-o fereastră decupată în el)
+      // biletul scris de mână intră în footer, sus, în buzunarul lui
       const nota = document.querySelector(".nota-mana"), subsol = document.querySelector(".site-footer");
       if (nota && subsol) subsol.prepend(nota);
     });

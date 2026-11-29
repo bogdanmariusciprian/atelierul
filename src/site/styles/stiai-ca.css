@@ -139,67 +139,79 @@ a.stiai__sursa:hover {
 }
 
 /* =========================================================
-   Rândul scris de mână (Acasă): stă în footer, sus, pe dreapta, sub linia
-   lui, ca și cum din footer (un carton gros) s-ar fi decupat cu cutterul o
-   fereastră, iar scrisul s-ar vedea dedesubt, pe foaia din spatele lui.
-   - Tăietura e dreaptă și curată, dar făcută de mână: laturile nu sunt chiar
-     paralele (colțurile se abat cu 1–3 px).
-   - Lumina vine de sus din stânga, deci prin fereastră se vede, sus (și puțin
-     în stânga), peretele tăiat al cartonului, iar sub el, pe foaie, umbra lui;
-     jos și în dreapta, muchia cartonului prinde lumina.
-   - Peretele e fondul ferestrei; foaia e un strat cu aceeași formă, mutat în
-     jos și puțin la dreapta (cât se vede din grosimea cartonului), din care se
-     vede doar cât cade în fereastră.
-   (Fără JavaScript, rândul rămâne deasupra footerului, tot în fereastra lui.)
+   Biletul scris de mână (Acasă): footerul are, sus, pe dreapta, un buzunar
+   cusut din același material ca el, iar biletul e băgat în buzunar: partea
+   de sus, cu scrisul, iese afară, restul e înăuntru, după fața buzunarului.
+   - Biletul: o foaie, puțin strâmbă, care își lasă umbra pe footer; spre gura
+     buzunarului intră în umbră.
+   - Buzunarul: fața lui, în tonul footerului, cu tivul de sus întors și cusut
+     și cu o cusătură de jur împrejur; stă puțin deasupra footerului (umbră
+     scurtă).
+   (Fără JavaScript, biletul rămâne deasupra footerului, tot în buzunarul lui.)
    ========================================================= */
 .nota-mana {
   display: flex;
   justify-content: flex-end;
   margin-top: 40px;
   margin-bottom: 0;
-  /* muchia de jos și din dreapta a tăieturii, pe fața cartonului, prinde lumina */
-  filter: drop-shadow(0.6px 0.8px 0 rgba(255, 255, 255, 0.95));
 }
 .site-footer > .nota-mana { margin-top: 0; padding-top: 0.9rem; }
-.site-footer > .nota-mana + .site-footer__cols { padding-top: 0.6rem; }
-.nota-mana__fereastra {
-  --taietura: polygon(0 2px, calc(100% - 1px) 0, 100% calc(100% - 1px), 3px 100%);
+.site-footer > .nota-mana + .site-footer__cols { padding-top: 0.9rem; }
+.nota-mana__buzunar {
   position: relative;
   display: inline-block;
-  padding: 9px 18px 7px 17px;
-  clip-path: var(--taietura);
-  background: var(--color-bg);          /* foaia din spatele cartonului */
+  margin-right: 14px;
+  padding-bottom: 12px;            /* cât coboară fața buzunarului sub bilet */
+}
+.nota-mana__bilet {
+  position: relative;
+  display: block;
+  padding: 7px 18px 30px 18px;     /* jos: partea din buzunar */
+  transform: rotate(-1.3deg);
+  transform-origin: 50% 100%;
+  border-radius: 2px;
+  /* hârtia: albă, spre gura buzunarului tot mai în umbră */
+  background: linear-gradient(180deg, #fffefa 55%, #eef2ee 100%);
+  box-shadow: 1px 2px 4px rgba(18, 62, 50, 0.16), 0 0 0 1px rgba(18, 62, 50, 0.05);
   font-family: Caveat, "Segoe Print", cursive;
   font-size: 22px;
   line-height: 29px;
   color: #16241f;
   text-align: right;
 }
-/* Cartonul, văzut prin fereastră: tot ce nu e foaie. Foaia se vede printr-o
-   tăietură de aceeași formă, mutată cu 2 px la dreapta și 4 px în jos (cât se vede
-   din grosimea cartonului), deci sus și puțin în stânga rămâne peretele tăiat.
-   Cartonul își lasă umbra pe foaie exact după forma tăieturii: e un strat mai
-   mare decât fereastra (cu 40 px de jur împrejur), cu gaura în el, iar umbra lui
-   cade, puțin în jos și la dreapta, înăuntrul găurii. */
-.nota-mana__carton {
+/* fața buzunarului: acoperă partea de jos a biletului */
+.nota-mana__fata {
   position: absolute;
-  inset: -40px;
+  left: -14px;
+  right: -14px;
+  bottom: 0;
+  height: 36px;
+  border-radius: 2px 2px 9px 9px;
+  background:
+    /* tivul de sus, întors: o fâșie puțin mai deschisă, cu muchia luminată */
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0 1px, rgba(255, 255, 255, 0.16) 1px 7px, rgba(18, 62, 50, 0.07) 7px 8px, transparent 8px),
+    var(--color-surface);
+  box-shadow: 0 1px 2px rgba(18, 62, 50, 0.14), 0 -1px 0 rgba(18, 62, 50, 0.06);
+}
+/* cusăturile: a tivului și cea de jur împrejur */
+.nota-mana__fata::before,
+.nota-mana__fata::after {
+  content: "";
+  position: absolute;
   pointer-events: none;
-  /* umbra: întâi una scurtă și clară lângă muchie, apoi una moale, mai departe */
-  filter: drop-shadow(0.5px 1px 0.6px rgba(18, 62, 50, 0.28)) drop-shadow(1.5px 3px 3px rgba(18, 62, 50, 0.14));
 }
-.nota-mana__carton > span {
-  position: absolute;
-  inset: 0;
-  /* peretele tăiat: puțin mai închis decât fața cartonului */
-  background: linear-gradient(180deg, #c6dccf 40px, #d3e6db calc(40px + 0.75rem));
-  /* totul, mai puțin gaura (tăietura mutată cu 2 px și 4 px; cealaltă trecere, în sens invers) */
-  clip-path: polygon(
-    0 0, 100% 0, 100% 100%, 0 100%, 0 0,
-    42px 46px, 45px calc(100% - 36px), calc(100% - 38px) calc(100% - 37px), calc(100% - 39px) 44px, 42px 46px
-  );
+.nota-mana__fata::before {
+  left: 5px;
+  right: 5px;
+  top: 4px;
+  border-top: 1.5px dashed rgba(18, 62, 50, 0.32);
 }
-.nota-mana__text { position: relative; }
+.nota-mana__fata::after {
+  inset: 11px 5px 4px;
+  border: 1.5px dashed rgba(18, 62, 50, 0.32);
+  border-top: 0;
+  border-radius: 0 0 6px 6px;
+}
 .nota-mana a {
   color: #088060;
   text-decoration: underline;
