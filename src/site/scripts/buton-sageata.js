@@ -811,12 +811,11 @@ function pregateste(btn) {
      care stă capătul cozii (linia orizontală prin punctul ei cel mai de jos). Fiecare punct al
      panglicii e cu atât mai sus deasupra lui cu cât e mai sus pe ecran, iar umbra lui cade pe
      pământ, spre dreapta (lumina vine de sus din stânga), cu atât mai departe cu cât punctul e
-     mai sus, și puțin în față (pământul se vede în perspectivă, turtit). Deci umbra stă întinsă
-     pe acel plan: pornește de sub capătul cozii, pronunțată și clară, și devine tot mai
-     deschisă și mai difuză cu cât se îndepărtează de el. Se desenează în straturi, fiecare cu
-     neclaritatea depărtării lui, din care se vede doar umbra (forma e mutată departe, în afara
-     pânzei, iar umbra e adusă înapoi). */
-  const strat = document.createElement("canvas"), sumaU = document.createElement("canvas");
+     mai sus, și puțin în față (pământul se vede turtit, în perspectivă). Se păstrează doar
+     umbra de lângă „trunchi”, sub capătul cozii: pronunțată și clară, apoi se stinge scurt.
+     Din umbră se vede doar umbra (forma e mutată departe, în afara pânzei, iar umbra e adusă
+     înapoi). */
+  const strat = document.createElement("canvas");
   const umbraPePamant = (poligoane, ridicare, tarie) => {
     if (tarie <= 0 || !poligoane.length) return;
     // pământul: sub punctul cel mai de jos; trunchiul: acel punct
@@ -832,39 +831,27 @@ function pregateste(btn) {
       });
       forma.closePath();
     }
-    const x0 = baza[0], ox = 0;
-    // straturi, fiecare cu neclaritatea și tăria unei înălțimi; fiecare cântărește doar în
-    // dreptul înălțimii lui (o pantă lină în lungul umbrei), iar straturile vecine se îmbină
-    // fără margini: se adună pe o pânză ascunsă, care apoi se pune peste pagină
-    const N = 10, D = 20000, lat = x1 - x0 || 1, W = panza.width, H = panza.height;
-    for (const c of [strat, sumaU]) if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
-    const xs = strat.getContext("2d"), xa = sumaU.getContext("2d");
-    xa.setTransform(1, 0, 0, 1, 0, 0); xa.clearRect(0, 0, W, H);
-    const cen = (i) => x0 + lat * (i / (N - 1)) + ox * (i / (N - 1));
-    for (let i = 0; i < N; i++) {
-      const hm = i / (N - 1);
-      xs.setTransform(1, 0, 0, 1, 0, 0); xs.globalCompositeOperation = "source-over"; xs.clearRect(0, 0, W, H);
-      xs.setTransform(dpr, 0, 0, dpr, GX * dpr, GY * dpr);
-      xs.save();
-      xs.fillStyle = "#000";
-      xs.shadowColor = `rgba(16, 56, 46, ${(tarie * (0.46 - 0.32 * hm)).toFixed(3)})`;
-      xs.shadowBlur = (0.8 + (2 + 17 * ridicare) * hm) * dpr;
-      xs.shadowOffsetX = D * dpr; xs.shadowOffsetY = 0;
-      xs.translate(-D, 0); xs.fill(forma);
-      xs.restore();
-      // ponderea: 1 în dreptul înălțimii lui, 0 la vecini (primul și ultimul țin până la capăt)
-      const a = cen(Math.max(0, i - 1)), b = cen(Math.min(N - 1, i + 1)), c = cen(i);
-      const L = -GX - 50, R = w + GX + 50, g = xs.createLinearGradient(L, 0, R, 0), f = (x) => strans((x - L) / (R - L));
-      g.addColorStop(0, `rgba(0,0,0,${i === 0 ? 1 : 0})`);
-      if (i > 0) g.addColorStop(f(a), "rgba(0,0,0,0)");
-      g.addColorStop(f(c), "rgba(0,0,0,1)");
-      if (i < N - 1) g.addColorStop(f(b), "rgba(0,0,0,0)");
-      g.addColorStop(1, `rgba(0,0,0,${i === N - 1 ? 1 : 0})`);
-      xs.globalCompositeOperation = "destination-in"; xs.fillStyle = g; xs.fillRect(L, -GY - 50, R - L, h + 2 * GY + 100);
-      xa.globalCompositeOperation = "lighter"; xa.drawImage(strat, 0, 0);
-    }
+    // doar umbra de lângă „trunchi”: clară și închisă sub capătul cozii, apoi se stinge scurt,
+    // fără să se mai întindă difuz spre dreapta
+    const x0 = baza[0], lat = x1 - x0 || 1, D = 20000, W = panza.width, H = panza.height;
+    if (strat.width !== W || strat.height !== H) { strat.width = W; strat.height = H; }
+    const xs = strat.getContext("2d");
+    xs.setTransform(1, 0, 0, 1, 0, 0); xs.globalCompositeOperation = "source-over"; xs.clearRect(0, 0, W, H);
+    xs.setTransform(dpr, 0, 0, dpr, GX * dpr, GY * dpr);
+    xs.save();
+    xs.fillStyle = "#000";
+    xs.shadowColor = `rgba(16, 56, 46, ${(0.46 * tarie).toFixed(3)})`;
+    xs.shadowBlur = 1.6 * dpr; xs.shadowOffsetX = D * dpr; xs.shadowOffsetY = 0;
+    xs.translate(-D, 0); xs.fill(forma);
+    xs.restore();
+    const L = -GX - 50, R = w + GX + 50, g = xs.createLinearGradient(L, 0, R, 0), f = (x) => strans((x - L) / (R - L));
+    g.addColorStop(0, "rgba(0,0,0,1)");
+    g.addColorStop(f(x0 + 0.14 * lat), "rgba(0,0,0,1)");
+    g.addColorStop(f(x0 + 0.26 * lat), "rgba(0,0,0,0)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    xs.globalCompositeOperation = "destination-in"; xs.fillStyle = g; xs.fillRect(L, -GY - 50, R - L, h + 2 * GY + 100);
     ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(sumaU, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(strat, 0, 0);
     ctx.restore();
   };
   const linie = (pts, culoare, gros) => {
