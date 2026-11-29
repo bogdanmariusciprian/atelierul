@@ -804,12 +804,31 @@ function pregateste(btn) {
       forma.closePath();
     });
     ctx.save();
-    ctx.shadowColor = "rgba(28, 84, 68, 0.26)"; ctx.shadowBlur = 3 * dpr;
-    ctx.shadowOffsetX = 0.4 * dpr; ctx.shadowOffsetY = 1.1 * dpr;
+    ctx.shadowColor = "rgba(22, 72, 58, 0.38)"; ctx.shadowBlur = 5 * dpr;
+    ctx.shadowOffsetX = 0.8 * dpr; ctx.shadowOffsetY = 2 * dpr;
     ctx.fillStyle = stil; ctx.fill(forma);
     ctx.restore();
     ctx.strokeStyle = stil; ctx.lineWidth = 0.7; ctx.lineJoin = "round"; ctx.stroke(forma);
     fibreLa(forma, pc.tex, ctx.globalAlpha);
+  };
+  /* Umbra pe pagină: panglica plutește deasupra bannerului, iar lumina vine de sus din stânga,
+     deci își lasă umbra în jos și spre dreapta: una moale și largă (cu cât se ridică mai mult,
+     cu atât mai departe și mai difuză) și una strânsă, mai închisă, chiar sub ea. Se desenează
+     doar umbra: forma e mutată departe, în afara pânzei, iar umbra e adusă înapoi. */
+  const umbraPe = (forma, tarie, ridicare) => {
+    if (tarie <= 0) return;
+    const D = 20000;
+    ctx.save();
+    ctx.fillStyle = "#000";
+    for (const [a, ox, oy, bl] of [
+      [0.28 * tarie, 3 + 6 * ridicare, 6 + 10 * ridicare, 7 + 12 * ridicare],
+      [0.22 * tarie, 1 + 1.5 * ridicare, 2.2 + 2.5 * ridicare, 2.5 + 2 * ridicare],
+    ]) {
+      ctx.shadowColor = `rgba(18, 62, 50, ${a.toFixed(3)})`;
+      ctx.shadowBlur = bl * dpr; ctx.shadowOffsetX = (ox + D) * dpr; ctx.shadowOffsetY = oy * dpr;
+      ctx.translate(-D, 0); ctx.fill(forma); ctx.translate(D, 0);
+    }
+    ctx.restore();
   };
   const linie = (pts, culoare, gros) => {
     ctx.beginPath();
@@ -1046,6 +1065,7 @@ function pregateste(btn) {
     if (st.m < 1) {
       // 1. prefacerea: conturul butonului curge în conturul benzii, culorile trec în ale ei
       const forma = new Path2D(caleFina(PC, p, 0.03, 0.27));
+      umbraPe(forma, st.m, 0);
       ctx.fillStyle = degradeCutie(0, 0, w, h, [[0, rgb(DIN[0])], [0.6, rgb(DIN[1])], [1, rgb(DIN[2])]]);
       ctx.fill(forma);
       if (st.m > 0) {
@@ -1056,6 +1076,12 @@ function pregateste(btn) {
       }
     } else {
       // 2. foaia: bucățile, de la cea mai din spate la cea din față (banda, cu vârful și aripile)
+      // întâi umbra întregii panglici pe pagină
+      const toata = new Path2D();
+      for (const pc of [...sc.coada, sc.tot]) {
+        for (const q of pc?.poli || []) { toata.moveTo(q[0][0], q[0][1]); for (let i = 1; i < q.length; i++) toata.lineTo(q[i][0], q[i][1]); toata.closePath(); }
+      }
+      umbraPe(toata, 1, lin(fereastra(p, 0.27, 0.9)));
       const fataG = { z: 0.5, desen: () => piesa(sc.tot) };
       [...sc.coada.map((c) => ({ z: c.z, desen: () => piesa(c) })), fataG].sort((a, b) => a.z - b.z).forEach((o) => o.desen());
       // pliurile prind lumina: o linie fină pe muchie
