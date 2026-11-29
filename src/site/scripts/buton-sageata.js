@@ -948,8 +948,9 @@ function pregateste(btn) {
       let L = [d00 * Rf[0] + d01 * Rf[1], d01 * Rf[0] + d11 * Rf[1], d00 * Rf[2] + d01 * Rf[3], d01 * Rf[2] + d11 * Rf[3]].map((q) => q / RM);
       if (am > 0) {
         // tremură: se zgâlțâie repede, încolo și încoace, și se clatină puțin
-        X += 1.2 * am * Math.sin(e * 95 + k * 7.3); Y += 0.8 * am * Math.cos(e * 83 + k * 3.1);
-        const fi = 0.08 * am * Math.sin(e * 71 + k * 5.7), c1 = Math.cos(fi), s1 = Math.sin(fi);
+        // (larg: câțiva pixeli în fiecare parte și o clătinare de vreo 10 grade)
+        X += 3.6 * am * Math.sin(e * 70 + k * 7.3); Y += 2.3 * am * Math.cos(e * 61 + k * 3.1);
+        const fi = 0.18 * am * Math.sin(e * 53 + k * 5.7), c1 = Math.cos(fi), s1 = Math.sin(fi);
         L = [c1 * L[0] - s1 * L[1], s1 * L[0] + c1 * L[1], c1 * L[2] - s1 * L[3], s1 * L[2] + c1 * L[3]];
       }
       const M = [L[0], L[1], L[2], L[3], X - (L[0] * b.W + L[2] * b.H) / 2, Y - (L[1] * b.W + L[3] * b.H) / 2];
