@@ -111,11 +111,32 @@ const DOS = [251, 250, 255];                       // dosul hârtiei
 const MOV = [204, 192, 246];                       // lumina trecută prin hârtie
 const CREM = [255, 236, 198];                      // lumina reflectată de foaia de dedesubt
 
+/* Gramajul (g/m²) e singurul parametru al hârtiei; restul se trage din el.
+   Rigiditatea la îndoire crește cu grosimea la puterea a treia, lungimea
+   elasto-gravitațională (cât de larg se rulează, cât se lasă) cu g^(2/3), iar
+   aerul pe care îl împinge foaia când se mișcă pe normală cântărește cam cât
+   60% din ea (la 80 g/m²); în planul ei aproape nu antrenează aer. */
+const GRAMAJ = 80;
+const HARTIE = (() => {
+  const g = GRAMAJ / 80;
+  return {
+    rig: g * g * g,
+    lg: Math.pow(g, 2 / 3),
+    mN: (g + 0.6) / 1.6,           // masa pe normală: foaia + aerul antrenat (1 la 80 g/m²)
+    mP: (g + 0.1) / 1.1,           // masa în planul foii
+    gros: g,                       // grosimea muchiei
+    prin: 1 / g,                   // cât trece lumina prin ea
+    rMin: 3.2 * g,                 // raza cea mai mică la care se îndoaie fără să se frângă
+  };
+})();
+
 /* Profilul unei fâșii lungi de dm: unghiul crește lin, φ(d) = θ(1 − e^(−d/λ)) + κd,
    deci curbura e cea mai mare la pliu și se stinge spre vârf. Întoarce U (cât
    înaintează spre colț) și Z (cât se ridică) în K+1 puncte egal depărtate. */
-function fasie(dm, r, th, kapa, K, U, Z, off) {
-  const lam = Math.max(2, 0.31 * r * th), SUB = 3, h = dm / (K * SUB);
+function fasie(dm, r, th, kapa, K, U, Z, off, ua = 0, uph = 0) {
+  // îndoirea are o limită: curbura cea mai mare, θ/(λe), nu trece de 1/rMin
+  const lam = Math.max(2, 0.31 * r * th, th * HARTIE.rMin / Math.E), SUB = 3, h = dm / (K * SUB);
+  const kw = (Math.PI * 2) / (dm * 1.4 + 1);
   let u = 0, z = 0, d = 0;
   U[off] = 0; Z[off] = 0;
   for (let j = 1; j <= K; j++) {
@@ -123,7 +144,10 @@ function fasie(dm, r, th, kapa, K, U, Z, off) {
       const dm2 = d + h / 2, x = dm2 / lam;
       // foaia stă pe masă, nu e lipită: la linia de unde se ridică, curbura e zero
       // și crește lin (nicio muchie acolo); cea mai strânsă e puțin mai încolo
-      const phi = Math.min(Math.PI - 0.04, th * (1 - Math.exp(-x) * (1 + x)) + kapa * dm2 * x / (1 + x));
+      let phi = th * (1 - Math.exp(-x) * (1 + x)) + kapa * dm2 * x / (1 + x);
+      // o undă lentă de îndoire, purtată de aer, care fuge spre pliu (mai mare spre vârf)
+      if (ua) phi += ua * Math.pow(dm2 / dm, 1.5) * Math.sin(kw * dm2 + uph);
+      phi = Math.min(Math.PI - 0.04, phi);
       u += Math.cos(phi) * h; z += Math.sin(phi) * h; d += h;
     }
     U[off + j] = u; Z[off + j] = z;
@@ -131,18 +155,18 @@ function fasie(dm, r, th, kapa, K, U, Z, off) {
 }
 /* raza și unghiul fiecărei fâșii: con (mai strâns spre capete) și fibre (asimetrie) */
 const razaFasiei = (r, dm, D, p, L) => r * (0.38 + 0.62 * Math.pow(Math.min(1, dm / D), 0.75)) * (1 + 0.07 * (2 * p / L - 1));
-const unghiulFasiei = (th, p, L) => th * (1 + 0.05 * Math.sin((p / L) * Math.PI * 2.3 + 0.7));
+const unghiulFasiei = (th, p, L, tw = 0) => th * (1 + 0.05 * Math.sin((p / L) * Math.PI * 2.3 + 0.7) + tw * (2 * p / L - 1));
 
 /* ---- hârtia ridicată pe placa video (WebGL) ----
    Lumina se calculează pe fiecare pixel, din normala netezită a hârtiei: umbrirea
    iese perfect lină, fără fațete ori fire, și desenul costă aproape nimic. Adâncimea
    (z) hotărăște singură ce strat al ruloului e deasupra. */
 const GL_HARTIE_V = `
-attribute vec2 aP; attribute float aZ; attribute vec3 aN; attribute float aD; attribute float aQ;
+attribute vec2 aP; attribute float aZ; attribute vec3 aN; attribute float aD; attribute float aQ; attribute float aS;
 uniform vec2 uR;
-varying vec3 vN; varying float vZ; varying float vD; varying float vQ;
+varying vec3 vN; varying float vZ; varying float vD; varying float vQ; varying float vS;
 void main() {
-  vN = aN; vZ = aZ; vD = aD; vQ = aQ;
+  vN = aN; vZ = aZ; vD = aD; vQ = aQ; vS = aS;
   gl_Position = vec4(aP.x / uR.x * 2.0 - 1.0, 1.0 - aP.y / uR.y * 2.0, clamp(0.9 - aZ / 400.0, 0.0, 1.0), 1.0);
 }`;
 const GL_HARTIE_F = `
@@ -151,8 +175,8 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec3 vN; varying float vZ; varying float vD; varying float vQ;
-uniform vec3 uL; uniform vec2 uM;
+varying vec3 vN; varying float vZ; varying float vD; varying float vQ; varying float vS;
+uniform vec3 uL; uniform vec2 uM; uniform vec3 uA; uniform float uG;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float zg(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -165,24 +189,35 @@ void main() {
   // hârtia e mată: lumina „se înfășoară” peste rotunjime, fără treceri bruște ori luciu
   float w = max(0.0, (dot(N, uL) + 0.4) / 1.4);
   float w0 = (uL.z + 0.4) / 1.4;
+  // umbra ruloului pe el însuși; lumina vine dintr-o sursă întinsă, deci marginile ei sunt
+  // moi, iar hârtia lasă lumina să treacă, deci umbra e blândă
+  w *= mix(0.55, 1.0, vS);
   float I = (0.7 + 0.3 * w) / (0.7 + 0.3 * w0);
+  vec3 fata = vec3(237.0, 239.0, 247.0) / 255.0;
   vec3 c;
   if (dos) {
     c = vec3(248.0, 247.0, 250.0) / 255.0 * I;
+    float prin = max(0.0, dot(nf, uL)) * uG;
     // translucență: puțină lumină trece prin hârtie dinspre fața ascunsă
-    c = mix(c, vec3(226.0, 220.0, 245.0) / 255.0, 0.22 * max(0.0, dot(nf, uL)));
+    c = mix(c, vec3(226.0, 220.0, 245.0) / 255.0, 0.22 * prin);
+    // se străvede fața (mov-ul bannerului), abia: hârtia e opacă în proporție de vreo 92%
+    c = mix(c, fata * vec3(0.94, 0.91, 1.0), 0.06 * uG * (0.4 + 0.6 * max(0.0, dot(nf, uL))));
   } else {
     I = 1.0 - 0.22 * (1.0 - I);   // fața bannerului rămâne aproape de culoarea lui
     // ocluzie: în rulou, aproape de foaie
     I *= 1.0 - 0.12 * exp(-vZ / 8.0) * (1.0 - exp(-vD / 6.0));
-    c = vec3(237.0, 239.0, 247.0) / 255.0 * I;
+    c = fata * I;
   }
   // lumina caldă reflectată de foaia crem de dedesubt
   c = mix(c, vec3(255.0, 238.0, 205.0) / 255.0, 0.3 * max(0.0, dot(N.xy, uM)) * max(0.0, 1.0 - vZ / 45.0));
+  // lumina din jur vine și de la pagina verde-mentă de lângă banner (stânga și jos)
+  c = mix(c, uA, 0.07 * max(0.0, dot(N.xy, vec2(-0.6, -0.8))));
   // fibrele hârtiei: abia vizibile, alungite în lungul pliului, legate de hârtie (se mișcă odată cu ea)
   vec2 q = vec2(vQ, vD);
   float fibre = 0.6 * zg(q * vec2(0.22, 0.8)) + 0.4 * zg(q * vec2(0.7, 2.1));
   c *= 0.988 + 0.024 * fibre;
+  // un zgomot de o jumătate de treaptă de culoare: degradeurile foarte line nu se mai văd în trepte
+  c += (h(gl_FragCoord.xy) + h(gl_FragCoord.xy + 17.31) - 1.0) / 255.0;
   gl_FragColor = vec4(c, 1.0);
 }`;
 const GL_MUCHIE_V = `
@@ -207,11 +242,12 @@ function programGL(gl, vs, fs, atribute) {
   atribute.forEach((n, i) => gl.bindAttribLocation(pr, i, n));
   gl.linkProgram(pr);
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
-  return { pr, uR: gl.getUniformLocation(pr, "uR"), uL: gl.getUniformLocation(pr, "uL"), uM: gl.getUniformLocation(pr, "uM") };
+  const u = (n) => gl.getUniformLocation(pr, n);
+  return { pr, uR: u("uR"), uL: u("uL"), uM: u("uM"), uA: u("uA"), uG: u("uG") };
 }
 
 function pregatesteGL(gl, M, K) {
-  const hartie = programGL(gl, GL_HARTIE_V, GL_HARTIE_F, ["aP", "aZ", "aN", "aD", "aQ"]);
+  const hartie = programGL(gl, GL_HARTIE_V, GL_HARTIE_F, ["aP", "aZ", "aN", "aD", "aQ", "aS"]);
   const muchie = programGL(gl, GL_MUCHIE_V, GL_MUCHIE_F, ["aP", "aZ", "aC"]);
   if (!hartie || !muchie) return null;
   const idx = [];
@@ -225,7 +261,7 @@ function pregatesteGL(gl, M, K) {
   return {
     hartie, muchie, ib, nIdx: idx.length,
     vb: gl.createBuffer(), eb: gl.createBuffer(),
-    date: new Float32Array((M + 1) * (K + 1) * 8),
+    date: new Float32Array((M + 1) * (K + 1) * 9),
     muchii: new Float32Array(M * 6 * 7),
   };
 }
@@ -248,7 +284,12 @@ function renderColtulCuCitat(hero) {
   hero.append(colt);
   const ctx = cv.getContext("2d");
   if (!ctx) return;
-  const umbre = [0, 1, 2].map(() => document.createElement("canvas"));
+  const umbre = [0, 1, 2, 3].map(() => document.createElement("canvas"));
+  // culoarea paginii din jur (lumina ambientală reflectată de ea)
+  const fundal = (() => {
+    const m = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g);
+    return m && m.length >= 3 && m[3] !== "0" ? m.slice(0, 3).map((v) => +v / 255) : [0.957, 0.984, 0.973];
+  })();
   // hârtia ridicată, pe placa video, într-un canvas deasupra; fără WebGL, rămâne pe cel de jos
   const cvGL = document.createElement("canvas");
   cvGL.className = "colt__canvas colt__canvas--sus";
@@ -302,13 +343,64 @@ function renderColtulCuCitat(hero) {
   };
   potrivesteCitatul();
 
+  /* Citatul se scrie o singură dată, pe o pânză a lui: cerneala intră puțin în fibre
+     (un halou abia vizibil în jurul literelor) și se prinde neuniform (margini ușor
+     zdrențuite, mai palidă pe alocuri, după fibre culcate în lungul foii). */
+  let strat = null;
+  const fibra = (i, j) => {
+    let x = (i * 374761393 + j * 668265263) | 0;
+    x = Math.imul(x ^ (x >>> 13), 1274126177);
+    return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+  };
+  const zgFibre = (x, y) => {
+    const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j;
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    return lerp(lerp(fibra(i, j), fibra(i + 1, j), sx), lerp(fibra(i, j + 1), fibra(i + 1, j + 1), sx), sy);
+  };
+  const facStratul = () => {
+    const c = document.createElement("canvas");
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+    const x = c.getContext("2d");
+    if (!x) return c;
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const scrie = (text, px, py, font, cul) => {
+      x.save();
+      x.translate(px, H - py); x.rotate(unghi);
+      x.font = font;
+      x.fillStyle = `rgb(${cul})`;
+      x.shadowColor = `rgb(${cul} / 0.32)`; x.shadowBlur = 0.9 * dpr;
+      x.fillText(text, 0, 0);
+      x.restore();
+    };
+    scrie(`„${q.text}”`, INSET * tx, (e1 * LR) / R.b + INSET * ty, `italic ${fontCitat}px Georgia, "Times New Roman", serif`, "74 63 46");
+    scrie(`— ${q.author}`, (INSET + 34) * tx, (e2 * LR) / R.b + (INSET + 34) * ty, `600 11px Georgia, "Times New Roman", serif`, "138 117 86");
+    try {
+      const im = x.getImageData(0, 0, c.width, c.height), d = im.data, w = c.width, sc = 1 / dpr;
+      for (let yy = 0; yy < c.height; yy++) for (let xx = 0; xx < w; xx++) {
+        const o = (yy * w + xx) * 4 + 3;
+        if (!d[o]) continue;
+        const fib = zgFibre(xx * sc / 2.6, yy * sc / 0.9), por = zgFibre(xx * sc / 0.8 + 50, yy * sc / 0.8);
+        let a = d[o] * (0.8 + 0.2 * fib);
+        if (d[o] < 230) a *= 0.72 + 0.28 * por;      // marginile literelor, neuniforme
+        d[o] = a;
+      }
+      x.putImageData(im, 0, 0);
+    } catch { /* fără acces la pixeli: rămâne scrisul curat */ }
+    return c;
+  };
+
   /* ---- starea mișcării ---- */
   const linistit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const st = {
     s: 0, vs: 0,               // cât s-a dezlipit (0 = repaus, 1 = ridicat)
     th: P0.t, vth: 0,          // unghiul până la care se rulează
     gy: 0, vgy: 0,             // lăsarea vârfului în planul ecranului (gravitație + inerție)
-    mem: 0,                    // memoria hârtiei
+    set: 0, set0: 0, tLasat: 0, // forma „prinsă”: după ce a stat ridicată, rămâne puțin ridicată
+    hy: 0,                     // histereza: încotro s-a mișcat de curând (+1 sus, −1 jos)
+    tw: 0, vtw: 0,             // răsucirea (vântul din lateral)
+    ua: 0, uph: 0,             // unda lentă de îndoire
+    fazaV: 0, fazaR: 0,        // fluturul la scroll iute; rafala de rezonanță
+    trage: false, s0: 0, x0: 0, y0: 0, tintaTras: 0, thTras: 0, twTras: 0, // degetul (mausul apăsat)
     tinta: 0, peste: false,
     vScroll: 0, aScroll: 0, ultimScroll: window.scrollY, tScroll: performance.now(), scrollPana: 0,
     timp: 0,
@@ -326,10 +418,12 @@ function renderColtulCuCitat(hero) {
 
   const cadru = () => {
     const s = st.s;
-    const a = lerp(P0.a, R.a, s), b = lerp(P0.b, R.b, s), r = lerp(P0.r, R.r, strans(s, 0, 1.3));
+    const a = lerp(P0.a, R.a, s), b = lerp(P0.b, R.b, s);
+    // raza: din gramaj; puțin mai largă cât se ridică (histereza), mai strânsă după ce s-a „prins”
+    const r = lerp(P0.r, R.r, strans(s, 0, 1.3)) * HARTIE.lg * (1 + 0.08 * st.hy) * (1 - 0.25 * st.set);
     const L = Math.hypot(a, b), D = a * b / L;
     const ux = b / L, uy = -a / L, mx = -a / L, my = -b / L;
-    const kapa = 1 / 320 + strans(-st.vth * 0.006, -0.004, 0.008);
+    const kapa = 1 / 320 + strans(-st.vth * 0.006, -0.004, 0.008) + 0.004 * st.set;
     const rect = cv.getBoundingClientRect();
     const vw = window.innerWidth, vh = window.innerHeight, FOC = 2000;
     const G = 1 + st.gy;
@@ -338,10 +432,19 @@ function renderColtulCuCitat(hero) {
       const dm = Math.max(0.6, Math.min(p * b / a, (L - p) * a / b));
       const off = i * (K + 1);
       DMV[i] = dm;
-      fasie(dm, razaFasiei(r, dm, D, p, L), unghiulFasiei(st.th, p, L), kapa, K, U, Z, off);
+      fasie(dm, razaFasiei(r, dm, D, p, L), unghiulFasiei(st.th, p, L, st.tw), kapa, K, U, Z, off, st.ua, st.uph);
+      // curbura anticlastică (Poisson): trăiește doar pe o fâșie îngustă lângă marginea liberă,
+      // deci e o buză de cel mult un pixel, întoarsă invers față de rulou
+      {
+        const e = off + K, tu = U[e] - U[e - 1], tz = Z[e] - Z[e - 1], tu2 = U[e - 1] - U[e - 2], tz2 = Z[e - 1] - Z[e - 2];
+        const ls = Math.hypot(tu, tz) || 1, cu = Math.abs(Math.atan2(tu * tz2 - tz * tu2, tu * tu2 + tz * tz2)) / ls;
+        const buza = Math.min(1.1, cu * 40) * HARTIE.gros;
+        U[e] += (tz / ls) * buza; Z[e] -= (tu / ls) * buza;
+      }
       for (let j = 0; j <= K; j++) {
         const k = off + j, d = (dm * j) / K, w = (d / D) * (d / D);
-        const x = p * ux + U[k] * mx, y = a + p * uy + U[k] * my - G * w * D * 0.05, z = Z[k];
+        // hârtia nu intră în masă: nimic nu coboară sub foaia de dedesubt
+        const x = p * ux + U[k] * mx, y = a + p * uy + U[k] * my - (G * w * D * 0.05) / HARTIE.lg, z = Math.max(0, Z[k]);
         X3[k] = x; Y3[k] = y; Z3[k] = z;
         // perspectivă: ce e mai sus pe z se depărtează de centrul ecranului
         const cx = H - y; // y pe canvas
@@ -405,6 +508,38 @@ function renderColtulCuCitat(hero) {
     o.c1 = rgb(medie(nuanta(k01, j + 1, o.dosul), nuanta(k11, j + 1, o.dosul)));
   };
 
+  /* Umbra ruloului pe el însuși: din fiecare punct se trage o rază spre lumină, în
+     planul fâșiei lui, și se vede dacă o taie altă bucată a aceleiași fâșii. Lumina
+     e o sursă întinsă, deci se trag trei raze ușor depărtate: umbra iese cu margine moale. */
+  const LS = new Float32Array(NP), LSt = new Float32Array(K + 1);
+  const umbraProprie = () => {
+    const lu0 = LUM[0] * geo.mx + LUM[1] * geo.my, lz0 = LUM[2];
+    const RAZE = [-0.13, 0, 0.13].map((da) => [lu0 * Math.cos(da) - lz0 * Math.sin(da), lu0 * Math.sin(da) + lz0 * Math.cos(da)]);
+    for (let i = 0; i <= M; i++) {
+      const off = i * (K + 1);
+      let zmax = 0;
+      for (let j = 0; j <= K; j++) zmax = Math.max(zmax, Z[off + j]);
+      if (zmax < 4) { LS.fill(1, off, off + K + 1); continue; }
+      for (let j = 0; j <= K; j++) {
+        const pu = U[off + j], pz = Z[off + j];
+        let lumina = 0;
+        for (const [du, dz] of RAZE) {
+          let liber = true;
+          for (let qq = j + 2; qq < K && liber; qq++) {
+            const au = U[off + qq] - pu, az = Z[off + qq] - pz, bu = U[off + qq + 1] - pu, bz = Z[off + qq + 1] - pz;
+            const ca = du * az - dz * au, cb = du * bz - dz * bu;
+            if ((ca > 0) === (cb > 0)) continue;
+            const f = ca / (ca - cb);
+            if ((au + (bu - au) * f) * du + (az + (bz - az) * f) * dz > 0.5) liber = false;
+          }
+          if (liber) lumina += 1 / 3;
+        }
+        LSt[j] = lumina;
+      }
+      for (let j = 0; j <= K; j++) LS[off + j] = (LSt[Math.max(0, j - 1)] + 2 * LSt[j] + LSt[Math.min(K, j + 1)]) / 4;
+    }
+  };
+
   // grosimea hârtiei: pe muchia liberă, doar unde e întoarsă spre noi
   const muchia = (i) => {
     const kA = i * (K + 1) + K, kB = kA + K + 1;
@@ -412,18 +547,24 @@ function renderColtulCuCitat(hero) {
     if (e[2] < 0.05) return null;
     const lam = Math.max(0, e[0] * LUM[0] + e[1] * LUM[1] + e[2] * LUM[2]);
     const I = (AMB + DIF * lam) / PLAT;
-    return { kA, kB, c: DOS.map((v) => strans(v * (0.72 + 0.34 * I), 0, 255)), alfa: 0.35 + 0.6 * e[2], lat: 0.4 + 1.1 * e[2] };
+    // unde lumina cade pe fața pe care n-o vedem, muchia subțire se luminează pe dinăuntru
+    const sv = NZ[kA] >= 0 ? 1 : -1;
+    const prin = Math.max(0, -sv * (NX[kA] * LUM[0] + NY[kA] * LUM[1] + NZ[kA] * LUM[2])) * HARTIE.prin;
+    const c = DOS.map((v, n) => lerp(strans(v * (0.72 + 0.34 * I), 0, 255), [255, 251, 242][n], Math.min(1, 0.55 * prin)));
+    return { kA, kB, c, alfa: Math.min(1, 0.35 + 0.6 * e[2] + 0.15 * prin), lat: (0.4 + 1.1 * e[2]) * HARTIE.gros };
   };
 
   const desenGL = () => {
     normale();
+    umbraProprie();
     const A = glP.date;
     for (let i = 0; i <= M; i++) for (let j = 0; j <= K; j++) {
-      const k = i * (K + 1) + j, o = k * 8;
+      const k = i * (K + 1) + j, o = k * 9;
       A[o] = SX[k]; A[o + 1] = SY[k]; A[o + 2] = Z3[k];
       A[o + 3] = NX[k]; A[o + 4] = NY[k]; A[o + 5] = NZ[k];
       A[o + 6] = (DMV[i] * j) / K;
       A[o + 7] = (i / M) * geo.L;
+      A[o + 8] = LS[k];
     }
     gl.viewport(0, 0, cvGL.width, cvGL.height);
     gl.clearColor(0, 0, 0, 0);
@@ -434,18 +575,21 @@ function renderColtulCuCitat(hero) {
     gl.useProgram(h.pr);
     gl.bindBuffer(gl.ARRAY_BUFFER, glP.vb);
     gl.bufferData(gl.ARRAY_BUFFER, A, gl.DYNAMIC_DRAW);
-    for (let n = 0; n < 5; n++) gl.enableVertexAttribArray(n);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 32, 0);
-    gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 32, 8);
-    gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 32, 12);
-    gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 32, 24);
-    gl.vertexAttribPointer(4, 1, gl.FLOAT, false, 32, 28);
+    for (let n = 0; n < 6; n++) gl.enableVertexAttribArray(n);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 36, 0);
+    gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 36, 8);
+    gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 36, 12);
+    gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 36, 24);
+    gl.vertexAttribPointer(4, 1, gl.FLOAT, false, 36, 28);
+    gl.vertexAttribPointer(5, 1, gl.FLOAT, false, 36, 32);
     gl.uniform2f(h.uR, W, H);
+    gl.uniform3f(h.uA, fundal[0], fundal[1], fundal[2]);
+    gl.uniform1f(h.uG, HARTIE.prin);
     gl.uniform3f(h.uL, LUM[0], LUM[1], LUM[2]);
     gl.uniform2f(h.uM, geo.mx, geo.my);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, glP.ib);
     gl.drawElements(gl.TRIANGLES, glP.nIdx, gl.UNSIGNED_SHORT, 0);
-    gl.disableVertexAttribArray(3); gl.disableVertexAttribArray(4);
+    gl.disableVertexAttribArray(3); gl.disableVertexAttribArray(4); gl.disableVertexAttribArray(5);
 
     // muchia: fâșii subțiri, cu lățimea și lumina după cât de întoarsă e spre noi
     const E = glP.muchii;
@@ -498,20 +642,8 @@ function renderColtulCuCitat(hero) {
     const gf = ctx.createLinearGradient(fx, fy, 0, H);
     gf.addColorStop(0, "#efe6cf"); gf.addColorStop(0.25, "#f7f0dd"); gf.addColorStop(1, "#fdf9ef");
     ctx.fillStyle = gf; ctx.fillRect(0, 0, W, H);
-    ctx.save();
-    const x0 = INSET * tx, y0 = (e1 * LR) / R.b + INSET * ty;
-    ctx.translate(x0, H - y0); ctx.rotate(unghi);
-    ctx.fillStyle = "#4a3f2e";
-    ctx.font = `italic ${fontCitat}px Georgia, "Times New Roman", serif`;
-    ctx.fillText(`„${q.text}”`, 0, 0);
-    ctx.restore();
-    ctx.save();
-    const xa = (INSET + 34) * tx, ya = (e2 * LR) / R.b + (INSET + 34) * ty;
-    ctx.translate(xa, H - ya); ctx.rotate(unghi);
-    ctx.fillStyle = "#8a7556";
-    ctx.font = `600 11px Georgia, "Times New Roman", serif`;
-    ctx.fillText(`— ${q.author}`, 0, 0);
-    ctx.restore();
+    if (!strat) strat = facStratul();
+    ctx.drawImage(strat, 0, 0, W, H);
     // ocluzia de sub rulou: foaia se întunecă lângă pliu
     const g0x = fx, g0y = fy, g1x = fx + mx * r * 1.4, g1y = fy - my * r * 1.4;
     const go = ctx.createLinearGradient(g0x, g0y, g1x, g1y);
@@ -523,7 +655,10 @@ function renderColtulCuCitat(hero) {
     //    o pânză mică (1/3, 1/6, 1/12) și se întinde la loc: se estompează singură.
     //    Unde hârtia încă atinge masa (mai jos de 2 px) nu e nicio umbră: altfel umbra
     //    estompată ar ieși peste banner, ca un fir de-a lungul pliului.
-    const BENZI = [[2, 8, 0.34, 0.2], [8, 26, 0.17, 0.12], [26, 1e9, 0.085, 0.06]];
+    //    Lumina vine dintr-o sursă întinsă: umbra e clară și închisă unde hârtia e aproape
+    //    de foaie și tot mai difuză cu înălțimea (patru trepte). Hârtia e translucidă, deci
+    //    umbra ei nu e neagră: e mai deschisă și bate puțin în mov-ul ei.
+    const BENZI = [[2, 6, 0.5, 0.16], [6, 14, 0.3, 0.14], [14, 30, 0.17, 0.11], [30, 1e9, 0.09, 0.07]];
     BENZI.forEach(([z0, z1, sc, alfa], n) => {
       const oc = umbre[n], ox = oc.getContext("2d");
       const w = Math.ceil(W * sc * dpr), h = Math.ceil(H * sc * dpr);
@@ -541,7 +676,7 @@ function renderColtulCuCitat(hero) {
         ox.moveTo(UX[k00], UY[k00]); ox.lineTo(UX[k10], UY[k10]); ox.lineTo(UX[k11], UY[k11]); ox.lineTo(UX[k01], UY[k01]); ox.closePath();
       }
       if (!ceva) return;
-      ox.fillStyle = `rgb(45 30 70 / ${alfa})`;
+      ox.fillStyle = `rgb(62 48 105 / ${alfa})`;
       ox.fill("nonzero");
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(oc, 0, 0, W * sc * dpr, H * sc * dpr, 0, 0, W, H);
@@ -616,7 +751,6 @@ function renderColtulCuCitat(hero) {
     return rafala * (Math.sin(t * 1.9 + faza) + 0.5 * Math.sin(t * 3.3 + 0.4 + faza) + 0.25 * Math.sin(t * 5.7 + 2.1));
   };
   const batesteVantul = () => !linistit && vizibil && document.visibilityState === "visible" && !!colt.offsetWidth;
-  const zgomot = (t) => Math.sin(13 * t) + 0.6 * Math.sin(21.7 * t + 1) + 0.4 * Math.sin(33.1 * t + 2);
   const pas = (acum) => {
     const dt = Math.min(0.033, (acum - ultim) / 1000 || 0.016); ultim = acum; st.timp += dt;
     if (!colt.offsetWidth) { ruleaza = false; return; }
@@ -624,27 +758,68 @@ function renderColtulCuCitat(hero) {
     // scrollul: viteza se stinge dacă nu mai vin evenimente
     if (acum - st.tScroll > 90) { st.aScroll = (0 - st.vScroll) / 0.12; st.vScroll *= Math.exp(-dt / 0.06); }
     const aPag = strans(st.aScroll, -60000, 60000);   // pagina urcă pe ecran când derulezi în jos
-    // memoria: ridicată de mult, rămâne puțin ridicată; apoi își revine încet
-    const tm = st.s > 0.55 ? 0.2 : 0;
-    st.mem += (tm - st.mem) * Math.min(1, dt / (tm > st.mem ? 1.2 : 14));
-    const T = st.peste ? st.tinta : st.mem;
-    // dezlipirea: lipiciul ține la început, apoi cedează; înapoi se lipește încet
-    const ks = 70 * mar * mar, cs = 1.1 * Math.sqrt(ks);
-    // fără lipici: se ridică lin; la coborâre aerul de sub foaie o lasă să se așeze încet
-    let Fs = T > st.s ? ks * (T - st.s) : ks * 0.5 * (T - st.s);
-    Fs += -cs * st.vs - 1.5 * st.vs * Math.abs(st.vs) - aPag * 0.00003 + ks * 0.006 * adiere(st.timp, 2.4);
-    st.vs += Fs * dt; st.s += st.vs * dt; st.s = strans(st.s, -0.2, 1.4);
-    // unghiul ruloului: arc mai moale, frecvența după mărime, aer și flutur la scroll iute
-    const thT = lerp(P0.t, R.t, strans(st.s, 0, 1.2));
-    const kt = 48 * mar * mar, ct = 5.5 * mar;
     const vant = Math.abs(st.vScroll);
+    // vântul: rafale lente, cu o direcție care se rotește încet
+    const raf = 0.55 + 0.45 * Math.sin(st.timp * 0.31 + 2.4) * Math.sin(st.timp * 0.113 + 1.7);
+    const psi = 0.6 * Math.sin(st.timp * 0.05) + 0.3 * Math.sin(st.timp * 0.13 + 1);
+    const inLung = Math.cos(psi), lateral = Math.sin(psi);
+    // forma „prinsă”: ținută ridicată, hârtia se obișnuiește cu forma; lăsată, își revine
+    // logaritmic: repede la început, apoi tot mai încet, minute întregi
+    if (st.s > 0.55) { st.set += (0.22 - st.set) * Math.min(1, dt / 1.5); st.set0 = st.set; st.tLasat = acum; }
+    else if (st.set0 > 0) st.set = st.set0 * Math.max(0, 1 - 0.19 * Math.log(1 + (acum - st.tLasat) / 800));
+    const T = st.trage ? st.tintaTras : st.peste ? st.tinta : st.set;
+    // histereza: urcând, ruloul rămâne mai deschis; coborând, rămâne mai strâns
+    if (Math.abs(st.vs) > 0.05) st.hy += (Math.sign(st.vs) - st.hy) * Math.min(1, dt / 0.35);
+    else st.hy *= Math.exp(-dt / 2.5);
+
+    // ridicarea: foaia doar stă pe masă (fără lipici); masa ei include aerul împins
+    const ks = 70 * mar * mar * HARTIE.rig, cs = 1.1 * Math.sqrt(ks * HARTIE.mN);
+    let Fs = (T > st.s ? 1 : 0.5) * ks * (T - st.s) - cs * st.vs - 1.5 * st.vs * Math.abs(st.vs) - aPag * 0.00003;
+    // perna de aer: când se așază, aerul de sub foaie iese greu și o frânează
+    const ap = st.s - st.set;
+    if (st.vs < 0 && ap < 0.1) Fs -= 2.2 * cs * st.vs * (1 - Math.max(0, ap) / 0.1);
+    // vântul, pe direcția lui, și portanța: aerul care trece peste rulou îl trage puțin în sus,
+    // mai mult când ruloul se rotește (circulația din jurul lui)
+    Fs += ks * 0.006 * adiere(st.timp, 2.4) * (0.6 + 0.4 * inLung);
+    Fs += ks * (0.0025 * raf + 0.002 * strans(vant / 1000, 0, 2)) * (1 + 0.6 * Math.abs(st.vth));
+    st.vs += (Fs / HARTIE.mN) * dt; st.s += st.vs * dt; st.s = strans(st.s, -0.2, 1.4);
+
+    // unghiul ruloului: arc moale, frecvența după mărime, aer, flutur la scroll iute
+    const thT = lerp(P0.t, R.t, strans(st.s, 0, 1.2)) - 0.08 * st.hy * strans(st.s, 0, 1) + st.thTras;
+    const kt = 48 * mar * mar * HARTIE.rig, ct = 5.5 * mar * Math.sqrt(HARTIE.mN);
+    // inerția de rotație: cu cât e mai multă hârtie rulată, cu atât pornește și se oprește mai greu
+    const mT = HARTIE.mN * (1 + 0.5 * strans(st.s, 0, 1.3) * (D / 130));
     let Ft = kt * (thT - st.th) - ct * st.vth - 0.9 * st.vth * Math.abs(st.vth);
-    Ft += aPag * 0.00012 + strans(vant * vant * 2.5e-7, 0, 6) * zgomot(st.timp) + kt * 0.02 * adiere(st.timp, 0);
-    st.vth += Ft * dt; st.th += st.vth * dt; st.th = strans(st.th, 1.2, 2.9);
-    // vârful lăsat de gravitație, împins în plus de inerție
-    const Fg = -60 * st.gy - 7 * st.vgy - aPag * 0.0009 + 60 * 0.15 * adiere(st.timp, 1.1);
-    st.vgy += Fg * dt; st.gy += st.vgy * dt; st.gy = strans(st.gy, -1.5, 1.5);
-    const energie = Math.abs(T - st.s) + Math.abs(st.vs) + Math.abs(thT - st.th) + Math.abs(st.vth) + Math.abs(st.vgy) / 4 + vant / 500 + Math.abs(tm - st.mem);
+    // limita de îndoire: spre capete, arcul se întărește repede (o oprire fermă, dar nu de zid)
+    const peste = st.th - 2.5, sub = 1.35 - st.th;
+    if (peste > 0) Ft -= kt * (4 * peste + 120 * peste * peste * peste);
+    if (sub > 0) Ft += kt * (4 * sub + 120 * sub * sub * sub);
+    // turbionii care se desprind de pe muchie la scroll iute: flutur pe frecvența Strouhal, f ≈ 0,1·V/A
+    const fV = Math.min(6, (0.1 * vant) / Math.max(8, 0.12 * D));
+    st.fazaV += 2 * Math.PI * fV * dt;
+    Ft += aPag * 0.00012 + strans(vant * vant * 2.5e-7, 0, 6) * (Math.sin(st.fazaV) + 0.35 * Math.sin(2.1 * st.fazaV + 1));
+    // rafalele: o parte din ele bate aproape de frecvența proprie a ruloului; cât ține rafala,
+    // mișcarea se adună (rezonanță), apoi se stinge
+    st.fazaR += Math.sqrt(kt / mT) * 0.97 * dt;
+    const tine = Math.pow(Math.max(0, Math.sin(st.timp * 0.07 + 0.5)), 4);
+    Ft += kt * (0.02 * adiere(st.timp, 0) * (0.6 + 0.4 * inLung) + 0.012 * tine * Math.sin(st.fazaR));
+    st.vth += (Ft / mT) * dt; st.th += st.vth * dt; st.th = strans(st.th, 1.2, 2.9);
+
+    // răsucirea: vântul din lateral ridică un capăt al pliului mai mult decât pe celălalt
+    const kw = 40 * mar * mar * HARTIE.rig;
+    const Fw = kw * (st.twTras - st.tw) - 4.5 * mar * st.vtw + kw * 0.035 * lateral * (0.5 + 0.5 * adiere(st.timp, 3.3));
+    st.vtw += (Fw / mT) * dt; st.tw += st.vtw * dt; st.tw = strans(st.tw, -0.2, 0.2);
+
+    // vârful lăsat de gravitație, împins de inerție și de vânt (în planul foii: aproape fără aer antrenat)
+    const Fg = -60 * st.gy - 7 * st.vgy - aPag * 0.0009 + 60 * 0.15 * adiere(st.timp, 1.1) * (0.7 + 0.3 * lateral);
+    st.vgy += (Fg / HARTIE.mP) * dt; st.gy += st.vgy * dt; st.gy = strans(st.gy, -1.5, 1.5);
+
+    // unda lentă de îndoire, care fuge spre pliu (aerul o poartă; undele proprii ale hârtiei
+    // sunt de zeci de ori prea iuți ca să se vadă)
+    st.uph += 2 * Math.PI * 1.3 * dt;
+    st.ua = strans(0.018 * raf + 0.012 * Math.abs(st.vth) + 0.00002 * vant, 0, 0.07);
+
+    const energie = Math.abs(T - st.s) + Math.abs(st.vs) + Math.abs(thT - st.th) + Math.abs(st.vth) + Math.abs(st.vgy) / 4 + Math.abs(st.vtw) + vant / 500 + (st.set > 0.002 ? 0.003 : 0);
     const vantul = batesteVantul();
     // când doar adie vântul, ajung 30 de cadre pe secundă
     if (energie > 0.02 || acum - st.tScroll < 200 || acum - ultimDesen > 30) { cadru(); ultimDesen = acum; }
@@ -652,19 +827,50 @@ function renderColtulCuCitat(hero) {
     else ruleaza = false;
   };
   const porneste = () => {
-    if (linistit) { st.s = st.peste ? st.tinta : 0; st.th = lerp(P0.t, R.t, strans(st.s, 0, 1)); cadru(); return; }
+    if (linistit) { st.s = st.trage ? st.tintaTras : st.peste ? st.tinta : 0; st.th = lerp(P0.t, R.t, strans(st.s, 0, 1)); cadru(); return; }
     if (!ruleaza) { ruleaza = true; ultim = performance.now(); requestAnimationFrame(pas); }
   };
 
+  // cu mausul apăsat pe colț, hârtia se ia ca între degete: urmează mâna, cu arcul ei
+  const trage = (px, py) => {
+    const dx = px - st.x0, dy = st.y0 - py;                 // y în sus
+    const g = geo || { a: R.a, b: R.b, L: Math.hypot(R.a, R.b) };
+    st.tintaTras = strans(st.s0 + (dx + 0.5 * dy) / 230, 0, 1.08);   // mai mult n-ar încăpea pe pânză
+    st.thTras = strans(dy / 260, -0.25, 0.45);
+    st.twTras = strans((dx * g.b - dy * g.a) / g.L / 1200, -0.1, 0.1);
+    porneste();
+  };
+  hero.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || e.pointerType === "touch") return;
+    const bx = cv.getBoundingClientRect();
+    const px = e.clientX - bx.left, py = e.clientY - bx.top;
+    if (!peColt(px, py)) return;
+    e.preventDefault();
+    try { hero.setPointerCapture(e.pointerId); } catch { /* nimic */ }
+    st.trage = true; st.s0 = Math.max(st.s, st.tinta); st.x0 = px; st.y0 = py;
+    hero.style.cursor = "grabbing";
+    trage(px, py);
+  });
+  const lasa = () => {
+    if (!st.trage) return;
+    st.trage = false; st.thTras = 0; st.twTras = 0;
+    hero.style.cursor = st.peste ? "grab" : "";
+    porneste();
+  };
+  hero.addEventListener("pointerup", lasa);
+  hero.addEventListener("pointercancel", lasa);
+  hero.addEventListener("lostpointercapture", lasa);
   hero.addEventListener("pointermove", (e) => {
     const bx = cv.getBoundingClientRect();
     const px = e.clientX - bx.left, py = e.clientY - bx.top;
+    if (st.trage) { trage(px, py); return; }
     const pe = peColt(px, py);
+    hero.style.cursor = pe ? "grab" : "";
     // cu cât te apropii de colț, cu atât se mai ridică puțin
     const t = pe ? 1 + 0.12 * Math.max(0, 1 - Math.hypot(px, H - py) / 260) : 0;
     if (pe !== st.peste || Math.abs(t - st.tinta) > 0.01) { st.peste = pe; st.tinta = t; porneste(); }
   });
-  hero.addEventListener("pointerleave", () => { if (st.peste) { st.peste = false; st.tinta = 0; porneste(); } });
+  hero.addEventListener("pointerleave", () => { if (!st.trage) hero.style.cursor = ""; if (st.peste && !st.trage) { st.peste = false; st.tinta = 0; porneste(); } });
   window.addEventListener("scroll", () => {
     if (linistit || !colt.offsetWidth) return;
     const acum = performance.now(), y = window.scrollY;
@@ -683,7 +889,7 @@ function renderColtulCuCitat(hero) {
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") porneste(); });
   porneste();
-  const refa = () => { potrivesteCitatul(); cadru(); };
+  const refa = () => { potrivesteCitatul(); strat = null; cadru(); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(refa);
   window.matchMedia("(min-width: 1100px)").addEventListener("change", () => { marime(); refa(); });
   window.addEventListener("resize", () => { if (Math.min(2, window.devicePixelRatio || 1) !== dpr) { marime(); refa(); } });
