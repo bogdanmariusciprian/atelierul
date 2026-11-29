@@ -1142,6 +1142,7 @@
       '<span class="works-n" data-works-n></span>' +
       '<button type="button" class="works-btn works-btn--plin" data-works="copiaza" hidden title="Lucrările bifate, una sub alta, într-o singură imagine. Lipești cu Ctrl+V.">📋 Copiază ca imagine</button>' +
       '<button type="button" class="works-btn" data-works="jpeg" hidden title="Aceeași imagine, descărcată ca JPEG">⬇ JPEG</button>' +
+      '<button type="button" class="works-btn works-btn--sterge" data-works="sterge" hidden title="Șterge din cont lucrările bifate (notițele rămân neatinse)">🗑 Șterge bifatele</button>' +
       '</div><ol class="works-list">' + ultimaLista.map((w) =>
       '<li class="work" data-id="' + w.id + '">' +
       '<input type="checkbox" class="work-bifa" data-bifa="' + w.id + '"' + (worksBifate.has(String(w.id)) ? ' checked' : '') + ' title="Bifează pentru imagine" aria-label="Bifează lucrarea pentru imagine">' +
@@ -1157,7 +1158,7 @@
     const g = $('postitWorks'); if (!g) return;
     const n = worksBifate.size;
     const et = g.querySelector('[data-works-n]'); if (et) et.textContent = n ? n + (n === 1 ? ' bifată' : ' bifate') : '';
-    g.querySelectorAll('[data-works="copiaza"], [data-works="jpeg"]').forEach((b) => { b.hidden = !n; });
+    g.querySelectorAll('[data-works="copiaza"], [data-works="jpeg"], [data-works="sterge"]').forEach((b) => { b.hidden = !n; });
   }
   /* Desenează o lucrare salvată ca la „JPEG" de sub pânză, fără să atingă ce e
      acum pe tablă: îi punem starea, o fotografiem, apoi punem totul la loc. */
@@ -1220,6 +1221,20 @@
         try { const b = await png; downloadDataUrl(URL.createObjectURL(b), 'lucrari.png'); toast('Browserul n-a lăsat copierea, așa că imaginea s-a descărcat'); }
         catch (e2) { toast('Imaginea lucrărilor nu s-a putut face'); }
       });
+  }
+  /* Șterge DOAR lucrările bifate (tabelul lucrărilor, după id). Notițele stau în
+     alt tabel și nu sunt atinse. Întâi întreabă: ștergerea nu se poate desface. */
+  async function stergeLucrarile() {
+    const p = punte(); if (!p) return;
+    const ids = ultimaLista.filter((w) => worksBifate.has(String(w.id))).map((w) => w.id);
+    if (!ids.length) return;
+    const cate = ids.length === 1 ? 'lucrarea bifată' : 'cele ' + ids.length + ' lucrări bifate';
+    if (!window.confirm('Ștergi ' + cate + '? Nu se mai pot aduce înapoi. Notițele rămân neatinse.')) return;
+    let sterse = 0;
+    for (const id of ids) { if (await p.sterge(id)) { sterse++; worksBifate.delete(String(id)); } }
+    await renderWorks();
+    toast(sterse === ids.length ? (sterse === 1 ? 'Lucrarea a fost ștearsă' : 'Cele ' + sterse + ' lucrări au fost șterse')
+      : 'Am șters ' + sterse + ' din ' + ids.length + '; celelalte n-au putut fi șterse');
   }
   async function jpegLucrarile() {
     const cv = await imagineaLucrarilor();
@@ -1906,6 +1921,7 @@
         const k = bw.dataset.works;
         if (k === 'copiaza') copiazaLucrarile();
         else if (k === 'jpeg') jpegLucrarile();
+        else if (k === 'sterge') stergeLucrarile();
         else if (k === 'toate') {
           const toate = ultimaLista.length && ultimaLista.every((w) => worksBifate.has(String(w.id)));
           for (const w of ultimaLista) { if (toate) worksBifate.delete(String(w.id)); else worksBifate.add(String(w.id)); }
