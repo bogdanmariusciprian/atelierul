@@ -140,16 +140,23 @@ a.stiai__sursa:hover {
 
 /* =========================================================
    Biletul scris de mână (Acasă): footerul are, sus, pe dreapta, un buzunar
-   croit în el (ca la sacouri): o tăietură orizontală, cu un paramânt îngust
-   dedesubt, cusut la capete, iar footerul de sub ea e fața buzunarului.
-   Biletul e băgat în buzunar: partea de sus, cu scrisul, iese afară, restul e
-   înăuntru, iar marginile lui se ghicesc prin fața buzunarului.
-   - Gura buzunarului: o tăietură întunecată, mai lată decât biletul, cu buza
-     de sus luminată.
-   - Biletul: o foaie, puțin strâmbă, care își lasă umbra; spre gura
-     buzunarului intră în umbră; e puțin șifonată, doar în colțul din
-     stânga (două cute, ca la hârtie: o muchie clară, luminată, și o față
-     în umbră lângă ea).
+   croit în el (ca la sacouri), cu biletul băgat în el.
+   Lumina vine de sus din stânga, pentru tot: umbrele cad în jos și la dreapta.
+   - Gura buzunarului: o tăietură, cu buza de sus luminată; înăuntru se vede
+     căptușeala (o pânză bej, în dungi fine), tot mai în umbră.
+   - Paramântul: o fâșie de material îndoit (i se văd, la capete, cele două
+     straturi), puțin în relief, care se lasă ușor la mijloc, unde intră
+     biletul; la capete, întărituri în zigzag, din ață, iar de acolo materialul,
+     tras, face două cute scurte; dedesubt, o cusătură măruntă, cu împunsături
+     puțin inegale.
+   - Fața buzunarului e chiar footerul; acolo unde e biletul, materialul e puțin
+     bombat (mai luminos sus, cu umbră spre margini).
+   - Biletul: o foaie de hârtie, cu granulație și fibre fine, tăiată cu
+     foarfeca (laturi nu chiar drepte), cu colțurile puțin tocite, cu grosime
+     (muchia de sus prinde lumina), băgată strâmb în buzunar. Colțul din dreapta
+     sus e puțin ridicat de pe footer (umbră mai mare sub el); colțul din stânga,
+     șifonat (două cute). Scrisul e de pix: cerneală albastră, puțin inegală.
+   - La hover, biletul iese puțin din buzunar, iar gura se deschide.
    (Fără JavaScript, biletul rămâne deasupra footerului, tot în buzunarul lui.)
    ========================================================= */
 .nota-mana {
@@ -168,64 +175,97 @@ a.stiai__sursa:hover {
 .site-footer > .nota-mana + .site-footer__cols { padding-top: 0.7rem; }
 .nota-mana__buzunar {
   --adanc: 30px;                   /* cât din bilet e în buzunar (cu el se schimbă și cei 62 px de sus) */
-  --ata: rgba(18, 62, 50, 0.2);    /* ața cusăturilor */
+  --strimb: -2deg;                 /* cât de strâmb e băgat biletul */
+  --misca: 0.35s cubic-bezier(0.3, 0.7, 0.3, 1);
   position: relative;
   display: inline-block;
   margin-right: 22px;
   padding-bottom: 16px;            /* cât coboară buzunarul sub bilet */
 }
-/* gura buzunarului: tăietura, cu întunericul dinăuntru (se vede pe lângă bilet) */
+/* gura buzunarului: tăietura; înăuntru, căptușeala */
 .nota-mana__gura {
   position: absolute;
-  left: -18px;
-  right: -18px;
-  bottom: calc(var(--adanc) + 16px - 1px);
-  height: 5px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0 1px, rgba(10, 40, 32, 0.3) 1px, rgba(10, 40, 32, 0.62));
+  left: -24px;
+  right: -16px;
+  bottom: calc(var(--adanc) + 13px);
+  height: 8px;
+  border-radius: 2px 2px 0 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0 1px, rgba(20, 35, 28, 0.2) 1px, rgba(10, 40, 32, 0.6) 4px, rgba(10, 40, 32, 0.75)),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 3px),
+    #a99f8b;
+  transition: height var(--misca);
 }
+/* biletul: foaia, cu umbra și grosimea ei (urmează exact conturul tăiat al hârtiei) */
 .nota-mana__bilet {
   position: relative;
   display: block;
-  padding: 7px 18px var(--adanc) 18px;
-  transform: rotate(-1.2deg);
+  transform: rotate(var(--strimb));
   transform-origin: 50% 100%;
-  border-radius: 2px;
-  /* hârtia: albă, spre gura buzunarului tot mai în umbră; spre stânga, puțin mai mată,
-     acolo unde e șifonată */
+  filter:
+    drop-shadow(0 -0.6px 0 rgba(255, 255, 255, 0.85))
+    drop-shadow(0.4px 0.9px 0.5px rgba(18, 62, 50, 0.24))
+    drop-shadow(0.8px 1.8px 1.6px rgba(18, 62, 50, 0.08));
+  transition: transform var(--misca);
+}
+/* colțul din dreapta sus, ridicat de pe footer: umbra lui e mai mare și mai departe */
+.nota-mana__bilet::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: -9px;
+  width: 10px;
+  height: 40px;
+  background: linear-gradient(90deg, rgba(18, 62, 50, 0.12), transparent);
+  -webkit-mask-image: linear-gradient(180deg, #000 10%, transparent);
+  mask-image: linear-gradient(180deg, #000 10%, transparent);
+  pointer-events: none;
+}
+.nota-mana__hartie {
+  position: relative;
+  display: block;
+  padding: 7px 18px var(--adanc) 18px;
+  /* tăiată cu foarfeca: laturi din bucăți aproape drepte, colțuri tocite */
+  clip-path: polygon(1.4px 3.2px, 2.6px 1.3px, 5.5px 0.4px, 38% 1.2px, 71% 0.2px,
+    calc(100% - 8px) 1.3px, calc(100% - 3.5px) 1.8px, calc(100% - 1.2px) 3.6px,
+    calc(100% - 0.3px) 42%, calc(100% - 1.4px) 100%, 0.8px 100%, 0 58%, 0.7px 20%);
   background:
+    /* colțul din dreapta sus, ridicat: hârtia se curbează (o umbră moale unde se îndoaie,
+       colțul însuși, întors spre lumină, mai deschis) */
+    linear-gradient(225deg, rgba(255, 255, 255, 0.7) 0, rgba(18, 62, 50, 0.04) 7%, transparent 20%),
+    /* spre stânga, puțin mai mată, acolo unde e șifonată */
     radial-gradient(60px 40px at 26px 30%, rgba(18, 62, 50, 0.035), transparent),
+    /* granulația și fibrele hârtiei */
+    url("../../../assets/images/hartie.png") 0 0 / 128px 128px,
+    /* albă, spre gura buzunarului tot mai în umbră */
     linear-gradient(180deg, #fffefa calc(100% - var(--adanc) - 14px), #e8ede9 calc(100% - var(--adanc)), #d9e2dd);
-  box-shadow: 1px 2px 4px rgba(18, 62, 50, 0.16), 0 0 0 1px rgba(18, 62, 50, 0.05);
   font-family: Caveat, "Segoe Print", cursive;
   font-size: 22px;
   line-height: 29px;
-  color: #16241f;
   text-align: right;
 }
 /* cutele (două, doar în colțul din stânga): fiecare e o muchie subțire care prinde lumina,
    cu o față puțin în umbră lângă ea, care se stinge treptat, ca la hârtia îndoită și
    netezită la loc */
-.nota-mana__bilet::before,
-.nota-mana__bilet::after {
+.nota-mana__hartie::before,
+.nota-mana__hartie::after {
   content: "";
   position: absolute;
   left: 0;
   pointer-events: none;
 }
 /* prima: de pe marginea de sus până pe cea din stânga (colțul a fost îndoit) */
-.nota-mana__bilet::before {
+.nota-mana__hartie::before {
   top: 0;
   width: 58px;
   height: 44px;
-  border-top-left-radius: 2px;
   background: linear-gradient(to top left,
     transparent 38%, rgba(18, 62, 50, 0.07) 49.4%,
     rgba(255, 255, 255, 1) 49.6% 50.6%,
     rgba(18, 62, 50, 0.05) 51%, rgba(18, 62, 50, 0.025) 100%);
 }
 /* a doua: pornește de pe marginea din stânga, mai jos, și se stinge spre text */
-.nota-mana__bilet::after {
+.nota-mana__hartie::after {
   top: 46%;
   width: 84px;
   height: 14px;
@@ -235,56 +275,84 @@ a.stiai__sursa:hover {
   -webkit-mask-image: linear-gradient(270deg, transparent, #000 75%);
   mask-image: linear-gradient(270deg, transparent, #000 75%);
 }
-/* fața buzunarului: e chiar footerul (aceeași culoare), deci nu se vede decât paramântul */
+/* scrisul, cu pixul: cerneala albastră, mai apăsată pe alocuri, puțin intrată în hârtie */
+.nota-mana__scris {
+  position: relative;
+  color: transparent;
+  background: linear-gradient(100deg, #1e2d63 0%, #2c3f8c 13%, #1b2859 27%, #2a3d86 41%, #1f2e66 55%, #32479b 68%, #1d2b5f 82%, #283a80 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  text-shadow: 0 0 0.6px rgba(30, 45, 110, 0.35);
+}
+/* fața buzunarului: e chiar footerul (aceeași culoare); sus, lângă tăietură, rămâne deschisă
+   (se vede gura); la capetele tăieturii, cutele materialului tras; sub paramânt, cusătura */
 .nota-mana__fata {
   position: absolute;
-  left: -22px;
-  right: -22px;
+  left: -40px;
+  right: -32px;
   bottom: 0;
   height: calc(var(--adanc) + 16px);
-  background: var(--color-surface);
+  padding: 0 22px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 4'%3E %3Cg fill='none' stroke='%23fff' stroke-opacity='.6' stroke-width='.7' stroke-linecap='round'%3E%3Cpath d='M0.7,1.6 l3.2,-0.00'/%3E%3Cpath d='M6.7,1.9000000000000001 l2.8,-0.12'/%3E%3Cpath d='M12.7,1.4000000000000001 l3.4,0.08'/%3E%3Cpath d='M19.2,1.7000000000000002 l3.0,-0.04'/%3E%3Cpath d='M25.7,1.3 l2.9,0.12'/%3E%3Cpath d='M31.7,1.8 l3.3,-0.08'/%3E%3C/g%3E %3Cg fill='none' stroke='%23123e32' stroke-opacity='.3' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M1,2.1 l3.2,-0.00'/%3E%3Cpath d='M7,2.4 l2.8,-0.12'/%3E%3Cpath d='M13,1.9000000000000001 l3.4,0.08'/%3E%3Cpath d='M19.5,2.2 l3.0,-0.04'/%3E%3Cpath d='M26,1.8 l2.9,0.12'/%3E%3Cpath d='M32,2.3000000000000003 l3.3,-0.08'/%3E%3C/g%3E %3C/svg%3E") 0 13px / 40px 4px repeat-x,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16'%3E %3Cdefs%3E%3ClinearGradient id='a' gradientUnits='userSpaceOnUse' x1='17' y1='2' x2='4' y2='13'%3E %3Cstop offset='0' stop-opacity='1'/%3E%3Cstop offset='1' stop-opacity='0'/%3E%3C/linearGradient%3E %3Cmask id='m'%3E%3Crect width='18' height='16' fill='%23fff'/%3E%3C/mask%3E%3C/defs%3E %3Cg %3E %3Cpath d='M17,1.6 Q11,6 3.5,12' fill='none' stroke='%23fff' stroke-opacity='.55' stroke-width='.8' stroke-linecap='round'/%3E %3Cpath d='M17.4,2.3 Q11.5,6.7 4.2,12.6' fill='none' stroke='%23123e32' stroke-opacity='.1' stroke-width='1' stroke-linecap='round'/%3E %3Cpath d='M16.5,5 Q12.5,9 8.5,14.5' fill='none' stroke='%23fff' stroke-opacity='.4' stroke-width='.7' stroke-linecap='round'/%3E %3Cpath d='M17,5.7 Q13,9.7 9.2,15' fill='none' stroke='%23123e32' stroke-opacity='.07' stroke-width='.9' stroke-linecap='round'/%3E %3C/g%3E %3C/svg%3E") 0 1px / 18px 16px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16'%3E %3Cdefs%3E%3ClinearGradient id='a' gradientUnits='userSpaceOnUse' x1='17' y1='2' x2='4' y2='13'%3E %3Cstop offset='0' stop-opacity='1'/%3E%3Cstop offset='1' stop-opacity='0'/%3E%3C/linearGradient%3E %3Cmask id='m'%3E%3Crect width='18' height='16' fill='%23fff'/%3E%3C/mask%3E%3C/defs%3E %3Cg transform='translate(18 0) scale(-1 1)'%3E %3Cpath d='M17,1.6 Q11,6 3.5,12' fill='none' stroke='%23fff' stroke-opacity='.55' stroke-width='.8' stroke-linecap='round'/%3E %3Cpath d='M17.4,2.3 Q11.5,6.7 4.2,12.6' fill='none' stroke='%23123e32' stroke-opacity='.1' stroke-width='1' stroke-linecap='round'/%3E %3Cpath d='M16.5,5 Q12.5,9 8.5,14.5' fill='none' stroke='%23fff' stroke-opacity='.4' stroke-width='.7' stroke-linecap='round'/%3E %3Cpath d='M17,5.7 Q13,9.7 9.2,15' fill='none' stroke='%23123e32' stroke-opacity='.07' stroke-width='.9' stroke-linecap='round'/%3E %3C/g%3E %3C/svg%3E") 100% 1px / 18px 16px no-repeat,
+    linear-gradient(transparent 0 2px, var(--color-surface) 2px);
+  background-origin: content-box, border-box, border-box, border-box;
+  background-clip: content-box, border-box, border-box, border-box;
 }
-/* paramântul: o fâșie îngustă, puțin în relief, sub gura buzunarului */
+/* paramântul */
 .nota-mana__fata::before {
   content: "";
   position: absolute;
-  left: 4px;
-  right: 4px;
+  left: 14px;
+  right: 14px;
   top: 0;
-  height: 9px;
-  border-radius: 2px;
-  /* rotunjit ca o fâșie de material îndoită: buza de sus prinde lumina, jos intră în umbră
-     și își lasă o umbră scurtă pe footer */
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0 1px, rgba(255, 255, 255, 0.3) 2px, rgba(255, 255, 255, 0.05) 5px, rgba(18, 62, 50, 0.07) 8px, rgba(18, 62, 50, 0.16) 9px);
-  box-shadow: 0 1px 2px rgba(18, 62, 50, 0.12);
+  height: 14px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 14' preserveAspectRatio='none'%3E %3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E %3Cstop offset='0' stop-color='%23fff' stop-opacity='.5'/%3E %3Cstop offset='.45' stop-color='%23fff' stop-opacity='.12'/%3E %3Cstop offset='1' stop-color='%23123e32' stop-opacity='.12'/%3E%3C/linearGradient%3E%3C/defs%3E %3Cpath d='M1,1.2 C70,1.6 130,2.9 200,3.1 S330,1.8 399,1.0 L399.6,10.2 C330,10.6 270,11.7 200,11.6 S70,10.8 0.4,10.3 Z' fill='%23123e32' fill-opacity='.05' transform='translate(1 2)'/%3E %3Cpath d='M1,1.2 C70,1.6 130,2.9 200,3.1 S330,1.8 399,1.0 L399.6,10.2 C330,10.6 270,11.7 200,11.6 S70,10.8 0.4,10.3 Z' fill='%23123e32' fill-opacity='.09' transform='translate(.6 1)'/%3E %3Cpath d='M1,1.2 C70,1.6 130,2.9 200,3.1 S330,1.8 399,1.0 L399.6,10.2 C330,10.6 270,11.7 200,11.6 S70,10.8 0.4,10.3 Z' fill='%23e9f4ee'/%3E %3Cpath d='M1,1.2 C70,1.6 130,2.9 200,3.1 S330,1.8 399,1.0 L399.6,10.2 C330,10.6 270,11.7 200,11.6 S70,10.8 0.4,10.3 Z' fill='url(%23g)'/%3E %3Cpath d='M1,1.7 C70,2.1 130,3.4 200,3.6 S330,2.3 399,1.5' fill='none' stroke='%23fff' stroke-opacity='.9' stroke-width='1' vector-effect='non-scaling-stroke'/%3E %3Cpath d='M2,6.4 C70,6.8 130,7.8 200,7.9 S330,6.9 398,6.3' fill='none' stroke='%23123e32' stroke-opacity='.045' stroke-width='1' vector-effect='non-scaling-stroke'/%3E %3Cpath d='M3.2,1.8 L3.6,10.2 M396.8,1.4 L396.4,10.1' fill='none' stroke='%23123e32' stroke-opacity='.13' stroke-width='1' vector-effect='non-scaling-stroke'/%3E %3Cpath d='M0.4,10.3 C70,10.8 130,11.6 200,11.6 S330,10.6 399.6,10.2' fill='none' stroke='%23123e32' stroke-opacity='.2' stroke-width='1' vector-effect='non-scaling-stroke'/%3E %3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  transition: transform var(--misca);
 }
-/* cusăturile: la capete, câte o întăritură scurtă, din ață de aceeași culoare; sub
-   paramânt, o cusătură măruntă */
+/* întăriturile de la capetele paramântului */
 .nota-mana__fata::after {
   content: "";
   position: absolute;
-  left: 4px;
-  right: 4px;
+  left: 14px;
+  right: 14px;
   top: 0;
-  height: 13px;
+  height: 12px;
   background:
-    repeating-linear-gradient(180deg, var(--ata) 0 1px, transparent 1px 2px) 3px 1px / 3px 8px no-repeat,
-    repeating-linear-gradient(180deg, var(--ata) 0 1px, transparent 1px 2px) calc(100% - 3px) 1px / 3px 8px no-repeat,
-    repeating-linear-gradient(90deg, var(--ata) 0 3px, transparent 3px 6px) 8px 12px / calc(100% - 16px) 1px no-repeat;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 11'%3E %3Cpath d='M0.6,1 L5.4,1.75 L0.6,2.50 L5.4,3.25 L0.6,4.00 L5.4,4.75 L0.6,5.50 L5.4,6.25 L0.6,7.00 L5.4,7.75 L0.6,8.50 L5.4,9.25 L0.6,10.00' fill='none' stroke='%23fff' stroke-opacity='.5' stroke-width='.5' transform='translate(-.3 -.35)'/%3E %3Cpath d='M0.6,1 L5.4,1.75 L0.6,2.50 L5.4,3.25 L0.6,4.00 L5.4,4.75 L0.6,5.50 L5.4,6.25 L0.6,7.00 L5.4,7.75 L0.6,8.50 L5.4,9.25 L0.6,10.00' fill='none' stroke='%23123e32' stroke-opacity='.34' stroke-width='.6'/%3E %3C/svg%3E") 1px 0.5px / 6px 11px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 11'%3E %3Cpath d='M0.6,1 L5.4,1.75 L0.6,2.50 L5.4,3.25 L0.6,4.00 L5.4,4.75 L0.6,5.50 L5.4,6.25 L0.6,7.00 L5.4,7.75 L0.6,8.50 L5.4,9.25 L0.6,10.00' fill='none' stroke='%23fff' stroke-opacity='.5' stroke-width='.5' transform='translate(-.3 -.35)'/%3E %3Cpath d='M0.6,1 L5.4,1.75 L0.6,2.50 L5.4,3.25 L0.6,4.00 L5.4,4.75 L0.6,5.50 L5.4,6.25 L0.6,7.00 L5.4,7.75 L0.6,8.50 L5.4,9.25 L0.6,10.00' fill='none' stroke='%23123e32' stroke-opacity='.34' stroke-width='.6'/%3E %3C/svg%3E") calc(100% - 1px) 0.5px / 6px 11px no-repeat;
+  transition: transform var(--misca);
 }
-/* biletul, prin fața buzunarului: i se ghicesc marginile (sub paramânt) */
+/* biletul, prin fața buzunarului: materialul, întins peste hârtie, e puțin bombat (mai
+   luminos sus, spre margini se îndoaie moale, în umbră) */
 .nota-mana__urma {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 16px;
-  height: calc(var(--adanc) - 12px);
-  transform: rotate(-1.2deg);
+  height: calc(var(--adanc) - 17px);
+  transform: rotate(var(--strimb));
   transform-origin: 50% 100%;
-  /* materialul, întins peste hârtie, e un pic mai luminos; pe margini se îndoaie moale */
-  background: rgba(255, 255, 255, 0.12);
-  box-shadow: -1px 0 1px rgba(255, 255, 255, 0.45), 1px 1px 2px rgba(18, 62, 50, 0.07), 0 2px 3px rgba(18, 62, 50, 0.04);
+  border-radius: 0 0 3px 3px;
+  background: radial-gradient(ellipse 60% 120% at 45% 0%, rgba(255, 255, 255, 0.3), transparent 75%);
+  box-shadow:
+    inset -2px -2px 4px -2px rgba(18, 62, 50, 0.07),
+    -1px 0 1px rgba(255, 255, 255, 0.5),
+    1px 1px 2px rgba(18, 62, 50, 0.08),
+    0 2px 3px rgba(18, 62, 50, 0.04);
   pointer-events: none;
+  transition: height var(--misca), bottom var(--misca);
+}
+/* la hover: biletul iese puțin din buzunar, gura se deschide (paramântul coboară o idee) */
+.nota-mana__buzunar:hover .nota-mana__bilet { transform: translateY(-3px) rotate(var(--strimb)); }
+.nota-mana__buzunar:hover .nota-mana__gura { height: 9px; }
+.nota-mana__buzunar:hover .nota-mana__fata::before,
+.nota-mana__buzunar:hover .nota-mana__fata::after { transform: translateY(0.6px); }
+.nota-mana__buzunar:hover .nota-mana__urma { bottom: 19px; height: calc(var(--adanc) - 20px); }
+@media (prefers-reduced-motion: reduce) {
+  .nota-mana__gura, .nota-mana__bilet, .nota-mana__fata::before, .nota-mana__fata::after, .nota-mana__urma { transition: none; }
 }
 .nota-mana a {
   color: #088060;
@@ -292,5 +360,6 @@ a.stiai__sursa:hover {
   text-decoration-thickness: 1.5px;
   text-underline-offset: 4px;
   text-decoration-color: color-mix(in srgb, #088060 45%, transparent);
+  text-shadow: 0 0 0.6px rgba(8, 128, 96, 0.35);
 }
 .nota-mana a:hover { text-decoration-color: #088060; }
