@@ -85,7 +85,7 @@
   };
 
   const DEFAULTS = {
-    text:'', fontKey:'serif', fontSize:30,
+    text:'', fontKey:'serif', fontSize:30, textSize:21,
     wordSpacing:12, lineSpacing:22, markingOpacity:1,
     strokeColor:'#e5484d', strokeWidth:4, tool:'select',
     favorites:['#e5484d','#2f6fed','#2fa84f','#f08c00','#8e44ad'],
@@ -118,6 +118,7 @@
   let wheelAccum = 0;
   let strokeWheelAccum = 0;
   let carouselTimer = null;
+  let carouselHover = false;   // mausul e pe carusel: nu-l ascundem cât stă acolo
   let toastTimer = null;
   let persistTimer = null;
   let postitPinned = false;
@@ -549,7 +550,7 @@
   let textEditSize = 20;
   function openTextInput(p) {
     textEditPos = p;
-    textEditSize = Math.max(14, Math.round(state.fontSize * 0.7));
+    textEditSize = state.textSize;
     const s = worldToScreen(p);
     const ti = $('textInput');
     ti.style.display = 'block';
@@ -819,9 +820,11 @@
     for (const id of list) {
       const t = toolById(id);
       if (!t) continue;
-      html += '<span class="cz-icon' + (id === state.tool ? ' on' : '') + '" title="' + t.name + '">' + svgIcon(t.icon, 19) + '</span>';
+      html += '<span class="cz-icon' + (id === state.tool ? ' on' : '') + '" data-tool="' + id + '" title="' + t.name + '">' + svgIcon(t.icon, 19) + '</span>';
     }
     car.innerHTML = html;
+    // cât e mausul pe carusel (ori l-a învârtit de acolo), caruselul nu fuge de sub el
+    if (carouselHover && car.classList.contains('show')) { clearTimeout(carouselTimer); return; }
     const c = evCss(e);
     const ww = canvasWrap.clientWidth, wh = canvasWrap.clientHeight;
     let left = c.x + 20, top = c.y - 18;
@@ -833,7 +836,47 @@
     car.style.top = top + 'px';
     car.classList.add('show');
     clearTimeout(carouselTimer);
-    carouselTimer = setTimeout(() => car.classList.remove('show'), 1000);
+    carouselTimer = setTimeout(() => car.classList.remove('show'), 2000);
+  }
+  function ascundeCaruselul() { clearTimeout(carouselTimer); $('carousel').classList.remove('show'); carouselHover = false; }
+
+  /* ---------- mărimea textului (unealta Text) ----------
+     Trepte ca în Word. Dacă sunt texte selectate, se schimbă ele; altfel, mărimea
+     cu care se scrie de acum încolo (și textul aflat chiar acum în lucru). */
+  const TEXT_TREPTE = [8, 10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 48, 56, 64, 72, 84, 96, 120, 144];
+  function treaptaUrm(v, dir) {
+    if (dir > 0) return TEXT_TREPTE.find((t) => t > v) || TEXT_TREPTE[TEXT_TREPTE.length - 1];
+    for (let i = TEXT_TREPTE.length - 1; i >= 0; i--) if (TEXT_TREPTE[i] < v) return TEXT_TREPTE[i];
+    return TEXT_TREPTE[0];
+  }
+  /* Ctrl+Shift+> / <, oricare ar fi aranjamentul tastaturii (unele dau „.” și „,”),
+     plus Ctrl+] / Ctrl+[, ca în Word. → 1, -1 ori 0 */
+  function tastaMarime(e) {
+    if (!(e.ctrlKey || e.metaKey)) return 0;
+    if (e.shiftKey && (e.code === 'Period' || e.key === '>' || e.key === '.')) return 1;
+    if (e.shiftKey && (e.code === 'Comma' || e.key === '<' || e.key === ',')) return -1;
+    if (!e.shiftKey && (e.code === 'BracketRight' || e.key === ']')) return 1;
+    if (!e.shiftKey && (e.code === 'BracketLeft' || e.key === '[')) return -1;
+    return 0;
+  }
+  function arataMarimeText() { const el = $('textSizeVal'); if (el) el.textContent = state.textSize; }
+  function schimbaMarimeText(dir) {
+    const texte = selection.filter((s) => s.type === 'text');
+    if (texte.length && !textInputOpen()) {
+      for (const s of texte) s.size = treaptaUrm(s.size || state.textSize, dir);
+      state.textSize = texte[texte.length - 1].size;
+      pushHistory(); render();
+    } else {
+      state.textSize = treaptaUrm(state.textSize, dir);
+      if (textInputOpen()) {
+        textEditSize = state.textSize;
+        const ti = $('textInput');
+        ti.style.fontSize = (textEditSize * state.zoom) + 'px';
+        ti.style.lineHeight = Math.round(textEditSize * 1.3 * state.zoom) + 'px';
+        sizeTextInput();
+      }
+    }
+    arataMarimeText(); persist();
   }
 
   /* ---------- badge cursor (exponent) ---------- */
@@ -1463,6 +1506,7 @@
     it.style.fontSize = state.fontSize + 'px';
 
     $('strokeW').value = state.strokeWidth; $('strokeWVal').textContent = state.strokeWidth;
+    arataMarimeText();
     $('wordSp').value = state.wordSpacing;  $('wordSpVal').textContent = state.wordSpacing;
     $('lineSp').value = state.lineSpacing;  $('lineSpVal').textContent = state.lineSpacing;
     $('opacity').value = Math.round(state.markingOpacity * 100);
@@ -1498,7 +1542,7 @@
       favorites:state.favorites, bgColors:state.bgColors, bgIndex:state.bgIndex,
       wheelStep:state.wheelStep, wheelDir:state.wheelDir,
       strokeWheelStep:state.strokeWheelStep, strokeWheelDir:state.strokeWheelDir, strokeWheelAmount:state.strokeWheelAmount,
-      carouselTools:state.carouselTools, uiScale:state.uiScale,
+      carouselTools:state.carouselTools, uiScale:state.uiScale, textSize:state.textSize,
     };
   }
   function saveNow() {
@@ -1580,6 +1624,7 @@
       state.wheelStep = clamp(parseInt(state.wheelStep, 10) || 3, 1, 12);
       state.strokeWheelStep = clamp(parseInt(state.strokeWheelStep, 10) || 3, 1, 12);
       state.strokeWheelAmount = clamp(parseInt(state.strokeWheelAmount, 10) || 1, 1, 6);
+      state.textSize = clamp(parseInt(state.textSize, 10) || 21, 8, 144);
     }
     reId();
   }
@@ -1652,9 +1697,31 @@
     const ti = $('textInput');
     ti.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); ti.value = ''; ti.style.display = 'none'; textEditPos = null; }
+      else if (tastaMarime(e)) { e.preventDefault(); e.stopPropagation(); schimbaMarimeText(tastaMarime(e)); }
       else e.stopPropagation(); // nu lăsa tastele să ajungă la scurtături când scrii
     });
     ti.addEventListener('input', sizeTextInput);
+
+    // butoanele A− / A+: mousedown fără focus, ca textul în lucru să nu se închidă
+    for (const [id, dir] of [['btnTextDec', -1], ['btnTextInc', 1]]) {
+      const b = $(id); if (!b) continue;
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', () => schimbaMarimeText(dir));
+    }
+
+    // caruselul de la rotiță: clic pe o unealtă o alege; stă cât e mausul pe el
+    const car = $('carousel');
+    car.addEventListener('mouseenter', () => { carouselHover = true; clearTimeout(carouselTimer); });
+    car.addEventListener('mouseleave', () => {
+      carouselHover = false; clearTimeout(carouselTimer);
+      carouselTimer = setTimeout(() => car.classList.remove('show'), 2000);
+    });
+    car.addEventListener('pointerdown', (e) => {
+      const ic = e.target.closest('[data-tool]'); if (!ic) return;
+      e.preventDefault(); e.stopPropagation();
+      setTool(ic.dataset.tool); ascundeCaruselul();
+    });
+    car.addEventListener('wheel', onWheel, { passive:false });
     ti.addEventListener('blur', () => { if (textInputOpen()) commitText(); });
 
     // input principal
@@ -1835,6 +1902,7 @@
       const ctrl = e.ctrlKey || e.metaKey;
       if (ctrl && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
       if (ctrl && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); redo(); return; }
+      if (tastaMarime(e)) { e.preventDefault(); schimbaMarimeText(tastaMarime(e)); return; }
       if (e.key === 'Delete' || e.key === 'Backspace') { if (selection.length) { e.preventDefault(); deleteSelected(); } return; }
       // Scurtăturile de o literă NU se declanșează decât dacă mouse-ul e pe pânză,
       // ca să nu interfereze niciodată cu scrisul în câmpul de text.

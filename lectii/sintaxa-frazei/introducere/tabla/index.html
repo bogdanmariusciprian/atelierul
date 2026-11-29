@@ -92,6 +92,13 @@
       <!-- sub-panel 2: reglaje (toate sliderele) -->
       <div id="slidersBar" class="bar sliders">
         <div class="bar-content">
+          <div class="slider-cell" title="Mărimea textului scris cu unealta Text. Dacă ai selectat texte, le schimbă pe ele. Din tastatură: Ctrl+Shift+&gt; și Ctrl+Shift+&lt; (ori Ctrl+] și Ctrl+[)">
+            <span class="lbl">Mărime text</span>
+            <button id="btnTextDec" class="chip-btn mono" type="button" title="Text mai mic (Ctrl+Shift+&lt;)">A−</button>
+            <span class="readout mono" id="textSizeVal">21</span>
+            <button id="btnTextInc" class="chip-btn mono" type="button" title="Text mai mare (Ctrl+Shift+&gt;)">A+</button>
+          </div>
+          <span class="divider"></span>
           <div class="slider-cell">
             <span class="lbl">Grosime</span>
             <input type="range" id="strokeW" min="1" max="28" step="1" />

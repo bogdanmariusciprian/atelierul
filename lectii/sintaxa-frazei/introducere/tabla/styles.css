@@ -254,9 +254,14 @@ input[type=range]::-webkit-slider-thumb{
 input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:var(--accent);border:2px solid var(--bg);}
 
 /* sliders sub-panel */
-.sliders .bar-content{gap:calc(26px * var(--ui-scale));}
+.sliders .bar-content{gap:calc(20px * var(--ui-scale));}
 .slider-cell{display:flex;align-items:center;gap:calc(10px * var(--ui-scale));flex:none;}
-.slider-cell input[type=range]{width:calc(150px * var(--ui-scale));}
+/* glisoare mai scurte, ca bara să încapă și cu „Mărime text” pe un ecran obișnuit */
+.slider-cell input[type=range]{width:calc(100px * var(--ui-scale));}
+@media (min-width:1700px){
+  .sliders .bar-content{gap:calc(26px * var(--ui-scale));}
+  .slider-cell input[type=range]{width:calc(150px * var(--ui-scale));}
+}
 
 /* ===== Canvas ===== */
 .canvas-wrap{
@@ -276,7 +281,7 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;bac
 }
 
 .carousel{
-  position:absolute;left:0;top:0;display:none;pointer-events:none;z-index:9;
+  position:absolute;left:0;top:0;display:none;pointer-events:auto;z-index:9;
   padding:6px;border-radius:11px;gap:3px;
   background:rgba(18,21,28,.72);border:1px solid var(--border);
   backdrop-filter:blur(6px);box-shadow:var(--shadow-sm);
@@ -288,6 +293,9 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;bac
 }
 .cz-icon .ic{width:19px;height:19px;}
 .cz-icon.on{opacity:1;color:#fff;background:var(--accent-soft);border-color:var(--accent);}
+/* caruselul de la rotiță se poate și apăsa: clic pe unealta dorită */
+.cz-icon{cursor:pointer;}
+.cz-icon:hover{opacity:1;color:var(--text);background:var(--surface-3);}
 
 .text-input{
   position:absolute;display:none;z-index:10;
