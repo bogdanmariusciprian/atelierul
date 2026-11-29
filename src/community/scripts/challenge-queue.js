@@ -127,7 +127,7 @@ function desen() {
         ${[["nou", "De lucru"], ["acceptat", "Acceptate"], ["respins", "Respinse"]].map(([k, et]) => `<button class="cq-chip${stare.fila === k ? " on" : ""}" data-fila="${k}">${et} <small>${nr(k)}</small></button>`).join("")}
         <span class="cq-sp"></span>
         <label class="cq-comut"><input type="checkbox" data-arata${stare.arata ? " checked" : ""}> Răspunsurile la vedere</label>
-        <button class="cq-b" data-act="import" ${stare.lucrez ? "disabled" : ""} title="Propuneri noi ori alegerile făcute în fișierul HTML">${stare.lucrez ? "Încarc…" : "⬆ Încarcă propunerile"}</button>
+        <button class="cq-b" data-act="import" ${stare.lucrez ? "disabled" : ""} title="Încarcă un fișier JSON: alegerile făcute în pagina HTML de verificare ori provocări noi. Dacă vrei alte provocări mai târziu, cere-i lui Claude să-ți facă un JSON cu itemi noi și încarcă-l de aici.">${stare.lucrez ? "Încarc…" : "⬆ Încarcă propunerile"}</button>
         <input type="file" accept="application/json,.json" data-fisier hidden>
       </div>
       <div class="cq-file">
