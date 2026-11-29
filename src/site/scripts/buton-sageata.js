@@ -9,7 +9,8 @@
       tremură și se prefac tot mai mult (morphing prin câmpuri de distanță, ca la
       interpolarea fonturilor), până ajung pe bandă: „Către lecții”. „e” de la capăt zboară
       peste toate și devine „e” din „Către”, iar „l” se lovește de ultimul „i” și se contopește
-      cu el.
+      cu el. La întoarcere, literele se scutură de culoare: tremură, iar verdele de pe ele se
+      desprinde în grăunțe foarte fine, mai fine ca nisipul, care cad și se risipesc.
    2. De aici, panglica e o foaie adevărată și se mișcă după legile ei:
       - nu se întinde: orice formă e aceeași foaie, îndoită ori pliată, cu aceeași lungime;
       - se îndoaie doar în jurul unor linii drepte puse de-a curmezișul (generatoarele), deci
@@ -422,6 +423,9 @@ function pregateste(btn) {
   // deasupra ei: scânteile (literele care se prefac sunt desenate pe pânză, peste panglică)
   const svg = el("svg", { class: "magie__fundal", "aria-hidden": "true", focusable: "false" });
   let morf = null;
+  // la întoarcere: scuturatul (când a început) și grăunțele de culoare care cad
+  let scut = null, ceasOprit = null;
+  const nisip = [], ceas = () => ceasOprit ?? performance.now();
   const scantei = [0, 1, 2, 3, 4, 5].map(() => el("path", { fill: "#fff" }, svg));
   btn.prepend(svg);
   btn.prepend(panza);
@@ -866,6 +870,8 @@ function pregateste(btn) {
     // unde a ajuns simularea (între doi pași, lin) și cât s-a așezat pe bandă
     const u = fereastra(p, 0.03, 0.97), f = u * PASI, i0 = Math.min(PASI - 1, Math.floor(f)), fr = f - i0, t = u * TS;
     const gata = lin(fereastra(u, 0.88, 1)), lipire = lin(fereastra(p, 0.3, 0.97)), wL = spreBanda(t);
+    // scuturatul: cât a trecut de când a început (în secunde, după viteza butonului)
+    const acum = ceas(), e = scut ? ((acum - scut.t0) / 1000) * viteza : -1, sh = scut ? fereastra(e, 0, 0.5) : 0;
     const pus = corpuri.map((b, k) => {
       const o = (k * (PASI + 1) + i0) * NR, v = (j) => lerp(R[o + j], R[o + NR + j], fr);
       // locul de pe bandă, acum (banda încă se mișcă) și cum se văd acolo literele
@@ -880,13 +886,38 @@ function pregateste(btn) {
       const F = [lerp(fs, a[0] * fsT, wL), lerp(0, a[1] * fsT, wL), lerp(0, bb[0] * fsT, wL), lerp(fs, bb[1] * fsT, wL)];
       const cr = Math.cos(ung) * z, sr = Math.sin(ung) * z;
       const Rf = [cr * F[0] - sr * F[1], sr * F[0] + cr * F[1], cr * F[2] - sr * F[3], sr * F[2] + cr * F[3]];
-      const L = [d00 * Rf[0] + d01 * Rf[1], d01 * Rf[0] + d11 * Rf[1], d00 * Rf[2] + d01 * Rf[3], d01 * Rf[2] + d11 * Rf[3]].map((q) => q / RM);
+      let L = [d00 * Rf[0] + d01 * Rf[1], d01 * Rf[0] + d11 * Rf[1], d00 * Rf[2] + d01 * Rf[3], d01 * Rf[2] + d11 * Rf[3]].map((q) => q / RM);
+      if (sh > 0 && sh < 1) {
+        // tremură: se zgâlțâie repede, încolo și încoace, și se clatină puțin
+        const am = Math.sin(Math.PI * sh);
+        X += 1.2 * am * Math.sin(e * 95 + k * 7.3); Y += 0.8 * am * Math.cos(e * 83 + k * 3.1);
+        const fi = 0.08 * am * Math.sin(e * 71 + k * 5.7), c1 = Math.cos(fi), s1 = Math.sin(fi);
+        L = [c1 * L[0] - s1 * L[1], s1 * L[0] + c1 * L[1], c1 * L[2] - s1 * L[3], s1 * L[2] + c1 * L[3]];
+      }
       const M = [L[0], L[1], L[2], L[3], X - (L[0] * b.W + L[2] * b.H) / 2, Y - (L[1] * b.W + L[3] * b.H) / 2];
       // forma: unde amestecul distanțelor celor două litere trece prin zero, cu marginea
       // netezită pe un pixel
       const px = dpr * Math.sqrt(Math.abs(L[0] * L[3] - L[1] * L[2]));
       // culoarea: din alb în mentă închisă, încet, pe tot drumul (odată cu prefacerea literei)
-      const cc = lin(0.5 * cP + 0.5 * m), cul = [255, 255, 255].map((q, i) => Math.round(lerp(q, [31, 110, 89][i], cc)));
+      // (la întoarcere, culoarea se scurge de pe ea odată cu grăunțele care se desprind)
+      let cc = lin(0.5 * cP + 0.5 * m);
+      if (scut) cc = Math.min(cc, b.cc0 * (1 - lin(sh)));
+      b.ccUltim = cc;
+      const cul = [255, 255, 255].map((q, i) => Math.round(lerp(q, [31, 110, 89][i], cc)));
+      // grăunțele care s-au desprins acum pleacă din locul lor de pe literă
+      if (scut && b.boabe) {
+        for (const g of b.boabe) {
+          if (g.nascut || e < g.r) continue;
+          g.nascut = true;
+          const x = M[0] * g.gx + M[2] * g.gy + M[4], y = M[1] * g.gx + M[3] * g.gy + M[5];
+          let ox = x - X, oy = y - Y; const d = Math.hypot(ox, oy) || 1; ox /= d; oy /= d;
+          const v = 18 + 50 * Math.random();
+          nisip.push({
+            x, y, vx: ox * v + (Math.random() - 0.5) * 30, vy: oy * v - 25 * Math.random(), t0: scut.t0 + (g.r * 1000) / viteza,
+            viata: 0.7 + 0.7 * Math.random(), s: 0.45 + 0.55 * Math.random(), c: g.c,
+          });
+        }
+      }
       const cheie = `${m.toFixed(3)}|${px.toFixed(3)}|${cul}`;
       if (cheie !== b.cheie) {
         b.cheie = cheie;
@@ -914,6 +945,48 @@ function pregateste(btn) {
       }
     }
     for (const q of pus) { ctx.globalAlpha = intra * q.al; pune(q.M, 0, 0); ctx.drawImage(q.b.cv[1], 0, 0); }
+    ctx.restore();
+  };
+
+  /* Scuturatul, la întoarcere: fiecare literă își alege, din pixelii ei colorați, grăunțele care
+     se vor desprinde (cu atât mai multe cu cât e mai verde), fiecare la clipa ei. */
+  const incepeScuturat = () => {
+    scut = { t0: ceas() };
+    morf.corpuri.forEach((b) => {
+      b.cc0 = b.ccUltim ?? 0;
+      b.boabe = [];
+      const N = Math.round(420 * b.cc0), al = b.im[1].data;
+      for (let i = 0; i < N * 30 && b.boabe.length < N; i++) {
+        const x = (Math.random() * b.W) | 0, y = (Math.random() * b.H) | 0;
+        if (al[(y * b.W + x) * 4 + 3] < 150) continue;
+        const z = Math.random();
+        b.boabe.push({
+          gx: x + Math.random(), gy: y + Math.random(), r: 0.03 + 0.42 * Math.pow(Math.random(), 0.8), nascut: false,
+          // mentă închisă, unele grăunțe mai deschise ori mai închise
+          c: z < 0.6 ? "rgb(31,110,89)" : z < 0.85 ? "rgb(52,150,118)" : "rgb(18,84,66)",
+        });
+      }
+    });
+  };
+  // grăunțele: cad (gravitație, frânate de aer), se împrăștie și se sting
+  const deseneazaNisip = () => {
+    if (!nisip.length) return;
+    const acum = ceas(), K = 2.4, g = 300;
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, GX * dpr, GY * dpr);
+    let j = 0;
+    for (const q of nisip) {
+      const t = (acum - q.t0) / 1000;
+      if (t > q.viata) continue;
+      if (t < 0) { nisip[j++] = q; continue; }
+      nisip[j++] = q;
+      const f = (1 - Math.exp(-K * t)) / K;
+      const x = q.x + q.vx * f, y = q.y + (q.vy + g / K) * f - (g / K) * t;
+      ctx.globalAlpha = 0.9 * (1 - (t / q.viata) ** 2);
+      ctx.fillStyle = q.c;
+      ctx.fillRect(x - q.s / 2, y - q.s / 2, q.s, q.s);
+    }
+    nisip.length = j;
     ctx.restore();
   };
 
@@ -948,6 +1021,7 @@ function pregateste(btn) {
     /* Literele: „Vezi lecțiile” se topesc în „Către lecții” și, odată cu ele, trec de pe buton
        pe bandă. Înapoi, la fel, de-a-ndoaselea. */
     deseneazaScris(sc);
+    deseneazaNisip();
 
     // săgeata mică: crește spre locul vârfului și se topește în forma mare
     if (mica) {
@@ -976,9 +1050,14 @@ function pregateste(btn) {
     // repede de atât, pentru încercări)
     p = tinta > p ? Math.min(tinta, p + (dt * 1.1 * viteza) / 1.6) : Math.max(tinta, p - (dt * 1.1 * viteza) / 0.9);
     deseneaza();
-    cadru = p !== tinta ? requestAnimationFrame(pas) : 0;
+    // (cât mai cad grăunțe, desenul continuă)
+    cadru = p !== tinta || nisip.length ? requestAnimationFrame(pas) : 0;
   };
   const spre = (t) => {
+    // la întoarcere, literele se scutură de culoare; dacă pornește iar spre săgeată, nu mai
+    // (grăunțele deja căzute își termină drumul)
+    if (t < p && !scut && morf && p > 0.06) incepeScuturat();
+    if (t > p) scut = null;
     tinta = t;
     if (!cadru) { ultim = performance.now(); cadru = requestAnimationFrame(pas); }
   };
@@ -987,7 +1066,12 @@ function pregateste(btn) {
   btn.addEventListener("focus", () => { if (btn.matches(":focus-visible")) spre(1); });
   btn.addEventListener("blur", () => spre(0));
   // pentru verificare: arată transformarea oprită într-un punct (0 buton, 1 săgeată)
-  btn.magieLa = (v) => { p = tinta = v; deseneaza(); };
+  btn.magieLa = (v) => { p = tinta = v; scut = null; ceasOprit = null; nisip.length = 0; deseneaza(); };
+  // și scuturatul oprit: plecat de la săgeată, după e secunde, cu p ajuns la v
+  btn.scuturaLa = (e, v) => {
+    nisip.length = 0; scut = null; ceasOprit = 1e6; p = tinta = 1; deseneaza();
+    incepeScuturat(); ceasOprit = 1e6 + e * 1000; p = tinta = v; deseneaza();
+  };
   if ("ResizeObserver" in window) new ResizeObserver(masoara).observe(btn);
   masoara();
   document.fonts?.ready?.then(masoara);
