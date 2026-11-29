@@ -618,9 +618,8 @@ function pregateste(btn) {
       const y2 = y * cp - P[2] * sp, z2 = y * sp + P[2] * cp, k = G.Zc / (G.Zc - z2);
       const r = [px + x * k, py + y2 * k], t = P0[3];
       if (!t || !V) return r;
-      const f = 1 / (1 + lam * t), q = [V[0] + (r[0] - V[0]) * f, V[1] + (r[1] - V[1]) * f];
-      q.t = t;   // (pentru umbră: cât de aproape e de capătul cozii)
-      return q;
+      const f = 1 / (1 + lam * t);
+      return [V[0] + (r[0] - V[0]) * f, V[1] + (r[1] - V[1]) * f];
     };
     // normala unei fețe în punctul P, după ce foaia s-a răsucit și s-a curbat
     const Rn = (n0, P) => {
@@ -808,25 +807,32 @@ function pregateste(btn) {
     ctx.strokeStyle = stil; ctx.lineWidth = 0.7; ctx.lineJoin = "round"; ctx.stroke(forma);
     fibreLa(forma, pc.tex, ctx.globalAlpha);
   };
-  /* Umbra pe pagină, ca a unui copac pe pământ. Săgeata răsare de sub pagină: capătul cozii e
-     „trunchiul”, înfipt în pagină, iar de acolo, spre vârf, panglica e tot mai sus. Umbra stă
-     întinsă pe pagină: pornește chiar de sub capătul cozii, lipită de el, pronunțată și clară,
-     și se alungește pe pagină (în jos și spre dreapta, lumina vine de sus din stânga), tot mai
-     departe de panglică, mai deschisă și mai difuză cu cât se îndepărtează de „trunchi”.
-     h(punct) = cât de sus e (0 pe plan, 1 la vârf). Umbra se desenează în fâșii, fiecare cu
-     neclaritatea înălțimii ei, din care se vede doar umbra (forma e mutată departe, în afara
+  /* Umbra, ca a unui copac pe pământ. „Pământul” e planul cel mai de jos al săgeții: cel pe
+     care stă capătul cozii (linia orizontală prin punctul ei cel mai de jos). Fiecare punct al
+     panglicii e cu atât mai sus deasupra lui cu cât e mai sus pe ecran, iar umbra lui cade pe
+     pământ, spre dreapta (lumina vine de sus din stânga), cu atât mai departe cu cât punctul e
+     mai sus, și puțin în față (pământul se vede în perspectivă, turtit). Deci umbra stă întinsă
+     pe acel plan: pornește de sub capătul cozii, pronunțată și clară, și devine tot mai
+     deschisă și mai difuză cu cât se îndepărtează de el. Se desenează în straturi, fiecare cu
+     neclaritatea depărtării lui, din care se vede doar umbra (forma e mutată departe, în afara
      pânzei, iar umbra e adusă înapoi). */
   const strat = document.createElement("canvas"), sumaU = document.createElement("canvas");
-  const umbraInaltata = (poligoane, inalt, x0, x1, ridicare, tarie) => {
+  const umbraPePamant = (poligoane, ridicare, tarie) => {
     if (tarie <= 0 || !poligoane.length) return;
-    const ox = 3 + 24 * ridicare, oy = 5 + 32 * ridicare, forma = new Path2D();
+    // pământul: sub punctul cel mai de jos; trunchiul: acel punct
+    let baza = null;
+    for (const q of poligoane) for (const P of q) if (!baza || P[1] > baza[1]) baza = P;
+    const yP = baza[1], kx = 0.12 + 0.2 * ridicare, ky = 0.05 + 0.07 * ridicare, forma = new Path2D();
+    let x1 = baza[0];
     for (const q of poligoane) {
       q.forEach((P, k) => {
-        const hh = inalt(P), x = P[0] + ox * hh, y = P[1] + oy * hh;
+        const H = yP - P[1], x = P[0] + kx * H, y = yP + ky * H;
+        if (x > x1) x1 = x;
         if (k) forma.lineTo(x, y); else forma.moveTo(x, y);
       });
       forma.closePath();
     }
+    const x0 = baza[0], ox = 0;
     // straturi, fiecare cu neclaritatea și tăria unei înălțimi; fiecare cântărește doar în
     // dreptul înălțimii lui (o pantă lină în lungul umbrei), iar straturile vecine se îmbină
     // fără margini: se adună pe o pânză ascunsă, care apoi se pune peste pagină
@@ -1096,9 +1102,7 @@ function pregateste(btn) {
     if (st.m < 1) {
       // 1. prefacerea: conturul butonului curge în conturul benzii, culorile trec în ale ei
       const pf = puncteFine(PC, p, 0.03, 0.27), forma = new Path2D(caleDin(pf));
-      // umbra: de la capătul din stânga (pe plan) spre dreapta (tot mai sus)
-      const xs = pf.map((P) => P[0]), xa = Math.min(...xs), xb = Math.max(...xs);
-      umbraInaltata([pf], (P) => strans((P[0] - xa) / (xb - xa || 1)), xa, xb, 0, st.m);
+      umbraPePamant([pf], 0, st.m);
       ctx.fillStyle = degradeCutie(0, 0, w, h, [[0, rgb(DIN[0])], [0.6, rgb(DIN[1])], [1, rgb(DIN[2])]]);
       ctx.fill(forma);
       if (st.m > 0) {
@@ -1109,15 +1113,8 @@ function pregateste(btn) {
       }
     } else {
       // 2. foaia: bucățile, de la cea mai din spate la cea din față (banda, cu vârful și aripile)
-      // întâi umbra panglicii pe pagină: pornește de sub capătul cozii și se estompează spre vârf
-      const toate = [...sc.coada, sc.tot].flatMap((pc) => pc?.poli || []);
-      let capat = null;
-      for (const q of toate) for (const P of q) if (!capat || (P.t || 0) > (capat.t || 0) || (!(capat.t > 0) && P[0] < capat[0])) capat = P;
-      const xa = capat ? capat[0] : 0, xb = sc.varf[0], tc = capat?.t || 0;
-      // cât de sus e: după cât a mers spre vârf (pe ecran); cât e în coadă, și după cât de
-      // aproape e de capătul ei
-      const inalt = (P) => Math.min(strans((P[0] - xa) / (xb - xa || 1)), tc > 0 ? 1 - (P.t || 0) / tc : 1);
-      umbraInaltata(toate, inalt, xa, xb, lin(fereastra(p, 0.27, 0.9)), 1);
+      // întâi umbra panglicii, întinsă pe planul cel mai de jos, de sub capătul cozii
+      umbraPePamant([...sc.coada, sc.tot].flatMap((pc) => pc?.poli || []), lin(fereastra(p, 0.27, 0.9)), 1);
       const fataG = { z: 0.5, desen: () => piesa(sc.tot) };
       [...sc.coada.map((c) => ({ z: c.z, desen: () => piesa(c) })), fataG].sort((a, b) => a.z - b.z).forEach((o) => o.desen());
       // pliurile prind lumina: o linie fină pe muchie
