@@ -151,6 +151,7 @@ a.stiai__sursa:hover {
   font-size: 22px;
   line-height: 29px;
   color: #16241f;
+  text-align: right;      /* pe dreapta, deasupra footerului */
 }
 .nota-mana a {
   color: #088060;
