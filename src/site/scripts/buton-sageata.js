@@ -1,6 +1,6 @@
 /* „Vezi lecțiile” (bannerul de pe Acasă): când treci cu mouse-ul, săgeata mică din buton
    crește și se topește în el, iar butonul întreg se preface într-o săgeată mare: coadă
-   despicată, cu pene, și vârf cu tăișuri arcuite. Literele sunt trase spre vârf și se
+   rotunjită, tijă care se îngroașă spre vârf și vârf cu tăișuri arcuite. Literele sunt trase spre vârf și se
    dizolvă; la sfârșit trece o lumină peste săgeată și sar câteva scântei din vârf. Când pleci
    cu mouse-ul, totul se întoarce, prin aceleași stări, înapoi.
 
@@ -47,23 +47,25 @@ function conturButon(w, h, R) {
   ];
 }
 
-// conturul săgeții, în aceeași ordine (x din lățime, y din înălțime)
+// conturul săgeții, în aceeași ordine (x din lățime, y din înălțime): coada rotunjită, ca
+// un capăt de pensulă; tija se îngroașă spre vârf, ca o tușă care prinde viteză; vârful e
+// arcuit, cu tăișurile trase puțin înapoi
 function conturSageata(w, h) {
   const P = (x, y) => [x * w, y * h];
-  const N = P(0.085, 0.5), TT = P(0, 0.1), ST = P(0.17, 0.4), SE = P(0.655, 0.4), BT = P(0.58, -0.1);
-  const TP = P(1.02, 0.5), BB = P(0.58, 1.1), SBE = P(0.655, 0.6), SBS = P(0.17, 0.6), TB = P(0, 0.9);
-  const [sus1, sus2] = injumatateste([BT, P(0.74, 0.0), P(0.93, 0.33), TP]);
-  const [jos1, jos2] = injumatateste([TP, P(0.93, 0.67), P(0.74, 1.0), BB]);
+  const L = P(0, 0.5), T = P(0.035, 0.395), ST = P(0.2, 0.375), SE = P(0.6, 0.33), BT = P(0.545, 0.0);
+  const TP = P(1.02, 0.5), BB = P(0.545, 1.0), SBE = P(0.6, 0.67), SBS = P(0.2, 0.625), TB = P(0.035, 0.605);
+  const [sus1, sus2] = injumatateste([BT, P(0.72, 0.07), P(0.92, 0.36), TP]);
+  const [jos1, jos2] = injumatateste([TP, P(0.92, 0.64), P(0.72, 0.93), BB]);
   return [
-    drept(N, TT),
-    [TT, P(0.07, 0.2), P(0.13, 0.35), ST],
-    drept(ST, SE),
-    [SE, P(0.665, 0.25), P(0.615, 0.03), BT],
+    [L, P(0, 0.44), P(0.015, 0.395), T],
+    drept(T, ST),
+    [ST, P(0.33, 0.37), P(0.47, 0.355), SE],
+    [SE, P(0.615, 0.22), P(0.585, 0.07), BT],
     sus1, sus2, jos1, jos2,
-    [BB, P(0.615, 0.97), P(0.665, 0.75), SBE],
-    drept(SBE, SBS),
-    [SBS, P(0.13, 0.65), P(0.07, 0.8), TB],
-    drept(TB, N),
+    [BB, P(0.585, 0.93), P(0.615, 0.78), SBE],
+    [SBE, P(0.47, 0.645), P(0.33, 0.63), SBS],
+    drept(SBS, TB),
+    [TB, P(0.015, 0.605), P(0, 0.56), L],
   ];
 }
 
@@ -122,7 +124,6 @@ function pregateste(btn) {
   const volum = el("path", { fill: `url(#${id}v)` }, svg);
   const lumina = el("rect", { fill: `url(#${id}l)`, "clip-path": `url(#${id}c)` }, svg);
   const muchie = el("path", { fill: "none", stroke: "#fff", "stroke-opacity": "0.28", "stroke-width": "1" }, svg);
-  const pene = el("path", { fill: "none", stroke: "#fff", "stroke-width": "1.3", "stroke-linecap": "round" }, svg);
   const scantei = [0, 1, 2, 3, 4, 5].map(() => el("path", { fill: "#fff" }, svg));
   btn.prepend(svg);
   btn.classList.add("btn--magie-gata");
@@ -136,8 +137,6 @@ function pregateste(btn) {
     B = conturSageata(w, h);
     lumina.setAttribute("x", -w * 0.1); lumina.setAttribute("y", -h * 0.3);
     lumina.setAttribute("width", w * 1.3); lumina.setAttribute("height", h * 1.6);
-    const P = (x, y) => `${(x * w).toFixed(2)} ${(y * h).toFixed(2)}`;
-    pene.setAttribute("d", `M${P(0.035, 0.24)}L${P(0.115, 0.42)}M${P(0.075, 0.2)}L${P(0.14, 0.38)}M${P(0.035, 0.76)}L${P(0.115, 0.58)}M${P(0.075, 0.8)}L${P(0.14, 0.62)}`);
     if (mica) {
       const b = btn.getBoundingClientRect(), s = mica.getBoundingClientRect();
       // în unitățile butonului (pagina poate fi mărită ori micșorată)
@@ -183,7 +182,6 @@ function pregateste(btn) {
     [[0, 0], [c - 0.12, 0], [c, 0.5 * a], [c + 0.12, 0], [1, 0]].forEach(([o, al], i) => {
       opriri[i].setAttribute("offset", strans(o)); opriri[i].setAttribute("stop-opacity", al);
     });
-    pene.setAttribute("opacity", (0.4 * lin(fereastra(p, 0.7, 1))).toFixed(3));
 
     // scânteile: țâșnesc din vârf și se sting
     const sc = fereastra(p, 0.72, 1);
