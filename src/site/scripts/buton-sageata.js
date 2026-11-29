@@ -69,12 +69,39 @@ function conturBanda(G) {
     drept(P(b - d, j), P(0, j)), drept(P(0, j), mj), drept(mj, P(c, t)), drept(P(c, t), P(a, 0)),
   ];
 }
-const cale = (A, B, t) => {
+/* Prefacerea conturului, fină: cele două contururi (al butonului și al benzii) sunt luate în
+   câte 500 de puncte, pereche cu pereche. Fiecare punct pleacă puțin după vecinul lui (întâi
+   cele din dreapta, spre vârf, ultimele cele din capătul cozii), pe un drum ușor arcuit, și
+   ajunge lin; așa conturul trece prin sute de forme, una după alta, ca o curgere. */
+const NPC = 500;
+const bez = (q, s) => {
+  const r = 1 - s, a = r * r * r, b = 3 * r * r * s, c = 3 * r * s * s, d = s * s * s;
+  return [a * q[0][0] + b * q[1][0] + c * q[2][0] + d * q[3][0], a * q[0][1] + b * q[1][1] + c * q[2][1] + d * q[3][1]];
+};
+function puncteContur(A, B) {
+  const lung = (q) => { let L = 0, o = q[0]; for (let i = 1; i <= 16; i++) { const z = bez(q, i / 16); L += Math.hypot(z[0] - o[0], z[1] - o[1]); o = z; } return L; };
+  const L = A.map((q, n) => Math.max(lung(q), lung(B[n]))), tot = L.reduce((a, b) => a + b, 0), pt = [];
+  A.forEach((q, n) => {
+    const k = Math.max(2, Math.round((NPC * L[n]) / tot));
+    for (let i = 0; i < k; i++) pt.push({ a: bez(q, i / k), b: bez(B[n], i / k) });
+  });
+  const xs = pt.map((o) => o.b[0]), x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const yc = pt.reduce((a, o) => a + o.b[1], 0) / pt.length;
+  pt.forEach((o) => {
+    o.d = (x1 - o.b[0]) / (x1 - x0 || 1);                 // cât întârzie: coada, ultima
+    // drumul se umflă puțin în afară (în sus pentru marginea de sus, în jos pentru cea de jos),
+    // ca marginile să nu se încrucișeze
+    o.n = [0, o.b[1] < yc ? -1 : 1];
+    o.amp = 0.06 * Math.hypot(o.b[0] - o.a[0], o.b[1] - o.a[1]);
+  });
+  return pt;
+}
+const caleFina = (pt, p, a, b) => {
   let d = "";
-  A.forEach((sa, n) => {
-    const sb = B[n], q = sa.map((pt, i) => [lerp(pt[0], sb[i][0], t), lerp(pt[1], sb[i][1], t)]);
-    if (!n) d += `M${q[0][0].toFixed(2)} ${q[0][1].toFixed(2)}`;
-    d += `C${q[1][0].toFixed(2)} ${q[1][1].toFixed(2)} ${q[2][0].toFixed(2)} ${q[2][1].toFixed(2)} ${q[3][0].toFixed(2)} ${q[3][1].toFixed(2)}`;
+  pt.forEach((o, i) => {
+    const t0 = a + (b - a) * 0.45 * o.d, t = lin(fereastra(p, t0, t0 + (b - a) * 0.55)), arc = o.amp * Math.sin(Math.PI * t);
+    const x = lerp(o.a[0], o.b[0], t) + o.n[0] * arc, y = lerp(o.a[1], o.b[1], t) + o.n[1] * arc;
+    d += `${i ? "L" : "M"}${x.toFixed(2)} ${y.toFixed(2)}`;
   });
   return d + "Z";
 };
@@ -398,7 +425,7 @@ function pregateste(btn) {
   btn.prepend(panza);
   btn.classList.add("btn--magie-gata");
 
-  let w = 0, h = 0, A = null, B = null, G = null, mx = 0, my = 0, varfFinal = [0, 0];
+  let w = 0, h = 0, A = null, B = null, PC = null, G = null, mx = 0, my = 0, varfFinal = [0, 0];
   let GX = 0, GY = 0, dpr = 1, raza0 = 10;
 
   /* Panglica, în coordonatele ei: u în lungul benzii (0 = mijlocul primului pliu), v de-a
@@ -749,6 +776,7 @@ function pregateste(btn) {
     G = geometrie();
     A = conturButon(w, h, raza0);
     B = conturBanda(G);
+    PC = puncteContur(A, B);
     marime();
     // morphing-ul: câmpurile de distanță ale literelor de pe buton și ale celor de pe bandă
     try { morf = pregatesteMorf(); } catch { morf = null; }
@@ -898,7 +926,7 @@ function pregateste(btn) {
 
     if (st.m < 1) {
       // 1. prefacerea: conturul butonului curge în conturul benzii, culorile trec în ale ei
-      const forma = new Path2D(cale(A, B, st.m));
+      const forma = new Path2D(caleFina(PC, p, 0.03, 0.27));
       ctx.fillStyle = degradeCutie(0, 0, w, h, [[0, rgb(DIN[0])], [0.6, rgb(DIN[1])], [1, rgb(DIN[2])]]);
       ctx.fill(forma);
       if (st.m > 0) {
