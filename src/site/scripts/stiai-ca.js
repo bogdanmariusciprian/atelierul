@@ -176,6 +176,14 @@ const GL_LUMINA = `
 uniform sampler2D uSM; uniform vec3 uE1; uniform vec3 uE2; uniform vec3 uLs;
 uniform vec4 uB; uniform vec2 uDz; uniform float uPen; uniform float uCaut; uniform float uTx;
 float adanc(vec2 uv) { return dot(texture2D(uSM, uv), vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375.0)); }
+// cât din lumină trece pe la o probă: cele patru pătrățele vecine ale hărții, cântărite după
+// cât de aproape sunt (altfel fiecare probă e „da sau nu” și umbra iese în grăunțe)
+float trece(vec2 uv, float d) {
+  vec2 t = uv / uTx - 0.5, f = fract(t), b = (floor(t) + 0.5) * uTx;
+  float a00 = step(adanc(b), d), a10 = step(adanc(b + vec2(uTx, 0.0)), d);
+  float a01 = step(adanc(b + vec2(0.0, uTx)), d), a11 = step(adanc(b + vec2(uTx)), d);
+  return mix(mix(a00, a10, f.x), mix(a01, a11, f.x), f.y);
+}
 float lumina(vec3 P) {
   vec2 uv = (vec2(dot(P, uE1), dot(P, uE2)) - uB.xy) * uB.zw;
   float d = (dot(P, uLs) - uDz.x) * uDz.y;
@@ -204,10 +212,12 @@ float lumina(vec3 P) {
   for (int i = 0; i < 32; i++) {
     float fi = float(i), r = sqrt((fi + 0.5) / 32.0) * pen, a = fi * 2.39996 + rot;
     vec2 o = r * vec2(cos(a), sin(a));
-    lit += step(adanc(uv + o), d + dot(g, o) + bias);
+    lit += trece(uv + o, d + dot(g, o) + bias);
   }
   return lit / 32.0;
 }`;
+// cât trece pânza hârtiei ridicate dincolo de colțul bannerului (pentru umbră)
+const MARGINE = 48;
 // cât de închisă e umbra din plin: hârtia lasă lumina să treacă, iar camera e luminată și din jur
 const TARIE_UMBRA = 0.16;
 const GL_ANTET = `#ifdef GL_OES_standard_derivatives
@@ -246,11 +256,11 @@ void main() {
 // foaia de dedesubt și bannerul (planul z = 0): doar umbra care cade pe ele
 const GL_JOS_V = `
 attribute vec2 aP;
-uniform vec2 uR;
+uniform vec2 uR; uniform float uMg;
 varying vec2 vW;
 void main() {
   vW = vec2(aP.x, uR.y - aP.y);
-  gl_Position = vec4(aP.x / uR.x * 2.0 - 1.0, 1.0 - aP.y / uR.y * 2.0, 0.99, 1.0);
+  gl_Position = vec4((aP.x + uMg) / (uR.x + 2.0 * uMg) * 2.0 - 1.0, 1.0 - (aP.y + uMg) / (uR.y + 2.0 * uMg) * 2.0, 0.99, 1.0);
 }`;
 const GL_JOS_F = GL_ANTET + GL_LUMINA + `
 varying vec2 vW;
@@ -263,11 +273,11 @@ void main() {
 }`;
 const GL_HARTIE_V = `
 attribute vec2 aP; attribute float aZ; attribute vec3 aN; attribute float aD; attribute float aQ; attribute vec2 aW;
-uniform vec2 uR;
+uniform vec2 uR; uniform float uMg;
 varying vec3 vN; varying float vZ; varying float vD; varying float vQ; varying vec2 vW;
 void main() {
   vN = aN; vZ = aZ; vD = aD; vQ = aQ; vW = aW;
-  gl_Position = vec4(aP.x / uR.x * 2.0 - 1.0, 1.0 - aP.y / uR.y * 2.0, clamp(0.9 - aZ / 400.0, 0.0, 1.0), 1.0);
+  gl_Position = vec4((aP.x + uMg) / (uR.x + 2.0 * uMg) * 2.0 - 1.0, 1.0 - (aP.y + uMg) / (uR.y + 2.0 * uMg) * 2.0, clamp(0.9 - aZ / 400.0, 0.0, 1.0), 1.0);
 }`;
 const GL_HARTIE_F = GL_ANTET + GL_LUMINA + `
 varying vec3 vN; varying float vZ; varying float vD; varying float vQ; varying vec2 vW;
@@ -289,8 +299,10 @@ float zg(vec2 p) {
   return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 void main() {
-  float lit = lumina(vec3(vW, vZ));
   vec3 nf = normalize(vN);
+  // punctul întreabă harta umbrelor de pe partea hârtiei dinspre lumină, cu grosimea ei mai
+  // încolo: hârtia nu se mai umbrește singură (în fire și grăunțe) unde lumina o atinge razant
+  float lit = lumina(vec3(vW, vZ) + (dot(nf, uLs) > 0.0 ? nf : -nf) * 1.5);
   bool dos = nf.z < 0.0;                       // vedem dosul hârtiei
   vec3 N = dos ? -nf : nf;
   // hârtia e mată: lumina „se înfășoară” peste rotunjime, fără treceri bruște ori luciu
@@ -335,11 +347,11 @@ void main() {
 }`;
 const GL_MUCHIE_V = `
 attribute vec2 aP; attribute float aZ; attribute vec4 aC;
-uniform vec2 uR;
+uniform vec2 uR; uniform float uMg;
 varying vec4 vC;
 void main() {
   vC = aC;
-  gl_Position = vec4(aP.x / uR.x * 2.0 - 1.0, 1.0 - aP.y / uR.y * 2.0, clamp(0.9 - aZ / 400.0 - 0.003, 0.0, 1.0), 1.0);
+  gl_Position = vec4((aP.x + uMg) / (uR.x + 2.0 * uMg) * 2.0 - 1.0, 1.0 - (aP.y + uMg) / (uR.y + 2.0 * uMg) * 2.0, clamp(0.9 - aZ / 400.0 - 0.003, 0.0, 1.0), 1.0);
 }`;
 const GL_MUCHIE_F = `
 precision mediump float;
@@ -475,10 +487,14 @@ function renderColtulCuCitat(hero) {
   let dpr = 1;
   const marime = () => {
     dpr = Math.min(2, window.devicePixelRatio || 1);
-    for (const c of [cv, cvGL]) {
-      c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
-      c.style.width = W + "px"; c.style.height = H + "px";
-    }
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    cv.style.width = W + "px"; cv.style.height = H + "px";
+    // hârtia ridicată și umbra ei nu sunt prinse în chenarul bannerului: pânza de sus are o
+    // margine de jur împrejur, ca nimic să nu fie tăiat drept, ca într-o cutie
+    const G = MARGINE;
+    cvGL.width = Math.round((W + 2 * G) * dpr); cvGL.height = Math.round((H + 2 * G) * dpr);
+    cvGL.style.width = W + 2 * G + "px"; cvGL.style.height = H + 2 * G + "px";
+    cvGL.style.left = -G + "px"; cvGL.style.top = -G + "px";
   };
   marime();
 
@@ -601,8 +617,6 @@ function renderColtulCuCitat(hero) {
     // gravitația și inerția îndoaie toată clapa la fel (fâșiile nu se întind, doar se curbează)
     const kapa = 1 / 900 + strans(-st.vth * 0.004, -0.003, 0.005) + 0.002 * st.set + (0.0006 * st.gy) / HARTIE.lg;
     const pc = (L * a * a) / (a * a + b * b);
-    const rect = cv.getBoundingClientRect();
-    const vw = window.innerWidth, vh = window.innerHeight, FOC = 2000;
     // o fâșie cade fix pe colț (altfel vârful s-ar teși între două fâșii); celelalte se
     // împart după lungimea celor două margini, ca vârfurile lor să fie la fel de dese pe
     // marginea din stânga ca pe cea de jos (altfel marginea din stânga iese în frânturi)
@@ -619,10 +633,9 @@ function renderColtulCuCitat(hero) {
         // hârtia nu intră în masă: nimic nu coboară sub foaia de dedesubt
         const x = p * ux + U[k] * mx, y = a + p * uy + U[k] * my, z = Math.max(0, Z[k]);
         X3[k] = x; Y3[k] = y; Z3[k] = z;
-        // perspectivă: ce e mai sus pe z se depărtează de centrul ecranului
-        const cx = H - y; // y pe canvas
-        SX[k] = x + (z / FOC) * (rect.left + x - vw / 2);
-        SY[k] = cx + (z / FOC) * (rect.top + cx - vh / 2);
+        // privită drept de sus: hârtia ridicată nu trece de marginea de unde s-a desprins
+        // (o perspectivă o împingea în afară, ca și cum s-ar bucla spre exterior)
+        SX[k] = x; SY[k] = H - y;
         // umbra: punctul dus pe foaie, după lumină
         UX[k] = x - z * (LUM_U[0] / LUM_U[2]);
         UY[k] = H - (y - z * (LUM_U[1] / LUM_U[2]));
@@ -636,12 +649,28 @@ function renderColtulCuCitat(hero) {
      iar fiecare bucată se colorează cu un degrade între culorile capetelor ei,
      în lungul fâșiei, acolo unde lumina se schimbă. Așa nu se văd fațete. */
   const NX = new Float32Array(NP), NY = new Float32Array(NP), NZ = new Float32Array(NP);
+  /* Normala: direcția în lungul fâșiei, din fâșia însăși; direcția de-a curmezișul, din
+     fâșiile vecine, luate la ACEEAȘI depărtare de pliu (nu la același număr de punct: fâșiile
+     au lungimi diferite, iar spre capete punctul cu același număr e în alt loc al ruloului,
+     de ieșea lumina în fâșii). Unde vecina e prea scurtă, direcția pliului. */
+  const peFasie = (i, d, o) => {
+    const t = (d / DMV[i]) * K, j0 = Math.max(0, Math.min(K - 1, Math.floor(t))), f = t - j0, k = i * (K + 1) + j0;
+    o[0] = X3[k] + f * (X3[k + 1] - X3[k]); o[1] = Y3[k] + f * (Y3[k + 1] - Y3[k]); o[2] = Z3[k] + f * (Z3[k + 1] - Z3[k]);
+    return o;
+  };
+  const PA = [0, 0, 0], PB = [0, 0, 0];
   const normale = () => {
     for (let i = 0; i <= M; i++) for (let j = 0; j <= K; j++) {
-      const k = i * (K + 1) + j;
+      const k = i * (K + 1) + j, d = (DMV[i] * j) / K;
       const ia = Math.max(0, i - 1), ib = Math.min(M, i + 1), ja = Math.max(0, j - 1), jb = Math.min(K, j + 1);
-      const ka = ia * (K + 1) + j, kb = ib * (K + 1) + j, kc = i * (K + 1) + ja, kd = i * (K + 1) + jb;
-      const v1 = [X3[kb] - X3[ka], Y3[kb] - Y3[ka], Z3[kb] - Z3[ka]];
+      const kc = i * (K + 1) + ja, kd = i * (K + 1) + jb;
+      const okA = ia !== i && DMV[ia] >= d - 1e-3, okB = ib !== i && DMV[ib] >= d - 1e-3;
+      let v1;
+      if (okA || okB) {
+        const A = okA ? peFasie(ia, d, PA) : [X3[k], Y3[k], Z3[k]];
+        const B = okB ? peFasie(ib, d, PB) : [X3[k], Y3[k], Z3[k]];
+        v1 = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
+      } else v1 = [geo.ux, geo.uy, 0];
       const v2 = [X3[kd] - X3[kc], Y3[kd] - Y3[kc], Z3[kd] - Z3[kc]];
       const n = unitar([-(v1[1] * v2[2] - v1[2] * v2[1]), -(v1[2] * v2[0] - v1[0] * v2[2]), -(v1[0] * v2[1] - v1[1] * v2[0])]);
       NX[k] = n[0]; NY[k] = n[1]; NZ[k] = n[2];
@@ -750,10 +779,10 @@ function renderColtulCuCitat(hero) {
     gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindBuffer(gl.ARRAY_BUFFER, glP.jb);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, W, 0, W, H, 0, 0, W, H, 0, H]), gl.DYNAMIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-MARGINE, -MARGINE, W + MARGINE, -MARGINE, W + MARGINE, H + MARGINE, -MARGINE, -MARGINE, W + MARGINE, H + MARGINE, -MARGINE, H + MARGINE]), gl.DYNAMIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 8, 0);
-    gl.uniform2f(J.u("uR"), W, H);
+    gl.uniform2f(J.u("uR"), W, H); gl.uniform1f(J.u("uMg"), MARGINE);
     gl.uniform1f(J.u("uTarie"), TARIE_UMBRA);
     lumina(J);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
@@ -765,7 +794,7 @@ function renderColtulCuCitat(hero) {
     gl.useProgram(h.pr);
     gl.bindBuffer(gl.ARRAY_BUFFER, glP.vb);
     atribute();
-    gl.uniform2f(u("uR"), W, H);
+    gl.uniform2f(u("uR"), W, H); gl.uniform1f(u("uMg"), MARGINE);
     gl.uniform3f(u("uA"), banner.bg[0], banner.bg[1], banner.bg[2]);
     gl.uniform1f(u("uG"), HARTIE.prin);
     gl.uniform3f(u("uL"), LUM[0], LUM[1], LUM[2]);
@@ -810,7 +839,7 @@ function renderColtulCuCitat(hero) {
       gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 28, 0);
       gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 28, 8);
       gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 28, 12);
-      gl.uniform2f(mu.u("uR"), W, H);
+      gl.uniform2f(mu.u("uR"), W, H); gl.uniform1f(mu.u("uMg"), MARGINE);
       gl.drawArrays(gl.TRIANGLES, 0, n / 7);
       gl.depthMask(true);
     }

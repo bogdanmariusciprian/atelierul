@@ -131,7 +131,9 @@ a.stiai__sursa:hover {
     height: var(--ch);
     pointer-events: none;
   }
-  .colt { border-bottom-left-radius: 10px; overflow: hidden; }
+  /* fără tăiere la chenar: foaia de sub colț își face singură colțul rotunjit, iar hârtia
+     ridicată și umbra ei pot trece de marginea bannerului */
+  .colt { overflow: visible; }
   .colt__canvas { display: block; }
   .colt__canvas--sus { position: absolute; left: 0; top: 0; }
 }
