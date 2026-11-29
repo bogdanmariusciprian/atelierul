@@ -158,10 +158,16 @@ a.stiai__sursa:hover {
   margin-top: 40px;
   margin-bottom: 0;
 }
-.site-footer > .nota-mana { margin-top: 0; padding-top: 0.9rem; }
+/* în footer, buzunarul stă sus de tot (gura lui, la 12 px sub muchia footerului), iar biletul
+   iese din el în sus, trecând puțin și peste muchia footerului */
+.site-footer > .nota-mana {
+  margin-top: 0;
+  height: 62px;                    /* 12 px până la gura buzunarului + buzunarul (50 px) */
+  align-items: flex-end;
+}
 .site-footer > .nota-mana + .site-footer__cols { padding-top: 0.7rem; }
 .nota-mana__buzunar {
-  --adanc: 30px;                   /* cât din bilet e în buzunar */
+  --adanc: 30px;                   /* cât din bilet e în buzunar (cu el se schimbă și cei 62 px de sus) */
   --ata: rgba(18, 62, 50, 0.2);    /* ața cusăturilor */
   position: relative;
   display: inline-block;
