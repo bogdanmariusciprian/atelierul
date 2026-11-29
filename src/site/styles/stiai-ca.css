@@ -155,7 +155,7 @@ a.stiai__sursa:hover {
      foarfeca (laturi nu chiar drepte), cu colțurile puțin tocite, cu grosime
      (muchia de sus prinde lumina), băgată strâmb în buzunar. Colțul din dreapta
      sus e puțin ridicat de pe footer (umbră mai mare sub el); colțul din stânga,
-     șifonat (două cute). Scrisul e de pix: cerneală albastră, puțin inegală.
+     șifonat (un relief luminat, vezi mai jos). Scrisul e de pix: cerneală albastră, puțin inegală.
    - La hover, biletul iese puțin din buzunar, iar gura se deschide.
    (Fără JavaScript, biletul rămâne deasupra footerului, tot în buzunarul lui.)
    ========================================================= */
@@ -225,16 +225,17 @@ a.stiai__sursa:hover {
   position: relative;
   display: block;
   padding: 7px 18px var(--adanc) 18px;
-  /* tăiată cu foarfeca: laturi din bucăți aproape drepte, colțuri tocite */
-  clip-path: polygon(1.4px 3.2px, 2.6px 1.3px, 5.5px 0.4px, 38% 1.2px, 71% 0.2px,
+  /* tăiată cu foarfeca: laturi din bucăți aproape drepte, colțuri tocite; acolo unde ies
+     cutele la margine, conturul se frânge (colțul îndoit e puțin înclinat, deci pare mai mic) */
+  clip-path: polygon(2.2px 4.2px, 3.6px 2.2px, 6.5px 1.4px, 32px 1.3px, 33.6px 0.4px,
+    38% 1.2px, 71% 0.2px,
     calc(100% - 8px) 1.3px, calc(100% - 3.5px) 1.8px, calc(100% - 1.2px) 3.6px,
-    calc(100% - 0.3px) 42%, calc(100% - 1.4px) 100%, 0.8px 100%, 0 58%, 0.7px 20%);
+    calc(100% - 0.3px) 42%, calc(100% - 1.4px) 100%,
+    0.8px 100%, 0.1px 45px, 0.4px 31.6px, 0.9px 30.5px, 0.3px 29.2px, 0 23px, 1px 21.5px, 1.1px 12px);
   background:
     /* colțul din dreapta sus, ridicat: hârtia se curbează (o umbră moale unde se îndoaie,
        colțul însuși, întors spre lumină, mai deschis) */
     linear-gradient(225deg, rgba(255, 255, 255, 0.7) 0, rgba(18, 62, 50, 0.04) 7%, transparent 20%),
-    /* spre stânga, puțin mai mată, acolo unde e șifonată */
-    radial-gradient(60px 40px at 26px 30%, rgba(18, 62, 50, 0.035), transparent),
     /* granulația și fibrele hârtiei */
     url("../../../assets/images/hartie.png") 0 0 / 128px 128px,
     /* albă, spre gura buzunarului tot mai în umbră */
@@ -244,36 +245,20 @@ a.stiai__sursa:hover {
   line-height: 29px;
   text-align: right;
 }
-/* cutele (două, doar în colțul din stânga): fiecare e o muchie subțire care prinde lumina,
-   cu o față puțin în umbră lângă ea, care se stinge treptat, ca la hârtia îndoită și
-   netezită la loc */
-.nota-mana__hartie::before,
+/* cutele, în colțul din stânga: un relief luminat din sus-stânga (assets/images/cute-bilet.png,
+   făcut o dată, dintr-o hartă de înălțimi): colțul îndoit (cută „munte”: colțul prinde lumina,
+   fața de dincolo e în umbră, iar pe muchie fibrele întinse lasă o linie albă, ruptă), sub el
+   o cută „vale”, care se stinge spre text, câteva încrețituri fine din capetele lor și o
+   ondulație ușoară a hârtiei între ele. Stă peste scris: pe muchie, cerneala pare ștearsă. */
 .nota-mana__hartie::after {
   content: "";
   position: absolute;
   left: 0;
-  pointer-events: none;
-}
-/* prima: de pe marginea de sus până pe cea din stânga (colțul a fost îndoit) */
-.nota-mana__hartie::before {
   top: 0;
-  width: 58px;
-  height: 44px;
-  background: linear-gradient(to top left,
-    transparent 38%, rgba(18, 62, 50, 0.07) 49.4%,
-    rgba(255, 255, 255, 1) 49.6% 50.6%,
-    rgba(18, 62, 50, 0.05) 51%, rgba(18, 62, 50, 0.025) 100%);
-}
-/* a doua: pornește de pe marginea din stânga, mai jos, și se stinge spre text */
-.nota-mana__hartie::after {
-  top: 46%;
-  width: 84px;
-  height: 14px;
-  background: linear-gradient(to bottom left,
-    transparent 30%, rgba(255, 255, 255, 0.9) 49.5% 50.5%,
-    rgba(18, 62, 50, 0.07) 51%, transparent 72%);
-  -webkit-mask-image: linear-gradient(270deg, transparent, #000 75%);
-  mask-image: linear-gradient(270deg, transparent, #000 75%);
+  width: 130px;
+  height: 66px;
+  background: url("../../../assets/images/cute-bilet.png") 0 0 / 130px 66px no-repeat;
+  pointer-events: none;
 }
 /* scrisul, cu pixul: cerneala albastră, mai apăsată pe alocuri, puțin intrată în hârtie */
 .nota-mana__scris {
