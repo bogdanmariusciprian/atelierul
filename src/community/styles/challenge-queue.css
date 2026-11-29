@@ -1,0 +1,75 @@
+/* =========================================================
+   PROVOCĂRI PROPUSE (Comunitate → Profesor). Vezi challenge-queue.js.
+   ========================================================= */
+.cq { --cq-rosu: #c0392b; --cq-galben: #b7791f; }
+.cq-sus { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.cq-info { margin: 0; color: var(--color-text-muted); }
+.cq-info b { color: var(--color-primary); }
+.cq-file { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cq-sp { flex: 1; }
+.cq-chip { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--color-border); background: #fff; color: var(--color-text-muted); font: inherit; font-size: 0.85rem; cursor: pointer; }
+.cq-chip:hover { color: var(--color-text); }
+.cq-chip.on { background: var(--color-text); border-color: var(--color-text); color: #fff; }
+.cq-chip small { opacity: 0.7; margin-left: 3px; font-variant-numeric: tabular-nums; }
+.cq-comut { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--color-text-muted); }
+.cq-cauta { flex: 0 1 260px; padding: 6px 12px; border: 1px solid var(--color-border); border-radius: 10px; font: inherit; font-size: 0.9rem; }
+.cq-ajutor { margin: 0; font-size: 0.8rem; color: var(--color-text-muted); }
+.cq-gol { grid-column: 1 / -1; padding: 40px 0; text-align: center; color: var(--color-text-muted); }
+.cq-gol code { font-size: 0.85em; }
+
+.cq-grila { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: 14px; }
+.cq-card { min-width: 0; display: flex; flex-direction: column; gap: 9px; padding: 15px 17px 13px; border: 1px solid var(--color-border); border-radius: 14px; background: #fff; box-shadow: var(--shadow-sm); transition: opacity 0.2s; }
+.cq-card--acceptat { border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-border)); }
+.cq-card--respins { opacity: 0.7; }
+.cq-card.cq-lucru { opacity: 0.55; pointer-events: none; }
+.cq-card.cq-pleaca { pointer-events: none; animation: cq-pleaca 0.26s ease forwards; }
+.cq-spre-da { border-color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 9%, #fff); }
+.cq-spre-nu { border-color: var(--cq-rosu); background: #fdf0ee; }
+@keyframes cq-pleaca { to { opacity: 0; transform: scale(0.96) translateY(-6px); } }
+
+.cq-cap { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; }
+.cq-tag { padding: 2px 9px; border-radius: 999px; font-weight: 600; background: color-mix(in srgb, var(--c) 13%, #fff); color: color-mix(in srgb, var(--c) 85%, #000); }
+.cq-sub { color: var(--color-text-muted); }
+.cq-niv { margin-left: auto; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.66rem; font-weight: 600; }
+.cq-cand { margin: 0; padding: 5px 10px; border-radius: 9px; background: color-mix(in srgb, var(--color-primary) 8%, #fff); color: var(--color-primary); font-size: 0.82rem; font-weight: 600; }
+
+.cq-q { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.45; }
+.cq-var { display: flex; flex-direction: column; gap: 6px; }
+.cq-v { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 11px 6px 7px; border: 1px solid var(--color-border); border-radius: 10px; background: #fff; text-align: left; font: inherit; font-size: 0.9rem; line-height: 1.35; color: inherit; }
+button.cq-v { cursor: pointer; }
+.cq-lit { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border: 0; padding: 0; border-radius: 50%; background: #eef3f1; font: 700 0.72rem/1 var(--font-body); color: var(--color-text-muted); cursor: pointer; }
+.cq-v:not(.ok) button.cq-lit:hover { background: color-mix(in srgb, var(--color-primary) 25%, #fff); color: var(--color-primary); }
+.cq-v.ok { border-color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 8%, #fff); }
+.cq-v.ok .cq-lit { background: var(--color-primary); color: #fff; }
+.cq-v.gresit { border-color: var(--cq-rosu); background: #fdf0ee; }
+.cq-v.gresit .cq-lit { background: var(--cq-rosu); color: #fff; }
+.cq-a { margin: 0; padding: 8px 11px; border-radius: 10px; background: #f3f7f5; font-size: 0.88rem; color: #2c3d36; }
+.cq-a[hidden] { display: none; }
+.cq-nota { margin: 0; padding: 4px 8px; margin-inline: -8px; font-size: 0.82rem; color: #7a5a13; border-radius: 8px; }
+.cq-nota:not(:empty) { background: #fff8e8; margin-inline: 0; padding: 6px 10px; }
+.cq-nota:empty::before { content: attr(data-ph); color: #b7a97f; }
+.cq-nota:empty:focus::before { content: ""; }
+
+/* scrisul direct pe card */
+.cq-card [contenteditable] { outline: none; border-radius: 7px; cursor: text; transition: background 0.15s, box-shadow 0.15s; }
+.cq-card [contenteditable]:hover { background: rgb(255 236 170 / 0.28); }
+.cq-card [contenteditable]:focus { background: #fffbea; box-shadow: 0 0 0 2px #efd27e; }
+.cq-card .cq-q[contenteditable] { margin: -3px -6px; padding: 3px 6px; }
+.cq-vt { flex: 1; min-width: 0; margin: -3px 0; padding: 3px 5px; }
+.cq-card .cq-a[contenteditable]:hover { background: #fdf6dc; }
+
+.cq-jos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: auto; padding-top: 4px; }
+.cq-b { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border: 1px solid var(--color-border); border-radius: 9px; background: #fff; font: 600 0.82rem/1.2 var(--font-body); color: var(--color-text-muted); cursor: pointer; white-space: nowrap; }
+.cq-b:hover { color: var(--color-text); border-color: #b9cbc3; }
+.cq-b[hidden] { display: none; }
+.cq-b--da:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.cq-b--nu:hover { border-color: var(--cq-rosu); color: var(--cq-rosu); }
+.cq-semn { font-size: 0.72rem; font-weight: 600; color: var(--cq-galben); cursor: help; }
+.cq-semn[hidden] { display: none; }
+
+/* previzualizarea: cum o vede elevul */
+.cq-prev { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: rgb(16 30 24 / 0.35); }
+.cq-prev[hidden] { display: none; }
+.cq-prev__card { width: min(520px, 100%); display: flex; flex-direction: column; gap: 12px; padding: 22px 24px; border-radius: 16px; background: #fff; box-shadow: 0 20px 60px rgb(0 0 0 / 0.2); }
+.cq-prev__et { font-size: 0.78rem; color: var(--color-text-muted); }
+.cq-prev__chip { align-self: flex-start; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, #db2777 12%, #fff); color: #db2777; font-size: 0.82rem; font-weight: 600; }

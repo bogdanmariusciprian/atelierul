@@ -10,7 +10,20 @@
 import { supabase } from "./supabase-client.js";
 import { CURRENT_USER } from "./session.js";
 
-const todayISO = () => new Date().toISOString().slice(0, 10);
+/* Locul de ACUM în program, după ora României (ca `challenge_slot_now` din 0120):
+   trei provocări pe zi, de la 6, de la 14 și de la 19; între 0 și 6 ține cea de
+   la 19 din ziua dinainte. → [ "AAAA-LL-ZZ", 0 | 1 | 2 ] */
+function slotNow() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Bucharest", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23",
+  }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+  const h = Number(p.hour), azi = `${p.year}-${p.month}-${p.day}`;
+  if (h < 6) {
+    const d = new Date(`${azi}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 1);
+    return [d.toISOString().slice(0, 10), 2];
+  }
+  return [azi, h < 14 ? 0 : h < 19 ? 1 : 2];
+}
 
 function mapRow(row) {
   if (!row) return null;
@@ -27,6 +40,7 @@ function mapRow(row) {
     explanation: data.explanation || "",
     reward: row.reward ?? 15,
     date: row.active_date || null,
+    slot: row.slot ?? null, // 0, 1, 2 = de la 6, 14, 19; null = toată ziua
   };
 }
 
@@ -34,10 +48,14 @@ function mapRow(row) {
  *  NOTE: deliberately does NOT select `correct` — the answer never reaches the
  *  browser before the pupil has used their one attempt. */
 export async function fetchTodayChallenge() {
+  const [zi, tura] = slotNow();
+  // cea a turei de acum; dacă nu e, una pusă pe toată ziua (cum erau înainte)
   const { data, error } = await supabase
     .from("learn_challenges")
-    .select("id, active_date, prompt, data, reward")
-    .eq("active_date", todayISO())
+    .select("id, active_date, slot, prompt, data, reward")
+    .eq("active_date", zi)
+    .or(`slot.eq.${tura},slot.is.null`)
+    .order("slot", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false })
     .limit(1);
   if (error) {

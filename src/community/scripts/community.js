@@ -56,6 +56,7 @@ import {
    loc gol și le așază acolo după desen. Vezi `lesson-writer.js`. */
 import { mountLessonWriter, lessonWriterSlot } from "./lesson-writer.js";
 import { mountLessonQueue, lessonQueueSlot } from "./lesson-queue.js";
+import { mountChallengeQueue, challengeQueueSlot } from "./challenge-queue.js";
 import {
   // aliased: a LOCAL function createGroup() (the composer handler) already
   // exists below — without the alias it would shadow this import and recurse.
@@ -3207,7 +3208,7 @@ export function renderCommunity(basePath = "") {
             const isToday = c.id === todayId;
             const expired = c.date && c.date < todayISO;
             const when = c.date
-              ? `📅 ${new Date(c.date + "T12:00").toLocaleDateString("ro-RO")}${expired ? ` <span class="cx-tag cx-tag--no">expirată</span>` : ""}`
+              ? `📅 ${new Date(c.date + "T12:00").toLocaleDateString("ro-RO")}${c.slot != null ? `, de la ${["6:00", "14:00", "19:00"][c.slot]}` : ""}${expired ? ` <span class="cx-tag cx-tag--no">expirată</span>` : ""}`
               : "fără dată";
             return `<div class="cx-moditem${isToday ? " cx-moditem--exercise" : ""}">
                 <span class="cx-moditem__ic">${isToday ? "⭐" : "⚡"}</span>
@@ -3471,6 +3472,7 @@ export function renderCommunity(basePath = "") {
       lessons: adminTabLessons,
       /* Numai locul gol: coada se așază după desen, ca ecranul elevului. */
       lessonQueue: lessonQueueSlot,
+      challengeQueue: challengeQueueSlot,
       tests: adminTabTests,
     };
     /* Titlul spune unde ești ACUM, nu „Panou de administrare": panoul e locul
@@ -3485,6 +3487,7 @@ export function renderCommunity(basePath = "") {
     overview: "Statistici", users: "Conturi", moderation: "Moderare",
     challenges: "Provocarea zilei", gamification: "Puncte și insigne",
     bonus: "Întrebări bonus", lessons: "Lecții", lessonQueue: "Lecții propuse",
+    challengeQueue: "Provocări propuse",
     tests: "Teste",
   };
 
@@ -4031,6 +4034,8 @@ export function renderCommunity(basePath = "") {
          componentei ar fi fost un drum pe care nu-l pot proba acum. */
       onSchimbare: (lista) => { state.lessonQueue = lista; },
     });
+    /* Provocările propuse: tot un ecran care își face singur cuprinsul. */
+    mountChallengeQueue(mount.querySelector("#cx-challenge-queue"));
 
     // The gamification simulator's local preview mirrors the current sim.
     if (state.section === "admin" && state.adminTab === "gamification") {

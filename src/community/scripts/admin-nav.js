@@ -50,6 +50,8 @@ export const INTRARI = [
   /* Lecțiile scrise de elevii cu dreptul „Lecții" (0089). Stă lângă „Lecții",
      nu la USERI: e material de predat, chiar dacă a fost scris de altcineva. */
   { id: "lessonQueue", grup: "profesor", slug: "lectii-propuse", nume: "Lecții propuse", icon: "📝" },
+  /* Provocările zilei de citit: ce accepți intră în coadă (trei pe zi), vezi 0120. */
+  { id: "challengeQueue", grup: "profesor", slug: "provocari-propuse", nume: "Provocări propuse", icon: "🎯" },
   { id: "tests", grup: "profesor", slug: "teste", nume: "Teste", icon: "🎓", creste: true },
   { id: "bonus", grup: "profesor", slug: "bonus", nume: "Întrebări bonus", icon: "❓" },
   { id: "challenges", grup: "website", slug: "provocari", nume: "Provocarea zilei", icon: "🔥" },
