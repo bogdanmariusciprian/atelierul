@@ -38,26 +38,64 @@ export function renderDomainCards(basePath = "") {
  * Watermark "flees" the cursor: it slides opposite to the mouse across the
  * card, then glides slowly back to rest on leave. Same feel as the lesson
  * panel watermark (see fancy-scroll.js), tuned for the smaller card.
+ *
+ * Mișcarea are bucla ei (requestAnimationFrame), ca butonul-săgeată: mouse-ul
+ * doar mută ținta, iar pictograma se apropie lin de ea în fiecare cadru, după
+ * timpul scurs. Așa nu mai depinde de cât de des și de regulat vin
+ * evenimentele mouse-ului (cu F12 deschis, ori pe un calculator mai lent, vin
+ * neregulat, iar o tranziție CSS repornită la fiecare eveniment sacada).
  */
+const REPAUS = { x: 0, y: 0, rot: -8, s: 1 }; // = transform-ul din CSS: rotate(-8deg)
+
 function wireWatermarks(mount) {
   mount.querySelectorAll(".domain-card").forEach((card) => {
     const wm = card.querySelector(".domain-card__watermark");
     if (!wm) return;
+    // transform-ul îl scrie bucla; din CSS rămâne doar tranziția opacității
+    wm.style.transition = "opacity 0.4s ease";
+
+    const cur = { ...REPAUS };
+    let tinta = REPAUS, tau = 0.15, cadru = 0, ultim = 0;
+
+    const pas = (acum) => {
+      const dt = Math.min(0.05, Math.max(0, (acum - ultim) / 1000));
+      ultim = acum;
+      // apropiere lină de țintă: repede cât fuge de mouse, încet la întoarcere
+      const k = 1 - Math.exp(-dt / tau);
+      let gata = true;
+      for (const c of ["x", "y", "rot", "s"]) {
+        cur[c] += (tinta[c] - cur[c]) * k;
+        if (Math.abs(tinta[c] - cur[c]) > (c === "s" ? 1e-4 : 0.02)) gata = false;
+      }
+      if (gata) {
+        Object.assign(cur, tinta);
+        cadru = 0;
+        if (tinta === REPAUS) { wm.style.transform = ""; wm.style.willChange = ""; return; }
+      }
+      wm.style.transform = `translate(${cur.x.toFixed(2)}px, ${cur.y.toFixed(2)}px) rotate(${cur.rot.toFixed(2)}deg) scale(${cur.s.toFixed(4)})`;
+      if (!gata) cadru = requestAnimationFrame(pas);
+    };
+    const porneste = () => {
+      if (cadru) return;
+      wm.style.willChange = "transform";
+      ultim = performance.now();
+      cadru = requestAnimationFrame(pas);
+    };
 
     card.addEventListener("pointermove", (e) => {
-      wm.style.transition = ""; // quick, responsive flee
       const r = card.getBoundingClientRect();
       const fx = (e.clientX - r.left) / r.width; // 0..1
       const fy = (e.clientY - r.top) / r.height;
-      const x = -(fx - 0.5) * 60; // drift opposite to the cursor
-      const y = -(fy - 0.5) * 40;
-      const rot = -8 + (0.5 - fx) * 24;
-      wm.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg) scale(1.12)`;
+      // drift opposite to the cursor
+      tinta = { x: -(fx - 0.5) * 60, y: -(fy - 0.5) * 40, rot: -8 + (0.5 - fx) * 24, s: 1.12 };
+      tau = 0.15; // quick, responsive flee
+      porneste();
     });
 
     card.addEventListener("pointerleave", () => {
-      wm.style.transition = "transform 2.6s cubic-bezier(0.22, 1, 0.36, 1)";
-      wm.style.transform = ""; // back to the CSS resting transform
+      tinta = REPAUS;
+      tau = 0.6; // glides slowly back to rest (cam 2,6 s)
+      porneste();
     });
   });
 }
