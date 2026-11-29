@@ -10,7 +10,6 @@ import { supabase } from "../../shared/scripts/supabase-client.js";
 import { CURRENT_USER, isAdmin, isLoggedIn } from "../../shared/scripts/session.js";
 import { solveChallenge, fetchChallengeAnswer, fetchMyChallengeSolve } from "../../shared/scripts/challenges-repo.js";
 
-const ORE = ["6", "14", "19"];
 const LITERE = ["A", "B", "C", "D"];
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -59,7 +58,6 @@ export function mountProvocareAcasa(gazda) {
   const deseneaza = () => {
     if (!ch) { gazda.hidden = true; gazda.innerHTML = ""; return; }
     gazda.hidden = false;
-    const cand = ch.slot != null && ch.azi ? `de la ora ${ORE[ch.slot]}` : ch.azi ? "azi" : "cea mai recentă";
     const variante = ch.options.map((o, i) => {
       let cls = "pz-var";
       if (rez) {
@@ -84,7 +82,6 @@ export function mountProvocareAcasa(gazda) {
       <article class="news-card pz" style="--card-color:#db2777">
         <div class="pz-cap">
           <span class="news-card__tag"><span class="news-card__icon" aria-hidden="true">🎯</span>Provocarea zilei</span>
-          <span class="pz-cand">${cand}</span>
         </div>
         <p class="pz-intrebare">${esc(ch.prompt)}</p>
         <div class="pz-variante">${variante}</div>
