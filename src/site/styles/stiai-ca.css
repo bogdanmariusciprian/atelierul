@@ -140,51 +140,50 @@ a.stiai__sursa:hover {
 
 /* =========================================================
    Rândul scris de mână de deasupra footerului (Acasă). Aici, linia de sus a
-   footerului urcă în trepte, de la stânga la dreapta, iar pe fiecare treaptă
-   stă câte un cuvânt. Fiecare treaptă e un bloc cu fondul footerului, lipit de
-   el (îi acoperă linia), cu muchia de sus (unde stă cuvântul) și cu urcușul din
-   stânga trase cu culoarea liniei; ultima treaptă coboară, în dreapta, înapoi
-   pe linia footerului.
+   footerului coboară în trepte, în footer, de la stânga la dreapta, iar pe
+   fiecare treaptă stă câte un cuvânt; după ultimul cuvânt, linia urcă drept
+   înapoi la locul ei. Fiecare treaptă e o coloană care „sapă” în footer: sub
+   linia footerului are fondul paginii, până la treapta ei (muchia de jos);
+   urcușurile dintre trepte și peretele din dreapta sunt trase cu culoarea
+   liniei.
    ========================================================= */
 .nota-mana {
-  --urcus: 7px;           /* cât urcă fiecare treaptă */
+  --urcus: 4px;           /* cât coboară fiecare treaptă */
+  --trepte: 9;
   position: relative;
   z-index: 1;
   display: flex;
   justify-content: flex-end;   /* pe dreapta, deasupra footerului */
   align-items: flex-end;
   margin-top: 56px;
-  margin-bottom: -64px;   /* cât e deasupra footerului: treptele pornesc chiar de pe linia lui */
+  /* cât e deasupra footerului, plus cât de adânc coboară treptele în el */
+  margin-bottom: calc(-64px - var(--trepte) * var(--urcus));
   font-family: Caveat, "Segoe Print", cursive;
   font-size: 22px;
   line-height: 29px;
   color: #16241f;
 }
+/* footerul de sub trepte coboară cu ele, ca să nu ajungă scrisul lui sub ele */
+.nota-mana + #footer .site-footer__cols { padding-top: calc(1.25rem + var(--trepte, 9) * 4px); }
 .treapta {
-  display: flex;
-  flex-direction: column;
-}
-.treapta__cuvant {
-  padding: 0 0.3em 1px;
+  --adanc: calc((var(--i) + 1) * var(--urcus));    /* cât de jos e treapta sub linia footerului */
+  margin-bottom: calc((var(--trepte) - 1 - var(--i)) * var(--urcus));
+  padding: 0 0.3em 2px;
   line-height: 1.15;
   white-space: nowrap;
-}
-.treapta::after {
-  content: "";
-  height: calc((var(--i) + 1) * var(--urcus));
-  margin-bottom: -1px;    /* acoperă linia footerului de sub treaptă */
-  border-top: 1px solid var(--color-border);
-  /* urcușul: doar bucata de deasupra treptei din stânga (mai jos, cele două trepte se lipesc) */
+  border-bottom: 1px solid var(--color-border);
+  /* sub linia footerului: fondul paginii, cât e treapta de adâncă; în stânga, urcușul de la
+     treapta de dinainte */
   background:
-    linear-gradient(var(--color-border), var(--color-border)) left top / 1px calc(var(--urcus) + 1px) no-repeat,
-    var(--color-surface);
+    linear-gradient(var(--color-border), var(--color-border)) left bottom / 1px calc(var(--urcus) + 1px) no-repeat,
+    linear-gradient(var(--color-bg), var(--color-bg)) left bottom / 100% calc(var(--adanc) + 1px) no-repeat;
 }
-/* ultima treaptă coboară, în dreapta, înapoi pe linia footerului */
-.treapta:last-child::after {
+/* după ultima treaptă, linia urcă drept înapoi la locul ei */
+.treapta:last-child {
   background:
-    linear-gradient(var(--color-border), var(--color-border)) left top / 1px calc(var(--urcus) + 1px) no-repeat,
-    linear-gradient(var(--color-border), var(--color-border)) right top / 1px 100% no-repeat,
-    var(--color-surface);
+    linear-gradient(var(--color-border), var(--color-border)) left bottom / 1px calc(var(--urcus) + 1px) no-repeat,
+    linear-gradient(var(--color-border), var(--color-border)) right bottom / 1px calc(var(--adanc) + 2px) no-repeat,
+    linear-gradient(var(--color-bg), var(--color-bg)) left bottom / 100% calc(var(--adanc) + 1px) no-repeat;
 }
 .nota-mana a {
   color: #088060;
@@ -197,6 +196,7 @@ a.stiai__sursa:hover {
 /* pe telefon nu încap treptele: rândul se rupe și stă, ca înainte, pe linia footerului */
 @media (max-width: 640px) {
   .nota-mana { flex-wrap: wrap; margin-bottom: -70px; }
-  .treapta__cuvant { padding: 0 0 0 0.3em; line-height: 29px; }
-  .treapta::after { display: none; }
+  .treapta { margin-bottom: 0; padding: 0 0 0 0.3em; line-height: 29px; border: 0; background: none; }
+  .treapta:last-child { background: none; }
+  .nota-mana + #footer .site-footer__cols { padding-top: 1.25rem; }
 }
