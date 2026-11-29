@@ -1368,6 +1368,7 @@
     $('ptNext').addEventListener('click', () => { state.postits.cur = clamp(state.postits.cur + 1, 0, state.postits.pages.length - 1); renderPostit(); });
     $('ptAdd').addEventListener('click', () => { state.postits.pages.push(''); state.postits.cur = state.postits.pages.length - 1; renderPostit(); persist(); });
     $('ptDel').addEventListener('click', () => {
+      if (!$('postitWorks').hidden) return; // pe fila „Lucrări” găleata nu șterge nimic
       if (state.postits.pages.length > 1) {
         state.postits.pages.splice(state.postits.cur, 1);
         state.postits.cur = clamp(state.postits.cur, 0, state.postits.pages.length - 1);
@@ -1408,6 +1409,9 @@
       file.forEach((x) => x.classList.toggle('active', x === t));
       $('postitBody').hidden = care !== 'notes';
       $('postitWorks').hidden = care !== 'works';
+      // Găleata șterge o pagină de NOTIȚE: pe fila „Lucrări” o ascundem, ca să nu
+      // ștergi din greșeală notițele crezând că ștergi lucrări.
+      $('ptDel').hidden = care !== 'notes';
       if (care === 'works') renderWorks();
     }));
 

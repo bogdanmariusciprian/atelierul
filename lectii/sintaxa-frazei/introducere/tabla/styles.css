@@ -351,6 +351,7 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;bac
   display:flex;align-items:center;gap:3px;flex-wrap:wrap;
   padding:6px 8px;background:#f6edcf;border-bottom:1px solid #e7d9a6;
 }
+.pt-b[hidden]{display:none;}
 .pt-b{
   display:grid;place-items:center;min-width:26px;height:26px;padding:0 5px;
   border-radius:6px;color:#4a4230;font-size:13px;transition:.12s;
