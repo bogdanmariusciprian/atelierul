@@ -60,19 +60,9 @@
     </section>
   </main>
 
-  <!-- un rând scris de mână, deasupra footerului: linia dintre pagină și footer coboară aici
-       în trepte, iar pe fiecare treaptă stă câte un cuvânt -->
-  <p class="container nota-mana">
-    <span class="treapta" style="--i:0">Dacă</span>
-    <span class="treapta" style="--i:1">vrei</span>
-    <span class="treapta" style="--i:2">să-ți</span>
-    <span class="treapta" style="--i:3">clarifici</span>
-    <span class="treapta" style="--i:4">unele</span>
-    <span class="treapta" style="--i:5">nedumeriri,</span>
-    <span class="treapta" style="--i:6"><a href="#" class="nota-mana__scrie">mă</a></span>
-    <span class="treapta" style="--i:7"><a href="#" class="nota-mana__scrie">găsești</a></span>
-    <span class="treapta" style="--i:8"><a href="#" class="nota-mana__scrie">aici</a>.</span>
-  </p>
+  <!-- un rând scris de mână, care se vede printr-o fereastră decupată în footer, pe foaia din
+       spatele lui (scriptul de jos îl mută în footer, sus, pe dreapta) -->
+  <p class="container nota-mana"><span class="nota-mana__fereastra">Dacă vrei să-ți clarifici unele nedumeriri, <a href="#" class="nota-mana__scrie">mă găsești aici</a>.</span></p>
 
   <div id="footer"></div>
 
@@ -84,7 +74,11 @@
     import { renderLeaderboard } from "./src/site/scripts/leaderboard.js";
     import { renderNews } from "./src/site/scripts/news-hub.js";
     import { renderStiaiCa } from "./src/site/scripts/stiai-ca.js";
-    renderChrome(""); // root page: no prefix needed
+    renderChrome("").then(() => { // root page: no prefix needed
+      // nota scrisă de mână intră în footer, sus (se vede printr-o fereastră decupată în el)
+      const nota = document.querySelector(".nota-mana"), subsol = document.querySelector(".site-footer");
+      if (nota && subsol) subsol.prepend(nota);
+    });
     renderDomainCards("");
     renderLeaderboard();
     renderNews();
