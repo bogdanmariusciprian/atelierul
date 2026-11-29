@@ -1409,9 +1409,11 @@
       file.forEach((x) => x.classList.toggle('active', x === t));
       $('postitBody').hidden = care !== 'notes';
       $('postitWorks').hidden = care !== 'works';
-      // Găleata șterge o pagină de NOTIȚE: pe fila „Lucrări” o ascundem, ca să nu
-      // ștergi din greșeală notițele crezând că ștergi lucrări.
+      // Bara de jos (paginile notițelor: ‹ › + și găleata) ține DOAR de notițe:
+      // pe fila „Lucrări” o ascundem toată, ca să nu ștergi din greșeală notițele
+      // crezând că ștergi lucrări, și pentru că acolo n-are ce răsfoi.
       $('ptDel').hidden = care !== 'notes';
+      document.querySelector('.postit-pager').hidden = care !== 'notes';
       if (care === 'works') renderWorks();
     }));
 

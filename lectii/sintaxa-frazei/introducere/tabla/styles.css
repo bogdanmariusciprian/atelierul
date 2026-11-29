@@ -375,6 +375,7 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;bac
 .postit-body:empty::before{content:"Notițe pentru lecție…";color:#9c9067;}
 .postit-body table.pt-table{border-collapse:collapse;margin:6px 0;width:auto;}
 .postit-body table.pt-table td{border:1px solid #b9a86c;padding:3px 7px;min-width:34px;}
+.postit-pager[hidden]{display:none;}
 .postit-pager{
   display:flex;align-items:center;gap:4px;justify-content:flex-end;
   padding:5px 8px;background:#f6edcf;border-top:1px solid #e7d9a6;
