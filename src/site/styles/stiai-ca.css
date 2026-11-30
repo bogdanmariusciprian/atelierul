@@ -172,75 +172,107 @@ a.stiai__sursa:hover {
   height: 62px;                    /* 12 px până la gura buzunarului + buzunarul (50 px) */
   align-items: flex-end;
 }
-/* footerul cu buzunar (Acasă): un biblioraft (site-chrome.js). Sus, taburi de carton, ca
-   separatoarele unui dosar, fiecare cu culoarea lui; tabul ales stă în față, lipit de foaia de
-   dedesubt, care îi ia culoarea. Pe foaie, linkurile separatorului, cu câte o explicație scurtă.
-   Pe ecranele late, buzunarul stă sus, în dreapta, iar taburile în stânga, lângă el. */
-.biblioraft { display: block; padding-block: 1.15rem 0.7rem; }
-.biblioraft__taburi {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 3px;
-  padding-left: 0.7rem;
+/* footerul cu buzunar (Acasă): un biblioraft (site-chrome.js), din același material ca footerul
+   și buzunarul, fără culori. Taburile și foaia sunt petice cusute: o cusătură măruntă, cu
+   împunsături (ca sub paramântul buzunarului), la câțiva pixeli de margine. Tabul ales stă în
+   față, lipit de foaie (cusătura lui coboară până la a foii); celelalte stau puțin mai jos,
+   în spatele foii, ca separatoarele unui dosar. Pe foaie, linkurile, despărțite de linii
+   punctate. Pe ecranele late, taburile stau în stânga, în dreptul buzunarului. */
+.biblioraft {
+  --material: color-mix(in srgb, var(--color-surface) 50%, #fff);
+  --cusatura: rgb(18 62 50 / 0.3);
+  --luciu: rgb(255 255 255 / 0.85);
+  display: block;
+  padding-block: 1.15rem 0.7rem;
 }
+.biblioraft__taburi { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding-left: 0.8rem; }
 .biblioraft__tab {
+  position: relative;
   appearance: none;
   margin: 0 0 -1px;
-  padding: 0.36rem 0.95rem 0.42rem;
-  border: 1px solid rgb(70 60 40 / 0.2);
-  border-bottom: 0;
-  border-radius: 9px 9px 0 0;
-  /* în spate, cartonul e puțin mai închis și mai șters */
-  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 92%, #fff), color-mix(in srgb, var(--c) 88%, #6b5a30));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7);
-  font: 650 0.86rem/1.2 var(--font-body);
+  padding: 0.42rem 1rem 0.48rem;
+  border: 0;
+  border-radius: 10px 10px 0 0;
+  background: color-mix(in srgb, var(--color-surface) 90%, #123e32);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 0 0 1px rgb(18 62 50 / 0.07);
+  font: 600 0.86rem/1.2 var(--font-body);
   white-space: nowrap;
-  color: #3b3526;
+  color: var(--color-text-muted);
   cursor: pointer;
   transform: translateY(5px);
-  transition: transform 0.15s ease;
+  transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
-.biblioraft__tab:hover { transform: translateY(2px); }
+/* cusătura tabului: pe sus și pe laturi (jos intră sub foaie) */
+.biblioraft__tab::before,
+.biblioraft__foaie::before,
+.biblioraft__tab::after,
+.biblioraft__foaie::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  border: 1px dashed var(--cusatura);
+}
+.biblioraft__tab::before,
+.biblioraft__tab::after { inset: 4px 4px -2px; border-bottom: 0; border-radius: 6px 6px 0 0; }
+/* lângă fiecare împunsătură, materialul prinde lumina (sub ea, puțin mai sus și la stânga) */
+.biblioraft__tab::before,
+.biblioraft__foaie::before { border-color: var(--luciu); transform: translate(-0.6px, -0.8px); }
+.biblioraft__tab:hover { transform: translateY(2px); color: var(--color-text); }
 .biblioraft__tab[aria-selected="true"] {
   z-index: 2;
   transform: none;
   padding-bottom: 0.55rem;
-  background: var(--c);
+  background: var(--material);
+  color: var(--color-text);
+  font-weight: 700;
   cursor: default;
+  /* sub el, acoperă cusătura foii între cusăturile lui: tabul și foaia sunt un singur petic,
+     cu o singură cusătură de jur împrejur */
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 11px 0 -4px var(--material), 0 -1px 0 rgb(18 62 50 / 0.07), -1px 0 0 rgb(18 62 50 / 0.07), 1px 0 0 rgb(18 62 50 / 0.07);
 }
+.biblioraft__tab[aria-selected="true"]::before,
+.biblioraft__tab[aria-selected="true"]::after { bottom: -5px; }
 .biblioraft__tab:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .biblioraft__foaie {
   position: relative;
-  padding: 0.75rem 0.85rem;
-  border: 1px solid rgb(70 60 40 / 0.2);
-  border-radius: 4px 12px 12px 12px;
-  background: var(--c);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 1px 2px rgb(40 35 20 / 0.08), 0 8px 16px -12px rgb(40 35 20 / 0.35);
-  transition: background-color 0.2s ease;
+  z-index: 1;
+  padding: 0.85rem 0.9rem;
+  border-radius: 12px;
+  background: var(--material);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(18 62 50 / 0.07), 0 1px 2px rgb(18 62 50 / 0.07), 0 10px 16px -14px rgb(18 62 50 / 0.45);
 }
+.biblioraft__foaie::before,
+.biblioraft__foaie::after { inset: 5px; border-radius: 8px; }
 .biblioraft__pagina {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 0.2rem 0.8rem;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   animation: biblioraft-foaie 0.2s ease;
 }
 .biblioraft__pagina[hidden] { display: none; }
 @keyframes biblioraft-foaie { from { opacity: 0.35; transform: translateY(2px); } }
 .biblioraft__link {
+  position: relative;
   display: block;
-  padding: 0.4rem 0.6rem;
+  padding: 0.35rem 0.9rem;
   border-radius: 8px;
   color: var(--color-text);
   text-decoration: none;
   transition: background-color 0.15s ease;
 }
+/* între linkuri, câte o linie punctată */
+.biblioraft__link + .biblioraft__link::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.45rem;
+  bottom: 0.45rem;
+  border-left: 1.5px dotted rgb(18 62 50 / 0.24);
+}
 .biblioraft__link b { display: block; font-size: 0.93rem; }
 .biblioraft__link b::after { content: " →"; opacity: 0; transition: opacity 0.15s ease; }
-.biblioraft__link span { display: block; font-size: 0.78rem; line-height: 1.35; color: #5d5543; }
-.biblioraft__link:hover { background: rgb(255 255 255 / 0.55); text-decoration: none; }
+.biblioraft__link span { display: block; font-size: 0.78rem; line-height: 1.35; color: var(--color-text-muted); }
+.biblioraft__link:hover { background: rgb(255 255 255 / 0.7); text-decoration: none; }
 .biblioraft__link:hover b { color: var(--color-primary); }
 .biblioraft__link:hover b::after { opacity: 1; }
 .biblioraft__link:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 0; }
@@ -268,7 +300,21 @@ a.stiai__sursa:hover {
 @media (max-width: 720px) {
   .site-footer__legal { display: block; margin: 0.15rem 0 0; }
 }
+@media (max-width: 899.98px) {
+  /* linkurile, pe două coloane; liniile punctate, pe orizontală */
+  .biblioraft__pagina { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+  .biblioraft__link + .biblioraft__link::before { display: none; }
+  .biblioraft__link:nth-child(n + 3)::after {
+    content: ""; position: absolute; top: 0; left: 0.9rem; right: 0.9rem;
+    border-top: 1.5px dotted rgb(18 62 50 / 0.24);
+  }
+}
 @media (max-width: 480px) {
+  .biblioraft__pagina { grid-template-columns: 1fr; }
+  .biblioraft__link:nth-child(n + 2)::after {
+    content: ""; position: absolute; top: 0; left: 0.9rem; right: 0.9rem;
+    border-top: 1.5px dotted rgb(18 62 50 / 0.24);
+  }
   /* pe telefon, cele cinci taburi încap pe un rând */
   .biblioraft__taburi { flex-wrap: nowrap; gap: 2px; padding-left: 0.2rem; }
   .biblioraft__tab { padding: 0.34rem 0.5rem 0.4rem; font-size: 0.77rem; }

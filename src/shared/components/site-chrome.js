@@ -1138,18 +1138,17 @@ function renderFooter(basePath) {
     const taburi = BIBLIORAFT.map((s) => `
           <button type="button" class="biblioraft__tab" role="tab" id="biblioraft-tab-${s.id}"
             aria-controls="biblioraft-${s.id}" aria-selected="${s.id === activ}" tabindex="${s.id === activ ? 0 : -1}"
-            data-separator="${s.id}" style="--c: ${s.culoare}">${s.eticheta}</button>`).join("");
+            data-separator="${s.id}">${s.eticheta}</button>`).join("");
     const pagini = BIBLIORAFT.map((s) => `
           <div class="biblioraft__pagina" role="tabpanel" id="biblioraft-${s.id}" aria-labelledby="biblioraft-tab-${s.id}"${s.id === activ ? "" : " hidden"}>
             ${s.linkuri.map(([href, titlu, ce]) => `<a class="biblioraft__link" href="${href}"><b>${titlu}</b><span>${ce}</span></a>`).join("\n            ")}
           </div>`).join("");
-    const culoare = BIBLIORAFT.find((s) => s.id === activ).culoare;
     mount.innerHTML = `
     <footer class="site-footer site-footer--buzunar">
       <nav class="container biblioraft" aria-label="Pentru examenul tău">
         <div class="biblioraft__taburi" role="tablist" aria-label="Pentru cine">${taburi}
         </div>
-        <div class="biblioraft__foaie" style="--c: ${culoare}">${pagini}
+        <div class="biblioraft__foaie">${pagini}
         </div>
       </nav>
       <div hidden><button type="button" class="site-footer__contact" id="footer-contact">${isAdmin() ? "✉️ Mesaje" : "✉️ Scrie-i profesorului"}</button></div>
@@ -1196,7 +1195,6 @@ function renderFooter(basePath) {
   const raft = mount.querySelector(".biblioraft");
   if (raft) {
     const taburi = [...raft.querySelectorAll(".biblioraft__tab")];
-    const foaie = raft.querySelector(".biblioraft__foaie");
     const deschide = (tab, cuFocus) => {
       taburi.forEach((t) => {
         const ales = t === tab;
@@ -1204,7 +1202,6 @@ function renderFooter(basePath) {
         t.tabIndex = ales ? 0 : -1;
         document.getElementById(t.getAttribute("aria-controls")).hidden = !ales;
       });
-      foaie.style.setProperty("--c", tab.style.getPropertyValue("--c"));
       if (cuFocus) tab.focus();
       try { localStorage.setItem("atelier.biblioraft", tab.dataset.separator); } catch { /* fără memorie: nu e grav */ }
     };
@@ -1221,33 +1218,33 @@ function renderFooter(basePath) {
   }
 }
 
-/* Biblioraftul din footerul paginii Acasă: separatoarele (cu culoarea fiecăruia) și, pe fiecare,
+/* Biblioraftul din footerul paginii Acasă: separatoarele și, pe fiecare,
    linkurile, cu câte o explicație scurtă. */
 const BIBLIORAFT = [
-  { id: "vi", eticheta: "a VI-a", culoare: "#fbe6a2", linkuri: [
+  { id: "vi", eticheta: "a VI-a", linkuri: [
     ["/teste/clasa-6/", "Teste de Evaluare Națională", "pentru clasa a VI-a"],
     ["/lectii/morfologie/substantivul/", "Substantivul", "cazuri și funcții sintactice"],
     ["/lectii/morfologie/adjectivul/", "Adjectivul", "acord și grade de comparație"],
     ["/lectii/fonetica/grupurile-vocalice/", "Grupurile vocalice", "diftong, triftong, hiat"],
   ] },
-  { id: "viii", eticheta: "a VIII-a", culoare: "#cfe6f4", linkuri: [
+  { id: "viii", eticheta: "a VIII-a", linkuri: [
     ["/teste/clasa-8/", "Teste de Evaluare Națională", "pentru clasa a VIII-a"],
     ["/lectii/sintaxa-frazei/introducere/", "Sintaxa frazei", "fraza și propozițiile ei"],
     ["/lectii/lectura/textul-narativ/", "Textul narativ", "lectură și înțelegere"],
     ["/lectii/lectura/redactare-enunturi/", "Redactare", "de la 5 la 18 enunțuri"],
   ] },
-  { id: "bac", eticheta: "Bacalaureat", culoare: "#f7d5d0", linkuri: [
+  { id: "bac", eticheta: "Bacalaureat", linkuri: [
     ["/teste/clasa-12/", "Teste de Bacalaureat", "pentru clasa a XII-a"],
     ["/lectii/lectura/luceafarul/", "„Luceafărul”", "poemul lui Eminescu, tablou cu tablou"],
     ["/lectii/literatura-liceu/simbolismul/", "Simbolismul", "curentul, precursorii, trăsăturile"],
     ["/lectii/redactare/textul-argumentativ/", "Textul argumentativ", "structura, cu un exemplu"],
   ] },
-  { id: "admitere", eticheta: "Admitere", culoare: "#d8e8c3", linkuri: [
+  { id: "admitere", eticheta: "Admitere", linkuri: [
     ["/teste/admitere-drept/", "Drept", "admiterea la Facultatea de Drept"],
     ["/teste/admitere-politie/", "Poliție", "admiterea la Academia de Poliție"],
     ["/teste/admitere-campina/", "Câmpina", "Școala de Agenți de Poliție"],
   ] },
-  { id: "atelier", eticheta: "Atelier", culoare: "#e4daf4", linkuri: [
+  { id: "atelier", eticheta: "Atelier", linkuri: [
     ["/comunitate/#clasament", "Clasamentul întreg", "toți elevii, după puncte"],
     ["/comunitate/#provocare", "Provocarea zilei", "o întrebare nouă în fiecare zi"],
     ["/lectii/propuse/", "Lecții scrise de elevi", "publicate de profesor"],
