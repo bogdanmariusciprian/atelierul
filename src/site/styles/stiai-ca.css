@@ -173,6 +173,9 @@ a.stiai__sursa:hover {
   align-items: flex-end;
 }
 .site-footer > .nota-mana + .site-footer__cols { padding-top: 0.7rem; }
+/* cu buzunarul în footer, coloana „Contact” e de prisos: biletul face același lucru („mă
+   găsești aici” deschide tot „Scrie-i profesorului”; butonul rămâne, ascuns, pentru el) */
+.site-footer:has(> .nota-mana) .site-footer__col:has(#footer-contact) { display: none; }
 .nota-mana__buzunar {
   --adanc: 30px;                   /* cât din bilet e în buzunar (cu el se schimbă și cei 62 px de sus) */
   --strimb: -2deg;                 /* cât de strâmb e băgat biletul */
