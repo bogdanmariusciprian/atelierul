@@ -1194,25 +1194,21 @@ function renderFooter(basePath) {
 }
 
 /* Cuprinsul din footer: capitolele și, în fiecare, paginile, cu felul lor
-   (scris în dreapta, după linia punctată). */
+   (scris în dreapta, după linia punctată). La clase, doar testele și un
+   singur rând „Lecții”, nu fiecare lecție în parte (cerut de Marius pe 30 nov.
+   2026): duce la capitolul de pe pagina Lecții care i se potrivește clasei. */
 const CUPRINS = [
   { titlu: "Clasa a VI-a", linkuri: [
     ["/teste/clasa-6/", "Teste de Evaluare Națională", "teste"],
-    ["/lectii/morfologie/substantivul/", "Substantivul", "lecție"],
-    ["/lectii/morfologie/adjectivul/", "Adjectivul", "lecție"],
-    ["/lectii/fonetica/grupurile-vocalice/", "Grupurile vocalice", "lecție"],
+    ["/lectii/#morfologie", "Lecții", "lecții"],
   ] },
   { titlu: "Clasa a VIII-a", linkuri: [
     ["/teste/clasa-8/", "Teste de Evaluare Națională", "teste"],
-    ["/lectii/sintaxa-frazei/introducere/", "Sintaxa frazei", "lecție"],
-    ["/lectii/lectura/textul-narativ/", "Textul narativ", "lecție"],
-    ["/lectii/lectura/redactare-enunturi/", "Redactarea", "lecție"],
+    ["/lectii/#sintaxa-frazei", "Lecții", "lecții"],
   ] },
   { titlu: "Bacalaureat", linkuri: [
     ["/teste/clasa-12/", "Teste de Bacalaureat", "teste"],
-    ["/lectii/lectura/luceafarul/", "„Luceafărul”", "lecție"],
-    ["/lectii/literatura-liceu/simbolismul/", "Simbolismul", "lecție"],
-    ["/lectii/redactare/textul-argumentativ/", "Textul argumentativ", "lecție"],
+    ["/lectii/#literatura-liceu", "Lecții", "lecții"],
   ] },
   { titlu: "Admitere", linkuri: [
     ["/teste/admitere-drept/", "Drept", "teste"],

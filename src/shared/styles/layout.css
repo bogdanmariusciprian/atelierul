@@ -658,40 +658,42 @@ body:has(.admin-quick__panel:not([hidden])) .liceu-fab {
    fiecare, paginile lui, cu o linie punctată până la felul paginii (teste, lecție, tablă),
    scris înclinat, în dreapta. Pagina în care ești are, în locul felului, „ești aici”.
    „Scrie-i profesorului” stă în dreapta titlului (pe Acasă, în locul lui e biletul din buzunar). */
-.cuprins { padding-block: 1.1rem 0.9rem; }
-.cuprins__cap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.7rem; margin: 0 0 0.75rem; }
-.cuprins__titlu { margin: 0; font-size: 1.02rem; font-weight: 750; color: var(--color-text); }
-.cuprins__cap > span { font-size: 0.85rem; color: var(--color-text-muted); }
-.cuprins__scrie { margin-left: auto; align-self: center; }
+/* Cu vreo 30% mai mic decât la început (cerut de Marius pe 30 nov. 2026): literele și
+   spațiile s-au strâns împreună, ca să rămână aceleași proporții. */
+.cuprins { padding-block: 0.75rem 0.6rem; }
+.cuprins__cap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.55rem; margin: 0 0 0.5rem; }
+.cuprins__titlu { margin: 0; font-size: 0.8rem; font-weight: 750; color: var(--color-text); }
+.cuprins__cap > span { font-size: 0.68rem; color: var(--color-text-muted); }
+.cuprins__scrie { margin-left: auto; align-self: center; padding: 0.22rem 0.65rem; font-size: 0.68rem; }
 .cuprins__capitole {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.1rem 2.6rem;
+  gap: 0.7rem 2rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 /* titlurile paginilor, un pic mai la dreapta decât capitolele */
-.cuprins__capitole ol { margin: 0.3rem 0 0; padding: 0 0 0 0.9rem; list-style: none; }
+.cuprins__capitole ol { margin: 0.2rem 0 0; padding: 0 0 0 0.7rem; list-style: none; }
 .cuprins__capitol {
   margin: 0;
-  font-size: 0.74rem;
+  font-size: 0.6rem;
   font-weight: 800;
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--color-text-muted);
 }
-.cuprins__nr { margin-right: 0.15rem; font-family: Georgia, "Times New Roman", serif; font-size: 0.85rem; letter-spacing: 0; }
-.cuprins__link { display: flex; align-items: baseline; gap: 0.4rem; padding: 0.14rem 0; font-size: 0.9rem; color: var(--color-text); text-decoration: none; }
+.cuprins__nr { margin-right: 0.12rem; font-family: Georgia, "Times New Roman", serif; font-size: 0.68rem; letter-spacing: 0; }
+.cuprins__link { display: flex; align-items: baseline; gap: 0.3rem; padding: 0.06rem 0; font-size: 0.72rem; line-height: 1.45; color: var(--color-text); text-decoration: none; }
 .cuprins__link:hover { color: var(--color-primary); text-decoration: none; }
 .cuprins__link:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 3px; }
 .cuprins__t { flex: 0 1 auto; min-width: 0; }
 /* punctele de conducere, de la titlu până la felul paginii */
 .cuprins__pct { flex: 1 1 1rem; min-width: 1rem; border-bottom: 2px dotted rgb(18 62 50 / 0.22); transform: translateY(-0.22em); }
-.cuprins__fel { flex: none; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 0.82rem; color: var(--color-text-muted); }
-.cuprins__link[aria-current="page"] .cuprins__fel { font-family: var(--font-body); font-style: normal; font-size: 0.76rem; font-weight: 700; color: var(--color-text); }
-.site-footer--cuprins .site-footer__inner { padding-block: 0.3rem 0.6rem; font-size: 0.85rem; }
-.site-footer__legal { margin-left: 0.9rem; white-space: nowrap; }
+.cuprins__fel { flex: none; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 0.66rem; color: var(--color-text-muted); }
+.cuprins__link[aria-current="page"] .cuprins__fel { font-family: var(--font-body); font-style: normal; font-size: 0.6rem; font-weight: 700; color: var(--color-text); }
+.site-footer--cuprins .site-footer__inner { padding-block: 0.2rem 0.45rem; font-size: 0.68rem; }
+.site-footer__legal { margin-left: 0.7rem; white-space: nowrap; }
 .site-footer__legal a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 3px; }
 .site-footer__legal a:hover { color: var(--color-primary); text-decoration-color: currentColor; }
 @media (max-width: 899.98px) {

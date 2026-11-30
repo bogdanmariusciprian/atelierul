@@ -26,6 +26,7 @@ import {
 import { lectiiPdf, urcaPdf, inlocuiestePdf, stergePdf } from "../../shared/scripts/lesson-pdf-repo.js";
 
 let _progressSynced = false; // starea de pe server se aduce o dată pe pagină
+let _ascultaAdresa = false;  // ascultătorul de „#capitol” se pune o dată pe pagină
 
 /* Ce cuprinde fiecare domeniu, într-o frază: sub titlul domeniului, ca
    elevul să știe unde a intrat înainte să citească lista. */
@@ -697,6 +698,17 @@ export function renderLessonsHub(basePath = "") {
   // Domeniul din adresă (de pildă, venind de pe un card de pe Acasă), altfel primul.
   const fromHash = location.hash.slice(1);
   activate(LESSON_DOMAINS.some((d) => d.slug === fromHash) ? fromHash : LESSON_DOMAINS[0].slug);
+
+  /* Un link spre alt capitol chiar de pe pagina asta (de pildă „Lecții” din
+     cuprinsul de jos) schimbă doar „#”-ul: capitolul se deschide pe loc. */
+  if (!_ascultaAdresa) {
+    _ascultaAdresa = true;
+    window.addEventListener("hashchange", () => {
+      const slug = location.hash.slice(1);
+      if (!LESSON_DOMAINS.some((d) => d.slug === slug)) return;
+      document.querySelector(`#lessons-hub .lx-capitol[data-target="${slug}"]`)?.click();
+    });
+  }
 
   /* Lecțiile PDF, aduse O DATĂ pe pagină, pentru oricine. */
   if (!_pdfAduse) {
