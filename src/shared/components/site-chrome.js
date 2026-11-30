@@ -1124,34 +1124,44 @@ function renderFooter(basePath) {
   const year = new Date().getFullYear();
   /* Footerul cu buzunar (Acasă, singura pagină cu biletul `.nota-mana`): antetul, mereu la
      vedere, are deja Acasă / Despre / Lecții / Teste / Atelier, deci footerul nu le mai repetă.
-     Duce în schimb acolo unde din Acasă nu se ajunge dintr-un pas: la testele fiecărui examen
-     și la două locuri din Atelier. Numele sitului, deviza și paginile legale stau pe rândul
-     de jos. (Coloana „Contact” rămâne în pagină, ascunsă din CSS: biletul îi apasă butonul.) */
+     Duce în schimb acolo unde din Acasă nu se ajunge dintr-un pas, ca niște propoziții pe care
+     elevul le termină: începutul e scris de mână (ca biletul), iar fiecare continuare e o
+     etichetă pe care se poate da clic. Examenele stau pe două etichete împărțite (Evaluarea
+     Națională: a VI-a, a VIII-a; admiterea la: Drept, Poliție, Câmpina). Numele sitului,
+     deviza și paginile legale stau pe rândul de jos. (Butonul „Scrie-i profesorului” rămâne
+     în pagină, ascuns: biletul din buzunar îl apasă.) */
   if (document.querySelector(".nota-mana")) {
     mount.innerHTML = `
     <footer class="site-footer site-footer--buzunar">
-      <div class="container site-footer__cols">
-        <nav class="site-footer__col site-footer__col--examene" aria-label="Teste pe examene">
-          <p class="site-footer__head">Mă pregătesc pentru</p>
-          <div class="site-footer__perechi">
-            <a href="/teste/clasa-6/" title="Evaluarea Națională la clasa a VI-a">Evaluarea Națională VI</a>
-            <a href="/teste/admitere-drept/" title="Admiterea la Facultatea de Drept">Admitere Drept</a>
-            <a href="/teste/clasa-8/" title="Evaluarea Națională la clasa a VIII-a">Evaluarea Națională VIII</a>
-            <a href="/teste/admitere-politie/" title="Admiterea la Academia de Poliție">Admitere Poliție</a>
-            <a href="/teste/clasa-12/" title="Bacalaureat, clasa a XII-a">Bacalaureat</a>
-            <a href="/teste/admitere-campina/" title="Admiterea la Școala de Agenți de Poliție Câmpina">Admitere Câmpina</a>
-          </div>
-        </nav>
-        <nav class="site-footer__col" aria-label="În Atelier">
-          <p class="site-footer__head">În Atelier</p>
-          <a href="/comunitate/#clasament">Clasamentul întreg</a>
-          <a href="/lectii/propuse/">Lecții scrise de elevi</a>
-        </nav>
-        <div class="site-footer__col">
-          <p class="site-footer__head">Contact</p>
-          <button type="button" class="site-footer__contact" id="footer-contact">${isAdmin() ? "✉️ Mesaje" : "✉️ Scrie-i profesorului"}</button>
+      <nav class="container site-footer__drumuri" aria-label="Drumuri prin sit">
+        <span class="site-footer__loc" aria-hidden="true"></span>
+        <p class="drum">
+          <span class="drum__incep">Mă pregătesc pentru</span>
+          <span class="drum__etichete">
+            <span class="drum__grup"><span class="drum__nume">Evaluarea Națională</span><a href="/teste/clasa-6/" aria-label="Evaluarea Națională, clasa a VI-a">a VI-a</a><a href="/teste/clasa-8/" aria-label="Evaluarea Națională, clasa a VIII-a">a VIII-a</a></span>
+            <a class="drum__eticheta" href="/teste/clasa-12/">Bacalaureat</a>
+            <span class="drum__grup"><span class="drum__nume">admiterea la</span><a href="/teste/admitere-drept/" aria-label="Admiterea la Facultatea de Drept">Drept</a><a href="/teste/admitere-politie/" aria-label="Admiterea la Academia de Poliție">Poliție</a><a href="/teste/admitere-campina/" aria-label="Admiterea la Școala de Agenți de Poliție Câmpina">Câmpina</a></span>
+          </span>
+        </p>
+        <div class="drum__rand">
+          <p class="drum">
+            <span class="drum__incep">Pentru Bac, recapitulez</span>
+            <span class="drum__etichete">
+              <a class="drum__eticheta" href="/lectii/lectura/luceafarul/">„Luceafărul”</a>
+              <a class="drum__eticheta" href="/lectii/literatura-liceu/simbolismul/">simbolismul</a>
+              <a class="drum__eticheta" href="/lectii/redactare/textul-argumentativ/">textul argumentativ</a>
+            </span>
+          </p>
+          <p class="drum">
+            <span class="drum__incep">Vreau să văd</span>
+            <span class="drum__etichete">
+              <a class="drum__eticheta" href="/comunitate/#clasament">tot clasamentul</a>
+              <a class="drum__eticheta" href="/lectii/propuse/">lecțiile scrise de elevi</a>
+            </span>
+          </p>
         </div>
-      </div>
+      </nav>
+      <div hidden><button type="button" class="site-footer__contact" id="footer-contact">${isAdmin() ? "✉️ Mesaje" : "✉️ Scrie-i profesorului"}</button></div>
       <div class="container site-footer__inner">
         <p>&copy; ${year} ${APP_NAME} <span aria-hidden="true">·</span> Limba și literatura română, pe înțelesul tău.
           <span class="site-footer__legal"><a href="/termeni/">Termeni de utilizare</a> <span aria-hidden="true">·</span> <a href="/confidentialitate/">Confidențialitate</a></span></p>
