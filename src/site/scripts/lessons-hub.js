@@ -1,10 +1,13 @@
 // =========================================================
-// Pagina Lecții: domeniile în stânga, lecțiile domeniului ales în dreapta.
+// Pagina Lecții, ca o carte cu capitole (modelul 24, ales de Marius).
 //
-// În dreapta stau DOAR lecțiile gata, ca listă de deschis. Cele încă în
-// pregătire nu apar nicăieri pe pagină (nici în cifre, nici în căutare):
-// se văd abia când au pagina lor. Pagina se derulează normal; lista de
-// domenii rămâne lipită sus cât derulezi.
+// Sus, capitolele I–VII, ca semne de carte: câte unul pe domeniu. Dedesubt,
+// capitolul deschis: în stânga, deschiderea lui (cifra romană mare, numele,
+// o frază despre ce cuprinde, butoanele spre capitolul vecin); în dreapta,
+// lecțiile lui, ca un cuprins, cu linie punctată până la „citește”.
+//
+// Apar DOAR lecțiile gata. Cele încă în pregătire nu apar nicăieri pe
+// pagină (nici în cifre, nici în căutare): se văd abia când au pagina lor.
 //
 // Datele vin din modulele comune (DRY): domenii + lecții. Lecțiile PDF,
 // cele scrise de elevi, semnul „BAC" și filele stau în bază și se aduc o
@@ -79,6 +82,8 @@ function filaActiva(domeniu) {
   return id === "toate" || _file.some((f) => f.id === id) ? id : "toate";
 }
 
+const ROMANE = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+
 const scapa = (s) => String(s).replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -98,8 +103,6 @@ const semnulBac = () =>
 
 const BIFA = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>`;
-const SAGEATA = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
 
 /* Fișele PDF stau în ordine alfabetică, nu în ordinea urcării. Cu `numeric`,
    „L. 9" vine înaintea lui „L. 10", ca la numere, nu ca la litere. */
@@ -156,9 +159,9 @@ function uneltaAdmin(lesson, bac) {
 }
 
 /**
- * Un rând din lista lecțiilor gata: numărul (ori bifa, dacă ai terminat-o),
- * titlul, o frază despre ce cuprinde, semnele ei (tablă, PDF, elev, BAC)
- * și, în dreapta, ce se întâmplă la clic.
+ * Un rând din cuprinsul capitolului: numărul (ori bifa, dacă ai terminat-o),
+ * titlul, o frază despre ce cuprinde, semnele ei (tablă, PDF, elev, BAC),
+ * apoi linia punctată până la „citește”, ca într-un cuprins de carte.
  */
 function randMarkup(lesson, index, basePath) {
   const bac = !!lesson.slug && _bac.has(lesson.slug);
@@ -175,13 +178,14 @@ function randMarkup(lesson, index, basePath) {
   return `
     <li class="lx-rand${facut ? " is-facut" : ""}">
       <a class="lx-rand__link" href="${href}">
-        <span class="lx-rand__nr" aria-hidden="true">${facut ? BIFA : String(index).padStart(2, "0")}</span>
+        <span class="lx-rand__nr" aria-hidden="true">${facut ? BIFA : index}</span>
         <span class="lx-rand__corp">
           <span class="lx-rand__titlu">${scapa(lesson.title)}</span>
           ${lesson.summary ? `<span class="lx-rand__rez">${scapa(lesson.summary)}</span>` : ""}
           <span class="lx-rand__semne">${semne}</span>
         </span>
-        <span class="lx-rand__stare">${facut ? "Terminată" : "Deschide"}${facut ? "" : SAGEATA}</span>
+        <span class="lx-rand__pct" aria-hidden="true"></span>
+        <span class="lx-rand__stare">${facut ? "terminată" : "citește"}</span>
       </a>
       ${uneltaAdmin(lesson, bac)}
     </li>`;
@@ -278,29 +282,6 @@ function cifreMarkup(catalog) {
     + `<span class="lx-punct" aria-hidden="true">·</span><span>${LESSON_DOMAINS.length} domenii</span>`;
 }
 
-/** Caseta de sub domenii: progresul elevului ori invitația vizitatorului. */
-function progresMarkup(catalog, basePath) {
-  if (isAdmin()) return "";
-  if (!isLoggedIn()) {
-    return `
-      <div class="lx-cont">
-        <p class="lx-cont__titlu">Progresul tău</p>
-        <p class="lx-cont__text">Intră în cont și lecțiile pe care le termini se bifează aici, pe orice dispozitiv.</p>
-        <a class="lx-cont__buton" href="${basePath}comunitate/login/">Intră în cont</a>
-      </div>`;
-  }
-  const gata = catalog.filter((l) => eGata(l) && l.slug);
-  const facute = gata.filter(terminata).length;
-  const p = gata.length ? Math.round((facute / gata.length) * 100) : 0;
-  return `
-    <div class="lx-cont">
-      <p class="lx-cont__titlu">Progresul tău</p>
-      <p class="lx-cont__cifra"><b>${facute}</b> din ${gata.length} lecții terminate</p>
-      <div class="lx-bara" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"
-           aria-label="Lecții terminate"><span style="width:${p}%"></span></div>
-    </div>`;
-}
-
 /** Redesenează filele și listele unui singur domeniu, fără să atingă restul paginii. */
 function redeseneazaPanoul(panel, basePath) {
   const domeniu = panel.id;
@@ -311,8 +292,6 @@ function redeseneazaPanoul(panel, basePath) {
   panel.querySelector(".lx-pdf").innerHTML = pdfAdminMarkup(domeniu);
   /* Numerele s-au schimbat dacă a venit ori a plecat un PDF. */
   panel.querySelector(".lx-dom__meta").innerHTML = metaMarkup(lessons);
-  const nr = document.querySelector(`.lx-nav__item[data-target="${domeniu}"] .lx-nav__nr`);
-  if (nr) nr.textContent = lessons.length;
   const cifre = document.getElementById("lessons-cifre");
   if (cifre) cifre.innerHTML = cifreMarkup(catalog);
   leaga(panel, basePath);
@@ -628,57 +607,48 @@ export function renderLessonsHub(basePath = "") {
   const mount = document.getElementById("lessons-hub");
   if (!mount) return;
 
-  // Desenul domeniului, colorat cu masca CSS. Aceleași desene ca pe Acasă.
-  // Vine ca variabilă (`--m`), cu adresa întreagă: o adresă relativă dintr-o
-  // variabilă s-ar putea rezolva față de foaia de stil, nu față de pagină.
-  const icon = (domain, cls) => {
-    if (!domain.watermark) return `<span class="${cls} ${cls}--emoji" aria-hidden="true">${domain.icon}</span>`;
-    const u = new URL(`${basePath}${domain.watermark}`, location.href).href;
-    return `<span class="${cls}" aria-hidden="true" style="--m: url('${u}')"></span>`;
-  };
-
   const catalog = toateLectiile();
+  const ultim = LESSON_DOMAINS.length - 1;
 
-  const nav = LESSON_DOMAINS.map((domain) => {
-    const nr = catalog.filter((l) => l.domain === domain.slug).length;
-    return `
-      <button class="lx-nav__item" type="button" role="tab" id="tab-${domain.slug}"
+  /* Semnele de carte: cifra romană a capitolului și numele domeniului. */
+  const semne = LESSON_DOMAINS.map((domain, i) => `
+      <button class="lx-capitol" type="button" role="tab" id="tab-${domain.slug}"
               data-target="${domain.slug}" aria-controls="${domain.slug}" aria-selected="false"
-              style="--c: ${domain.color}" title="${nr} ${lectiiDupa(nr)}">
-        ${icon(domain, "lx-nav__icon")}
-        <span class="lx-nav__nume">${domain.label}</span>
-        <span class="lx-nav__nr">${nr}</span>
-      </button>`;
-  }).join("");
+              style="--c: ${domain.color}">
+        <span class="lx-capitol__nr">${ROMANE[i]}</span>
+        <span class="lx-capitol__nume">${domain.label}</span>
+      </button>`).join("");
 
-  const panels = LESSON_DOMAINS.map((domain) => {
+  /* Capitolele: deschiderea în stânga, cuprinsul în dreapta. */
+  const panels = LESSON_DOMAINS.map((domain, i) => {
     const lessons = catalog.filter((l) => l.domain === domain.slug);
     return `
       <section class="lx-dom" id="${domain.slug}" role="tabpanel" aria-labelledby="tab-${domain.slug}"
                style="--c: ${domain.color}" hidden>
-        <header class="lx-dom__cap">
-          ${icon(domain, "lx-dom__icon")}
-          <div class="lx-dom__text">
-            <h2 class="lx-dom__titlu">${domain.label}</h2>
-            ${DESPRE[domain.slug] ? `<p class="lx-dom__despre">${DESPRE[domain.slug]}</p>` : ""}
+        <header class="lx-deschidere">
+          <div class="lx-deschidere__in">
+            <span class="lx-deschidere__nr" aria-hidden="true">${ROMANE[i]}</span>
+            <span class="lx-deschidere__k">Capitolul ${i + 1}</span>
+            <h2 class="lx-deschidere__titlu">${domain.label}</h2>
+            ${DESPRE[domain.slug] ? `<p class="lx-deschidere__despre">${DESPRE[domain.slug]}</p>` : ""}
             <p class="lx-dom__meta">${metaMarkup(lessons)}</p>
+            <div class="lx-pasi">
+              <button type="button" class="lx-pas" data-pas="-1" ${i === 0 ? "disabled" : ""}>← Capitolul de dinainte</button>
+              <button type="button" class="lx-pas" data-pas="1" ${i === ultim ? "disabled" : ""}>Capitolul următor →</button>
+            </div>
           </div>
         </header>
-        <div class="lx-file">${fileMarkup(domain.slug, lessons)}</div>
-        <div class="lx-liste">${listeMarkup(domain.slug, lessons, basePath)}</div>
-        <div class="lx-pdf">${pdfAdminMarkup(domain.slug)}</div>
+        <div class="lx-corp">
+          <div class="lx-file">${fileMarkup(domain.slug, lessons)}</div>
+          <div class="lx-liste">${listeMarkup(domain.slug, lessons, basePath)}</div>
+          <div class="lx-pdf">${pdfAdminMarkup(domain.slug)}</div>
+        </div>
       </section>`;
   }).join("");
 
   mount.innerHTML = `
-    <div class="lx">
-      <aside class="lx-side">
-        <p class="lx-side__cap" id="lx-domenii">Domenii</p>
-        <div class="lx-nav" role="tablist" aria-labelledby="lx-domenii" aria-orientation="vertical">${nav}</div>
-        ${progresMarkup(catalog, basePath)}
-      </aside>
-      <div class="lx-main">${panels}</div>
-    </div>`;
+    <nav class="lx-capitole" role="tablist" aria-label="Capitole">${semne}</nav>
+    <div class="lx-carte">${panels}</div>`;
 
   const cifre = document.getElementById("lessons-cifre");
   if (cifre) cifre.innerHTML = cifreMarkup(catalog);
@@ -686,7 +656,7 @@ export function renderLessonsHub(basePath = "") {
   initLessonsSearch(basePath);
   leaga(mount, basePath);
 
-  const tabs = [...mount.querySelectorAll(".lx-nav__item")];
+  const tabs = [...mount.querySelectorAll(".lx-capitol")];
   const sections = mount.querySelectorAll(".lx-dom");
 
   function activate(slug) {
@@ -699,16 +669,18 @@ export function renderLessonsHub(basePath = "") {
     sections.forEach((p) => { p.hidden = p.id !== slug; });
   }
 
+  /* Deschide un capitol și ține minte în adresă care e deschis. Dacă ai
+     derulat mult, capitolul nou începe de sus, cu semnele de carte în vedere. */
+  function deschide(slug) {
+    activate(slug);
+    history.replaceState(null, "", `#${slug}`);
+    const sus = mount.getBoundingClientRect().top;
+    if (sus < 0) window.scrollBy({ top: sus - 110, behavior: "instant" });
+  }
+
   tabs.forEach((tab, i) => {
-    tab.addEventListener("click", () => {
-      activate(tab.dataset.target);
-      history.replaceState(null, "", `#${tab.dataset.target}`);
-      /* Dacă ai derulat mult, lista nouă începe de sus, sub antet. */
-      const main = mount.querySelector(".lx-main");
-      const sus = main.getBoundingClientRect().top;
-      if (sus < 0) window.scrollBy({ top: sus - 110, behavior: "instant" });
-    });
-    // Săgețile sus/jos (ori stânga/dreapta, pe telefon) trec între domenii.
+    tab.addEventListener("click", () => deschide(tab.dataset.target));
+    // Săgețile trec de la un capitol la altul.
     tab.addEventListener("keydown", (e) => {
       const pas = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
       if (!pas) return;
@@ -716,6 +688,14 @@ export function renderLessonsHub(basePath = "") {
       const urm = tabs[(i + pas + tabs.length) % tabs.length];
       urm.focus();
       urm.click();
+    });
+  });
+
+  // „Capitolul de dinainte" / „Capitolul următor", din deschiderea capitolului.
+  mount.querySelectorAll(".lx-pas").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const i = LESSON_DOMAINS.findIndex((d) => d.slug === btn.closest(".lx-dom").id) + Number(btn.dataset.pas);
+      if (LESSON_DOMAINS[i]) deschide(LESSON_DOMAINS[i].slug);
     });
   });
 

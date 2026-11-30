@@ -1,16 +1,21 @@
 /* =========================================================
    Pagina Lecții (lectii/index.html), desenată de lessons-hub.js.
+   O carte cu capitole (modelul 24, ales de Marius).
 
-   Antetul are titlul în stânga și căutarea în dreapta. Dedesubt:
-   domeniile într-o coloană lipită sus, iar alături domeniul ales:
-   titlul lui, o frază despre ce cuprinde, lista lecțiilor GATA și,
-   separat, mai discret, lecțiile ÎN PREGĂTIRE.
+   Antetul are titlul în stânga și căutarea în dreapta. Dedesubt, capitolele
+   I–VII ca semne de carte, apoi capitolul deschis: în stânga, deschiderea
+   lui (cifra romană mare, numele, o frază, capitolul vecin), în dreapta,
+   lecțiile ca un cuprins, cu linie punctată până la „citește”.
 
-   Culoarea domeniului (`--c`) e folosită cu măsură: desenul, numărul
-   lecției, semnul domeniului ales. Textul rămâne închis la culoare.
+   Culoarea domeniului (--c) e folosită cu măsură: cifrele romane,
+   numerele lecțiilor, fondul deschiderii. Textul rămâne închis la culoare.
    ========================================================= */
 
-.lx-pagina { --lx-alb: #fff; --lx-umbra: 0 1px 2px rgb(16 40 32 / 0.05); }
+.lx-pagina {
+  --lx-alb: #fff;
+  --lx-umbra: 0 1px 2px rgb(16 40 32 / 0.05);
+  --lx-serif: Georgia, "Times New Roman", serif;
+}
 
 /* ---------- Antetul paginii ---------- */
 .lx-cap {
@@ -19,9 +24,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 1.25rem 3rem;
-  margin: 1.1rem 0 2rem;
-  padding-bottom: 1.6rem;
-  border-bottom: 1px solid var(--color-border);
+  margin: 1.1rem 0 1.8rem;
 }
 .lx-cap__text { flex: 1 1 26rem; min-width: 0; }
 .lx-cap__titlu {
@@ -158,237 +161,182 @@ a.lessons-search__hit.is-active {
 }
 .lessons-search__none { margin: 0; padding: 0.6rem 0.7rem; font-size: 0.88rem; color: var(--color-text-muted); }
 
-/* ---------- Așezarea: domeniile + domeniul ales ---------- */
-.lx {
+/* ---------- Semnele de carte: capitolele I–VII ---------- */
+.lx-capitole {
   display: grid;
-  grid-template-columns: 15.5rem minmax(0, 1fr);
-  gap: 2.75rem;
-  align-items: start;
-  margin-bottom: 4.5rem;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-bottom: 1.4rem;
 }
-.lx-side { position: sticky; top: var(--sticky-top, 104px); }
-.lx-side__cap {
-  margin: 0 0 0.55rem 0.8rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
-.lx-nav { display: flex; flex-direction: column; gap: 2px; }
-.lx-nav__item {
-  position: relative;
+.lx-capitol {
   display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  width: 100%;
-  padding: 0.62rem 0.8rem;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--lx-alb);
   color: var(--color-text);
   font: inherit;
-  font-size: 0.95rem;
-  font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.lx-nav__item:hover { background: color-mix(in srgb, var(--color-text) 5%, transparent); }
-.lx-nav__item:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
-.lx-nav__item.is-active {
-  background: var(--lx-alb);
-  font-weight: 650;
-  box-shadow: 0 0 0 1px var(--color-border), var(--lx-umbra);
-}
-/* Domeniul ales: o linie scurtă, în culoarea lui, pe marginea din stânga. */
-.lx-nav__item.is-active::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.6rem;
-  bottom: 0.6rem;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--c);
-}
-.lx-nav__icon {
-  flex: none;
-  width: 1.15rem;
-  height: 1.15rem;
-  background: var(--c);
-  -webkit-mask: var(--m) no-repeat center / contain;
-  mask: var(--m) no-repeat center / contain;
-}
-.lx-nav__icon--emoji { background: none; -webkit-mask: none; mask: none; font-size: 1rem; line-height: 1; }
-.lx-nav__nume { flex: 1; min-width: 0; }
-.lx-nav__nr {
-  flex: none;
-  min-width: 1.6rem;
-  padding: 0.05rem 0.45rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-text) 6%, transparent);
-  color: var(--color-text-muted);
-  font-size: 0.76rem;
-  font-weight: 600;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-.lx-nav__item.is-active .lx-nav__nr {
-  background: color-mix(in srgb, var(--c) 12%, var(--lx-alb));
+.lx-capitol:hover { border-color: color-mix(in srgb, var(--c) 45%, var(--color-border)); }
+.lx-capitol:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+/* Capitolul deschis: chenarul și o dungă jos, în culoarea lui. */
+.lx-capitol.is-active { border-color: var(--c); box-shadow: inset 0 -3px 0 var(--c); }
+.lx-capitol__nr {
+  font-family: var(--lx-serif);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
   color: color-mix(in srgb, var(--c) 85%, #000);
 }
-
-/* Caseta de sub domenii: progresul elevului ori invitația vizitatorului. */
-.lx-cont {
-  margin-top: 1.6rem;
-  padding: 1rem 1.05rem 1.1rem;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  background: var(--lx-alb);
+.lx-capitol__nume {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.lx-cont__titlu {
-  margin: 0 0 0.35rem;
-  font-size: 0.72rem;
+.lx-capitol.is-active .lx-capitol__nume { color: var(--color-text); }
+
+/* ---------- Capitolul deschis ---------- */
+.lx-carte { margin-bottom: 4.5rem; }
+.lx-dom {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--lx-alb);
+  box-shadow: var(--lx-umbra);
+}
+.lx-dom[hidden] { display: none; }
+
+/* Deschiderea capitolului. Fără „overflow” pe cutie, ca să se poată lipi
+   sus cât derulezi un cuprins lung; colțurile se rotunjesc aici. */
+.lx-deschidere {
+  padding: 2.4rem 2.2rem;
+  border-right: 1px solid var(--color-border);
+  border-radius: 15px 0 0 15px;
+  background: color-mix(in srgb, var(--c) 7%, var(--lx-alb));
+}
+.lx-deschidere__in {
+  position: sticky;
+  top: calc(var(--sticky-top, 104px) + 1rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.lx-deschidere__nr {
+  font-family: var(--lx-serif);
+  font-size: 6rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  line-height: 0.9;
+  color: var(--c);
+}
+.lx-deschidere__k {
+  margin-top: 0.6rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--color-text-muted);
 }
-.lx-cont__text { margin: 0 0 0.85rem; font-size: 0.86rem; line-height: 1.5; color: var(--color-text-muted); }
-.lx-cont__buton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.5rem 0.8rem;
-  border-radius: 8px;
-  background: var(--color-primary);
-  color: #fff;
-  font-size: 0.88rem;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background 0.15s ease;
-}
-.lx-cont__buton:hover { background: var(--color-primary-dark); color: #fff; text-decoration: none; }
-.lx-cont__cifra { margin: 0 0 0.6rem; font-size: 0.88rem; color: var(--color-text-muted); }
-.lx-cont__cifra b { font-size: 1.15rem; color: var(--color-text); }
-.lx-bara {
-  height: 6px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
-}
-.lx-bara span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--color-primary);
-  transition: width 0.4s ease;
-}
-
-/* ---------- Domeniul ales ---------- */
-.lx-dom__cap { display: flex; align-items: flex-start; gap: 1.1rem; margin-bottom: 1.5rem; }
-.lx-dom__icon {
-  position: relative;
-  flex: none;
-  width: 3rem;
-  height: 3rem;
-  border: 1px solid color-mix(in srgb, var(--c) 16%, transparent);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--c) 8%, var(--lx-alb));
-}
-.lx-dom__icon::before {
-  content: "";
-  position: absolute;
-  inset: 24%;
-  background: var(--c);
-  -webkit-mask: var(--m) no-repeat center / contain;
-  mask: var(--m) no-repeat center / contain;
-}
-.lx-dom__icon--emoji { display: grid; place-items: center; font-size: 1.4rem; }
-.lx-dom__icon--emoji::before { content: none; }
-.lx-dom__text { min-width: 0; }
-.lx-dom__titlu {
+.lx-deschidere__titlu {
   margin: 0;
-  font-size: 1.6rem;
-  font-weight: 750;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  font-family: var(--lx-serif);
+  font-size: 2.3rem;
+  font-weight: 700;
+  line-height: 1.1;
 }
-.lx-dom__despre { margin: 0.3rem 0 0; max-width: 62ch; font-size: 0.98rem; line-height: 1.5; color: var(--color-text-muted); }
+.lx-deschidere__despre {
+  margin: 0;
+  font-family: var(--lx-serif);
+  font-size: 1.05rem;
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}
 .lx-dom__meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.2rem 0.55rem;
-  margin: 0.65rem 0 0;
-  font-size: 0.85rem;
+  margin: 0;
+  font-size: 0.86rem;
   color: var(--color-text-muted);
 }
 .lx-dom__facut { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--color-success); font-weight: 600; }
 .lx-dom__facut svg { width: 0.9rem; height: 0.9rem; }
-
-/* ---------- Lista lecțiilor gata ---------- */
-.lx-lista {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
+.lx-pasi { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-top: 1.2rem; }
+.lx-pas {
+  padding: 0.45rem 0.8rem;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--lx-alb);
-  box-shadow: var(--lx-umbra);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
 }
+.lx-pas:hover:not(:disabled) { border-color: color-mix(in srgb, var(--c) 50%, var(--color-border)); }
+.lx-pas:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.lx-pas:disabled { opacity: 0.4; cursor: default; }
+
+/* ---------- Cuprinsul capitolului ---------- */
+.lx-corp { min-width: 0; padding: 1.6rem 2rem; }
+.lx-lista { list-style: none; margin: 0; padding: 0; }
 .lx-rand { display: flex; align-items: center; }
-.lx-rand + .lx-rand { border-top: 1px solid var(--color-border); }
 .lx-rand__link {
   flex: 1;
   min-width: 0;
-  display: grid;
-  grid-template-columns: 2.3rem minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 1.05rem;
-  padding: 1.05rem 1.3rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  padding: 0.6rem 0;
   color: var(--color-text);
+  font-size: 0.98rem;
   text-decoration: none;
-  transition: background 0.15s ease;
 }
-.lx-rand__link:hover { background: color-mix(in srgb, var(--c) 4%, var(--lx-alb)); text-decoration: none; }
-.lx-rand__link:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+.lx-rand__link:hover { text-decoration: none; }
+.lx-rand__link:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 4px; }
 .lx-rand__nr {
-  display: grid;
-  place-items: center;
-  width: 2.3rem;
-  height: 2.3rem;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--c) 9%, var(--lx-alb));
+  flex: none;
+  width: 1.6rem;
+  font-family: var(--lx-serif);
+  font-size: 1rem;
   color: color-mix(in srgb, var(--c) 85%, #000);
-  font-size: 0.85rem;
-  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.lx-rand__nr svg { width: 1.05rem; height: 1.05rem; }
-.is-facut .lx-rand__nr { background: color-mix(in srgb, var(--color-success) 12%, var(--lx-alb)); color: var(--color-success); }
-.lx-rand__corp { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
-.lx-rand__titlu { font-size: 1.02rem; font-weight: 650; line-height: 1.35; transition: color 0.15s ease; }
+.lx-rand__nr svg { width: 1rem; height: 1rem; vertical-align: -0.12em; }
+.is-facut .lx-rand__nr { color: var(--color-success); }
+.lx-rand__corp { flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+.lx-rand__titlu { font-weight: 650; line-height: 1.35; transition: color 0.15s ease; }
 .lx-rand__link:hover .lx-rand__titlu { color: color-mix(in srgb, var(--c) 85%, #000); }
-.lx-rand__rez { font-size: 0.9rem; line-height: 1.45; color: var(--color-text-muted); }
-.lx-rand__semne { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.3rem; }
+.lx-rand__rez { font-size: 0.84rem; line-height: 1.45; color: var(--color-text-muted); }
+.lx-rand__semne { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.25rem; }
 .lx-rand__semne:empty { display: none; }
-.lx-rand__stare {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: var(--color-text-muted);
-  font-size: 0.85rem;
-  font-weight: 600;
-  white-space: nowrap;
-  transition: color 0.15s ease;
+/* Linia punctată de cuprins, de la titlu până la „citește”. */
+.lx-rand__pct {
+  flex: 1 1 1rem;
+  min-width: 1rem;
+  align-self: flex-start;
+  margin-top: 0.95em;
+  border-bottom: 2px dotted rgb(18 62 50 / 0.2);
 }
-.lx-rand__stare svg { width: 1rem; height: 1rem; transition: transform 0.15s ease; }
-.lx-rand__link:hover .lx-rand__stare { color: color-mix(in srgb, var(--c) 85%, #000); }
-.lx-rand__link:hover .lx-rand__stare svg { transform: translateX(3px); }
+.lx-rand__stare {
+  flex: none;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: color-mix(in srgb, var(--c) 85%, #000);
+}
 .is-facut .lx-rand__stare { color: var(--color-success); }
 
 /* Semnele lecției: cuvinte mici, ca să se citească din prima. */
@@ -438,7 +386,7 @@ a.lessons-search__hit.is-active {
   justify-content: flex-end;
   gap: 0.3rem;
   max-width: 40%;
-  padding-right: 1.1rem;
+  padding-left: 0.75rem;
 }
 .lx-admin__bac,
 .lx-admin__fila {
@@ -586,30 +534,34 @@ a.lessons-search__hit.is-active {
 .pdf-form__stare { font-size: 0.85rem; color: var(--color-text-muted); }
 
 /* ---------- Ecrane mai înguste ---------- */
-@media (max-width: 1023.98px) {
-  .lx { grid-template-columns: 13.5rem minmax(0, 1fr); gap: 1.75rem; }
-  .lx-rand__link { padding-inline: 1rem; }
+/* Tabletă: semnele de carte pe două rânduri, deschiderea deasupra cuprinsului. */
+@media (max-width: 899.98px) {
+  .lx-capitole { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .lx-dom { grid-template-columns: minmax(0, 1fr); }
+  .lx-deschidere {
+    padding: 1.8rem 1.6rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+    border-radius: 15px 15px 0 0;
+  }
+  .lx-deschidere__in { position: static; }
+  .lx-deschidere__nr { font-size: 4.2rem; }
+  .lx-deschidere__titlu { font-size: 1.95rem; }
+  .lx-corp { padding: 1.2rem 1.6rem 1.4rem; }
 }
 
-/* Telefon: domeniile, pe două coloane, deasupra listei; caseta de progres,
-   la coada paginii, ca să nu împingă lecțiile în jos. */
+/* Telefon. */
 @media (max-width: 759.98px) {
   .lessons-search { flex-basis: 100%; }
-  .lx { display: flex; flex-direction: column; gap: 1.5rem; }
-  .lx-side { display: contents; }
-  .lx-side__cap { margin: 0 0 -1rem 0.15rem; }
-  .lx-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; }
-  .lx-nav__item { padding: 0.55rem 0.7rem; box-shadow: 0 0 0 1px var(--color-border); background: var(--lx-alb); font-size: 0.9rem; }
-  .lx-nav__item.is-active { box-shadow: 0 0 0 1.5px var(--c); }
-  .lx-main { order: 1; }
-  .lx-cont { order: 2; margin-top: 0; }
-  .lx-dom__cap { gap: 0.85rem; margin-bottom: 1.1rem; }
-  .lx-dom__icon { width: 2.6rem; height: 2.6rem; }
-  .lx-dom__titlu { font-size: 1.35rem; }
+  .lx-capitole { gap: 0.3rem; }
+  .lx-capitol { padding: 0.45rem 0.55rem; }
+  .lx-deschidere { padding: 1.4rem 1.2rem; }
+  .lx-deschidere__nr { font-size: 3.4rem; }
+  .lx-deschidere__titlu { font-size: 1.7rem; }
+  .lx-deschidere__despre { font-size: 0.98rem; }
+  /* Semnele de carte stau chiar deasupra; lecțiile urcă mai aproape de ele. */
+  .lx-pasi { display: none; }
+  .lx-corp { padding: 0.8rem 1.2rem 1.1rem; }
   .lx-rand { flex-wrap: wrap; }
-  .lx-rand__link { grid-template-columns: 2rem minmax(0, 1fr) auto; gap: 0.8rem; padding: 0.9rem; }
-  .lx-rand__nr { width: 2rem; height: 2rem; font-size: 0.8rem; }
-  /* Pe telefon rămâne doar săgeata; bifa din stânga spune deja „terminată". */
-  .lx-rand__stare { font-size: 0; }
-  .lx-admin { max-width: none; flex-basis: 100%; justify-content: flex-start; padding: 0 0.9rem 0.8rem 3.7rem; }
+  .lx-admin { max-width: none; flex-basis: 100%; justify-content: flex-start; padding: 0 0 0.6rem 2.3rem; }
 }
