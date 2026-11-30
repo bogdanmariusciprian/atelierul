@@ -253,24 +253,42 @@ a.stiai__sursa:hover {
    ondulație ușoară a hârtiei între ele; pe toate cutele, granulația hârtiei se adună (grăunțe
    mai închise lângă cută, fibre albe, rupte, chiar pe ea). Stă peste scris: pe muchie, cerneala
    pare ștearsă. Ambele imagini le face Diverse/banner/fa-cute.py. */
+.nota-mana__hartie::before,
 .nota-mana__hartie::after {
   content: "";
   position: absolute;
+  z-index: 1;                      /* peste scris */
   left: 0;
   top: 0;
   width: 130px;
   height: 66px;
   background: url("../../../assets/images/cute-bilet.png") 0 0 / 130px 66px no-repeat;
   pointer-events: none;
+  transition: opacity var(--misca);
 }
+/* la hover, biletul iese puțin și se înclină o idee: aceleași cute, în lumina mutată
+   (fețele își schimbă puțin tonul, luciul de pe cute se mută) */
+.nota-mana__hartie::before {
+  background-image: url("../../../assets/images/cute-bilet-hover.png");
+  opacity: 0;
+}
+.nota-mana__buzunar:hover .nota-mana__hartie::before { opacity: 1; }
+.nota-mana__buzunar:hover .nota-mana__hartie::after { opacity: 0; }
 /* scrisul, cu pixul: cerneala albastră, mai apăsată pe alocuri, puțin intrată în hârtie; pe
    cute, literele se frâng o idee (filtrul #nota-mana-frange din index.html, cu harta
    assets/images/cute-deplasare.png, pusă din colțul foii: de aceea scrisul e un bloc care
-   începe exact la marginea interioară a foii, 18 px din stânga, 7 px de sus) */
+   începe la 10 px din stânga și 3 px de sus; marginile negative îl lasă tot acolo unde era,
+   iar cutia mai largă nu taie, cu masca, literele care ies puțin din rând) */
 .nota-mana__scris {
   position: relative;
   display: block;
+  margin: -4px -8px;
+  padding: 4px 8px;
   filter: url(#nota-mana-frange);
+  /* pixul: pe alocuri bila sare și urma e mai subțire, mai deschisă (o mască de 64 px, repetată);
+     în filtru, cerneala se adună mai închis acolo unde linia se îngroașă */
+  -webkit-mask: url("../../../assets/images/cerneala-pix.png") 0 0 / 64px 64px repeat;
+  mask: url("../../../assets/images/cerneala-pix.png") 0 0 / 64px 64px repeat;
   color: transparent;
   background: linear-gradient(100deg, #1e2d63 0%, #2c3f8c 13%, #1b2859 27%, #2a3d86 41%, #1f2e66 55%, #32479b 68%, #1d2b5f 82%, #283a80 100%);
   -webkit-background-clip: text;
@@ -345,7 +363,8 @@ a.stiai__sursa:hover {
 .nota-mana__buzunar:hover .nota-mana__fata::after { transform: translateY(0.6px); }
 .nota-mana__buzunar:hover .nota-mana__urma { bottom: 19px; height: calc(var(--adanc) - 20px); }
 @media (prefers-reduced-motion: reduce) {
-  .nota-mana__gura, .nota-mana__bilet, .nota-mana__fata::before, .nota-mana__fata::after, .nota-mana__urma { transition: none; }
+  .nota-mana__gura, .nota-mana__bilet, .nota-mana__fata::before, .nota-mana__fata::after, .nota-mana__urma,
+  .nota-mana__hartie::before, .nota-mana__hartie::after { transition: none; }
 }
 .nota-mana a {
   color: #088060;
