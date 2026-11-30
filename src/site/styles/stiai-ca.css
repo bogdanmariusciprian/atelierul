@@ -172,74 +172,78 @@ a.stiai__sursa:hover {
   height: 62px;                    /* 12 px până la gura buzunarului + buzunarul (50 px) */
   align-items: flex-end;
 }
-/* footerul cu buzunar (Acasă), scund: propoziții pe care elevul le termină (site-chrome.js).
-   Începutul e scris de mână, cu aceeași cerneală albastră ca biletul; continuările sunt
-   etichete de hârtie, pe care se dă clic. Pe ecranele late, buzunarul stă sus, în dreapta, iar
-   rândurile curg pe lângă el (un loc gol, plutitor, de mărimea lui) și apoi pe toată lățimea. */
-.site-footer__drumuri { display: block; padding-block: 0.85rem 0.5rem; }
-.site-footer__loc { display: none; }
-/* începutul în stânga, etichetele lângă el; când nu încap pe un rând, trec dedesubt, aliniate
-   tot după început (lângă buzunar, propoziția se strânge în locul rămas liber) */
-.drum { display: flex; align-items: flex-start; margin: 0; line-height: 2.05rem; color: var(--color-text); }
-.drum__etichete { display: flex; flex-wrap: wrap; align-items: center; min-height: 2.05rem; }
-.drum__incep {
-  flex: none;
-  margin-right: 0.45rem;
-  font-family: Caveat, "Segoe Print", cursive;
-  font-size: 1.36rem;
-  font-weight: 500;
-  color: #26367a;
-  white-space: nowrap;
+/* footerul cu buzunar (Acasă): un biblioraft (site-chrome.js). Sus, taburi de carton, ca
+   separatoarele unui dosar, fiecare cu culoarea lui; tabul ales stă în față, lipit de foaia de
+   dedesubt, care îi ia culoarea. Pe foaie, linkurile separatorului, cu câte o explicație scurtă.
+   Pe ecranele late, buzunarul stă sus, în dreapta, iar taburile în stânga, lângă el. */
+.biblioraft { display: block; padding-block: 1.15rem 0.7rem; }
+.biblioraft__taburi {
   position: relative;
-  top: 1px;                        /* scrisul de mână stă pe același rând cu etichetele */
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 3px;
+  padding-left: 0.7rem;
 }
-.drum__eticheta,
-.drum__grup {
-  display: inline-flex;
-  align-items: center;
-  vertical-align: middle;
-  margin: 0.25rem 0.28rem 0.25rem 0;   /* un rând de etichete e cât un rând scris de mână */
-  font-size: 0.84rem;
-  line-height: 1.55rem;
+.biblioraft__tab {
+  appearance: none;
+  margin: 0 0 -1px;
+  padding: 0.36rem 0.95rem 0.42rem;
+  border: 1px solid rgb(70 60 40 / 0.2);
+  border-bottom: 0;
+  border-radius: 9px 9px 0 0;
+  /* în spate, cartonul e puțin mai închis și mai șters */
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 92%, #fff), color-mix(in srgb, var(--c) 88%, #6b5a30));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7);
+  font: 650 0.86rem/1.2 var(--font-body);
   white-space: nowrap;
-  background: linear-gradient(180deg, #fffefb, #fbf8f0);
-  border: 1px solid rgb(70 60 40 / 0.17);
-  border-radius: 6px;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(40 35 20 / 0.08);
+  color: #3b3526;
+  cursor: pointer;
+  transform: translateY(5px);
+  transition: transform 0.15s ease;
 }
-.drum__eticheta {
-  padding: 0 0.62rem;
+.biblioraft__tab:hover { transform: translateY(2px); }
+.biblioraft__tab[aria-selected="true"] {
+  z-index: 2;
+  transform: none;
+  padding-bottom: 0.55rem;
+  background: var(--c);
+  cursor: default;
+}
+.biblioraft__tab:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.biblioraft__foaie {
+  position: relative;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid rgb(70 60 40 / 0.2);
+  border-radius: 4px 12px 12px 12px;
+  background: var(--c);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 1px 2px rgb(40 35 20 / 0.08), 0 8px 16px -12px rgb(40 35 20 / 0.35);
+  transition: background-color 0.2s ease;
+}
+.biblioraft__pagina {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.2rem 0.8rem;
+  animation: biblioraft-foaie 0.2s ease;
+}
+.biblioraft__pagina[hidden] { display: none; }
+@keyframes biblioraft-foaie { from { opacity: 0.35; transform: translateY(2px); } }
+.biblioraft__link {
+  display: block;
+  padding: 0.4rem 0.6rem;
+  border-radius: 8px;
   color: var(--color-text);
   text-decoration: none;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.15s ease;
 }
-.drum__eticheta:hover {
-  transform: translateY(-1px);
-  color: var(--color-primary);
-  text-decoration: none;
-  border-color: color-mix(in srgb, var(--color-primary) 45%, transparent);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 4px 7px -3px rgb(40 35 20 / 0.22);
-}
-/* eticheta împărțită: numele examenului, apoi clasele (ori școlile), fiecare cu linkul ei */
-.drum__grup { overflow: hidden; padding-left: 0.62rem; }
-.drum__nume { padding-right: 0.5rem; color: var(--color-text-muted); }
-.drum__grup a {
-  padding: 0 0.55rem;
-  border-left: 1px solid rgb(70 60 40 / 0.14);
-  color: var(--color-text);
-  font-weight: 600;
-  text-decoration: none;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-.drum__grup a:hover {
-  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
-  color: var(--color-primary);
-  text-decoration: none;
-}
-.drum__eticheta:focus-visible,
-.drum__grup a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
-/* rândul de jos: două propoziții scurte, una lângă alta (sub buzunar) */
-.drum__rand { display: flex; flex-wrap: wrap; column-gap: 2.2rem; clear: right; }
+.biblioraft__link b { display: block; font-size: 0.93rem; }
+.biblioraft__link b::after { content: " →"; opacity: 0; transition: opacity 0.15s ease; }
+.biblioraft__link span { display: block; font-size: 0.78rem; line-height: 1.35; color: #5d5543; }
+.biblioraft__link:hover { background: rgb(255 255 255 / 0.55); text-decoration: none; }
+.biblioraft__link:hover b { color: var(--color-primary); }
+.biblioraft__link:hover b::after { opacity: 1; }
+.biblioraft__link:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 0; }
 .site-footer--buzunar .site-footer__inner { padding-block: 0.3rem 0.6rem; font-size: 0.85rem; }
 .site-footer__legal { margin-left: 0.9rem; white-space: nowrap; }
 .site-footer__legal a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 3px; }
@@ -254,24 +258,25 @@ a.stiai__sursa:hover {
     pointer-events: none;          /* doar buzunarul prinde mouse-ul, nu tot rândul */
   }
   .site-footer > .nota-mana .nota-mana__buzunar { pointer-events: auto; }
-  /* locul buzunarului (cu cutele de la capete): primele rânduri curg pe lângă el */
-  .site-footer--buzunar .site-footer__loc {
-    display: block;
-    float: right;
-    width: 545px;
-    height: 50px;
-  }
+  /* taburile stau în dreptul buzunarului, iar foaia începe chiar sub el */
+  .site-footer > .nota-mana + .biblioraft { padding-top: 2.15rem; }
 }
 @media (max-width: 1059.98px) {
-  /* buzunarul stă deasupra rândurilor: ele încep imediat sub el */
-  .site-footer > .nota-mana + .site-footer__drumuri { padding-top: 0.3rem; }
+  /* buzunarul stă deasupra biblioraftului: taburile încep imediat sub el */
+  .site-footer > .nota-mana + .biblioraft { padding-top: 0.5rem; }
 }
 @media (max-width: 720px) {
   .site-footer__legal { display: block; margin: 0.15rem 0 0; }
-  /* pe telefon, începutul stă pe rândul lui, iar etichetele sub el */
-  .drum { display: block; margin-bottom: 0.2rem; }
-  .drum__incep { display: block; line-height: 1.4rem; }
-  .drum__eticheta, .drum__grup { font-size: 0.8rem; }
+}
+@media (max-width: 480px) {
+  /* pe telefon, cele cinci taburi încap pe un rând */
+  .biblioraft__taburi { flex-wrap: nowrap; gap: 2px; padding-left: 0.2rem; }
+  .biblioraft__tab { padding: 0.34rem 0.5rem 0.4rem; font-size: 0.77rem; }
+  .biblioraft__tab[aria-selected="true"] { padding-bottom: 0.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .biblioraft__tab, .biblioraft__foaie, .biblioraft__link { transition: none; }
+  .biblioraft__pagina { animation: none; }
 }
 .nota-mana__buzunar {
   --adanc: 30px;                   /* cât din bilet e în buzunar (cu el se schimbă și cei 62 px de sus) */

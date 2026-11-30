@@ -1124,41 +1124,32 @@ function renderFooter(basePath) {
   const year = new Date().getFullYear();
   /* Footerul cu buzunar (Acasă, singura pagină cu biletul `.nota-mana`): antetul, mereu la
      vedere, are deja Acasă / Despre / Lecții / Teste / Atelier, deci footerul nu le mai repetă.
-     Duce în schimb acolo unde din Acasă nu se ajunge dintr-un pas, ca niște propoziții pe care
-     elevul le termină: începutul e scris de mână (ca biletul), iar fiecare continuare e o
-     etichetă pe care se poate da clic. Examenele stau pe două etichete împărțite (Evaluarea
-     Națională: a VI-a, a VIII-a; admiterea la: Drept, Poliție, Câmpina). Numele sitului,
-     deviza și paginile legale stau pe rândul de jos. (Butonul „Scrie-i profesorului” rămâne
-     în pagină, ascuns: biletul din buzunar îl apasă.) */
+     E un biblioraft: taburi ca separatoarele unui dosar (a VI-a, a VIII-a, Bacalaureat,
+     Admitere, Atelier); fiecare elev își deschide examenul și vede doar ce-i trebuie, câteva
+     linkuri, fiecare cu o explicație scurtă. Tabul ales ultima dată rămâne deschis data
+     viitoare (în browserul lui). Numele sitului, deviza și paginile legale stau pe rândul de
+     jos. (Butonul „Scrie-i profesorului” rămâne în pagină, ascuns: biletul din buzunar îl
+     apasă.) */
   if (document.querySelector(".nota-mana")) {
+    const deschis = (() => {
+      try { return localStorage.getItem("atelier.biblioraft"); } catch { return null; }
+    })();
+    const activ = BIBLIORAFT.some((s) => s.id === deschis) ? deschis : "bac";
+    const taburi = BIBLIORAFT.map((s) => `
+          <button type="button" class="biblioraft__tab" role="tab" id="biblioraft-tab-${s.id}"
+            aria-controls="biblioraft-${s.id}" aria-selected="${s.id === activ}" tabindex="${s.id === activ ? 0 : -1}"
+            data-separator="${s.id}" style="--c: ${s.culoare}">${s.eticheta}</button>`).join("");
+    const pagini = BIBLIORAFT.map((s) => `
+          <div class="biblioraft__pagina" role="tabpanel" id="biblioraft-${s.id}" aria-labelledby="biblioraft-tab-${s.id}"${s.id === activ ? "" : " hidden"}>
+            ${s.linkuri.map(([href, titlu, ce]) => `<a class="biblioraft__link" href="${href}"><b>${titlu}</b><span>${ce}</span></a>`).join("\n            ")}
+          </div>`).join("");
+    const culoare = BIBLIORAFT.find((s) => s.id === activ).culoare;
     mount.innerHTML = `
     <footer class="site-footer site-footer--buzunar">
-      <nav class="container site-footer__drumuri" aria-label="Drumuri prin sit">
-        <span class="site-footer__loc" aria-hidden="true"></span>
-        <p class="drum">
-          <span class="drum__incep">Mă pregătesc pentru</span>
-          <span class="drum__etichete">
-            <span class="drum__grup"><span class="drum__nume">Evaluarea Națională</span><a href="/teste/clasa-6/" aria-label="Evaluarea Națională, clasa a VI-a">a VI-a</a><a href="/teste/clasa-8/" aria-label="Evaluarea Națională, clasa a VIII-a">a VIII-a</a></span>
-            <a class="drum__eticheta" href="/teste/clasa-12/">Bacalaureat</a>
-            <span class="drum__grup"><span class="drum__nume">admiterea la</span><a href="/teste/admitere-drept/" aria-label="Admiterea la Facultatea de Drept">Drept</a><a href="/teste/admitere-politie/" aria-label="Admiterea la Academia de Poliție">Poliție</a><a href="/teste/admitere-campina/" aria-label="Admiterea la Școala de Agenți de Poliție Câmpina">Câmpina</a></span>
-          </span>
-        </p>
-        <div class="drum__rand">
-          <p class="drum">
-            <span class="drum__incep">Pentru Bac, recapitulez</span>
-            <span class="drum__etichete">
-              <a class="drum__eticheta" href="/lectii/lectura/luceafarul/">„Luceafărul”</a>
-              <a class="drum__eticheta" href="/lectii/literatura-liceu/simbolismul/">simbolismul</a>
-              <a class="drum__eticheta" href="/lectii/redactare/textul-argumentativ/">textul argumentativ</a>
-            </span>
-          </p>
-          <p class="drum">
-            <span class="drum__incep">Vreau să văd</span>
-            <span class="drum__etichete">
-              <a class="drum__eticheta" href="/comunitate/#clasament">tot clasamentul</a>
-              <a class="drum__eticheta" href="/lectii/propuse/">lecțiile scrise de elevi</a>
-            </span>
-          </p>
+      <nav class="container biblioraft" aria-label="Pentru examenul tău">
+        <div class="biblioraft__taburi" role="tablist" aria-label="Pentru cine">${taburi}
+        </div>
+        <div class="biblioraft__foaie" style="--c: ${culoare}">${pagini}
         </div>
       </nav>
       <div hidden><button type="button" class="site-footer__contact" id="footer-contact">${isAdmin() ? "✉️ Mesaje" : "✉️ Scrie-i profesorului"}</button></div>
@@ -1199,4 +1190,66 @@ function renderFooter(basePath) {
   // "Scrie-i profesorului" opens the floating Messenger straight in the teacher
   // thread (pupil), the list (teacher) or the contact form (guest).
   mount.querySelector("#footer-contact")?.addEventListener("click", () => openMessenger({ teacher: true }));
+
+  // biblioraftul (doar pe Acasă): un clic pe tab deschide separatorul lui; din tastatură,
+  // săgețile stânga/dreapta trec la tabul vecin, Home/End la primul/ultimul
+  const raft = mount.querySelector(".biblioraft");
+  if (raft) {
+    const taburi = [...raft.querySelectorAll(".biblioraft__tab")];
+    const foaie = raft.querySelector(".biblioraft__foaie");
+    const deschide = (tab, cuFocus) => {
+      taburi.forEach((t) => {
+        const ales = t === tab;
+        t.setAttribute("aria-selected", String(ales));
+        t.tabIndex = ales ? 0 : -1;
+        document.getElementById(t.getAttribute("aria-controls")).hidden = !ales;
+      });
+      foaie.style.setProperty("--c", tab.style.getPropertyValue("--c"));
+      if (cuFocus) tab.focus();
+      try { localStorage.setItem("atelier.biblioraft", tab.dataset.separator); } catch { /* fără memorie: nu e grav */ }
+    };
+    taburi.forEach((t, i) => {
+      t.addEventListener("click", () => deschide(t, false));
+      t.addEventListener("keydown", (e) => {
+        const n = taburi.length;
+        const alt = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+        if (alt === undefined) return;
+        e.preventDefault();
+        deschide(taburi[alt], true);
+      });
+    });
+  }
 }
+
+/* Biblioraftul din footerul paginii Acasă: separatoarele (cu culoarea fiecăruia) și, pe fiecare,
+   linkurile, cu câte o explicație scurtă. */
+const BIBLIORAFT = [
+  { id: "vi", eticheta: "a VI-a", culoare: "#fbe6a2", linkuri: [
+    ["/teste/clasa-6/", "Teste de Evaluare Națională", "pentru clasa a VI-a"],
+    ["/lectii/morfologie/substantivul/", "Substantivul", "cazuri și funcții sintactice"],
+    ["/lectii/morfologie/adjectivul/", "Adjectivul", "acord și grade de comparație"],
+    ["/lectii/fonetica/grupurile-vocalice/", "Grupurile vocalice", "diftong, triftong, hiat"],
+  ] },
+  { id: "viii", eticheta: "a VIII-a", culoare: "#cfe6f4", linkuri: [
+    ["/teste/clasa-8/", "Teste de Evaluare Națională", "pentru clasa a VIII-a"],
+    ["/lectii/sintaxa-frazei/introducere/", "Sintaxa frazei", "fraza și propozițiile ei"],
+    ["/lectii/lectura/textul-narativ/", "Textul narativ", "lectură și înțelegere"],
+    ["/lectii/lectura/redactare-enunturi/", "Redactare", "de la 5 la 18 enunțuri"],
+  ] },
+  { id: "bac", eticheta: "Bacalaureat", culoare: "#f7d5d0", linkuri: [
+    ["/teste/clasa-12/", "Teste de Bacalaureat", "pentru clasa a XII-a"],
+    ["/lectii/lectura/luceafarul/", "„Luceafărul”", "poemul lui Eminescu, tablou cu tablou"],
+    ["/lectii/literatura-liceu/simbolismul/", "Simbolismul", "curentul, precursorii, trăsăturile"],
+    ["/lectii/redactare/textul-argumentativ/", "Textul argumentativ", "structura, cu un exemplu"],
+  ] },
+  { id: "admitere", eticheta: "Admitere", culoare: "#d8e8c3", linkuri: [
+    ["/teste/admitere-drept/", "Drept", "admiterea la Facultatea de Drept"],
+    ["/teste/admitere-politie/", "Poliție", "admiterea la Academia de Poliție"],
+    ["/teste/admitere-campina/", "Câmpina", "Școala de Agenți de Poliție"],
+  ] },
+  { id: "atelier", eticheta: "Atelier", culoare: "#e4daf4", linkuri: [
+    ["/comunitate/#clasament", "Clasamentul întreg", "toți elevii, după puncte"],
+    ["/comunitate/#provocare", "Provocarea zilei", "o întrebare nouă în fiecare zi"],
+    ["/lectii/propuse/", "Lecții scrise de elevi", "publicate de profesor"],
+  ] },
+];
