@@ -176,6 +176,25 @@ a.stiai__sursa:hover {
 /* cu buzunarul în footer, coloana „Contact” e de prisos: biletul face același lucru („mă
    găsești aici” deschide tot „Scrie-i profesorului”; butonul rămâne, ascuns, pentru el) */
 .site-footer:has(> .nota-mana) .site-footer__col:has(#footer-contact) { display: none; }
+/* footerul cu buzunar, mai scund cu 30% (era 230 px, acum vreo 160): rândul de jos e mai
+   strâns, iar pe ecranele late buzunarul nu mai stă deasupra coloanelor, ci lângă ele, în
+   dreapta, în locul rămas liber de la „Contact” */
+.site-footer:has(> .nota-mana) .site-footer__inner { padding-block: 0.3rem 0.6rem; }
+@media (min-width: 1060px) {
+  .site-footer:has(> .nota-mana) { position: relative; }
+  .site-footer > .nota-mana {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    pointer-events: none;          /* doar buzunarul prinde mouse-ul, nu tot rândul */
+  }
+  .site-footer > .nota-mana .nota-mana__buzunar { pointer-events: auto; }
+  .site-footer > .nota-mana + .site-footer__cols {
+    grid-template-columns: 1.4fr 1fr 1fr;
+    padding-right: 560px;          /* cât ocupă buzunarul (cu cutele de la capete) */
+  }
+}
 .nota-mana__buzunar {
   --adanc: 30px;                   /* cât din bilet e în buzunar (cu el se schimbă și cei 62 px de sus) */
   --strimb: -2deg;                 /* cât de strâmb e băgat biletul */
