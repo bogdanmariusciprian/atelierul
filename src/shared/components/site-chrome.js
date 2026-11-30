@@ -191,10 +191,13 @@ function initTheme() {
 }
 
 /**
- * Google One Tap for signed-out visitors — the small "Sign in with Google"
- * card Google shows (top-right) so login can happen from ANY page without
- * leaving it. The login page runs its own button + prompt, so we skip it
- * here. On a successful sign-in we reload so member/admin gating refreshes.
+ * Signing in from ANY page, for signed-out visitors. Google's One Tap card is
+ * drawn by Chrome itself (FedCM) and can't be restyled, so instead we show our
+ * own invitation: a handwritten note, taped under the header (top-right), with
+ * Google's official button inside (invitatie-cont.js). The login page runs its
+ * own button, so we skip it here. The Admitere Drept page must not change: it
+ * keeps Google's One Tap card. On a successful sign-in we reload so
+ * member/admin gating refreshes.
  */
 function initGuestOneTap() {
   if (window.__oneTapOn) return;
@@ -202,9 +205,15 @@ function initGuestOneTap() {
   if (location.pathname.includes("/comunitate/login")) return; // login page owns it
   window.__oneTapOn = true;
 
-  import("../scripts/google-onetap.js")
-    .then(({ mountGoogleSignIn }) => mountGoogleSignIn(null, { oneTap: true }))
-    .catch(() => {}); // Google's script blocked → simply no One Tap, no error
+  if (location.pathname.startsWith("/teste/admitere-drept/")) {
+    import("../scripts/google-onetap.js")
+      .then(({ mountGoogleSignIn }) => mountGoogleSignIn(null, { oneTap: true }))
+      .catch(() => {}); // Google's script blocked → simply no One Tap, no error
+  } else {
+    import("./invitatie-cont.js")
+      .then(({ aratInvitatia }) => aratInvitatia())
+      .catch(() => {}); // fără bilet: se poate intra tot din antet („Intră în cont”)
+  }
 
   supabase.auth.onAuthStateChange((event, session) => {
     if (event === "SIGNED_IN" && session?.user) window.location.reload();

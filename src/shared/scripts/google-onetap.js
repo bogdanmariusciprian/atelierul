@@ -70,10 +70,11 @@ function init(onError) {
  * Set up Google Sign-In on the current page.
  * @param {HTMLElement|null} container If given, Google's official button is
  *   rendered here. Pass null for the One Tap card only.
- * @param {{oneTap?: boolean, onError?: (e:any)=>void}} [opts]
+ * @param {{oneTap?: boolean, onError?: (e:any)=>void, buton?: object}} [opts]
  *   oneTap (default true) shows the top-right One Tap prompt too.
+ *   buton: extra renderButton options (e.g. width, locale), over the defaults.
  */
-export async function mountGoogleSignIn(container, { oneTap = true, onError } = {}) {
+export async function mountGoogleSignIn(container, { oneTap = true, onError, buton = {} } = {}) {
   try {
     await init(onError);
     if (container) {
@@ -84,6 +85,7 @@ export async function mountGoogleSignIn(container, { oneTap = true, onError } = 
         text: "continue_with",
         shape: "pill",
         logo_alignment: "left",
+        ...buton,
       });
     }
     if (oneTap) google.accounts.id.prompt();
