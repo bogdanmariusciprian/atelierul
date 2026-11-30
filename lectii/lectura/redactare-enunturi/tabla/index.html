@@ -11,57 +11,14 @@
 <link rel="stylesheet" href="../../../../src/site/styles/tabla-redactare.css">
 </head>
 <body>
-<header class="tr-cap">
-  <div class="tr-cap__in">
-    <a class="tr-inapoi" href="../" title="Înapoi la lecție" aria-label="Înapoi la lecție"><span aria-hidden="true">←</span></a>
-    <span class="tr-marca"><span class="tr-marca__icon" aria-hidden="true"></span>#LaTablă</span>
-    <span class="tr-lectie">De la 5 la 18 enunțuri</span>
-
-    <!-- TIPURILE DE ESEU, cu etichetele părților (Intro | Reper 1 | Reper 2 |
-         Reper 3 | Concluzie) și treptele lor („treapta:câte enunțuri pe
-         parte"). Stau AICI, nu și în script (vezi tabla-redactare.js). Un eseu
-         nou = încă un buton. -->
-    <div class="tr-tipuri" role="tablist" aria-label="Tipul eseului">
-      <button type="button" role="tab" class="tr-tip" data-tip="incadrare"
-        data-etichete="Intro|Reper 1 - trăsături|Reper 2 - scene semnificative|Reper 3 - structură și compoziție|Concluzie"
-        data-trepte="5:1,1,1,1,1;8:1,2,2,2,1;14:1,4,4,4,1;18:1,4,8,4,1">Încadrare în curent</button>
-      <button type="button" role="tab" class="tr-tip" data-tip="liric"
-        data-etichete="Intro|Reper 1 - trăsături|Reper 2 - două imagini poetice|Reper 3 - compoziție și limbaj|Concluzie"
-        data-trepte="5:1,1,1,1,1;8:1,2,2,2,1;14:1,4,4,4,1;18:1,4,8,4,1">Particularități (liric)</button>
-      <button type="button" role="tab" class="tr-tip" data-tip="personaj"
-        data-etichete="Intro|Reper 1 - statutul social, psihologic, moral|Reper 2 - o trăsătură, prin două scene|Reper 3 - două elemente de structură, compoziție, limbaj|Concluzie"
-        data-trepte="5:1,1,1,1,1;9:1,3,2,2,1;16:1,6,4,4,1;20:1,6,8,4,1"
-        data-indicii="1:statutul social|statutul psihologic|statutul moral">Construcția personajului</button>
-      <button type="button" role="tab" class="tr-tip" data-tip="relatie"
-        data-etichete="Intro|Reper 1 - statutul celor două personaje|Reper 2 - evoluția relației, prin două secvențe|Reper 3 - două elemente de structură, compoziție, limbaj|Concluzie"
-        data-trepte="5:1,1,1,1,1;12:1,6,2,2,1;16:1,6,4,4,1;20:1,6,8,4,1"
-        data-indicii="1:primul personaj, statutul social|primul personaj, statutul psihologic|primul personaj, statutul moral|al doilea personaj, statutul social|al doilea personaj, statutul psihologic|al doilea personaj, statutul moral">Relația dintre două personaje</button>
-    </div>
-
-    <!-- Treptele eseului deschis; le desenează scriptul. -->
-    <div class="tr-trepte" id="trepte" role="tablist" aria-label="Câte enunțuri"></div>
-
-    <div class="tr-unelte">
-      <button type="button" class="tr-btn" id="mic" title="Scris mai mic">A−</button>
-      <button type="button" class="tr-btn" id="mare" title="Scris mai mare">A+</button>
-      <button type="button" class="tr-btn tr-btn--sterge" id="goleste" title="Șterge tot ce e scris, pe toate treptele">Golește</button>
-    </div>
-  </div>
-  <!-- Starea („live", „se trimite…") și numărătoarea stau pe rândul lor, sub
-       bară: își schimbă lungimea la fiecare literă, iar pe rândul butoanelor
-       le-ar fi mutat din loc pe toate. -->
-  <div class="tr-cap__jos">
-    <span class="tr-stare" id="stare" aria-live="polite"></span>
-    <span class="tr-scrise" id="scrise"></span>
-  </div>
-</header>
-
-<main class="tr-zona">
-  <div class="tr-foaie" id="foaie"></div>
-  <!-- Fișa Word de sub enunțuri (0107): o urcă adminul, o văd toți. -->
-  <section class="tr-fisa" id="fisa" hidden aria-label="Fișa de lucru"></section>
-  <input type="file" id="alege-fisa" accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
-</main>
+<!-- Tot ce se vede îl desenează tabla-redactare.js: ecranul de start al
+     profesorului, lucrările, tabla orei, lucrul elevului pe cont propriu. -->
+<div id="app"></div>
+<div id="plutitor" class="plutitor" hidden></div>
+<div id="invitatie" class="invitatie" hidden></div>
+<dialog class="fe" id="fe"></dialog>
+<!-- Fișa lecției (Word ori PDF): o urcă doar profesorul. -->
+<input type="file" id="alege-fisa" accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
 
 <script type="module">
   // Tabla nu cheamă bara sitului, deci poarta o cheamă ea. Unealta se încarcă
