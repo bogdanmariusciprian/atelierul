@@ -1122,36 +1122,47 @@ function renderFooter(basePath) {
   if (!mount) return;
 
   const year = new Date().getFullYear();
-  /* Footerul cu buzunar (Acasă, singura pagină cu biletul `.nota-mana`): antetul, mereu la
-     vedere, are deja Acasă / Despre / Lecții / Teste / Atelier, deci footerul nu le mai repetă.
-     E un biblioraft: taburi ca separatoarele unui dosar (a VI-a, a VIII-a, Bacalaureat,
-     Admitere, Atelier); fiecare elev își deschide examenul și vede doar ce-i trebuie, câteva
-     linkuri, fiecare cu o explicație scurtă. Tabul ales ultima dată rămâne deschis data
-     viitoare (în browserul lui). Numele sitului, deviza și paginile legale stau pe rândul de
-     jos. (Butonul „Scrie-i profesorului” rămâne în pagină, ascuns: biletul din buzunar îl
-     apasă.) */
-  if (document.querySelector(".nota-mana")) {
+  /* Footerul e un biblioraft, pe toate paginile: antetul, mereu la vedere, are deja Acasă /
+     Despre / Lecții / Teste / Atelier, deci footerul nu le mai repetă. Taburi ca separatoarele
+     unui dosar (a VI-a, a VIII-a, Bacalaureat, Admitere, Atelier); fiecare elev își deschide
+     examenul și vede doar ce-i trebuie, câteva linkuri, fiecare cu o explicație scurtă.
+     Se deschide la tabul paginii în care ești (pe o pagină din biblioraft, linkul ei e marcat
+     „ești aici”), altfel la tabul ales ultima dată (ținut minte în browser), altfel la
+     Bacalaureat. Numele sitului, deviza și paginile legale stau pe rândul de jos.
+     „Scrie-i profesorului” stă în dreapta taburilor; pe Acasă, unde biletul din buzunar face
+     același lucru, butonul rămâne în pagină, ascuns (biletul îl apasă).
+     Pagina Admitere Drept nu se schimbă: are footerul de dinainte. */
+  const aici = location.pathname.replace(/index\.html$/, "");
+  if (!aici.startsWith("/teste/admitere-drept/")) {
+    const cuBilet = !!document.querySelector(".nota-mana");
     const deschis = (() => {
       try { return localStorage.getItem("atelier.biblioraft"); } catch { return null; }
     })();
-    const activ = BIBLIORAFT.some((s) => s.id === deschis) ? deschis : "bac";
+    const eAici = (href) => {
+      const [cale, ancora] = href.split("#");
+      return cale === aici && (!ancora || location.hash === `#${ancora}`);
+    };
+    const alPaginii = BIBLIORAFT.find((s) => s.linkuri.some(([href]) => href.split("#")[0] === aici));
+    const activ = alPaginii ? alPaginii.id : BIBLIORAFT.some((s) => s.id === deschis) ? deschis : "bac";
     const taburi = BIBLIORAFT.map((s) => `
           <button type="button" class="biblioraft__tab" role="tab" id="biblioraft-tab-${s.id}"
             aria-controls="biblioraft-${s.id}" aria-selected="${s.id === activ}" tabindex="${s.id === activ ? 0 : -1}"
             data-separator="${s.id}">${s.eticheta}</button>`).join("");
     const pagini = BIBLIORAFT.map((s) => `
           <div class="biblioraft__pagina" role="tabpanel" id="biblioraft-${s.id}" aria-labelledby="biblioraft-tab-${s.id}"${s.id === activ ? "" : " hidden"}>
-            ${s.linkuri.map(([href, titlu, ce]) => `<a class="biblioraft__link" href="${href}"><b>${titlu}</b><span>${ce}</span></a>`).join("\n            ")}
+            ${s.linkuri.map(([href, titlu, ce]) => `<a class="biblioraft__link" href="${href}"${eAici(href) ? ' aria-current="page"' : ""}><b>${titlu}</b><span>${ce}</span></a>`).join("\n            ")}
           </div>`).join("");
+    const scrie = `<button type="button" class="${cuBilet ? "site-footer__contact" : "biblioraft__scrie"}" id="footer-contact">${isAdmin() ? "✉️ Mesaje" : "✉️ Scrie-i profesorului"}</button>`;
     mount.innerHTML = `
-    <footer class="site-footer site-footer--buzunar">
+    <footer class="site-footer site-footer--biblioraft${cuBilet ? " site-footer--buzunar" : ""}">
       <nav class="container biblioraft" aria-label="Pentru examenul tău">
         <div class="biblioraft__taburi" role="tablist" aria-label="Pentru cine">${taburi}
         </div>
+        ${cuBilet ? "" : scrie}
         <div class="biblioraft__foaie">${pagini}
         </div>
       </nav>
-      <div hidden><button type="button" class="site-footer__contact" id="footer-contact">${isAdmin() ? "✉️ Mesaje" : "✉️ Scrie-i profesorului"}</button></div>
+      ${cuBilet ? `<div hidden>${scrie}</div>` : ""}
       <div class="container site-footer__inner">
         <p>&copy; ${year} ${APP_NAME} <span aria-hidden="true">·</span> Limba și literatura română, pe înțelesul tău.
           <span class="site-footer__legal"><a href="/termeni/">Termeni de utilizare</a> <span aria-hidden="true">·</span> <a href="/confidentialitate/">Confidențialitate</a></span></p>
@@ -1190,7 +1201,7 @@ function renderFooter(basePath) {
   // thread (pupil), the list (teacher) or the contact form (guest).
   mount.querySelector("#footer-contact")?.addEventListener("click", () => openMessenger({ teacher: true }));
 
-  // biblioraftul (doar pe Acasă): un clic pe tab deschide separatorul lui; din tastatură,
+  // biblioraftul: un clic pe tab deschide separatorul lui; din tastatură,
   // săgețile stânga/dreapta trec la tabul vecin, Home/End la primul/ultimul
   const raft = mount.querySelector(".biblioraft");
   if (raft) {
