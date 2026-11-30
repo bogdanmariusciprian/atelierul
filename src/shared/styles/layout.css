@@ -671,7 +671,8 @@ body:has(.admin-quick__panel:not([hidden])) .liceu-fab {
   padding: 0;
   list-style: none;
 }
-.cuprins__capitole ol { margin: 0.3rem 0 0; padding: 0; list-style: none; }
+/* titlurile paginilor, un pic mai la dreapta decât capitolele */
+.cuprins__capitole ol { margin: 0.3rem 0 0; padding: 0 0 0 0.9rem; list-style: none; }
 .cuprins__capitol {
   margin: 0;
   font-size: 0.74rem;
