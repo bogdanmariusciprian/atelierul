@@ -1122,7 +1122,42 @@ function renderFooter(basePath) {
   if (!mount) return;
 
   const year = new Date().getFullYear();
-  mount.innerHTML = `
+  /* Footerul cu buzunar (Acasă, singura pagină cu biletul `.nota-mana`): antetul, mereu la
+     vedere, are deja Acasă / Despre / Lecții / Teste / Atelier, deci footerul nu le mai repetă.
+     Duce în schimb acolo unde din Acasă nu se ajunge dintr-un pas: la testele fiecărui examen
+     și la două locuri din Atelier. Numele sitului, deviza și paginile legale stau pe rândul
+     de jos. (Coloana „Contact” rămâne în pagină, ascunsă din CSS: biletul îi apasă butonul.) */
+  if (document.querySelector(".nota-mana")) {
+    mount.innerHTML = `
+    <footer class="site-footer site-footer--buzunar">
+      <div class="container site-footer__cols">
+        <nav class="site-footer__col site-footer__col--examene" aria-label="Teste pe examene">
+          <p class="site-footer__head">Mă pregătesc pentru</p>
+          <div class="site-footer__perechi">
+            <a href="/teste/clasa-6/" title="Evaluarea Națională la clasa a VI-a">Evaluarea Națională VI</a>
+            <a href="/teste/admitere-drept/" title="Admiterea la Facultatea de Drept">Admitere Drept</a>
+            <a href="/teste/clasa-8/" title="Evaluarea Națională la clasa a VIII-a">Evaluarea Națională VIII</a>
+            <a href="/teste/admitere-politie/" title="Admiterea la Academia de Poliție">Admitere Poliție</a>
+            <a href="/teste/clasa-12/" title="Bacalaureat, clasa a XII-a">Bacalaureat</a>
+            <a href="/teste/admitere-campina/" title="Admiterea la Școala de Agenți de Poliție Câmpina">Admitere Câmpina</a>
+          </div>
+        </nav>
+        <nav class="site-footer__col" aria-label="În Atelier">
+          <p class="site-footer__head">În Atelier</p>
+          <a href="/comunitate/#clasament">Clasamentul întreg</a>
+          <a href="/lectii/propuse/">Lecții scrise de elevi</a>
+        </nav>
+        <div class="site-footer__col">
+          <p class="site-footer__head">Contact</p>
+          <button type="button" class="site-footer__contact" id="footer-contact">${isAdmin() ? "✉️ Mesaje" : "✉️ Scrie-i profesorului"}</button>
+        </div>
+      </div>
+      <div class="container site-footer__inner">
+        <p>&copy; ${year} ${APP_NAME} <span aria-hidden="true">·</span> Limba și literatura română, pe înțelesul tău.
+          <span class="site-footer__legal"><a href="/termeni/">Termeni de utilizare</a> <span aria-hidden="true">·</span> <a href="/confidentialitate/">Confidențialitate</a></span></p>
+      </div>
+    </footer>`;
+  } else mount.innerHTML = `
     <footer class="site-footer">
       <div class="container site-footer__cols">
         <div class="site-footer__col">

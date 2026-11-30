@@ -176,12 +176,29 @@ a.stiai__sursa:hover {
 /* cu buzunarul în footer, coloana „Contact” e de prisos: biletul face același lucru („mă
    găsești aici” deschide tot „Scrie-i profesorului”; butonul rămâne, ascuns, pentru el) */
 .site-footer:has(> .nota-mana) .site-footer__col:has(#footer-contact) { display: none; }
-/* footerul cu buzunar, mai scund cu 30% (era 230 px, acum vreo 160): rândul de jos e mai
-   strâns, iar pe ecranele late buzunarul nu mai stă deasupra coloanelor, ci lângă ele, în
-   dreapta, în locul rămas liber de la „Contact” */
-.site-footer:has(> .nota-mana) .site-footer__inner { padding-block: 0.3rem 0.6rem; }
+/* footerul cu buzunar (Acasă), scund (vreo 160 px, față de 230): pe ecranele late buzunarul
+   stă lângă coloane, în dreapta, nu deasupra lor. Conținutul lui (site-chrome.js): „Mă
+   pregătesc pentru” (cele șase examene, pe două coloane: școala în stânga, admiterile în
+   dreapta), „În Atelier” și, pe rândul de jos, situl, deviza și paginile legale. */
+.site-footer--buzunar .site-footer__cols {
+  grid-template-columns: auto auto;
+  justify-content: start;
+  column-gap: 2.5rem;
+  padding-block: 1rem 0.9rem;
+}
+.site-footer--buzunar > .nota-mana + .site-footer__cols { padding-top: 1rem; }
+.site-footer__perechi {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 1.4rem;
+  row-gap: 0.1rem;
+}
+.site-footer--buzunar .site-footer__inner { padding-block: 0.3rem 0.6rem; font-size: 0.85rem; }
+.site-footer__legal { margin-left: 0.9rem; white-space: nowrap; }
+.site-footer__legal a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 3px; }
+.site-footer__legal a:hover { color: var(--color-primary); text-decoration-color: currentColor; }
 @media (min-width: 1060px) {
-  .site-footer:has(> .nota-mana) { position: relative; }
+  .site-footer--buzunar { position: relative; }
   .site-footer > .nota-mana {
     position: absolute;
     top: 0;
@@ -190,11 +207,15 @@ a.stiai__sursa:hover {
     pointer-events: none;          /* doar buzunarul prinde mouse-ul, nu tot rândul */
   }
   .site-footer > .nota-mana .nota-mana__buzunar { pointer-events: auto; }
-  .site-footer > .nota-mana + .site-footer__cols {
-    grid-template-columns: 1.4fr 1fr 1fr;
-    padding-right: 560px;          /* cât ocupă buzunarul (cu cutele de la capete) */
+  .site-footer--buzunar > .nota-mana + .site-footer__cols {
+    padding-right: 520px;          /* cât ocupă buzunarul (cu cutele de la capete) */
   }
 }
+@media (max-width: 720px) {
+  .site-footer--buzunar .site-footer__cols { grid-template-columns: 1fr; row-gap: 0.8rem; }
+  .site-footer__legal { display: block; margin: 0.15rem 0 0; }
+}
+.site-footer__perechi a { white-space: nowrap; }
 .nota-mana__buzunar {
   --adanc: 30px;                   /* cât din bilet e în buzunar (cu el se schimbă și cei 62 px de sus) */
   --strimb: -2deg;                 /* cât de strâmb e băgat biletul */
