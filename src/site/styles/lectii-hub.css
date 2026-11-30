@@ -4,7 +4,7 @@
 
    Antetul are titlul în stânga și căutarea în dreapta. Dedesubt, capitolele
    I–VII ca semne de carte, apoi capitolul deschis: în stânga, deschiderea
-   lui (cifra romană mare, numele, o frază, capitolul vecin), în dreapta,
+   lui (cifra romană mare, numele, o frază, câte lecții are), în dreapta,
    lecțiile ca un cuprins, cu linie punctată până la „citește”.
 
    Culoarea domeniului (--c) e folosită cu măsură: cifrele romane,
@@ -269,22 +269,6 @@ a.lessons-search__hit.is-active {
 }
 .lx-dom__facut { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--color-success); font-weight: 600; }
 .lx-dom__facut svg { width: 0.9rem; height: 0.9rem; }
-.lx-pasi { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-top: 1.2rem; }
-.lx-pas {
-  padding: 0.45rem 0.8rem;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  background: var(--lx-alb);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: border-color 0.15s ease;
-}
-.lx-pas:hover:not(:disabled) { border-color: color-mix(in srgb, var(--c) 50%, var(--color-border)); }
-.lx-pas:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-.lx-pas:disabled { opacity: 0.4; cursor: default; }
 
 /* ---------- Cuprinsul capitolului ---------- */
 .lx-corp { min-width: 0; padding: 1.6rem 2rem; }
@@ -292,7 +276,8 @@ a.lessons-search__hit.is-active {
 /* Uneltele profesorului (când e cazul) trec sub titlu, pe rândul lor: nu
    iau loc din lățimea titlului. */
 .lx-rand { display: flex; flex-wrap: wrap; align-items: center; }
-.lx-rand__link {
+.lx-rand__in {
+  position: relative;
   flex: 1 1 100%;
   min-width: 0;
   display: flex;
@@ -301,10 +286,7 @@ a.lessons-search__hit.is-active {
   padding: 0.6rem 0;
   color: var(--color-text);
   font-size: 0.98rem;
-  text-decoration: none;
 }
-.lx-rand__link:hover { text-decoration: none; }
-.lx-rand__link:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 4px; }
 .lx-rand__nr {
   flex: none;
   width: 1.6rem;
@@ -316,8 +298,20 @@ a.lessons-search__hit.is-active {
 .lx-rand__nr svg { width: 1rem; height: 1rem; vertical-align: -0.12em; }
 .is-facut .lx-rand__nr { color: var(--color-success); }
 .lx-rand__corp { flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
-.lx-rand__titlu { font-weight: 650; line-height: 1.35; transition: color 0.15s ease; }
-.lx-rand__link:hover .lx-rand__titlu { color: color-mix(in srgb, var(--c) 85%, #000); }
+/* Titlul e linkul lecției; dunga lui invizibilă (::after) acoperă tot rândul,
+   ca rândul întreg să ducă la lecție. */
+.lx-rand__titlu {
+  color: inherit;
+  font-weight: 650;
+  line-height: 1.35;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+.lx-rand__titlu:hover { text-decoration: none; }
+.lx-rand__titlu::after { content: ""; position: absolute; inset: 0; border-radius: 4px; }
+.lx-rand__titlu:focus-visible { outline: none; }
+.lx-rand__titlu:focus-visible::after { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.lx-rand__in:hover:not(:has(.lx-semn--tabla:hover)) .lx-rand__titlu { color: color-mix(in srgb, var(--c) 85%, #000); }
 .lx-rand__rez { font-size: 0.84rem; line-height: 1.45; color: var(--color-text-muted); }
 .lx-rand__semne { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.25rem; }
 .lx-rand__semne:empty { display: none; }
@@ -360,6 +354,20 @@ a.lessons-search__hit.is-active {
   -webkit-mask: url("/assets/icons/tabla-bifa.svg") no-repeat center / contain;
   mask: url("/assets/icons/tabla-bifa.svg") no-repeat center / contain;
 }
+/* Eticheta tablei e un link aparte, deasupra rândului: duce direct la tablă. */
+a.lx-semn--tabla {
+  position: relative;
+  z-index: 1;
+  text-decoration: none;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+a.lx-semn--tabla:hover {
+  border-color: var(--c, var(--color-primary));
+  background: color-mix(in srgb, var(--c, var(--color-primary)) 9%, var(--lx-alb));
+  color: color-mix(in srgb, var(--c, var(--color-primary)) 85%, #000);
+  text-decoration: none;
+}
+a.lx-semn--tabla:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .lx-semn--bac {
   border-color: transparent;
   background: var(--c, var(--color-primary));
@@ -564,7 +572,5 @@ a.lessons-search__hit.is-active {
   .lx-deschidere__nr { font-size: 3.4rem; }
   .lx-deschidere__titlu { font-size: 1.7rem; }
   .lx-deschidere__despre { font-size: 0.98rem; }
-  /* Semnele de carte stau chiar deasupra; lecțiile urcă mai aproape de ele. */
-  .lx-pasi { display: none; }
   .lx-corp { padding: 0.8rem 1.2rem 1.1rem; }
 }

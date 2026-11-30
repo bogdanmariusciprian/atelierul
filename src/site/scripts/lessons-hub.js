@@ -3,7 +3,7 @@
 //
 // Sus, capitolele I–VII, ca semne de carte: câte unul pe domeniu. Dedesubt,
 // capitolul deschis: în stânga, deschiderea lui (cifra romană mare, numele,
-// o frază despre ce cuprinde, butoanele spre capitolul vecin); în dreapta,
+// o frază despre ce cuprinde, câte lecții are); în dreapta,
 // lecțiile lui, ca un cuprins, cu linie punctată până la „citește”.
 //
 // Apar DOAR lecțiile gata. Cele încă în pregătire nu apar nicăieri pe
@@ -166,27 +166,35 @@ function uneltaAdmin(lesson, bac) {
 function randMarkup(lesson, index, basePath) {
   const bac = !!lesson.slug && _bac.has(lesson.slug);
   const facut = arataProgres() && terminata(lesson);
+  const href = `${basePath}${lesson.href}`;
   /* Semnele sunt cuvinte, nu iconițe de ghicit: „Tablă interactivă" se citește
-     din prima. Doar semnul tablei are și desenul lui, ca pe lecție. */
+     din prima. Doar semnul tablei are și desenul lui, ca pe lecție, și e și
+     ușa spre ea: duce direct la tabla lecției (adresa lecției plus „tabla/",
+     cum sunt așezate în folder; vezi board-material.js). */
   const semne = [
-    lesson.board ? `<span class="lx-semn lx-semn--tabla">Tablă interactivă</span>` : "",
+    lesson.board
+      ? `<a class="lx-semn lx-semn--tabla" href="${href.replace(/\/?$/, "/")}tabla/"
+            title="Deschide direct tabla lecției">Tablă interactivă</a>`
+      : "",
     lesson.pdf ? `<span class="lx-semn">PDF</span>` : "",
     lesson.deElev ? `<span class="lx-semn">Scrisă de un elev</span>` : "",
     bac ? semnulBac() : "",
   ].join("");
-  const href = `${basePath}${lesson.href}`;
+  /* Titlul e linkul lecției, întins (din CSS) peste tot rândul: rândul se apasă
+     tot, ca până acum, iar eticheta tablei rămâne un link aparte, deasupra lui.
+     Un link nu poate sta în alt link, de aceea rândul nu mai e el însuși link. */
   return `
     <li class="lx-rand${facut ? " is-facut" : ""}">
-      <a class="lx-rand__link" href="${href}">
+      <div class="lx-rand__in">
         <span class="lx-rand__nr" aria-hidden="true">${facut ? BIFA : index}</span>
         <span class="lx-rand__corp">
-          <span class="lx-rand__titlu">${scapa(lesson.title)}</span>
+          <a class="lx-rand__titlu" href="${href}">${scapa(lesson.title)}</a>
           ${lesson.summary ? `<span class="lx-rand__rez">${scapa(lesson.summary)}</span>` : ""}
           <span class="lx-rand__semne">${semne}</span>
         </span>
         <span class="lx-rand__pct" aria-hidden="true"></span>
         <span class="lx-rand__stare">${facut ? "terminată" : "citește"}</span>
-      </a>
+      </div>
       ${uneltaAdmin(lesson, bac)}
     </li>`;
 }
@@ -608,7 +616,6 @@ export function renderLessonsHub(basePath = "") {
   if (!mount) return;
 
   const catalog = toateLectiile();
-  const ultim = LESSON_DOMAINS.length - 1;
 
   /* Semnele de carte: cifra romană a capitolului și numele domeniului. */
   const semne = LESSON_DOMAINS.map((domain, i) => `
@@ -632,10 +639,6 @@ export function renderLessonsHub(basePath = "") {
             <h2 class="lx-deschidere__titlu">${domain.label}</h2>
             ${DESPRE[domain.slug] ? `<p class="lx-deschidere__despre">${DESPRE[domain.slug]}</p>` : ""}
             <p class="lx-dom__meta">${metaMarkup(lessons)}</p>
-            <div class="lx-pasi">
-              <button type="button" class="lx-pas" data-pas="-1" ${i === 0 ? "disabled" : ""}>← Capitolul de dinainte</button>
-              <button type="button" class="lx-pas" data-pas="1" ${i === ultim ? "disabled" : ""}>Capitolul următor →</button>
-            </div>
           </div>
         </header>
         <div class="lx-corp">
@@ -688,14 +691,6 @@ export function renderLessonsHub(basePath = "") {
       const urm = tabs[(i + pas + tabs.length) % tabs.length];
       urm.focus();
       urm.click();
-    });
-  });
-
-  // „Capitolul de dinainte" / „Capitolul următor", din deschiderea capitolului.
-  mount.querySelectorAll(".lx-pas").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const i = LESSON_DOMAINS.findIndex((d) => d.slug === btn.closest(".lx-dom").id) + Number(btn.dataset.pas);
-      if (LESSON_DOMAINS[i]) deschide(LESSON_DOMAINS[i].slug);
     });
   });
 
