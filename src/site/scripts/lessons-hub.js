@@ -1,8 +1,14 @@
 // =========================================================
-// Lessons hub: an "explorer" — domains as tabs on the left, the
-// selected domain's lessons on the right (each a progress-ring node).
-// Only one domain is shown at a time, so the whole page doesn't scroll.
-// Data comes from the shared modules (DRY): domains + lessons.
+// Pagina Lecții: domeniile în stânga, lecțiile domeniului ales în dreapta.
+//
+// În dreapta stau ÎNTÂI lecțiile gata, ca listă de deschis, iar DEDESUBT,
+// separat și mai discret, cele încă în pregătire (doar titlurile). Așa se
+// vede dintr-o privire ce se poate citi acum. Pagina se derulează normal;
+// lista de domenii rămâne lipită sus cât derulezi.
+//
+// Datele vin din modulele comune (DRY): domenii + lecții. Lecțiile PDF,
+// cele scrise de elevi, semnul „BAC" și filele stau în bază și se aduc o
+// dată pe pagină; când vin, pagina se redesenează.
 // =========================================================
 import { LESSON_DOMAINS } from "../../shared/scripts/domains.js";
 import { LESSONS } from "../../shared/scripts/lessons-index.js";
@@ -16,28 +22,37 @@ import {
 } from "../../shared/scripts/lesson-tabs-repo.js";
 import { lectiiPdf, urcaPdf, inlocuiestePdf, stergePdf } from "../../shared/scripts/lesson-pdf-repo.js";
 
-let _progressSynced = false; // pull server completion state once per page
+let _progressSynced = false; // starea de pe server se aduce o dată pe pagină
+
+/* Ce cuprinde fiecare domeniu, într-o frază: sub titlul domeniului, ca
+   elevul să știe unde a intrat înainte să citească lista. */
+const DESPRE = {
+  morfologie: "Părțile de vorbire: ce sunt, cum își schimbă forma și cum le recunoști în text.",
+  vocabular: "Cuvintele și sensurile lor: cum se formează, de unde vin și cum se leagă între ele.",
+  fonetica: "Sunetele limbii române: vocale, consoane, silabe, accent și scrierea corectă.",
+  "sintaxa-frazei": "Cum se leagă propozițiile într-o frază și cum o analizezi pas cu pas.",
+  redactare: "Cum scrii un text bun: argumentare, descriere, rezumat, caracterizare, eseu.",
+  lectura: "Cum citești și înțelegi un text, de la ideea principală la figurile de stil.",
+  "literatura-liceu": "Opere și curente literare pentru liceu și pentru bacalaureat.",
+};
 
 /* LECȚIILE SCRISE DE ELEVI (0089) stau în bază, nu în catalogul din cod: se
    publică din panou, fără commit, deci codul n-are de unde le ști. Se aduc o
-   dată pe pagină și se așază la coada domeniului lor, după lecțiile tale.
-   Până vin, hubul arată ce știe; când vin, se redesenează. */
+   dată pe pagină și se așază la coada domeniului lor, după lecțiile tale. */
 let _propuseAduse = false;
 let _propuse = [];
 
 /* SEMNUL „BAC" (0103) stă tot în bază: îl pune Marius din pagină, cu
-   comutatorul de lângă fiecare lecție, fără commit. Se aduce o dată pe pagină,
-   ca lecțiile elevilor. Comutatorul apare doar în domeniile de aici; semnul
-   pus se vede la oricine. */
+   comutatorul de lângă fiecare lecție, fără commit. Comutatorul apare doar în
+   domeniile de aici; semnul pus se vede la oricine. */
 const DOMENII_BAC = ["literatura-liceu"];
 let _bacAdus = false;
 let _bac = new Set();
 
 /* FILELE DIN PANOU (0104): „Toate", apoi filele domeniului („Curente
    literare", „Opere", câte mai pune Marius). O lecție stă în oricâte file,
-   după eticheta pusă de el din pagină. Eticheta NU se vede lângă titlu, ca
-   „BAC": e doar locul în care se găsește lecția. Toate stau în bază și se aduc
-   o dată pe pagină. */
+   după eticheta pusă de el din pagină. Eticheta NU se vede lângă titlu: e
+   doar locul în care se găsește lecția. */
 const DOMENII_CU_FILE = ["literatura-liceu"];
 let _fileAduse = false;
 let _file = [];                    // [{ id, domeniu, nume, ordine }], în ordine
@@ -47,12 +62,13 @@ let _editez = null;                // { domeniu, id } cât adminul scrie un nume
 let _eroareFila = "";
 
 /* LECȚIILE PDF (0105): urcate de Marius din panou, doar la Literatură (liceu).
-   Stau în bază și se aduc o dată pe pagină, ca lecțiile elevilor; se deschid
-   pe pagina-șablon `lectii/pdf/#adresa`. */
+   Se deschid pe pagina-șablon `lectii/pdf/#adresa`. */
 const DOMENII_PDF = ["literatura-liceu"];
 let _pdfAduse = false;
 let _pdf = [];                     // rândurile din `lectii_pdf`
 let _formPdf = null;               // domeniul în care e deschis formularul de urcare
+
+let _cautareLegata = false;        // căutarea stă în antet, deci se leagă o singură dată
 
 const fileleDomeniului = (domeniu) => _file.filter((f) => f.domeniu === domeniu);
 const inFila = (filaId, lesson) => !!lesson.slug && !!_etichete.get(filaId)?.has(lesson.slug);
@@ -66,15 +82,30 @@ function filaActiva(domeniu) {
 const scapa = (s) => String(s).replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-const semnulBac = () =>
-  `<span class="track-node__bac" role="img"
-         aria-label="Lecție pentru bacalaureat">BAC</span>`;
+/** O lecție se poate deschide: are pagină. Celelalte sunt doar plănuite. */
+const eGata = (l) => !!(l.ready && l.href);
 
-/** Catalogul din cod, lecțiile PDF și lecțiile publicate de elevi, în aceeași formă. */
+/** Cuvântul de după număr: „1 lecție", „7 lecții", „20 de lecții". */
+const lectiiDupa = (n) =>
+  n === 1 ? "lecție" : `${n % 100 >= 20 || (n > 0 && n % 100 === 0) ? "de " : ""}lecții`;
+
+/** Elevul are progres de arătat; vizitatorul n-are încă, profesorul nu joacă. */
+const arataProgres = () => isLoggedIn() && !isAdmin();
+const terminata = (l) => !!l.slug && isLessonDone(l.slug);
+
+const semnulBac = () =>
+  `<span class="lx-semn lx-semn--bac" title="Lecție pentru bacalaureat">BAC</span>`;
+
+const BIFA = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>`;
+const SAGEATA = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+
 /* Fișele PDF stau în ordine alfabetică, nu în ordinea urcării. Cu `numeric`,
    „L. 9" vine înaintea lui „L. 10", ca la numere, nu ca la litere. */
 const alfabetic = (a, b) => a.titlu.localeCompare(b.titlu, "ro", { numeric: true, sensitivity: "base" });
 
+/** Catalogul din cod, lecțiile PDF și lecțiile publicate de elevi, în aceeași formă. */
 function toateLectiile() {
   const pdf = [..._pdf].sort(alfabetic).map((p) => ({
     domain: p.domeniu,
@@ -90,191 +121,111 @@ function toateLectiile() {
     slug: `propusa-${l.slug}`,
     title: l.title,
     href: `lectii/propuse/#${l.slug}`,
-    summary: "Lecție scrisă de un elev.",
+    summary: "",
     ready: true,
     deElev: true,
   }))];
 }
 
-/** Ring progress for a lesson: 100% once its page was marked finished.
- *  Keyed by the STABLE lesson slug (not the URL). */
-function lessonProgress(lesson) {
-  if (!lesson.slug) return 0;
-  return isLessonDone(lesson.slug) ? 100 : 0;
-}
-
-/**
- * One node in a domain's lesson track: circular index + progress ring,
- * with the lesson label beside it. `progress` is 0–100 (percent
- * complete); 0 until connected to the logged-in user's data. The ring
- * uses pathLength="100" so the dasharray value is the percentage.
- */
-function nodeMarkup(lesson, index, basePath, progress = 0) {
-  const bac = !!lesson.slug && _bac.has(lesson.slug);
-  /* Comutatorul stă în afara legăturii lecției: un buton nu are voie să stea
-     într-un link. Doar adminul îl vede, doar la domeniile cu semn. */
-  const comutator = lesson.slug && isAdmin() && DOMENII_BAC.includes(lesson.domain)
-    ? `<button class="track-node__bac-comutator${bac ? " is-on" : ""}" type="button"
-               data-bac="${lesson.slug}" aria-pressed="${bac}"
-               title="${bac ? "Scoate semnul BAC" : "Pune semnul BAC"}">BAC</button>`
-    : "";
-  /* Etichetele, tot doar pentru admin: câte un comutator pe filă. */
-  const etichete = lesson.slug && isAdmin() && DOMENII_CU_FILE.includes(lesson.domain)
+/** Uneltele adminului, la capătul rândului: etichetele (0104), „BAC", PDF-ul. */
+function uneltaAdmin(lesson, bac) {
+  if (!lesson.slug || !isAdmin()) return "";
+  const etichete = DOMENII_CU_FILE.includes(lesson.domain)
     ? fileleDomeniului(lesson.domain).map((f) => {
         const pus = inFila(f.id, lesson);
-        return `<button class="track-node__eticheta${pus ? " is-on" : ""}" type="button"
+        return `<button class="lx-admin__fila${pus ? " is-on" : ""}" type="button"
                         data-fila="${f.id}" data-slug="${lesson.slug}" aria-pressed="${pus}"
                         title="${pus ? "Scoate din fila" : "Pune în fila"} „${scapa(f.nume)}”">${scapa(f.nume)}</button>`;
       }).join("")
     : "";
-  /* La lecțiile PDF, adminul le mai poate înlocui fișierul ori le poate șterge. */
-  const pdfUnelte = lesson.pdf && isAdmin()
-    ? `<button class="track-node__pdf-unealta" type="button" data-inlocuieste="${lesson.slug}"
+  const comutator = DOMENII_BAC.includes(lesson.domain)
+    ? `<button class="lx-admin__bac${bac ? " is-on" : ""}" type="button"
+               data-bac="${lesson.slug}" aria-pressed="${bac}"
+               title="${bac ? "Scoate semnul BAC" : "Pune semnul BAC"}">BAC</button>`
+    : "";
+  const pdf = lesson.pdf
+    ? `<button class="lx-admin__pdf" type="button" data-inlocuieste="${lesson.slug}"
                title="Pune alt PDF în locul acestuia">înlocuiește</button>
-       <button class="track-node__pdf-unealta track-node__pdf-unealta--sterge" type="button"
+       <button class="lx-admin__pdf lx-admin__pdf--sterge" type="button"
                data-sterge-pdf="${lesson.slug}" title="Șterge lecția">șterge</button>`
     : "";
-  const unelte = comutator || etichete || pdfUnelte
-    ? `<span class="track-node__admin">${etichete}${comutator}${pdfUnelte}</span>`
+  return etichete || comutator || pdf
+    ? `<span class="lx-admin">${etichete}${comutator}${pdf}</span>`
     : "";
-  const ready = lesson.ready && lesson.href;
-  const ring = `
-    <svg class="node__ring" viewBox="0 0 100 100" aria-hidden="true">
-      <circle class="node__track" cx="50" cy="50" r="42" pathLength="100" />
-      <circle class="node__progress" cx="50" cy="50" r="42" pathLength="100"
-              style="stroke-dasharray: ${progress} 100" />
-    </svg>
-    <span class="node__index">${index}</span>`;
-  const summary = lesson.summary
-    ? `<span class="track-node__summary">${lesson.summary}</span>`
-    : "";
-
-  // Semnul de tablă: doar iconul, fără cuvinte, ca traseul să rămână o listă
-  // de titluri. Ce înseamnă se află la hover și la focus.
-  //
-  // Stă ÎN titlu, nu lângă el, dinadins: e o însușire a lecției ăleia, nu un
-  // buton de sine stătător. De-aia n-are nici `tabindex` – un element pe care
-  // se poate ajunge cu tastatura n-are voie să stea într-un link. Cine merge
-  // cu tastatura ajunge pe legătura lecției, iar lămurirea se arată atunci.
-  const tabla = lesson.board
-    ? `<span class="track-node__board" role="img"
-             aria-label="Lecția asta are tablă interactivă"
-             data-tip="Lecția asta are tablă interactivă"></span>`
-    : "";
-
-  /* Lecțiile scrise de elevi se văd de la o poștă că sunt ale lor. Nu ca să fie
-     puse mai jos, ci fiindcă cine citește are dreptul să știe cine a scris. */
-  const deElev = lesson.deElev
-    ? `<span class="track-node__pupil" role="img"
-             aria-label="Lecție scrisă de un elev"
-             data-tip="Lecție scrisă de un elev">elev</span>`
-    : "";
-
-  // Planned title (no page yet): non-clickable, marked "în curând".
-  if (!ready) {
-    return `
-      <li class="track-node track-node--soon">
-        <span class="node">${ring}</span>
-        <span class="track-node__label">
-          <span class="track-node__title">${lesson.title}${tabla}${bac ? semnulBac() : ""}
-            <span class="track-node__soon">în curând</span>
-          </span>
-          ${summary}
-        </span>
-      </li>`;
-  }
-
-  const href = `${basePath}${lesson.href}`;
-  return `
-    <li class="track-node">
-      <a class="node" href="${href}" aria-label="${lesson.title}">${ring}</a>
-      <a class="track-node__label" href="${href}">
-        <span class="track-node__title">${lesson.title}${tabla}${deElev}${bac ? semnulBac() : ""}</span>
-        ${summary}
-      </a>
-      ${unelte}
-    </li>`;
-}
-
-/** Fold diacritics + case so "virgula" also finds „Virgulă”. */
-function fold(s) {
-  return String(s)
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "");
 }
 
 /**
- * Global lesson search — type anything, get matching lessons across ALL
- * domains instantly (title + summary), with the domain shown as a chip.
- * Ready lessons link straight to their page; planned ones say "în curând".
+ * Un rând din lista lecțiilor gata: numărul (ori bifa, dacă ai terminat-o),
+ * titlul, o frază despre ce cuprinde, semnele ei (tablă, PDF, elev, BAC)
+ * și, în dreapta, ce se întâmplă la clic.
  */
-function initLessonsSearch(mount, basePath) {
-  const input = mount.querySelector("#lessons-search");
-  const results = mount.querySelector("#lessons-search-results");
-  if (!input || !results) return;
-
-  const domainOf = (slug) => LESSON_DOMAINS.find((d) => d.slug === slug);
-
-  const show = (q) => {
-    const fq = fold(q.trim());
-    if (fq.length < 2) {
-      results.hidden = true;
-      results.innerHTML = "";
-      return;
-    }
-    const hits = toateLectiile().filter((l) => fold(`${l.title} ${l.summary || ""}`).includes(fq)).slice(0, 8);
-    results.innerHTML = hits.length
-      ? hits
-          .map((l) => {
-            const d = domainOf(l.domain);
-            const chip = d ? `<span class="lessons-search__chip" style="--c:${d.color}">${d.label}</span>` : "";
-            return l.ready && l.href
-              ? `<a class="lessons-search__hit" href="${basePath}${l.href}">${chip}<span>${l.title}</span></a>`
-              : `<span class="lessons-search__hit lessons-search__hit--soon">${chip}<span>${l.title}</span><em>în curând</em></span>`;
-          })
-          .join("")
-      : `<p class="lessons-search__none">Nicio lecție nu se potrivește. Încearcă alt cuvânt.</p>`;
-    results.hidden = false;
-  };
-
-  input.addEventListener("input", () => show(input.value));
-  input.addEventListener("focus", () => show(input.value));
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest(".lessons-search")) results.hidden = true;
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") results.hidden = true;
-  });
-
-  // Keyboard navigation: ↓/↑ walk the results, Enter opens the active one.
-  input.addEventListener("keydown", (e) => {
-    if (results.hidden) return;
-    const hits = [...results.querySelectorAll("a.lessons-search__hit")];
-    if (!hits.length) return;
-    const cur = hits.findIndex((h) => h.classList.contains("is-active"));
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      const next = e.key === "ArrowDown" ? (cur + 1) % hits.length : (cur - 1 + hits.length) % hits.length;
-      hits.forEach((h, i) => h.classList.toggle("is-active", i === next));
-      hits[next].scrollIntoView({ block: "nearest" });
-    } else if (e.key === "Enter" && cur >= 0) {
-      e.preventDefault();
-      hits[cur].click();
-    }
-  });
+function randMarkup(lesson, index, basePath) {
+  const bac = !!lesson.slug && _bac.has(lesson.slug);
+  const facut = arataProgres() && terminata(lesson);
+  /* Semnele sunt cuvinte, nu iconițe de ghicit: „Tablă interactivă" se citește
+     din prima. Doar semnul tablei are și desenul lui, ca pe lecție. */
+  const semne = [
+    lesson.board ? `<span class="lx-semn lx-semn--tabla">Tablă interactivă</span>` : "",
+    lesson.pdf ? `<span class="lx-semn">PDF</span>` : "",
+    lesson.deElev ? `<span class="lx-semn">Scrisă de un elev</span>` : "",
+    bac ? semnulBac() : "",
+  ].join("");
+  const href = `${basePath}${lesson.href}`;
+  return `
+    <li class="lx-rand${facut ? " is-facut" : ""}">
+      <a class="lx-rand__link" href="${href}">
+        <span class="lx-rand__nr" aria-hidden="true">${facut ? BIFA : String(index).padStart(2, "0")}</span>
+        <span class="lx-rand__corp">
+          <span class="lx-rand__titlu">${scapa(lesson.title)}</span>
+          ${lesson.summary ? `<span class="lx-rand__rez">${scapa(lesson.summary)}</span>` : ""}
+          <span class="lx-rand__semne">${semne}</span>
+        </span>
+        <span class="lx-rand__stare">${facut ? "Terminată" : "Deschide"}${facut ? "" : SAGEATA}</span>
+      </a>
+      ${uneltaAdmin(lesson, bac)}
+    </li>`;
 }
 
-/** Lista unui domeniu, după fila deschisă. Numerele încep de la 1 în fiecare filă. */
-function trackMarkup(domeniu, lessons, basePath) {
+/** Lecțiile plănuite: doar titlurile, pe două coloane, fără legături. */
+function urmeazaMarkup(lessons) {
+  if (!lessons.length) return "";
+  return `
+    <section class="lx-urm" aria-label="Lecții în pregătire">
+      <div class="lx-urm__cap">
+        <h3 class="lx-urm__titlu">În pregătire</h3>
+        <span class="lx-urm__nr">${lessons.length}</span>
+        <p class="lx-urm__nota">Lecții plănuite, care nu sunt încă gata.</p>
+      </div>
+      <ul class="lx-urm__lista">${lessons
+        .map((l) => `<li>${scapa(l.title)}${l.slug && _bac.has(l.slug) ? semnulBac() : ""}</li>`)
+        .join("")}</ul>
+    </section>`;
+}
+
+/** Listele unui domeniu, după fila deschisă: întâi cele gata, apoi cele plănuite. */
+function listeMarkup(domeniu, lessons, basePath) {
   const activa = filaActiva(domeniu);
   const arata = activa === "toate" ? lessons : lessons.filter((l) => inFila(activa, l));
-  if (arata.length) {
-    return `<ol class="lesson-track">${arata
-      .map((l, i) => nodeMarkup(l, i + 1, basePath, lessonProgress(l)))
-      .join("")}</ol>`;
+  if (!arata.length) {
+    return `<p class="lx-gol">${lessons.length ? "Nicio lecție în fila asta încă." : "În curând."}</p>`;
   }
-  return `<p class="lesson-track__empty">${lessons.length ? "Nicio lecție în fila asta încă." : "În curând."}</p>`;
+  const gata = arata.filter(eGata);
+  const lista = gata.length
+    ? `<ol class="lx-lista">${gata.map((l, i) => randMarkup(l, i + 1, basePath)).join("")}</ol>`
+    : `<p class="lx-gol">Nicio lecție gata încă. Prima e pe drum.</p>`;
+  return lista + urmeazaMarkup(arata.filter((l) => !eGata(l)));
+}
+
+/** Sub titlul domeniului: câte sunt gata, câte vin și, la elev, câte a terminat. */
+function metaMarkup(lessons) {
+  const gata = lessons.filter(eGata);
+  const urm = lessons.length - gata.length;
+  const bucati = [`<span><b>${gata.length}</b> ${lectiiDupa(gata.length)} gata</span>`];
+  if (urm) bucati.push(`<span>${urm} în pregătire</span>`);
+  if (arataProgres() && gata.length) {
+    bucati.push(`<span class="lx-dom__facut">${BIFA}ai terminat ${gata.filter(terminata).length} din ${gata.length}</span>`);
+  }
+  return bucati.join(`<span class="lx-punct" aria-hidden="true">·</span>`);
 }
 
 /** Rândul cu file de deasupra listei. Gol dacă domeniul n-are file (și nu ești admin). */
@@ -286,33 +237,33 @@ function fileMarkup(domeniu, lessons) {
   const activa = filaActiva(domeniu);
   const numar = (id) => (id === "toate" ? lessons.length : lessons.filter((l) => inFila(id, l)).length);
   const camp = (valoare) => `
-    <span class="domain-subtab domain-subtab--edit">
-      <input class="domain-subtab__input" type="text" maxlength="40" value="${scapa(valoare)}"
+    <span class="lx-fila lx-fila--edit">
+      <input class="lx-fila__input" type="text" maxlength="40" value="${scapa(valoare)}"
              placeholder="Numele filei" aria-label="Numele filei" />
-      ${_eroareFila ? `<span class="domain-subtab__eroare">${scapa(_eroareFila)}</span>` : ""}
+      ${_eroareFila ? `<span class="lx-fila__eroare">${scapa(_eroareFila)}</span>` : ""}
     </span>`;
 
   const butoane = [{ id: "toate", nume: "Toate" }, ...file].map((f) => {
     if (_editez && _editez.domeniu === domeniu && _editez.id === f.id) return camp(f.nume);
     const e = f.id === activa;
     const adminFila = admin && e && f.id !== "toate"
-      ? `<span class="domain-subtab__unelte">
-           <button type="button" class="domain-subtab__unealta" data-redenumeste="${f.id}" title="Redenumește fila">✎</button>
-           <button type="button" class="domain-subtab__unealta" data-sterge="${f.id}" title="Șterge fila">×</button>
+      ? `<span class="lx-fila__unelte">
+           <button type="button" class="lx-fila__unealta" data-redenumeste="${f.id}" title="Redenumește fila">✎</button>
+           <button type="button" class="lx-fila__unealta" data-sterge="${f.id}" title="Șterge fila">×</button>
          </span>`
       : "";
-    return `<span class="domain-subtab-wrap">
-        <button type="button" class="domain-subtab${e ? " is-active" : ""}" role="tab"
-                aria-selected="${e}" data-fila="${f.id}">${scapa(f.nume)}<span class="domain-subtab__count">${numar(f.id)}</span></button>${adminFila}
+    return `<span class="lx-fila-wrap">
+        <button type="button" class="lx-fila${e ? " is-active" : ""}" aria-pressed="${e}"
+                data-fila="${f.id}">${scapa(f.nume)}<span class="lx-fila__nr">${numar(f.id)}</span></button>${adminFila}
       </span>`;
   }).join("");
 
   const nou = admin
     ? (_editez && _editez.domeniu === domeniu && _editez.id === null
         ? camp("")
-        : `<button type="button" class="domain-subtab domain-subtab--add" data-adauga title="Filă nouă">+</button>`)
+        : `<button type="button" class="lx-fila lx-fila--add" data-adauga title="Filă nouă">+ filă</button>`)
     : "";
-  return `<div class="domain-subtabs__row" role="tablist" aria-label="File">${butoane}${nou}</div>`;
+  return `<div class="lx-file__rand" role="group" aria-label="File">${butoane}${nou}</div>`;
 }
 
 /** Sub listă, doar pentru admin: butonul „+ Adaugă un PDF", ori formularul. */
@@ -343,33 +294,63 @@ function pdfAdminMarkup(domeniu) {
     </form>`;
 }
 
-/** Redesenează filele și lista unui singur panou, fără să atingă restul paginii. */
-function redeseneazaPanoul(panel, basePath) {
-  const domeniu = panel.id;
-  const lessons = toateLectiile().filter((l) => l.domain === domeniu);
-  const vp = panel.querySelector(".domain-panel__viewport");
-  const sus = vp ? vp.scrollTop : 0;
-  panel.querySelector(".domain-subtabs").innerHTML = fileMarkup(domeniu, lessons);
-  panel.querySelector(".domain-panel__track").innerHTML = trackMarkup(domeniu, lessons, basePath);
-  panel.querySelector(".domain-panel__pdf").innerHTML = pdfAdminMarkup(domeniu);
-  /* Numărul de lecții, în antet și în fila din stânga: s-a schimbat dacă
-     a venit ori a plecat un PDF. */
-  const meta = panel.querySelector(".domain-panel__meta");
-  if (meta) meta.textContent = `${lessons.length} ${lessons.length === 1 ? "lecție" : "lecții"}`;
-  const tab = document.querySelector(`.domain-tab[data-target="${domeniu}"] .domain-tab__count`);
-  if (tab) tab.textContent = lessons.length;
-  if (vp) vp.scrollTop = sus;
-  leaga(panel, basePath);
-  panel.querySelector(".domain-subtab__input")?.focus();
+/** Cifrele din antetul paginii: câte lecții sunt gata și câte vin. */
+function cifreMarkup(catalog) {
+  const gata = catalog.filter(eGata).length;
+  const urm = catalog.length - gata;
+  return `<span><b>${gata}</b> ${lectiiDupa(gata)} gata</span>`
+    + `<span class="lx-punct" aria-hidden="true">·</span><span>${urm} în pregătire</span>`
+    + `<span class="lx-punct" aria-hidden="true">·</span><span>${LESSON_DOMAINS.length} domenii</span>`;
 }
 
-/** Leagă butoanele dintr-o bucată de pagină (toată lista ori un singur panou). */
+/** Caseta de sub domenii: progresul elevului ori invitația vizitatorului. */
+function progresMarkup(catalog, basePath) {
+  if (isAdmin()) return "";
+  if (!isLoggedIn()) {
+    return `
+      <div class="lx-cont">
+        <p class="lx-cont__titlu">Progresul tău</p>
+        <p class="lx-cont__text">Intră în cont și lecțiile pe care le termini se bifează aici, pe orice dispozitiv.</p>
+        <a class="lx-cont__buton" href="${basePath}comunitate/login/">Intră în cont</a>
+      </div>`;
+  }
+  const gata = catalog.filter((l) => eGata(l) && l.slug);
+  const facute = gata.filter(terminata).length;
+  const p = gata.length ? Math.round((facute / gata.length) * 100) : 0;
+  return `
+    <div class="lx-cont">
+      <p class="lx-cont__titlu">Progresul tău</p>
+      <p class="lx-cont__cifra"><b>${facute}</b> din ${gata.length} lecții terminate</p>
+      <div class="lx-bara" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"
+           aria-label="Lecții terminate"><span style="width:${p}%"></span></div>
+    </div>`;
+}
+
+/** Redesenează filele și listele unui singur domeniu, fără să atingă restul paginii. */
+function redeseneazaPanoul(panel, basePath) {
+  const domeniu = panel.id;
+  const catalog = toateLectiile();
+  const lessons = catalog.filter((l) => l.domain === domeniu);
+  panel.querySelector(".lx-file").innerHTML = fileMarkup(domeniu, lessons);
+  panel.querySelector(".lx-liste").innerHTML = listeMarkup(domeniu, lessons, basePath);
+  panel.querySelector(".lx-pdf").innerHTML = pdfAdminMarkup(domeniu);
+  /* Numerele s-au schimbat dacă a venit ori a plecat un PDF. */
+  panel.querySelector(".lx-dom__meta").innerHTML = metaMarkup(lessons);
+  const nr = document.querySelector(`.lx-nav__item[data-target="${domeniu}"] .lx-nav__nr`);
+  if (nr) nr.textContent = lessons.filter(eGata).length;
+  const cifre = document.getElementById("lessons-cifre");
+  if (cifre) cifre.innerHTML = cifreMarkup(catalog);
+  leaga(panel, basePath);
+  panel.querySelector(".lx-fila__input")?.focus();
+}
+
+/** Leagă butoanele dintr-o bucată de pagină (tot hubul ori un singur domeniu). */
 function leaga(radacina, basePath) {
   leagaPdf(radacina, basePath);
 
   /* Comutatorul „BAC": schimbă semnul pe loc, în rândul lui, fără să
-     redeseneze lista (ar închide panoul extins și ar pierde derularea). */
-  radacina.querySelectorAll(".track-node__bac-comutator").forEach((btn) => {
+     redeseneze lista. */
+  radacina.querySelectorAll(".lx-admin__bac").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const slug = btn.dataset.bac;
       btn.disabled = true;
@@ -379,34 +360,34 @@ function leaga(radacina, basePath) {
       btn.classList.toggle("is-on", bac);
       btn.setAttribute("aria-pressed", String(bac));
       btn.title = bac ? "Scoate semnul BAC" : "Pune semnul BAC";
-      const titlu = btn.closest(".track-node").querySelector(".track-node__title");
-      titlu.querySelector(".track-node__bac")?.remove();
-      if (bac) titlu.insertAdjacentHTML("beforeend", semnulBac());
+      const semne = btn.closest(".lx-rand").querySelector(".lx-rand__semne");
+      semne.querySelector(".lx-semn--bac")?.remove();
+      if (bac) semne.insertAdjacentHTML("beforeend", semnulBac());
       if (!ok) clatina(btn);
     });
   });
 
-  /* Eticheta: lecția intră ori iese din filă. Panoul se redesenează, fiindcă
+  /* Eticheta: lecția intră ori iese din filă. Domeniul se redesenează, fiindcă
      se schimbă numerele de pe file și, în fila deschisă, chiar lista. */
-  radacina.querySelectorAll(".track-node__eticheta").forEach((btn) => {
+  radacina.querySelectorAll(".lx-admin__fila").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const { fila, slug } = btn.dataset;
       btn.disabled = true;
       const { ok, pus } = await puneEticheta(fila, slug, !inFila(fila, { slug }));
       if (!_etichete.has(fila)) _etichete.set(fila, new Set());
       if (pus) _etichete.get(fila).add(slug); else _etichete.get(fila).delete(slug);
-      const panel = btn.closest(".domain-panel");
+      const panel = btn.closest(".lx-dom");
       redeseneazaPanoul(panel, basePath);
       if (!ok) {
-        const nou = panel.querySelector(`.track-node__eticheta[data-fila="${fila}"][data-slug="${slug}"]`);
+        const nou = panel.querySelector(`.lx-admin__fila[data-fila="${fila}"][data-slug="${slug}"]`);
         if (nou) clatina(nou);
       }
     });
   });
 
-  radacina.querySelectorAll(".domain-subtab[data-fila]").forEach((btn) => {
+  radacina.querySelectorAll(".lx-fila[data-fila]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const panel = btn.closest(".domain-panel");
+      const panel = btn.closest(".lx-dom");
       _filaActiva.set(panel.id, btn.dataset.fila);
       _editez = null;
       redeseneazaPanoul(panel, basePath);
@@ -415,17 +396,17 @@ function leaga(radacina, basePath) {
 
   radacina.querySelectorAll("[data-adauga]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      _editez = { domeniu: btn.closest(".domain-panel").id, id: null };
+      _editez = { domeniu: btn.closest(".lx-dom").id, id: null };
       _eroareFila = "";
-      redeseneazaPanoul(btn.closest(".domain-panel"), basePath);
+      redeseneazaPanoul(btn.closest(".lx-dom"), basePath);
     });
   });
 
   radacina.querySelectorAll("[data-redenumeste]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      _editez = { domeniu: btn.closest(".domain-panel").id, id: btn.dataset.redenumeste };
+      _editez = { domeniu: btn.closest(".lx-dom").id, id: btn.dataset.redenumeste };
       _eroareFila = "";
-      redeseneazaPanoul(btn.closest(".domain-panel"), basePath);
+      redeseneazaPanoul(btn.closest(".lx-dom"), basePath);
     });
   });
 
@@ -440,13 +421,13 @@ function leaga(radacina, basePath) {
         _etichete.delete(f.id);
         _filaActiva.set(f.domeniu, "toate");
       }
-      redeseneazaPanoul(btn.closest(".domain-panel"), basePath);
+      redeseneazaPanoul(btn.closest(".lx-dom"), basePath);
     });
   });
 
   /* Câmpul de nume: Enter salvează, Esc ori clicul în altă parte renunță. */
-  radacina.querySelectorAll(".domain-subtab__input").forEach((input) => {
-    const panel = input.closest(".domain-panel");
+  radacina.querySelectorAll(".lx-fila__input").forEach((input) => {
+    const panel = input.closest(".lx-dom");
     const renunta = () => {
       if (!_editez) return;
       _editez = null;
@@ -468,7 +449,7 @@ function leaga(radacina, basePath) {
       if (r.eroare) {
         _eroareFila = r.eroare;
         redeseneazaPanoul(panel, basePath);
-        const nou = panel.querySelector(".domain-subtab__input");
+        const nou = panel.querySelector(".lx-fila__input");
         if (nou) nou.value = input.value;
         return;
       }
@@ -490,7 +471,7 @@ function leaga(radacina, basePath) {
 function leagaPdf(radacina, basePath) {
   radacina.querySelectorAll("[data-pdf-deschide]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const panel = btn.closest(".domain-panel");
+      const panel = btn.closest(".lx-dom");
       _formPdf = panel.id;
       redeseneazaPanoul(panel, basePath);
       panel.querySelector(".pdf-form input[type=file]")?.focus();
@@ -500,12 +481,12 @@ function leagaPdf(radacina, basePath) {
   radacina.querySelectorAll("[data-pdf-renunta]").forEach((btn) => {
     btn.addEventListener("click", () => {
       _formPdf = null;
-      redeseneazaPanoul(btn.closest(".domain-panel"), basePath);
+      redeseneazaPanoul(btn.closest(".lx-dom"), basePath);
     });
   });
 
   radacina.querySelectorAll(".pdf-form").forEach((form) => {
-    const panel = form.closest(".domain-panel");
+    const panel = form.closest(".lx-dom");
     const fisier = form.elements.fisier;
     const titlu = form.elements.titlu;
     const stare = form.querySelector(".pdf-form__stare");
@@ -566,7 +547,7 @@ function leagaPdf(radacina, basePath) {
           return;
         }
         _pdf = _pdf.map((p) => (p.id === r.lectie.id ? r.lectie : p));
-        redeseneazaPanoul(btn.closest(".domain-panel"), basePath);
+        redeseneazaPanoul(btn.closest(".lx-dom"), basePath);
       });
       alege.click();
     });
@@ -582,7 +563,7 @@ function leagaPdf(radacina, basePath) {
       _pdf = _pdf.filter((p) => p.id !== lectie.id);
       _bac.delete(lectie.slug);
       _etichete.forEach((s) => s.delete(lectie.slug));
-      redeseneazaPanoul(btn.closest(".domain-panel"), basePath);
+      redeseneazaPanoul(btn.closest(".lx-dom"), basePath);
     });
   });
 }
@@ -593,160 +574,183 @@ function clatina(el) {
     { transform: "none" }], { duration: 220 });
 }
 
+/** Fold diacritics + case so "virgula" also finds „Virgulă”. */
+function fold(s) {
+  return String(s)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "");
+}
+
+/**
+ * Căutarea din antet: scrii orice și vezi lecțiile potrivite din TOATE
+ * domeniile (titlu + rezumat), cu domeniul alături. Cele gata se deschid,
+ * cele plănuite spun „în pregătire". Se leagă o singură dată pe pagină.
+ */
+function initLessonsSearch(basePath) {
+  const input = document.getElementById("lessons-search");
+  const results = document.getElementById("lessons-search-results");
+  if (!input || !results || _cautareLegata) return;
+  _cautareLegata = true;
+
+  const domainOf = (slug) => LESSON_DOMAINS.find((d) => d.slug === slug);
+
+  const show = (q) => {
+    const fq = fold(q.trim());
+    if (fq.length < 2) {
+      results.hidden = true;
+      results.innerHTML = "";
+      return;
+    }
+    const hits = toateLectiile()
+      .filter((l) => fold(`${l.title} ${l.summary || ""}`).includes(fq))
+      .sort((a, b) => eGata(b) - eGata(a))
+      .slice(0, 8);
+    results.innerHTML = hits.length
+      ? hits
+          .map((l) => {
+            const d = domainOf(l.domain);
+            const dom = d ? `<span class="lessons-search__dom" style="--c:${d.color}">${d.label}</span>` : "";
+            return eGata(l)
+              ? `<a class="lessons-search__hit" href="${basePath}${l.href}"><span class="lessons-search__t">${scapa(l.title)}</span>${dom}</a>`
+              : `<span class="lessons-search__hit lessons-search__hit--soon"><span class="lessons-search__t">${scapa(l.title)}</span>${dom}<em>în pregătire</em></span>`;
+          })
+          .join("")
+      : `<p class="lessons-search__none">Nicio lecție nu se potrivește. Încearcă alt cuvânt.</p>`;
+    results.hidden = false;
+  };
+
+  input.addEventListener("input", () => show(input.value));
+  input.addEventListener("focus", () => show(input.value));
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".lessons-search")) results.hidden = true;
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") results.hidden = true;
+    /* „/" duce în căutare, ca pe siturile de documentație; nu și când scrii deja. */
+    if (e.key === "/" && !e.target.closest("input, textarea, [contenteditable]")) {
+      e.preventDefault();
+      input.focus();
+    }
+  });
+
+  // Tastatura: ↓/↑ trec prin rezultate, Enter îl deschide pe cel ales.
+  input.addEventListener("keydown", (e) => {
+    if (results.hidden) return;
+    const hits = [...results.querySelectorAll("a.lessons-search__hit")];
+    if (!hits.length) return;
+    const cur = hits.findIndex((h) => h.classList.contains("is-active"));
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const next = e.key === "ArrowDown" ? (cur + 1) % hits.length : (cur - 1 + hits.length) % hits.length;
+      hits.forEach((h, i) => h.classList.toggle("is-active", i === next));
+      hits[next].scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      (hits[cur] || hits[0]).click();
+    }
+  });
+}
+
 export function renderLessonsHub(basePath = "") {
   const mount = document.getElementById("lessons-hub");
   if (!mount) return;
 
-  const countLabel = (n) => `${n} ${n === 1 ? "lecție" : "lecții"}`;
-
-  // A domain's SVG, tinted with its accent color via a CSS mask. Same
-  // icons as the Home cards. Set inline so the URL resolves to the page.
-  const maskStyle = (domain) => {
-    if (!domain.watermark) return "";
-    const u = `${basePath}${domain.watermark}`;
-    return `background: var(--card-color);` +
-      `-webkit-mask: url('${u}') no-repeat center / contain;` +
-      `mask: url('${u}') no-repeat center / contain;`;
+  // Desenul domeniului, colorat cu masca CSS. Aceleași desene ca pe Acasă.
+  // Vine ca variabilă (`--m`), cu adresa întreagă: o adresă relativă dintr-o
+  // variabilă s-ar putea rezolva față de foaia de stil, nu față de pagină.
+  const icon = (domain, cls) => {
+    if (!domain.watermark) return `<span class="${cls} ${cls}--emoji" aria-hidden="true">${domain.icon}</span>`;
+    const u = new URL(`${basePath}${domain.watermark}`, location.href).href;
+    return `<span class="${cls}" aria-hidden="true" style="--m: url('${u}')"></span>`;
   };
-  const iconMarkup = (domain, cls) =>
-    domain.watermark
-      ? `<span class="${cls}" aria-hidden="true" style="${maskStyle(domain)}"></span>`
-      : `<span class="${cls}" aria-hidden="true">${domain.icon}</span>`;
 
   const catalog = toateLectiile();
 
-  const tabs = LESSON_DOMAINS.map((domain) => {
-    const count = catalog.filter((l) => l.domain === domain.slug).length;
+  const nav = LESSON_DOMAINS.map((domain) => {
+    const lessons = catalog.filter((l) => l.domain === domain.slug);
+    const gata = lessons.filter(eGata).length;
     return `
-      <button class="domain-tab" type="button" data-target="${domain.slug}"
-              style="--card-color: ${domain.color}">
-        ${iconMarkup(domain, "domain-tab__icon")}
-        <span class="domain-tab__label">${domain.label}</span>
-        <span class="domain-tab__count">${count}</span>
+      <button class="lx-nav__item" type="button" role="tab" id="tab-${domain.slug}"
+              data-target="${domain.slug}" aria-controls="${domain.slug}" aria-selected="false"
+              style="--c: ${domain.color}" title="${gata} gata din ${lessons.length}">
+        ${icon(domain, "lx-nav__icon")}
+        <span class="lx-nav__nume">${domain.label}</span>
+        <span class="lx-nav__nr">${gata}</span>
       </button>`;
   }).join("");
 
   const panels = LESSON_DOMAINS.map((domain) => {
     const lessons = catalog.filter((l) => l.domain === domain.slug);
-    const track = `<div class="domain-panel__track">${trackMarkup(domain.slug, lessons, basePath)}</div>`;
-
-    // Dots are generated dynamically by fancy-scroll.js (as many as
-    // needed for a smooth scroll), so this container starts empty.
-    const dots = lessons.length
-      ? `<nav class="scroll-dots" aria-hidden="true"></nav>`
-      : "";
-
     return `
-      <section class="domain-panel" id="${domain.slug}"
-               style="--card-color: ${domain.color}">
-        <div class="domain-panel__viewport">
-          <header class="domain-panel__head">
-            ${iconMarkup(domain, "domain-panel__watermark")}
-            <span class="domain-panel__icon" aria-hidden="true">${
-              domain.watermark
-                ? `<span class="domain-panel__iconimg" style="${maskStyle(domain)}"></span>`
-                : domain.icon
-            }</span>
-            <div>
-              <h2 class="domain-panel__title">${domain.label}</h2>
-              <p class="domain-panel__meta">${countLabel(lessons.length)}</p>
-            </div>
-          </header>
-          <div class="domain-subtabs">${fileMarkup(domain.slug, lessons)}</div>
-          ${track}
-          <div class="domain-panel__pdf">${pdfAdminMarkup(domain.slug)}</div>
-        </div>
-        <div class="panel-blur panel-blur--top" aria-hidden="true"></div>
-        <div class="panel-blur panel-blur--bottom" aria-hidden="true"></div>
-        <div class="panel-inset" aria-hidden="true"></div>
-        ${dots}
-        ${
-          lessons.length
-            ? `<button class="domain-panel__expand" type="button" aria-expanded="false">
-                 <span class="domain-panel__expand-label">Extinde toate lecțiile</span>
-                 <svg class="domain-panel__expand-icon" viewBox="0 0 24 24" fill="none"
-                      stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
-                      stroke-linejoin="round" aria-hidden="true">
-                   <path d="m6 9 6 6 6-6" />
-                 </svg>
-               </button>`
-            : ""
-        }
+      <section class="lx-dom" id="${domain.slug}" role="tabpanel" aria-labelledby="tab-${domain.slug}"
+               style="--c: ${domain.color}" hidden>
+        <header class="lx-dom__cap">
+          ${icon(domain, "lx-dom__icon")}
+          <div class="lx-dom__text">
+            <h2 class="lx-dom__titlu">${domain.label}</h2>
+            ${DESPRE[domain.slug] ? `<p class="lx-dom__despre">${DESPRE[domain.slug]}</p>` : ""}
+            <p class="lx-dom__meta">${metaMarkup(lessons)}</p>
+          </div>
+        </header>
+        <div class="lx-file">${fileMarkup(domain.slug, lessons)}</div>
+        <div class="lx-liste">${listeMarkup(domain.slug, lessons, basePath)}</div>
+        <div class="lx-pdf">${pdfAdminMarkup(domain.slug)}</div>
       </section>`;
   }).join("");
 
-  // Guests learn WHY the progress rings exist — a reason to join.
-  const progressHint = !isLoggedIn()
-    ? `<p class="lessons-hint">🔓 Inelele arată progresul tău pe lecții.
-         <a href="${basePath}comunitate/login/">Creează-ți cont</a> ca să ți-l salvezi.</p>`
-    : "";
-
   mount.innerHTML = `
-    <div class="lessons-search">
-      <input class="lessons-search__input" id="lessons-search" type="search"
-        placeholder="🔍 Caută o lecție (ex: virgula, verbul, metafora)…" autocomplete="off" />
-      <div class="lessons-search__results" id="lessons-search-results" hidden></div>
-    </div>
-    ${progressHint}
-    <div class="lessons-explorer">
-      <nav class="domain-tabs" aria-label="Domenii">${tabs}</nav>
-      <div class="domain-panels">${panels}</div>
+    <div class="lx">
+      <aside class="lx-side">
+        <p class="lx-side__cap" id="lx-domenii">Domenii</p>
+        <div class="lx-nav" role="tablist" aria-labelledby="lx-domenii" aria-orientation="vertical">${nav}</div>
+        ${progresMarkup(catalog, basePath)}
+      </aside>
+      <div class="lx-main">${panels}</div>
     </div>`;
 
-  initLessonsSearch(mount, basePath);
+  const cifre = document.getElementById("lessons-cifre");
+  if (cifre) cifre.innerHTML = cifreMarkup(catalog);
+
+  initLessonsSearch(basePath);
   leaga(mount, basePath);
 
-  const tabButtons = mount.querySelectorAll(".domain-tab");
-  const panelSections = mount.querySelectorAll(".domain-panel");
+  const tabs = [...mount.querySelectorAll(".lx-nav__item")];
+  const sections = mount.querySelectorAll(".lx-dom");
 
   function activate(slug) {
-    tabButtons.forEach((t) =>
-      t.classList.toggle("is-active", t.dataset.target === slug)
-    );
-    panelSections.forEach((p) => p.classList.toggle("is-active", p.id === slug));
+    tabs.forEach((t) => {
+      const e = t.dataset.target === slug;
+      t.classList.toggle("is-active", e);
+      t.setAttribute("aria-selected", String(e));
+      t.tabIndex = e ? 0 : -1;
+    });
+    sections.forEach((p) => { p.hidden = p.id !== slug; });
   }
 
-  tabButtons.forEach((tab) =>
+  tabs.forEach((tab, i) => {
     tab.addEventListener("click", () => {
       activate(tab.dataset.target);
       history.replaceState(null, "", `#${tab.dataset.target}`);
-    })
-  );
-
-  // Panoul e cât ecranul, minus loc pentru meniul de sus și o margine, ca
-  // lista să se vadă cât mai lungă. Niciodată mai scurt decât coloana de
-  // domenii, ca să nu se termine deasupra ultimului domeniu. Se măsoară din
-  // nou la redimensionare (domenii rupte pe două rânduri, alt font…).
-  const explorer = mount.querySelector(".lessons-explorer");
-  const tabsNav = mount.querySelector(".domain-tabs");
-  const syncPanelHeight = () => {
-    if (!explorer || !tabsNav) return;
-    const ecran = window.innerHeight - 120;
-    explorer.style.setProperty("--panel-h", `${Math.max(tabsNav.offsetHeight, ecran)}px`);
-  };
-  syncPanelHeight();
-  window.addEventListener("resize", syncPanelHeight);
-
-  // Expand/collapse: the bottom bar toggles between the capped, scrollable
-  // panel and a full-length one. fancy-scroll.js reacts to the size change
-  // (via ResizeObserver) and drops the dots/blur on its own.
-  mount.querySelectorAll(".domain-panel__expand").forEach((btn) => {
-    const panel = btn.closest(".domain-panel");
-    const label = btn.querySelector(".domain-panel__expand-label");
-    btn.addEventListener("click", () => {
-      const expanded = panel.classList.toggle("is-expanded");
-      btn.setAttribute("aria-expanded", String(expanded));
-      label.textContent = expanded ? "Restrânge" : "Extinde toate lecțiile";
+      /* Dacă ai derulat mult, lista nouă începe de sus, sub antet. */
+      const main = mount.querySelector(".lx-main");
+      const sus = main.getBoundingClientRect().top;
+      if (sus < 0) window.scrollBy({ top: sus - 110, behavior: "instant" });
+    });
+    // Săgețile sus/jos (ori stânga/dreapta, pe telefon) trec între domenii.
+    tab.addEventListener("keydown", (e) => {
+      const pas = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+      if (!pas) return;
+      e.preventDefault();
+      const urm = tabs[(i + pas + tabs.length) % tabs.length];
+      urm.focus();
+      urm.click();
     });
   });
 
-  // Open the domain from the URL hash (e.g. coming from a Home card),
-  // otherwise the first domain.
+  // Domeniul din adresă (de pildă, venind de pe un card de pe Acasă), altfel primul.
   const fromHash = location.hash.slice(1);
-  const initial = LESSON_DOMAINS.some((d) => d.slug === fromHash)
-    ? fromHash
-    : LESSON_DOMAINS[0].slug;
-  activate(initial);
+  activate(LESSON_DOMAINS.some((d) => d.slug === fromHash) ? fromHash : LESSON_DOMAINS[0].slug);
 
   /* Lecțiile PDF, aduse O DATĂ pe pagină, pentru oricine. */
   if (!_pdfAduse) {
@@ -790,8 +794,8 @@ export function renderLessonsHub(basePath = "") {
     });
   }
 
-  // Cross-device: pull real completion state ONCE, then re-render so the rings
-  // reflect lessons finished on other devices too.
+  // Pe alte dispozitive: starea reală se aduce O DATĂ, apoi pagina se redesenează,
+  // ca bifele să arate și lecțiile terminate în altă parte.
   if (isLoggedIn() && !_progressSynced) {
     _progressSynced = true;
     fetchMyLessonProgress().then((set) => {

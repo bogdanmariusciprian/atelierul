@@ -15,16 +15,29 @@
   <meta property="og:image" content="/assets/logo/logo.png" />
   <link rel="stylesheet" href="../src/shared/styles/main.css" />
   <link rel="stylesheet" href="../src/site/styles/lesson.css" />
+  <link rel="stylesheet" href="../src/site/styles/lectii-hub.css" />
 </head>
 <body>
   <div id="header"></div>
 
-  <main class="container">
+  <main class="container lx-pagina">
     <nav class="page-crumbs" aria-label="Unde te afli"><a href="/">Acasă</a> <span aria-hidden="true">›</span> Lecții</nav>
-    <section class="page-hero page-hero--strans">
-      <h1>Lecții</h1>
-      <p class="page-hero__lead">Alege un domeniu și începe. Fiecare lecție are teorie, exemple și exerciții interactive.</p>
-    </section>
+
+    <header class="lx-cap">
+      <div class="lx-cap__text">
+        <h1 class="lx-cap__titlu">Lecții</h1>
+        <p class="lx-cap__lead">Teorie, exemple și exerciții interactive, pe domenii. Alege un domeniu, apoi deschide o lecție.</p>
+        <p class="lx-cap__cifre" id="lessons-cifre"></p>
+      </div>
+      <div class="lessons-search" role="search">
+        <svg class="lessons-search__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <input class="lessons-search__input" id="lessons-search" type="search" autocomplete="off"
+               placeholder="Caută o lecție: verbul, silaba, eseul…" aria-label="Caută o lecție" />
+        <kbd class="lessons-search__tasta" aria-hidden="true">/</kbd>
+        <div class="lessons-search__results" id="lessons-search-results" hidden></div>
+      </div>
+    </header>
 
     <div id="lessons-hub"></div>
   </main>
@@ -34,10 +47,8 @@
   <script type="module">
     import { renderChrome } from "../src/shared/components/site-chrome.js";
     import { renderLessonsHub } from "../src/site/scripts/lessons-hub.js";
-    import { initFancyScroll } from "../src/site/scripts/fancy-scroll.js";
     renderChrome("../");
     renderLessonsHub("../");
-    initFancyScroll();
   </script>
 </body>
 </html>

@@ -77,7 +77,7 @@ export function initLessonProgress(basePath = "") {
           <span class="lesson-done__ic" aria-hidden="true">🔓</span>
           <div class="lesson-done__body">
             <b>Ține-ți progresul!</b>
-            <p>Cu un cont, marchezi lecțiile finalizate, primești +${LESSON_COMPLETE_REWARD} puncte pe lecție și îți vezi inelele umplându-se.</p>
+            <p>Cu un cont, marchezi lecțiile finalizate, primești +${LESSON_COMPLETE_REWARD} puncte pe lecție și le vezi bifate pe pagina Lecții.</p>
           </div>
           <a class="btn btn--primary btn--sm" href="${basePath}comunitate/login/">Creează cont</a>
         </div>`;
