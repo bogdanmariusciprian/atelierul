@@ -172,7 +172,7 @@ a.stiai__sursa:hover {
   height: 62px;                    /* 12 px până la gura buzunarului + buzunarul (50 px) */
   align-items: flex-end;
 }
-/* footerul cu buzunar (doar Acasă): biblioraftul (layout.css) plus buzunarul cu biletul */
+/* footerul cu buzunar (doar Acasă): cuprinsul (layout.css) plus buzunarul cu biletul */
 @media (min-width: 1060px) {
   .site-footer--buzunar { position: relative; }
   .site-footer > .nota-mana {
@@ -183,12 +183,8 @@ a.stiai__sursa:hover {
     pointer-events: none;          /* doar buzunarul prinde mouse-ul, nu tot rândul */
   }
   .site-footer > .nota-mana .nota-mana__buzunar { pointer-events: auto; }
-  /* taburile stau în dreptul buzunarului, iar foaia începe chiar sub el */
-  .site-footer > .nota-mana + .biblioraft { padding-top: 2.15rem; }
-}
-@media (max-width: 1059.98px) {
-  /* buzunarul stă deasupra biblioraftului: taburile încep imediat sub el */
-  .site-footer > .nota-mana + .biblioraft { padding-top: 0.5rem; }
+  /* titlul „Cuprins” stă în stânga buzunarului, iar capitolele încep chiar sub el */
+  .site-footer > .nota-mana + .cuprins .cuprins__cap { max-width: min(36rem, calc(100% - 500px)); min-height: 2.4rem; }
 }
 .nota-mana__buzunar {
   --adanc: 30px;                   /* cât din bilet e în buzunar (cu el se schimbă și cei 62 px de sus) */

@@ -1122,45 +1122,36 @@ function renderFooter(basePath) {
   if (!mount) return;
 
   const year = new Date().getFullYear();
-  /* Footerul e un biblioraft, pe toate paginile: antetul, mereu la vedere, are deja Acasă /
-     Despre / Lecții / Teste / Atelier, deci footerul nu le mai repetă. Taburi ca separatoarele
-     unui dosar (a VI-a, a VIII-a, Bacalaureat, Admitere, Atelier); fiecare elev își deschide
-     examenul și vede doar ce-i trebuie, câteva linkuri, fiecare cu o explicație scurtă.
-     Se deschide la tabul paginii în care ești (pe o pagină din biblioraft, linkul ei e marcat
-     „ești aici”), altfel la tabul ales ultima dată (ținut minte în browser), altfel la
-     Bacalaureat. Numele sitului, deviza și paginile legale stau pe rândul de jos.
-     „Scrie-i profesorului” stă în dreapta taburilor; pe Acasă, unde biletul din buzunar face
-     același lucru, butonul rămâne în pagină, ascuns (biletul îl apasă).
+  /* Footerul e un cuprins, pe toate paginile (ales de Marius pe 30 nov. 2026): capitole ca la
+     începutul unei cărți (I. Clasa a VI-a, II. Clasa a VIII-a, III. Bacalaureat, IV. Admitere,
+     V. La tablă), fiecare cu paginile lui, iar între titlu și felul paginii (teste, lecție,
+     tablă) o linie punctată. Antetul, mereu la vedere, are deja Acasă / Despre / Lecții /
+     Teste / Atelier, deci footerul nu le mai repetă. Pagina în care ești are, în locul felului,
+     „ești aici”. Numele sitului, deviza și paginile legale stau pe rândul de jos.
+     „Scrie-i profesorului” stă în dreapta titlului „Cuprins”; pe Acasă, unde biletul din buzunar
+     face același lucru, butonul rămâne în pagină, ascuns (biletul îl apasă).
      Pagina Admitere Drept nu se schimbă: are footerul de dinainte. */
   const aici = location.pathname.replace(/index\.html$/, "");
   if (!aici.startsWith("/teste/admitere-drept/")) {
     const cuBilet = !!document.querySelector(".nota-mana");
-    const deschis = (() => {
-      try { return localStorage.getItem("atelier.biblioraft"); } catch { return null; }
-    })();
-    const eAici = (href) => {
-      const [cale, ancora] = href.split("#");
-      return cale === aici && (!ancora || location.hash === `#${ancora}`);
-    };
-    const alPaginii = BIBLIORAFT.find((s) => s.linkuri.some(([href]) => href.split("#")[0] === aici));
-    const activ = alPaginii ? alPaginii.id : BIBLIORAFT.some((s) => s.id === deschis) ? deschis : "bac";
-    const taburi = BIBLIORAFT.map((s) => `
-          <button type="button" class="biblioraft__tab" role="tab" id="biblioraft-tab-${s.id}"
-            aria-controls="biblioraft-${s.id}" aria-selected="${s.id === activ}" tabindex="${s.id === activ ? 0 : -1}"
-            data-separator="${s.id}">${s.eticheta}</button>`).join("");
-    const pagini = BIBLIORAFT.map((s) => `
-          <div class="biblioraft__pagina" role="tabpanel" id="biblioraft-${s.id}" aria-labelledby="biblioraft-tab-${s.id}"${s.id === activ ? "" : " hidden"}>
-            ${s.linkuri.map(([href, titlu, ce]) => `<a class="biblioraft__link" href="${href}"${eAici(href) ? ' aria-current="page"' : ""}><b>${titlu}</b><span>${ce}</span></a>`).join("\n            ")}
-          </div>`).join("");
-    const scrie = `<button type="button" class="${cuBilet ? "site-footer__contact" : "biblioraft__scrie"}" id="footer-contact">${isAdmin() ? "✉️ Mesaje" : "✉️ Scrie-i profesorului"}</button>`;
+    const ROMANE = ["I", "II", "III", "IV", "V", "VI", "VII"];
+    const capitole = CUPRINS.map((c, i) => `
+        <li>
+          <p class="cuprins__capitol"><span class="cuprins__nr">${ROMANE[i]}.</span> ${c.titlu}</p>
+          <ol>${c.linkuri.map(([href, titlu, fel]) => `
+            <li><a class="cuprins__link" href="${href}"${href === aici ? ' aria-current="page"' : ""}><span class="cuprins__t">${titlu}</span><span class="cuprins__pct" aria-hidden="true"></span><span class="cuprins__fel">${href === aici ? "ești aici" : fel}</span></a></li>`).join("")}
+          </ol>
+        </li>`).join("");
+    const scrie = `<button type="button" class="site-footer__contact${cuBilet ? "" : " cuprins__scrie"}" id="footer-contact">${isAdmin() ? "✉️ Mesaje" : "✉️ Scrie-i profesorului"}</button>`;
     mount.innerHTML = `
-    <footer class="site-footer site-footer--biblioraft${cuBilet ? " site-footer--buzunar" : ""}">
-      <nav class="container biblioraft" aria-label="Pentru examenul tău">
-        <div class="biblioraft__taburi" role="tablist" aria-label="Pentru cine">${taburi}
+    <footer class="site-footer site-footer--cuprins${cuBilet ? " site-footer--buzunar" : ""}">
+      <nav class="container cuprins" aria-label="Cuprins">
+        <div class="cuprins__cap">
+          <p class="cuprins__titlu">Cuprins</p><span>tot Atelierul, pe capitole</span>
+          ${cuBilet ? "" : scrie}
         </div>
-        ${cuBilet ? "" : scrie}
-        <div class="biblioraft__foaie">${pagini}
-        </div>
+        <ol class="cuprins__capitole">${capitole}
+        </ol>
       </nav>
       ${cuBilet ? `<div hidden>${scrie}</div>` : ""}
       <div class="container site-footer__inner">
@@ -1200,64 +1191,38 @@ function renderFooter(basePath) {
   // "Scrie-i profesorului" opens the floating Messenger straight in the teacher
   // thread (pupil), the list (teacher) or the contact form (guest).
   mount.querySelector("#footer-contact")?.addEventListener("click", () => openMessenger({ teacher: true }));
-
-  // biblioraftul: un clic pe tab deschide separatorul lui; din tastatură,
-  // săgețile stânga/dreapta trec la tabul vecin, Home/End la primul/ultimul
-  const raft = mount.querySelector(".biblioraft");
-  if (raft) {
-    const taburi = [...raft.querySelectorAll(".biblioraft__tab")];
-    const deschide = (tab, cuFocus) => {
-      taburi.forEach((t) => {
-        const ales = t === tab;
-        t.setAttribute("aria-selected", String(ales));
-        t.tabIndex = ales ? 0 : -1;
-        document.getElementById(t.getAttribute("aria-controls")).hidden = !ales;
-      });
-      if (cuFocus) tab.focus();
-      try { localStorage.setItem("atelier.biblioraft", tab.dataset.separator); } catch { /* fără memorie: nu e grav */ }
-    };
-    taburi.forEach((t, i) => {
-      t.addEventListener("click", () => deschide(t, false));
-      t.addEventListener("keydown", (e) => {
-        const n = taburi.length;
-        const alt = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
-        if (alt === undefined) return;
-        e.preventDefault();
-        deschide(taburi[alt], true);
-      });
-    });
-  }
 }
 
-/* Biblioraftul din footerul paginii Acasă: separatoarele și, pe fiecare,
-   linkurile, cu câte o explicație scurtă. */
-const BIBLIORAFT = [
-  { id: "vi", eticheta: "a VI-a", linkuri: [
-    ["/teste/clasa-6/", "Teste de Evaluare Națională", "pentru clasa a VI-a"],
-    ["/lectii/morfologie/substantivul/", "Substantivul", "cazuri și funcții sintactice"],
-    ["/lectii/morfologie/adjectivul/", "Adjectivul", "acord și grade de comparație"],
-    ["/lectii/fonetica/grupurile-vocalice/", "Grupurile vocalice", "diftong, triftong, hiat"],
+/* Cuprinsul din footer: capitolele și, în fiecare, paginile, cu felul lor
+   (scris în dreapta, după linia punctată). */
+const CUPRINS = [
+  { titlu: "Clasa a VI-a", linkuri: [
+    ["/teste/clasa-6/", "Teste de Evaluare Națională", "teste"],
+    ["/lectii/morfologie/substantivul/", "Substantivul", "lecție"],
+    ["/lectii/morfologie/adjectivul/", "Adjectivul", "lecție"],
+    ["/lectii/fonetica/grupurile-vocalice/", "Grupurile vocalice", "lecție"],
   ] },
-  { id: "viii", eticheta: "a VIII-a", linkuri: [
-    ["/teste/clasa-8/", "Teste de Evaluare Națională", "pentru clasa a VIII-a"],
-    ["/lectii/sintaxa-frazei/introducere/", "Sintaxa frazei", "fraza și propozițiile ei"],
-    ["/lectii/lectura/textul-narativ/", "Textul narativ", "lectură și înțelegere"],
-    ["/lectii/lectura/redactare-enunturi/", "Redactare", "de la 5 la 18 enunțuri"],
+  { titlu: "Clasa a VIII-a", linkuri: [
+    ["/teste/clasa-8/", "Teste de Evaluare Națională", "teste"],
+    ["/lectii/sintaxa-frazei/introducere/", "Sintaxa frazei", "lecție"],
+    ["/lectii/lectura/textul-narativ/", "Textul narativ", "lecție"],
+    ["/lectii/lectura/redactare-enunturi/", "Redactarea", "lecție"],
   ] },
-  { id: "bac", eticheta: "Bacalaureat", linkuri: [
-    ["/teste/clasa-12/", "Teste de Bacalaureat", "pentru clasa a XII-a"],
-    ["/lectii/lectura/luceafarul/", "„Luceafărul”", "poemul lui Eminescu, tablou cu tablou"],
-    ["/lectii/literatura-liceu/simbolismul/", "Simbolismul", "curentul, precursorii, trăsăturile"],
-    ["/lectii/redactare/textul-argumentativ/", "Textul argumentativ", "structura, cu un exemplu"],
+  { titlu: "Bacalaureat", linkuri: [
+    ["/teste/clasa-12/", "Teste de Bacalaureat", "teste"],
+    ["/lectii/lectura/luceafarul/", "„Luceafărul”", "lecție"],
+    ["/lectii/literatura-liceu/simbolismul/", "Simbolismul", "lecție"],
+    ["/lectii/redactare/textul-argumentativ/", "Textul argumentativ", "lecție"],
   ] },
-  { id: "admitere", eticheta: "Admitere", linkuri: [
-    ["/teste/admitere-drept/", "Drept", "admiterea la Facultatea de Drept"],
-    ["/teste/admitere-politie/", "Poliție", "admiterea la Academia de Poliție"],
-    ["/teste/admitere-campina/", "Câmpina", "Școala de Agenți de Poliție"],
+  { titlu: "Admitere", linkuri: [
+    ["/teste/admitere-drept/", "Drept", "teste"],
+    ["/teste/admitere-politie/", "Poliție", "teste"],
+    ["/teste/admitere-campina/", "Câmpina", "teste"],
   ] },
-  { id: "atelier", eticheta: "Atelier", linkuri: [
-    ["/comunitate/#clasament", "Clasamentul întreg", "toți elevii, după puncte"],
-    ["/comunitate/#provocare", "Provocarea zilei", "o întrebare nouă în fiecare zi"],
-    ["/lectii/propuse/", "Lecții scrise de elevi", "publicate de profesor"],
+  { titlu: "La tablă", linkuri: [
+    ["/tabla/", "Tabla albă a clasei", "tablă"],
+    ["/lectii/fonetica/introducere/tabla/", "Analiza cuvintelor", "tablă"],
+    ["/lectii/sintaxa-frazei/introducere/tabla/", "Sintaxa frazei", "tablă"],
+    ["/lectii/lectura/redactare-enunturi/tabla/", "De la 5 la 18 enunțuri", "tablă"],
   ] },
 ];
