@@ -131,7 +131,7 @@ function toateLectiile() {
   }))];
 }
 
-/** Uneltele adminului, la capătul rândului: etichetele (0104), „BAC", PDF-ul. */
+/** Uneltele adminului, sub titlu, pe rândul lor: etichetele (0104), „BAC", PDF-ul. */
 function uneltaAdmin(lesson, bac) {
   if (!lesson.slug || !isAdmin()) return "";
   const etichete = DOMENII_CU_FILE.includes(lesson.domain)

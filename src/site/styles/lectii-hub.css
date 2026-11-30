@@ -34,20 +34,13 @@
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
-.lx-cap__lead {
-  margin: 0.55rem 0 0;
-  max-width: 52ch;
-  font-size: 1.06rem;
-  line-height: 1.55;
-  color: var(--color-text-muted);
-}
 .lx-cap__cifre {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.2rem 0.55rem;
   min-height: 1.4em;
-  margin: 0.85rem 0 0;
+  margin: 0.6rem 0 0;
   font-size: 0.88rem;
   color: var(--color-text-muted);
 }
@@ -208,9 +201,12 @@ a.lessons-search__hit.is-active {
 
 /* ---------- Capitolul deschis ---------- */
 .lx-carte { margin-bottom: 4.5rem; }
+/* Deschiderea are lățime fixă, îngustă: restul rămâne cuprinsului, ca
+   titlurile lungi („L. 01. c) Construcție - Povestea lui Harap-Alb...”)
+   să încapă pe un singur rând. */
 .lx-dom {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-columns: 19rem minmax(0, 1fr);
   border: 1px solid var(--color-border);
   border-radius: 16px;
   background: var(--lx-alb);
@@ -221,7 +217,7 @@ a.lessons-search__hit.is-active {
 /* Deschiderea capitolului. Fără „overflow” pe cutie, ca să se poată lipi
    sus cât derulezi un cuprins lung; colțurile se rotunjesc aici. */
 .lx-deschidere {
-  padding: 2.4rem 2.2rem;
+  padding: 2.2rem 2rem;
   border-right: 1px solid var(--color-border);
   border-radius: 15px 0 0 15px;
   background: color-mix(in srgb, var(--c) 7%, var(--lx-alb));
@@ -251,14 +247,14 @@ a.lessons-search__hit.is-active {
 .lx-deschidere__titlu {
   margin: 0;
   font-family: var(--lx-serif);
-  font-size: 2.3rem;
+  font-size: 2.05rem;
   font-weight: 700;
   line-height: 1.1;
 }
 .lx-deschidere__despre {
   margin: 0;
   font-family: var(--lx-serif);
-  font-size: 1.05rem;
+  font-size: 1rem;
   line-height: 1.55;
   color: var(--color-text-muted);
 }
@@ -293,9 +289,11 @@ a.lessons-search__hit.is-active {
 /* ---------- Cuprinsul capitolului ---------- */
 .lx-corp { min-width: 0; padding: 1.6rem 2rem; }
 .lx-lista { list-style: none; margin: 0; padding: 0; }
-.lx-rand { display: flex; align-items: center; }
+/* Uneltele profesorului (când e cazul) trec sub titlu, pe rândul lor: nu
+   iau loc din lățimea titlului. */
+.lx-rand { display: flex; flex-wrap: wrap; align-items: center; }
 .lx-rand__link {
-  flex: 1;
+  flex: 1 1 100%;
   min-width: 0;
   display: flex;
   align-items: baseline;
@@ -380,13 +378,11 @@ a.lessons-search__hit.is-active {
 
 /* ---------- Uneltele profesorului (doar admin) ---------- */
 .lx-admin {
-  flex: 0 1 auto;
+  flex: 0 0 100%;
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   gap: 0.3rem;
-  max-width: 40%;
-  padding-left: 0.75rem;
+  padding: 0 0 0.6rem 2.3rem;
 }
 .lx-admin__bac,
 .lx-admin__fila {
@@ -534,6 +530,15 @@ a.lessons-search__hit.is-active {
 .pdf-form__stare { font-size: 0.85rem; color: var(--color-text-muted); }
 
 /* ---------- Ecrane mai înguste ---------- */
+/* Laptop mic: deschiderea se mai strânge, ca titlurile să rămână pe un rând. */
+@media (max-width: 1099.98px) {
+  .lx-dom { grid-template-columns: 16rem minmax(0, 1fr); }
+  .lx-deschidere { padding: 2rem 1.6rem; }
+  .lx-deschidere__nr { font-size: 5rem; }
+  .lx-deschidere__titlu { font-size: 1.85rem; }
+  .lx-corp { padding: 1.5rem 1.6rem; }
+}
+
 /* Tabletă: semnele de carte pe două rânduri, deschiderea deasupra cuprinsului. */
 @media (max-width: 899.98px) {
   .lx-capitole { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -562,6 +567,4 @@ a.lessons-search__hit.is-active {
   /* Semnele de carte stau chiar deasupra; lecțiile urcă mai aproape de ele. */
   .lx-pasi { display: none; }
   .lx-corp { padding: 0.8rem 1.2rem 1.1rem; }
-  .lx-rand { flex-wrap: wrap; }
-  .lx-admin { max-width: none; flex-basis: 100%; justify-content: flex-start; padding: 0 0 0.6rem 2.3rem; }
 }
