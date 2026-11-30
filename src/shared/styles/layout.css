@@ -611,49 +611,7 @@ body:has(.admin-quick__panel:not([hidden])) .liceu-fab {
   white-space: nowrap;
 }
 
-/* =========================================================
-   Footer v2 — navigation + legal + contact
-   ========================================================= */
-.site-footer__cols {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr 1fr;
-  gap: var(--space-lg);
-  padding-block: 1.25rem 0.5rem;
-}
-.site-footer__col { display: flex; flex-direction: column; gap: 0.1rem; line-height: 1.35; }
-.site-footer__brand { margin: 0; font-weight: 800; font-size: 1.05rem; }
-.site-footer__tag { margin: 0; font-size: 0.85rem; color: var(--color-text-muted); }
-.site-footer__head {
-  margin: 0 0 0.2rem;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-.site-footer__col a {
-  color: var(--color-text);
-  font-size: 0.88rem;
-  text-decoration: none;
-}
-.site-footer__col a:hover { color: var(--color-primary); text-decoration: none; }
-.site-footer__contact {
-  align-self: flex-start;
-  border: 1px solid var(--color-border);
-  background: var(--color-bg);
-  border-radius: 999px;
-  padding: 0.35rem 0.85rem;
-  font-size: 0.86rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease;
-}
-.site-footer__contact:hover { border-color: var(--color-primary); color: var(--color-primary); }
-@media (max-width: 720px) {
-  .site-footer__cols { grid-template-columns: 1fr 1fr; }
-}
-
-/* Footerul, pe toate paginile (în afară de Admitere Drept): un cuprins (site-chrome.js), ca la
+/* Footerul, pe toate paginile: un cuprins (site-chrome.js), ca la
    începutul unei cărți. Capitolele (cifre romane, litere mici, rare), pe trei coloane; sub
    fiecare, paginile lui, cu o linie punctată până la felul paginii (teste, lecție, tablă),
    scris înclinat, în dreapta. Pagina în care ești are, în locul felului, „ești aici”.
@@ -1348,7 +1306,6 @@ body.pl-phone .main-nav { gap: 0.3rem; }
 
 body.pl-phone .site-footer { margin-top: 0.6rem; }
 body.pl-phone .site-footer__inner { padding-block: 0.5rem; }
-body.pl-phone .site-footer__col { font-size: 0.68rem; }
 body.pl-phone .site-footer h3,
 body.pl-phone .site-footer__t { font-size: 0.7rem; margin-bottom: 0.15rem; }
 body.pl-phone .site-footer a, body.pl-phone .site-footer p { font-size: 0.68rem; line-height: 1.3; }

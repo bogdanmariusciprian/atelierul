@@ -1129,20 +1129,18 @@ function renderFooter(basePath) {
      Teste / Atelier, deci footerul nu le mai repetă. Pagina în care ești are, în locul felului,
      „ești aici”. Numele sitului, deviza și paginile legale stau pe rândul de jos.
      Sus, pe dreapta, buzunarul cu biletul scris de mână („mă găsești aici” deschide „Scrie-i
-     profesorului”), pe toate paginile, nu doar pe Acasă (cerut de Marius pe 30 nov. 2026);
-     stilurile lui sunt în nota-mana.css. Pagina Admitere Drept nu se schimbă: are footerul
-     de dinainte. */
+     profesorului”); stilurile lui sunt în nota-mana.css. E același footer peste tot, inclusiv
+     pe Admitere Drept (cerut de Marius pe 30 nov. 2026). */
   const aici = location.pathname.replace(/index\.html$/, "");
-  if (!aici.startsWith("/teste/admitere-drept/")) {
-    const ROMANE = ["I", "II", "III", "IV", "V", "VI", "VII"];
-    const capitole = CUPRINS.map((c, i) => `
-        <li>
-          <p class="cuprins__capitol"><span class="cuprins__nr">${ROMANE[i]}.</span> ${c.titlu}</p>
-          <ol>${c.linkuri.map(([href, titlu, fel]) => `
-            <li><a class="cuprins__link" href="${href}"${href === aici ? ' aria-current="page"' : ""}><span class="cuprins__t">${titlu}</span><span class="cuprins__pct" aria-hidden="true"></span><span class="cuprins__fel">${href === aici ? "ești aici" : fel}</span></a></li>`).join("")}
-          </ol>
-        </li>`).join("");
-    mount.innerHTML = `
+  const ROMANE = ["I", "II", "III", "IV", "V", "VI", "VII"];
+  const capitole = CUPRINS.map((c, i) => `
+      <li>
+        <p class="cuprins__capitol"><span class="cuprins__nr">${ROMANE[i]}.</span> ${c.titlu}</p>
+        <ol>${c.linkuri.map(([href, titlu, fel]) => `
+          <li><a class="cuprins__link" href="${href}"${href === aici ? ' aria-current="page"' : ""}><span class="cuprins__t">${titlu}</span><span class="cuprins__pct" aria-hidden="true"></span><span class="cuprins__fel">${href === aici ? "ești aici" : fel}</span></a></li>`).join("")}
+        </ol>
+      </li>`).join("");
+  mount.innerHTML = `
     <footer class="site-footer site-footer--cuprins site-footer--buzunar">
       ${BILET}
       <nav class="container cuprins" aria-label="Cuprins">
@@ -1158,53 +1156,19 @@ function renderFooter(basePath) {
       </div>
       ${BILET_FILTRU}
     </footer>`;
-    // Scrisul de mână al biletului (Caveat): pe Acasă e deja cerut în <head>, pe celelalte
-    // pagini se cere aici, o dată.
-    if (!document.querySelector('link[href*="family=Caveat"]')) {
-      document.head.insertAdjacentHTML("beforeend",
-        `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap" />`);
-    }
-    // „mă găsești aici” deschide „Scrie-i profesorului”: conversația cu profesorul (elev),
-    // lista (profesor) ori formularul de contact (vizitator).
-    mount.querySelector(".nota-mana__scrie")?.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation(); // altfel același clic, ajuns la pagină, închide fereastra abia deschisă
-      setTimeout(() => openMessenger({ teacher: true }), 0);
-    });
-    return;
+  // Scrisul de mână al biletului (Caveat): pe Acasă e deja cerut în <head>, pe celelalte
+  // pagini se cere aici, o dată.
+  if (!document.querySelector('link[href*="family=Caveat"]')) {
+    document.head.insertAdjacentHTML("beforeend",
+      `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap" />`);
   }
-  mount.innerHTML = `
-    <footer class="site-footer">
-      <div class="container site-footer__cols">
-        <div class="site-footer__col">
-          <p class="site-footer__brand">${APP_NAME}</p>
-          <p class="site-footer__tag">Limba și literatura română, pe înțelesul tău.</p>
-        </div>
-        <nav class="site-footer__col" aria-label="Navigare">
-          <p class="site-footer__head">Navigare</p>
-          <a href="/">Acasă</a>
-          <a href="/despre/">Despre</a>
-          <a href="/lectii/">Lecții</a>
-          <a href="/comunitate/#forum">Atelier</a>
-        </nav>
-        <nav class="site-footer__col" aria-label="Legal">
-          <p class="site-footer__head">Legal</p>
-          <a href="/termeni/">Termeni de utilizare</a>
-          <a href="/confidentialitate/">Confidențialitate</a>
-        </nav>
-        <div class="site-footer__col">
-          <p class="site-footer__head">Contact</p>
-          <button type="button" class="site-footer__contact" id="footer-contact">${isAdmin() ? "✉️ Mesaje" : "✉️ Scrie-i profesorului"}</button>
-        </div>
-      </div>
-      <div class="container site-footer__inner">
-        <p>&copy; ${year} ${APP_NAME} — Limba și literatura română.</p>
-      </div>
-    </footer>`;
-
-  // "Scrie-i profesorului" opens the floating Messenger straight in the teacher
-  // thread (pupil), the list (teacher) or the contact form (guest).
-  mount.querySelector("#footer-contact")?.addEventListener("click", () => openMessenger({ teacher: true }));
+  // „mă găsești aici” deschide „Scrie-i profesorului”: conversația cu profesorul (elev),
+  // lista (profesor) ori formularul de contact (vizitator).
+  mount.querySelector(".nota-mana__scrie")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation(); // altfel același clic, ajuns la pagină, închide fereastra abia deschisă
+    setTimeout(() => openMessenger({ teacher: true }), 0);
+  });
 }
 
 /* Biletul scris de mână, băgat în buzunarul footerului, cu gura tăiată în el
