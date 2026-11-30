@@ -60,30 +60,6 @@
     </section>
   </main>
 
-  <!-- un bilet scris de mână, băgat într-un buzunar al footerului, cu gura tăiată în el (scriptul
-       de jos îl mută în footer, sus, pe dreapta) -->
-  <p class="container nota-mana"><span class="nota-mana__buzunar"><span class="nota-mana__gura" aria-hidden="true"></span><span class="nota-mana__bilet"><span class="nota-mana__hartie"><span class="nota-mana__scris">Dacă vrei să-ți clarifici unele nedumeriri, <a href="#" class="nota-mana__scrie">mă găsești aici</a>.</span></span></span><span class="nota-mana__fata" aria-hidden="true"></span><span class="nota-mana__urma" aria-hidden="true"></span></span></p>
-  <!-- scrisul biletului se frânge o idee pe cute: e mutat puțin, în sensuri opuse, de o parte și
-       de alta a fiecărei cute (harta: assets/images/cute-deplasare.png, aliniată cu colțul foii) -->
-  <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
-    <filter id="nota-mana-frange" color-interpolation-filters="sRGB">
-      <feFlood flood-color="rgb(128,128,128)" result="neutru" />
-      <feImage href="assets/images/cute-deplasare.png" x="-10" y="-3" width="130" height="66" preserveAspectRatio="none" result="harta" />
-      <feMerge result="deplasare"><feMergeNode in="neutru" /><feMergeNode in="harta" /></feMerge>
-      <feDisplacementMap in="SourceGraphic" in2="deplasare" scale="4" xChannelSelector="R" yChannelSelector="G" result="scris" />
-      <!-- pixul: unde linia e mai groasă (la începutul literelor, unde se întâlnesc liniile),
-           cerneala se adună și e mai închisă -->
-      <feMorphology in="scris" operator="erode" radius="0.75" result="gros" />
-      <feGaussianBlur in="gros" stdDeviation="0.6" result="balta" />
-      <feComponentTransfer in="scris" result="inchis">
-        <feFuncR type="linear" slope="0.55" /><feFuncG type="linear" slope="0.55" /><feFuncB type="linear" slope="0.62" />
-      </feComponentTransfer>
-      <feComposite in="inchis" in2="balta" operator="in" result="adunat" />
-      <feComposite in="adunat" in2="scris" operator="in" result="adunat2" />
-      <feMerge><feMergeNode in="scris" /><feMergeNode in="adunat2" /></feMerge>
-    </filter>
-  </svg>
-
   <div id="footer"></div>
 
   <!-- „Vezi lecțiile” se preface într-o săgeată (separat: dacă nu merge, restul paginii merge) -->
@@ -94,21 +70,11 @@
     import { renderLeaderboard } from "./src/site/scripts/leaderboard.js";
     import { renderNews } from "./src/site/scripts/news-hub.js";
     import { renderStiaiCa } from "./src/site/scripts/stiai-ca.js";
-    renderChrome("").then(() => { // root page: no prefix needed
-      // biletul scris de mână intră în footer, sus, în buzunarul lui
-      const nota = document.querySelector(".nota-mana"), subsol = document.querySelector(".site-footer");
-      if (nota && subsol) subsol.prepend(nota);
-    });
+    renderChrome(""); // root page: no prefix needed (biletul din buzunarul footerului îl pune site-chrome.js)
     renderDomainCards("");
     renderLeaderboard();
     renderNews();
     renderStiaiCa();
-    // „mă găsești aici” deschide același „Scrie-i profesorului” ca butonul din footer
-    document.querySelectorAll(".nota-mana__scrie").forEach((a) => a.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation(); // altfel același clic, ajuns la pagină, închide fereastra abia deschisă
-      setTimeout(() => document.getElementById("footer-contact")?.click(), 0);
-    }));
   </script>
 </body>
 </html>

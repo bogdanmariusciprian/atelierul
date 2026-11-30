@@ -657,14 +657,13 @@ body:has(.admin-quick__panel:not([hidden])) .liceu-fab {
    începutul unei cărți. Capitolele (cifre romane, litere mici, rare), pe trei coloane; sub
    fiecare, paginile lui, cu o linie punctată până la felul paginii (teste, lecție, tablă),
    scris înclinat, în dreapta. Pagina în care ești are, în locul felului, „ești aici”.
-   „Scrie-i profesorului” stă în dreapta titlului (pe Acasă, în locul lui e biletul din buzunar). */
+   „Scrie-i profesorului” e biletul din buzunarul de sus, pe dreapta (nota-mana.css). */
 /* Cu vreo 30% mai mic decât la început (cerut de Marius pe 30 nov. 2026): literele și
    spațiile s-au strâns împreună, ca să rămână aceleași proporții. */
 .cuprins { padding-block: 0.75rem 0.6rem; }
 .cuprins__cap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.55rem; margin: 0 0 0.5rem; }
 .cuprins__titlu { margin: 0; font-size: 0.8rem; font-weight: 750; color: var(--color-text); }
 .cuprins__cap > span { font-size: 0.68rem; color: var(--color-text-muted); }
-.cuprins__scrie { margin-left: auto; align-self: center; padding: 0.22rem 0.65rem; font-size: 0.68rem; }
 .cuprins__capitole {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

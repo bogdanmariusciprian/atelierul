@@ -6,6 +6,8 @@
 @import "./variables.css";
 @import "./base.css";
 @import "./layout.css";
+/* Buzunarul din footer, cu biletul scris de mână: pe toate paginile cu footer. */
+@import "./nota-mana.css";
 @import "./comments.css";
 @import "./xp-bar.css";
 @import "./admin-frame.css";

@@ -1128,12 +1128,12 @@ function renderFooter(basePath) {
      tablă) o linie punctată. Antetul, mereu la vedere, are deja Acasă / Despre / Lecții /
      Teste / Atelier, deci footerul nu le mai repetă. Pagina în care ești are, în locul felului,
      „ești aici”. Numele sitului, deviza și paginile legale stau pe rândul de jos.
-     „Scrie-i profesorului” stă în dreapta titlului „Cuprins”; pe Acasă, unde biletul din buzunar
-     face același lucru, butonul rămâne în pagină, ascuns (biletul îl apasă).
-     Pagina Admitere Drept nu se schimbă: are footerul de dinainte. */
+     Sus, pe dreapta, buzunarul cu biletul scris de mână („mă găsești aici” deschide „Scrie-i
+     profesorului”), pe toate paginile, nu doar pe Acasă (cerut de Marius pe 30 nov. 2026);
+     stilurile lui sunt în nota-mana.css. Pagina Admitere Drept nu se schimbă: are footerul
+     de dinainte. */
   const aici = location.pathname.replace(/index\.html$/, "");
   if (!aici.startsWith("/teste/admitere-drept/")) {
-    const cuBilet = !!document.querySelector(".nota-mana");
     const ROMANE = ["I", "II", "III", "IV", "V", "VI", "VII"];
     const capitole = CUPRINS.map((c, i) => `
         <li>
@@ -1142,24 +1142,38 @@ function renderFooter(basePath) {
             <li><a class="cuprins__link" href="${href}"${href === aici ? ' aria-current="page"' : ""}><span class="cuprins__t">${titlu}</span><span class="cuprins__pct" aria-hidden="true"></span><span class="cuprins__fel">${href === aici ? "ești aici" : fel}</span></a></li>`).join("")}
           </ol>
         </li>`).join("");
-    const scrie = `<button type="button" class="site-footer__contact${cuBilet ? "" : " cuprins__scrie"}" id="footer-contact">${isAdmin() ? "✉️ Mesaje" : "✉️ Scrie-i profesorului"}</button>`;
     mount.innerHTML = `
-    <footer class="site-footer site-footer--cuprins${cuBilet ? " site-footer--buzunar" : ""}">
+    <footer class="site-footer site-footer--cuprins site-footer--buzunar">
+      ${BILET}
       <nav class="container cuprins" aria-label="Cuprins">
         <div class="cuprins__cap">
           <p class="cuprins__titlu">Cuprins</p><span>tot Atelierul, pe capitole</span>
-          ${cuBilet ? "" : scrie}
         </div>
         <ol class="cuprins__capitole">${capitole}
         </ol>
       </nav>
-      ${cuBilet ? `<div hidden>${scrie}</div>` : ""}
       <div class="container site-footer__inner">
         <p>&copy; ${year} ${APP_NAME} <span aria-hidden="true">·</span> Limba și literatura română, pe înțelesul tău.
           <span class="site-footer__legal"><a href="/termeni/">Termeni de utilizare</a> <span aria-hidden="true">·</span> <a href="/confidentialitate/">Confidențialitate</a></span></p>
       </div>
+      ${BILET_FILTRU}
     </footer>`;
-  } else mount.innerHTML = `
+    // Scrisul de mână al biletului (Caveat): pe Acasă e deja cerut în <head>, pe celelalte
+    // pagini se cere aici, o dată.
+    if (!document.querySelector('link[href*="family=Caveat"]')) {
+      document.head.insertAdjacentHTML("beforeend",
+        `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap" />`);
+    }
+    // „mă găsești aici” deschide „Scrie-i profesorului”: conversația cu profesorul (elev),
+    // lista (profesor) ori formularul de contact (vizitator).
+    mount.querySelector(".nota-mana__scrie")?.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation(); // altfel același clic, ajuns la pagină, închide fereastra abia deschisă
+      setTimeout(() => openMessenger({ teacher: true }), 0);
+    });
+    return;
+  }
+  mount.innerHTML = `
     <footer class="site-footer">
       <div class="container site-footer__cols">
         <div class="site-footer__col">
@@ -1192,6 +1206,32 @@ function renderFooter(basePath) {
   // thread (pupil), the list (teacher) or the contact form (guest).
   mount.querySelector("#footer-contact")?.addEventListener("click", () => openMessenger({ teacher: true }));
 }
+
+/* Biletul scris de mână, băgat în buzunarul footerului, cu gura tăiată în el
+   (desenat în nota-mana.css). Stă primul în footer: nota-mana.css îl caută ca
+   „.site-footer > .nota-mana”, urmat de cuprins. */
+const BILET = `<p class="container nota-mana"><span class="nota-mana__buzunar"><span class="nota-mana__gura" aria-hidden="true"></span><span class="nota-mana__bilet"><span class="nota-mana__hartie"><span class="nota-mana__scris">Dacă vrei să-ți clarifici unele nedumeriri, <a href="#" class="nota-mana__scrie">mă găsești aici</a>.</span></span></span><span class="nota-mana__fata" aria-hidden="true"></span><span class="nota-mana__urma" aria-hidden="true"></span></span></p>`;
+
+/* Scrisul biletului se frânge o idee pe cute: e mutat puțin, în sensuri opuse, de o parte și
+   de alta a fiecărei cute (harta: assets/images/cute-deplasare.png, aliniată cu colțul foii).
+   Pixul: unde linia e mai groasă (la începutul literelor, unde se întâlnesc liniile),
+   cerneala se adună și e mai închisă. */
+const BILET_FILTRU = `<svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+        <filter id="nota-mana-frange" color-interpolation-filters="sRGB">
+          <feFlood flood-color="rgb(128,128,128)" result="neutru" />
+          <feImage href="/assets/images/cute-deplasare.png" x="-10" y="-3" width="130" height="66" preserveAspectRatio="none" result="harta" />
+          <feMerge result="deplasare"><feMergeNode in="neutru" /><feMergeNode in="harta" /></feMerge>
+          <feDisplacementMap in="SourceGraphic" in2="deplasare" scale="4" xChannelSelector="R" yChannelSelector="G" result="scris" />
+          <feMorphology in="scris" operator="erode" radius="0.75" result="gros" />
+          <feGaussianBlur in="gros" stdDeviation="0.6" result="balta" />
+          <feComponentTransfer in="scris" result="inchis">
+            <feFuncR type="linear" slope="0.55" /><feFuncG type="linear" slope="0.55" /><feFuncB type="linear" slope="0.62" />
+          </feComponentTransfer>
+          <feComposite in="inchis" in2="balta" operator="in" result="adunat" />
+          <feComposite in="adunat" in2="scris" operator="in" result="adunat2" />
+          <feMerge><feMergeNode in="scris" /><feMergeNode in="adunat2" /></feMerge>
+        </filter>
+      </svg>`;
 
 /* Cuprinsul din footer: capitolele și, în fiecare, paginile, cu felul lor
    (scris în dreapta, după linia punctată). La clase, doar testele și un
