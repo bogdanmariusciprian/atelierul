@@ -1,10 +1,10 @@
 // =========================================================
 // Pagina Lecții: domeniile în stânga, lecțiile domeniului ales în dreapta.
 //
-// În dreapta stau ÎNTÂI lecțiile gata, ca listă de deschis, iar DEDESUBT,
-// separat și mai discret, cele încă în pregătire (doar titlurile). Așa se
-// vede dintr-o privire ce se poate citi acum. Pagina se derulează normal;
-// lista de domenii rămâne lipită sus cât derulezi.
+// În dreapta stau DOAR lecțiile gata, ca listă de deschis. Cele încă în
+// pregătire nu apar nicăieri pe pagină (nici în cifre, nici în căutare):
+// se văd abia când au pagina lor. Pagina se derulează normal; lista de
+// domenii rămâne lipită sus cât derulezi.
 //
 // Datele vin din modulele comune (DRY): domenii + lecții. Lecțiile PDF,
 // cele scrise de elevi, semnul „BAC" și filele stau în bază și se aduc o
@@ -105,7 +105,8 @@ const SAGEATA = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
    „L. 9" vine înaintea lui „L. 10", ca la numere, nu ca la litere. */
 const alfabetic = (a, b) => a.titlu.localeCompare(b.titlu, "ro", { numeric: true, sensitivity: "base" });
 
-/** Catalogul din cod, lecțiile PDF și lecțiile publicate de elevi, în aceeași formă. */
+/** Lecțiile gata din cod, lecțiile PDF și cele publicate de elevi, în aceeași formă.
+    Cele din cod încă fără pagină (în pregătire) rămân pe dinafară. */
 function toateLectiile() {
   const pdf = [..._pdf].sort(alfabetic).map((p) => ({
     domain: p.domeniu,
@@ -116,7 +117,7 @@ function toateLectiile() {
     ready: true,
     pdf: p,
   }));
-  return [...LESSONS, ...pdf, ..._propuse.map((l) => ({
+  return [...LESSONS.filter(eGata), ...pdf, ..._propuse.map((l) => ({
     domain: l.domain,
     slug: `propusa-${l.slug}`,
     title: l.title,
@@ -186,44 +187,21 @@ function randMarkup(lesson, index, basePath) {
     </li>`;
 }
 
-/** Lecțiile plănuite: doar titlurile, pe două coloane, fără legături. */
-function urmeazaMarkup(lessons) {
-  if (!lessons.length) return "";
-  return `
-    <section class="lx-urm" aria-label="Lecții în pregătire">
-      <div class="lx-urm__cap">
-        <h3 class="lx-urm__titlu">În pregătire</h3>
-        <span class="lx-urm__nr">${lessons.length}</span>
-        <p class="lx-urm__nota">Lecții plănuite, care nu sunt încă gata.</p>
-      </div>
-      <ul class="lx-urm__lista">${lessons
-        .map((l) => `<li>${scapa(l.title)}${l.slug && _bac.has(l.slug) ? semnulBac() : ""}</li>`)
-        .join("")}</ul>
-    </section>`;
-}
-
-/** Listele unui domeniu, după fila deschisă: întâi cele gata, apoi cele plănuite. */
+/** Lista unui domeniu, după fila deschisă. */
 function listeMarkup(domeniu, lessons, basePath) {
   const activa = filaActiva(domeniu);
   const arata = activa === "toate" ? lessons : lessons.filter((l) => inFila(activa, l));
   if (!arata.length) {
     return `<p class="lx-gol">${lessons.length ? "Nicio lecție în fila asta încă." : "În curând."}</p>`;
   }
-  const gata = arata.filter(eGata);
-  const lista = gata.length
-    ? `<ol class="lx-lista">${gata.map((l, i) => randMarkup(l, i + 1, basePath)).join("")}</ol>`
-    : `<p class="lx-gol">Nicio lecție gata încă. Prima e pe drum.</p>`;
-  return lista + urmeazaMarkup(arata.filter((l) => !eGata(l)));
+  return `<ol class="lx-lista">${arata.map((l, i) => randMarkup(l, i + 1, basePath)).join("")}</ol>`;
 }
 
-/** Sub titlul domeniului: câte sunt gata, câte vin și, la elev, câte a terminat. */
+/** Sub titlul domeniului: câte lecții are și, la elev, câte a terminat. */
 function metaMarkup(lessons) {
-  const gata = lessons.filter(eGata);
-  const urm = lessons.length - gata.length;
-  const bucati = [`<span><b>${gata.length}</b> ${lectiiDupa(gata.length)} gata</span>`];
-  if (urm) bucati.push(`<span>${urm} în pregătire</span>`);
-  if (arataProgres() && gata.length) {
-    bucati.push(`<span class="lx-dom__facut">${BIFA}ai terminat ${gata.filter(terminata).length} din ${gata.length}</span>`);
+  const bucati = [`<span><b>${lessons.length}</b> ${lectiiDupa(lessons.length)}</span>`];
+  if (arataProgres() && lessons.length) {
+    bucati.push(`<span class="lx-dom__facut">${BIFA}ai terminat ${lessons.filter(terminata).length} din ${lessons.length}</span>`);
   }
   return bucati.join(`<span class="lx-punct" aria-hidden="true">·</span>`);
 }
@@ -294,12 +272,9 @@ function pdfAdminMarkup(domeniu) {
     </form>`;
 }
 
-/** Cifrele din antetul paginii: câte lecții sunt gata și câte vin. */
+/** Cifrele din antetul paginii: câte lecții sunt și în câte domenii. */
 function cifreMarkup(catalog) {
-  const gata = catalog.filter(eGata).length;
-  const urm = catalog.length - gata;
-  return `<span><b>${gata}</b> ${lectiiDupa(gata)} gata</span>`
-    + `<span class="lx-punct" aria-hidden="true">·</span><span>${urm} în pregătire</span>`
+  return `<span><b>${catalog.length}</b> ${lectiiDupa(catalog.length)}</span>`
     + `<span class="lx-punct" aria-hidden="true">·</span><span>${LESSON_DOMAINS.length} domenii</span>`;
 }
 
@@ -337,7 +312,7 @@ function redeseneazaPanoul(panel, basePath) {
   /* Numerele s-au schimbat dacă a venit ori a plecat un PDF. */
   panel.querySelector(".lx-dom__meta").innerHTML = metaMarkup(lessons);
   const nr = document.querySelector(`.lx-nav__item[data-target="${domeniu}"] .lx-nav__nr`);
-  if (nr) nr.textContent = lessons.filter(eGata).length;
+  if (nr) nr.textContent = lessons.length;
   const cifre = document.getElementById("lessons-cifre");
   if (cifre) cifre.innerHTML = cifreMarkup(catalog);
   leaga(panel, basePath);
@@ -584,8 +559,8 @@ function fold(s) {
 
 /**
  * Căutarea din antet: scrii orice și vezi lecțiile potrivite din TOATE
- * domeniile (titlu + rezumat), cu domeniul alături. Cele gata se deschid,
- * cele plănuite spun „în pregătire". Se leagă o singură dată pe pagină.
+ * domeniile (titlu + rezumat), cu domeniul alături; doar lecțiile gata,
+ * fiecare se deschide. Se leagă o singură dată pe pagină.
  */
 function initLessonsSearch(basePath) {
   const input = document.getElementById("lessons-search");
@@ -604,16 +579,13 @@ function initLessonsSearch(basePath) {
     }
     const hits = toateLectiile()
       .filter((l) => fold(`${l.title} ${l.summary || ""}`).includes(fq))
-      .sort((a, b) => eGata(b) - eGata(a))
       .slice(0, 8);
     results.innerHTML = hits.length
       ? hits
           .map((l) => {
             const d = domainOf(l.domain);
             const dom = d ? `<span class="lessons-search__dom" style="--c:${d.color}">${d.label}</span>` : "";
-            return eGata(l)
-              ? `<a class="lessons-search__hit" href="${basePath}${l.href}"><span class="lessons-search__t">${scapa(l.title)}</span>${dom}</a>`
-              : `<span class="lessons-search__hit lessons-search__hit--soon"><span class="lessons-search__t">${scapa(l.title)}</span>${dom}<em>în pregătire</em></span>`;
+            return `<a class="lessons-search__hit" href="${basePath}${l.href}"><span class="lessons-search__t">${scapa(l.title)}</span>${dom}</a>`;
           })
           .join("")
       : `<p class="lessons-search__none">Nicio lecție nu se potrivește. Încearcă alt cuvânt.</p>`;
@@ -668,15 +640,14 @@ export function renderLessonsHub(basePath = "") {
   const catalog = toateLectiile();
 
   const nav = LESSON_DOMAINS.map((domain) => {
-    const lessons = catalog.filter((l) => l.domain === domain.slug);
-    const gata = lessons.filter(eGata).length;
+    const nr = catalog.filter((l) => l.domain === domain.slug).length;
     return `
       <button class="lx-nav__item" type="button" role="tab" id="tab-${domain.slug}"
               data-target="${domain.slug}" aria-controls="${domain.slug}" aria-selected="false"
-              style="--c: ${domain.color}" title="${gata} gata din ${lessons.length}">
+              style="--c: ${domain.color}" title="${nr} ${lectiiDupa(nr)}">
         ${icon(domain, "lx-nav__icon")}
         <span class="lx-nav__nume">${domain.label}</span>
-        <span class="lx-nav__nr">${gata}</span>
+        <span class="lx-nav__nr">${nr}</span>
       </button>`;
   }).join("");
 

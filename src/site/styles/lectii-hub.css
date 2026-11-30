@@ -156,14 +156,6 @@ a.lessons-search__hit.is-active {
   border-radius: 50%;
   background: var(--c, var(--color-primary));
 }
-.lessons-search__hit--soon { cursor: default; }
-.lessons-search__hit--soon .lessons-search__t { font-weight: 500; color: var(--color-text-muted); }
-.lessons-search__hit em {
-  flex: none;
-  font-size: 0.72rem;
-  font-style: normal;
-  color: var(--color-text-muted);
-}
 .lessons-search__none { margin: 0; padding: 0.6rem 0.7rem; font-size: 0.88rem; color: var(--color-text-muted); }
 
 /* ---------- Așezarea: domeniile + domeniul ales ---------- */
@@ -428,7 +420,6 @@ a.lessons-search__hit.is-active {
   color: #fff;
   letter-spacing: 0.06em;
 }
-.lx-urm__lista .lx-semn--bac { margin-left: 0.4rem; font-size: 0.66rem; }
 
 .lx-gol {
   margin: 0;
@@ -437,53 +428,6 @@ a.lessons-search__hit.is-active {
   border-radius: 12px;
   color: var(--color-text-muted);
   text-align: center;
-}
-
-/* ---------- Lecțiile în pregătire ---------- */
-.lx-urm { margin-top: 2.25rem; }
-.lx-urm__cap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.55rem; margin-bottom: 0.7rem; }
-.lx-urm__titlu {
-  margin: 0;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-.lx-urm__nr {
-  padding: 0 0.45rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-text) 6%, transparent);
-  color: var(--color-text-muted);
-  font-size: 0.74rem;
-  font-weight: 600;
-}
-.lx-urm__nota { flex-basis: 100%; margin: 0; font-size: 0.86rem; color: var(--color-text-muted); }
-.lx-urm__lista {
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 2rem;
-  margin: 0;
-  padding: 0;
-}
-.lx-urm__lista li {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.6rem 0.15rem;
-  border-bottom: 1px dashed var(--color-border);
-  color: var(--color-text-muted);
-  font-size: 0.92rem;
-  line-height: 1.4;
-}
-.lx-urm__lista li::before {
-  content: "";
-  flex: none;
-  width: 0.5rem;
-  height: 0.5rem;
-  border: 1.5px solid color-mix(in srgb, var(--c) 55%, transparent);
-  border-radius: 50%;
 }
 
 /* ---------- Uneltele profesorului (doar admin) ---------- */
@@ -668,5 +612,4 @@ a.lessons-search__hit.is-active {
   /* Pe telefon rămâne doar săgeata; bifa din stânga spune deja „terminată". */
   .lx-rand__stare { font-size: 0; }
   .lx-admin { max-width: none; flex-basis: 100%; justify-content: flex-start; padding: 0 0.9rem 0.8rem 3.7rem; }
-  .lx-urm__lista { grid-template-columns: 1fr; }
 }
