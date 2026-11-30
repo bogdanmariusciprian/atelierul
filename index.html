@@ -63,6 +63,16 @@
   <!-- un bilet scris de mână, băgat într-un buzunar al footerului, cu gura tăiată în el (scriptul
        de jos îl mută în footer, sus, pe dreapta) -->
   <p class="container nota-mana"><span class="nota-mana__buzunar"><span class="nota-mana__gura" aria-hidden="true"></span><span class="nota-mana__bilet"><span class="nota-mana__hartie"><span class="nota-mana__scris">Dacă vrei să-ți clarifici unele nedumeriri, <a href="#" class="nota-mana__scrie">mă găsești aici</a>.</span></span></span><span class="nota-mana__fata" aria-hidden="true"></span><span class="nota-mana__urma" aria-hidden="true"></span></span></p>
+  <!-- scrisul biletului se frânge o idee pe cute: e mutat puțin, în sensuri opuse, de o parte și
+       de alta a fiecărei cute (harta: assets/images/cute-deplasare.png, aliniată cu colțul foii) -->
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+    <filter id="nota-mana-frange" color-interpolation-filters="sRGB">
+      <feFlood flood-color="rgb(128,128,128)" result="neutru" />
+      <feImage href="assets/images/cute-deplasare.png" x="-18" y="-7" width="130" height="66" preserveAspectRatio="none" result="harta" />
+      <feMerge result="deplasare"><feMergeNode in="neutru" /><feMergeNode in="harta" /></feMerge>
+      <feDisplacementMap in="SourceGraphic" in2="deplasare" scale="4" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </svg>
 
   <div id="footer"></div>
 
