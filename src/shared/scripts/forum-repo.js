@@ -600,127 +600,6 @@ export async function removeFriend(userSurrogate) {
   );
 }
 
-// ---------------------------------------------------------
-// Messaging (real). Member↔member (templates), member→teacher (free text),
-// teacher→member (free text). Mapped into the hub's conversation shape.
-// ---------------------------------------------------------
-const MSG_PROFILE_SEL =
-  "sender:profiles!social_messages_sender_id_fkey(id,display_name,avatar_color,avatar,points,last_seen_at,role), " +
-  "recipient:profiles!social_messages_recipient_id_fkey(id,display_name,avatar_color,avatar,points,last_seen_at,role)";
-
-/** My conversations, grouped by partner, in the hub's shape:
- *  [{ key, partnerId(surrogate), partnerName, teacher, guest, msgs[], unread }].
- *  A message: { id, fromId(0=me), fromTeacher, text, createdAt, read, template }. */
-export async function fetchConversations(asAdmin = false) {
-  const me = CURRENT_USER.authId;
-  if (!me) return [];
-  const filter = asAdmin ? `to_admin.eq.true,sender_id.eq.${me}` : `sender_id.eq.${me},recipient_id.eq.${me}`;
-  const { data, error } = await supabase
-    .from("social_messages")
-    .select(`id, sender_id, recipient_id, to_admin, body, template_key, guest_name, guest_email, created_at, read_at, ${MSG_PROFILE_SEL}`)
-    .or(filter)
-    .order("created_at", { ascending: true });
-  if (error) {
-    console.warn("fetchConversations:", error.message);
-    return [];
-  }
-  const map = new Map();
-  for (const m of data || []) {
-    const senderIsAdmin = m.sender?.role === "admin";
-    const iAmSender = m.sender_id === me;
-    let key, partnerId = null, partnerName = "Membru", teacher = false, guest = false, guestEmail = null;
-    if (asAdmin) {
-      const incoming = m.to_admin;
-      if (incoming && m.sender_id == null) {
-        // Guest contact — grouped by e-mail (or name), so the teacher can reply.
-        const gid = m.guest_email || m.guest_name || "vizitator";
-        key = `g:${gid}`;
-        partnerName = m.guest_name || "Vizitator";
-        guestEmail = m.guest_email || null;
-        guest = true;
-      } else {
-        const other = incoming ? m.sender : m.recipient;
-        partnerId = other ? surrogateForAuthor(other) : null;
-        key = `u${partnerId}`;
-        partnerName = other?.display_name || "Membru";
-      }
-    } else if (m.to_admin || senderIsAdmin) {
-      key = "t"; partnerName = "Profesorul"; teacher = true;
-    } else {
-      const other = iAmSender ? m.recipient : m.sender;
-      partnerId = other ? surrogateForAuthor(other) : null;
-      key = `u${partnerId}`;
-      partnerName = other?.display_name || "Membru";
-    }
-    if (!key) continue;
-    if (!map.has(key)) map.set(key, { key, partnerId, partnerName, teacher, guest, guestEmail, msgs: [], unread: 0 });
-    const conv = map.get(key);
-    const read = !!m.read_at;
-    const mine = asAdmin ? senderIsAdmin : iAmSender;
-    conv.msgs.push({
-      id: m.id,
-      fromId: mine ? 0 : (partnerId ?? 0),
-      fromTeacher: senderIsAdmin,
-      text: m.body,
-      createdAt: new Date(m.created_at).getTime(),
-      read,
-      template: !!m.template_key,
-    });
-    if (!mine && !read) conv.unread++;
-  }
-  return [...map.values()].sort(
-    (a, b) => (b.msgs[b.msgs.length - 1]?.createdAt || 0) - (a.msgs[a.msgs.length - 1]?.createdAt || 0)
-  );
-}
-
-/** Member → member: a template message (server requires template_key). */
-export async function sendTemplateMsg(recipientSurrogate, body, templateKey) {
-  const to = uuidForSurrogate(recipientSurrogate);
-  if (!to || !CURRENT_USER.authId) return null;
-  const { data, error } = await supabase
-    .from("social_messages")
-    .insert({ sender_id: CURRENT_USER.authId, recipient_id: to, to_admin: false, body, template_key: templateKey || "tpl" })
-    .select("id").single();
-  if (error) { console.warn("sendTemplateMsg:", error.message); return null; }
-  return data;
-}
-
-/** Member → teacher: free text. */
-export async function sendTeacherMsg(body) {
-  if (!CURRENT_USER.authId) return null;
-  const { data, error } = await supabase
-    .from("social_messages")
-    .insert({ sender_id: CURRENT_USER.authId, recipient_id: null, to_admin: true, body })
-    .select("id").single();
-  if (error) { console.warn("sendTeacherMsg:", error.message); return null; }
-  return data;
-}
-
-/** Guest (signed-out) → teacher: a contact message with an e-mail for the
- *  reply. Goes through a public SECURITY DEFINER RPC (anon can't insert). */
-export async function contactTeacher(name, email, body) {
-  const { error } = await supabase.rpc("contact_teacher", {
-    p_name: name || null,
-    p_email: email || null,
-    p_body: body,
-  });
-  if (error) {
-    console.warn("contactTeacher:", error.message);
-    return false;
-  }
-  return true;
-}
-
-/** Teacher → member: free text (admin only). */
-export async function sendTeacherReply(recipientSurrogate, body) {
-  const to = uuidForSurrogate(recipientSurrogate);
-  if (!to || !CURRENT_USER.authId) return null;
-  const { error } = await supabase
-    .from("social_messages")
-    .insert({ sender_id: CURRENT_USER.authId, recipient_id: to, to_admin: false, body });
-  if (error) console.warn("sendTeacherReply:", error.message);
-}
-
 // ---- Notifications (real; generated server-side by triggers, 0016) ----
 /** The current user's notifications, newest first. */
 export async function fetchNotifications(limit = 30) {
@@ -746,18 +625,6 @@ export async function markNotificationsRead(ids) {
 export async function deleteAllNotifications() {
   if (!CURRENT_USER.authId) return;
   await supabase.from("social_notifications").delete().eq("user_id", CURRENT_USER.authId);
-}
-
-/** The teacher's last_seen (ms) so a pupil's messenger can show the teacher as
- *  "active now". last_seen_at is a public-safe column (0009). 0 if unknown. */
-export async function fetchTeacherPresence() {
-  try {
-    const { data } = await supabase
-      .from("profiles").select("last_seen_at").eq("role", "admin").limit(1).maybeSingle();
-    return data?.last_seen_at ? new Date(data.last_seen_at).getTime() : 0;
-  } catch {
-    return 0;
-  }
 }
 
 /** Report content for the teacher's queue: a post/comment/test_item/exercise
@@ -928,7 +795,7 @@ export function subscribeInserts(table, onInsert) {
   }
 }
 
-// ---- Teacher's inbox labels (admin) + event-access (auto "Evenimente") ----
+// ---- Etichetele conversațiilor (le citește chatul, mesagerie-repo.js) + event-access ----
 /** All conversation labels, keyed by member UUID → 'curent'|'incheiat'|'amanat'. */
 export async function fetchConversationLabels() {
   const { data, error } = await supabase.from("social_messages_labels").select("user_id, label");
@@ -938,61 +805,12 @@ export async function fetchConversationLabels() {
   return out;
 }
 
-/** Admin: set (or clear, when label is falsy) a member conversation's label. */
-export async function setConversationLabel(memberSurrogate, label) {
-  const uuid = uuidForSurrogate(memberSurrogate);
-  if (!uuid) return;
-  if (!label) {
-    await supabase.from("social_messages_labels").delete().eq("user_id", uuid);
-  } else {
-    await supabase.from("social_messages_labels").upsert({ user_id: uuid, label, updated_at: new Date().toISOString() });
-  }
-}
-
 /** Set of member UUIDs that have Events access (drives the auto "Evenimente"
  *  label). Admin sees every row (RLS: own or admin). */
 export async function fetchEventAccessUsers() {
   const { data, error } = await supabase.from("planner_pupils").select("user_id");
   if (error) { console.warn("fetchEventAccessUsers:", error.message); return new Set(); }
   return new Set((data || []).map((r) => r.user_id));
-}
-
-/** Member → member FREE text (max 30 chars), gated by a points-earned quota
- *  the SERVER enforces (send_free_message RPC). Returns { ok|error, allowance,
- *  used, remaining }. */
-export async function sendFreeMsg(recipientSurrogate, body) {
-  const to = uuidForSurrogate(recipientSurrogate);
-  if (!to || !CURRENT_USER.authId) return null;
-  const { data, error } = await supabase.rpc("send_free_message", { p_recipient: to, p_body: body });
-  if (error) {
-    console.warn("sendFreeMsg:", error.message);
-    return { error: error.message };
-  }
-  return data;
-}
-
-/** Report a message to the teacher (moderation queue). */
-export async function reportMessage(messageId, reason) {
-  if (!messageId || !CURRENT_USER.authId) return;
-  await supabase.from("forum_reports").insert({
-    reporter_id: CURRENT_USER.authId,
-    target_type: "message",
-    target_id: messageId,
-    reason: reason || null,
-  });
-}
-
-/** Mark the incoming (not-mine) messages of ONE conversation as read. */
-export async function markConversationReadReal(conv, asAdmin) {
-  if (!conv || !CURRENT_USER.authId) return;
-  const ids = conv.msgs
-    .filter((m) => {
-      const mine = asAdmin ? m.fromTeacher : m.fromId === 0 && !m.fromTeacher;
-      return !mine && !m.read;
-    })
-    .map((m) => m.id);
-  if (!ids.length) return;
-  await supabase.from("social_messages").update({ read_at: new Date().toISOString() }).in("id", ids);
 }
 
 /** The current user's own profile (settings) row, or null.

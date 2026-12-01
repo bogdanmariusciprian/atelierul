@@ -21,7 +21,7 @@
 import { CURRENT_USER, isLoggedIn, isAdmin } from "../../shared/scripts/session.js";
 import { getGateOff, setGateOff } from "../../shared/scripts/site-gate.js";
 import { deschide as deschideChat, scrieLui as scrieInChat, stare as stareChat } from "../../shared/components/mesagerie.js";
-import { fetchFeed, fetchMembers, adminFetchUsers, fetchPublicProfile, uuidForSurrogate, surrogateForPostUuid, createPost, createComment, mapComment, mapPostSurrogate, togglePostLike, toggleSave, updatePost, deletePost, updateComment, deleteComment, toggleCommentLike, toggleCommentReaction, markCommentCorrect, fetchMyFriends, sendFriendRequest, cancelFriendRequest, acceptFriendRequest, declineFriendRequest, removeFriend, fetchMyProfile, updateMyProfile, fetchConversations, sendTemplateMsg, sendTeacherMsg, sendTeacherReply, sendFreeMsg, reportMessage, markConversationReadReal, fetchConversationLabels, setConversationLabel, fetchEventAccessUsers, fetchContentReports, resolveReport, fetchProfanityTerms, addProfanityTerm, removeProfanityTerm, fetchHeldContent, moderateContent, fetchMyBlocks, blockUser, unblockUser, fetchPointsHistory, fetchFavorites, addFavorite, removeFavorite, fetchMyLessonProgress, pinGroupPost, reportPostBySurrogate, reportCommentBySurrogate, resolveTestReport } from "../../shared/scripts/forum-repo.js";
+import { fetchFeed, fetchMembers, adminFetchUsers, fetchPublicProfile, uuidForSurrogate, surrogateForPostUuid, createPost, createComment, mapComment, mapPostSurrogate, togglePostLike, toggleSave, updatePost, deletePost, updateComment, deleteComment, toggleCommentLike, toggleCommentReaction, markCommentCorrect, fetchMyFriends, sendFriendRequest, cancelFriendRequest, acceptFriendRequest, declineFriendRequest, removeFriend, fetchMyProfile, updateMyProfile, fetchEventAccessUsers, fetchContentReports, resolveReport, fetchProfanityTerms, addProfanityTerm, removeProfanityTerm, fetchHeldContent, moderateContent, fetchMyBlocks, blockUser, unblockUser, fetchPointsHistory, fetchFavorites, addFavorite, removeFavorite, fetchMyLessonProgress, pinGroupPost, reportPostBySurrogate, reportCommentBySurrogate, resolveTestReport } from "../../shared/scripts/forum-repo.js";
 import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { isOnlineSince } from "../../shared/scripts/presence.js";
 import { MY_PROFILE, COMMUNITY_USERS, userById, avatarColor, publicProfileOf, slugForUser, userBySlug, awardPoints } from "../../shared/scripts/community-data.js";
@@ -93,7 +93,6 @@ import { exerciseFormFields, readExerciseForm, exerciseEditFormHtml, exercisePre
 import { touchStreak, getStreakInfo } from "../../shared/scripts/streak.js";
 import { store } from "../../shared/scripts/store.js";
 import { getNotes, loadNotes, addNote, updateNote, deleteNote } from "../../shared/scripts/notebook.js";
-import { MESSAGE_TEMPLATES, searchTemplates, templateStats, suggestReplies, intentOfTemplate, slotsIn, slotOptions, fillTemplate } from "../../shared/scripts/messages.js";
 import { mascotSvg } from "../../shared/scripts/mascot.js";
 import { MAX_LEVEL, xpSkin, levelInfo, setPreview, xpBarMarkup, applyBar } from "../../shared/scripts/xp-bar.js";
 import { userMeta, badgeHtml } from "../../shared/scripts/badges.js";
@@ -346,20 +345,7 @@ export function renderCommunity(basePath = "") {
     postMenu: null, // post id with the "⋯" menu open
     composerOpen: false, // collapsed by default — expands on focus/click
     exPreview: false, // live preview of the exercise being proposed (hub)
-    // Messaging (chat conversations; safe templates between members,
-    // free text only ↔ teacher).
-    msgOpen: null, // open conversation key ("t" | "u<id>" | "g:<name>")
-    msgCat: -1, // template category (-1 = a taste of everything)
-    msgQuery: "", // template search
-    convQuery: "", // conversation/message search (left rail)
-    msgParts: [], // templates chained into the message being composed
-    msgWarn: null,
-    conversations: [], // REAL conversations (Supabase) — loaded in loadFeed
-    msgSlot: null, // a slotted template being filled ({opera}/{zi} pick)
-    msgNewQuery: "", // "Conversație nouă" — search a member by name
-    pendingMsgUuid: null, // #msg/<uuid> deep link → open that conversation after load
     pendingPostUuid: null, // #post/<uuid> deep link → open that post after the feed loads
-    convLabels: {}, // admin inbox: member UUID → 'curent'|'incheiat'|'amanat'
     eventAccessUuids: new Set(), // members the teacher marked for the PLANNER
     /* Cine are voie să scrie lecții (0089). Mulțime adusă SEPARAT de lista de
        conturi, ca pagina să meargă și înainte ca migrarea să fie aplicată: pe
@@ -368,10 +354,7 @@ export function renderCommunity(basePath = "") {
     lessonAuthorUuids: new Set(),
     lessonQueue: [],       // propunerile de lecții în așteptare
     canLesson: false,      // am eu dreptul de a propune lecții? (întrebat de bază)
-    msgLabelFilter: "all", // admin inbox filter
   };
-  const MSG_MAX_PARTS = 5;
-  // Unread message count, derived from the REAL conversations.
   // Mesajele stau din 1 dec. 2026 în chat (mesagerie.js): „Mesaje” din bara laterală îl
   // deschide, iar numărul de lângă el e al chatului (ținut la zi mai jos, fără redesenare).
   const unreadMsgCount = () => stareChat().necitite || 0;
@@ -1650,357 +1633,6 @@ export function renderCommunity(basePath = "") {
       </div>
       <input class="cx-input cx-notes__search" id="cx-note-search" type="search" placeholder="Caută în caiet…" value="${escapeHtml(state.noteQuery)}" />
       <div class="cx-notes">${notes}</div>`;
-  }
-
-  // ---------- Section: messages (chat-style conversations) ----------
-  // ONE conversation per partner, chronological bubbles — the flow of the
-  // discussion is always visible. Members talk through PREDEFINED
-  // templates only (chainable into one message, searchable); free text
-  // exists ONLY to/from the teacher.
-  const msgTime = (ts) => new Date(ts).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" });
-  // WhatsApp-style delivery ticks, only on MY sent messages:
-  //   ✓ gray = sent (recipient offline) · ✓✓ gray = delivered (online) ·
-  //   ✓✓ blue = read.
-  function msgTicks(m, partnerOnline) {
-    if (m.read) return `<span class="cx-tick cx-tick--read" title="Citit">✓✓</span>`;
-    if (partnerOnline) return `<span class="cx-tick" title="Livrat — e online">✓✓</span>`;
-    return `<span class="cx-tick" title="Trimis">✓</span>`;
-  }
-  function msgBubble(m, mine, partnerOnline) {
-    // Incoming messages from a member (not the teacher) can be reported.
-    const reportBtn = !mine && !m.fromTeacher && m.id
-      ? `<button type="button" class="cx-bubble__report" data-action="msg-report-msg" data-id="${m.id}" title="Raportează profesorului">⚑</button>`
-      : "";
-    return `<div class="cx-bubble${mine ? " cx-bubble--me" : ""}${m.fromTeacher ? " cx-bubble--teacher" : ""}${!mine && !m.read ? " is-unread" : ""}">
-        <p class="cx-bubble__text">${escapeHtml(m.text).replace(/\n/g, "<br>")}</p>
-        <span class="cx-bubble__meta">${msgTime(m.createdAt)}
-          ${m.template ? `<span title="Mesaj din șabloanele sigure">🧩</span>` : ""}
-          ${mine ? msgTicks(m, partnerOnline) : reportBtn}
-        </span>
-      </div>`;
-  }
-  // A clear day separator between messages from different days.
-  function msgDayLabel(ts) {
-    const d = new Date(ts);
-    const sameDay = (a, b) => a.toDateString() === b.toDateString();
-    if (sameDay(d, new Date())) return "Azi";
-    if (sameDay(d, new Date(Date.now() - 864e5))) return "Ieri";
-    return d.toLocaleDateString("ro-RO", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  }
-  function renderBubbles(msgs, mineIs, partnerOnline) {
-    let out = "";
-    let lastDay = null;
-    for (const m of msgs) {
-      const day = new Date(m.createdAt).toDateString();
-      if (day !== lastDay) {
-        out += `<div class="cx-daysep"><span>${msgDayLabel(m.createdAt)}</span></div>`;
-        lastDay = day;
-      }
-      out += msgBubble(m, mineIs(m), partnerOnline);
-    }
-    return out;
-  }
-
-  // The template picker: search + category chips + grid; every pick lands
-  // in the compose strip, so ONE message can chain several templates.
-  // Templates above your LEVEL show locked (🔒) — levelling up literally
-  // gives you more to say.
-  // The slot-fill box — shown when a {opera}/{zi} template is being completed.
-  function slotPickerHtml() {
-    const text = state.msgSlot;
-    if (!text) return "";
-    const label = (s) => (s === "opera" ? "operă / lecție" : s === "zi" ? "când" : s);
-    const preview = escapeHtml(text.replace(/\{\w+\}/g, "___"));
-    const pickers = slotsIn(text)
-      .map((s) => `<label class="cx-slotpick"><span class="cx-muted">${label(s)}</span>
-          <select class="cx-input" id="cx-slot-${s}">${slotOptions(s).map((o) => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join("")}</select>
-        </label>`)
-      .join("");
-    return `<div class="cx-slotbox">
-        <p class="cx-slotbox__t">Completează: „${preview}"</p>
-        <div class="cx-slotbox__row">${pickers}</div>
-        <div class="cx-excompose__actions">
-          <button type="button" class="btn-mini" data-action="msg-slot-add">Adaugă la mesaj</button>
-          <button type="button" class="btn-mini btn-mini--ghost" data-action="msg-slot-cancel">Renunță</button>
-        </div>
-      </div>`;
-  }
-
-  // Free-text quota: 3 free messages per conversation + 1 for each 100 points.
-  // A free message is ≤ 30 chars; templates stay unlimited. The SERVER enforces
-  // this (send_free_message RPC) — the counter here just mirrors it.
-  const freeAllowance = () => 3 + Math.floor((MY_PROFILE.points || 0) / 100);
-  function freeMsgComposer(conv) {
-    const used = conv.msgs.filter((m) => m.fromId === 0 && !m.fromTeacher && !m.template).length;
-    const remaining = Math.max(0, freeAllowance() - used);
-    const label = `<span class="cx-freecount">✍️ <b>${remaining}</b> ${remaining === 1 ? "mesaj liber rămas" : "mesaje libere rămase"}</span>`;
-    if (remaining <= 0) {
-      return `<div class="cx-freebox cx-freebox--empty">${label}
-          <p class="cx-muted">Ai folosit mesajele libere aici. Adună puncte ca să primești altele — sau folosește șabloanele (nelimitate).</p>
-        </div>`;
-    }
-    return `<div class="cx-freebox">
-        ${label}
-        <div class="cx-freerow">
-          <input class="cx-input" id="cx-free-msg" type="text" maxlength="30" placeholder="Scrie liber (max 30 caractere)…" />
-          <button type="button" class="btn-mini" data-action="msg-free-user">Trimite</button>
-        </div>
-        ${state.msgWarn ? `<p class="cx-warn" role="alert">⚠️ ${escapeHtml(state.msgWarn)}</p>` : ""}
-      </div>`;
-  }
-
-  function templatePicker() {
-    const level = levelInfo(MY_PROFILE.points).level;
-    const stats = templateStats(level);
-    const q = state.msgQuery.trim();
-    const catIdx = state.msgCat;
-    // A template button. Slotted templates show the blank as „…" and open the
-    // slot picker on click; locked ones nudge to level up.
-    const tplBtn = (i) =>
-      i.lvl > level
-        ? `<button type="button" class="cx-msgtpl cx-msgtpl--locked" data-action="msg-locked" data-lvl="${i.lvl}" title="Se deblochează la nivelul ${i.lvl}">🔒 ${escapeHtml(i.t.replace(/\{(\w+)\}/g, "…"))}<span class="cx-msgtpl__lvl">niv. ${i.lvl}</span></button>`
-        : `<button type="button" class="cx-msgtpl${/\{\w+\}/.test(i.t) ? " cx-msgtpl--slot" : ""}" data-action="msg-pick" data-text="${escapeHtml(i.t)}">${escapeHtml(i.t.replace(/\{(\w+)\}/g, "…"))}</button>`;
-
-    // 💡 Reply suggestions — templates that fit the last INCOMING message.
-    const openConv = state.conversations.find((c) => c.key === state.msgOpen);
-    const lastIncoming = openConv
-      ? [...openConv.msgs].reverse().find((m) => !(m.fromId === 0 && !m.fromTeacher))
-      : null;
-    const suggs = lastIncoming && !q ? suggestReplies(intentOfTemplate(lastIncoming.text), level, 6) : [];
-    const suggBox = suggs.length
-      ? `<div class="cx-msgsugg"><p class="cx-muted">💡 Răspunsuri potrivite:</p><div class="cx-msggrid">${suggs.map(tplBtn).join("")}</div></div>`
-      : "";
-
-    const chips = [`<button type="button" class="cx-fchip${catIdx === -1 && !q ? " on" : ""}" data-action="msg-cat" data-i="-1">✨ Toate</button>`]
-      .concat(MESSAGE_TEMPLATES.map(
-        (c, i) => `<button type="button" class="cx-fchip${i === catIdx && !q ? " on" : ""}" data-action="msg-cat" data-i="${i}">${c.cat}</button>`
-      ))
-      .join("");
-    let items; // [{ t, lvl }]
-    if (q) {
-      items = searchTemplates(q);
-      if (!items.length) items = null;
-    } else if (catIdx === -1) {
-      items = MESSAGE_TEMPLATES.flatMap((c) => [
-        ...c.items.filter((i) => i.lvl <= level).slice(0, 2),
-        ...c.items.filter((i) => i.lvl > level).slice(0, 1),
-      ]);
-    } else {
-      items = MESSAGE_TEMPLATES[Math.min(catIdx, MESSAGE_TEMPLATES.length - 1)].items;
-    }
-    const grid = items
-      ? `<div class="cx-msggrid">${items.map(tplBtn).join("")}</div>`
-      : `<p class="cx-muted">Niciun șablon nu se potrivește căutării. Încearcă alt cuvânt.</p>`;
-    const statsLine = `<p class="cx-msgstats">🧩 <b>${stats.unlocked}</b> din <b>${stats.total}</b> șabloane deblocate${stats.nextLvl ? ` · următoarele vin la <b>nivelul ${stats.nextLvl}</b>` : " · le ai pe toate! 🎉"}</p>`;
-    const strip = state.msgParts.length
-      ? `<div class="cx-compose">
-           <p class="cx-compose__label">Mesajul tău (${state.msgParts.length}${state.msgParts.length >= MSG_MAX_PARTS ? " · maxim atins" : ""}):</p>
-           ${state.msgParts.map((p, i) => `<span class="cx-compose__part">${escapeHtml(p)}<button type="button" class="cx-compose__x" data-action="msg-part-del" data-i="${i}" title="Scoate">×</button></span>`).join("")}
-           <div class="cx-excompose__actions">
-             <button type="button" class="btn btn--primary btn--sm" data-action="msg-send">Trimite ✉️</button>
-             <button type="button" class="btn-mini btn-mini--ghost" data-action="msg-parts-clear">Golește</button>
-           </div>
-         </div>`
-      : `<p class="cx-muted cx-compose__hint">Apasă pe șabloane ca să-ți compui mesajul — poți înlănțui până la ${MSG_MAX_PARTS}.</p>`;
-    return `
-      ${suggBox}
-      ${slotPickerHtml()}
-      <input class="cx-input cx-msgsearch" id="cx-msg-search" type="search" placeholder="🔍 Caută un șablon…" value="${escapeHtml(q)}" />
-      ${statsLine}
-      <div class="cx-msgchips">${chips}</div>
-      ${grid}
-      ${strip}`;
-  }
-
-  // Teacher's inbox labels. „Meditații" is auto (derived from the planner mark);
-  // the other three are set manually per member conversation.
-  const CONV_LABELS = [
-    { id: "curent", label: "Curent", color: "#2563eb" },
-    { id: "incheiat", label: "Încheiat", color: "#16a34a" },
-    { id: "amanat", label: "Amânat", color: "#f59e0b" },
-  ];
-  const convLabelId = (conv) =>
-    conv.partnerId != null ? state.convLabels[uuidForSurrogate(conv.partnerId)] || null : null;
-  const convHasEvents = (conv) =>
-    conv.partnerId != null && state.eventAccessUuids.has(uuidForSurrogate(conv.partnerId));
-  const convLabelChips = (conv) => {
-    const m = CONV_LABELS.find((l) => l.id === convLabelId(conv));
-    return `${m ? `<span class="cx-convlabel" style="--l:${m.color}">${m.label}</span>` : ""}${convHasEvents(conv) ? `<span class="cx-convlabel" style="--l:#7c3aed">🎟️</span>` : ""}`;
-  };
-  function adminLabelBar() {
-    const count = (id) =>
-      id === "all" ? state.conversations.length
-        : id === "evenimente" ? state.conversations.filter(convHasEvents).length
-          : state.conversations.filter((c) => convLabelId(c) === id).length;
-    const chip = (id, label) =>
-      `<button type="button" class="cx-fchip${state.msgLabelFilter === id ? " on" : ""}" data-action="msg-label-filter" data-id="${id}">${label} <span class="cx-muted">${count(id)}</span></button>`;
-    return `<div class="cx-histfilter cx-msglabelbar">${chip("all", "Toate")}${CONV_LABELS.map((l) => chip(l.id, l.label)).join("")}${chip("evenimente", "🧑‍🏫 Meditații")}</div>`;
-  }
-  function convLabelSetter(conv) {
-    if (conv.partnerId == null) return "";
-    const cur = convLabelId(conv);
-    const btn = (l) => `<button type="button" class="cx-labelbtn${cur === l.id ? " on" : ""}" style="--l:${l.color}" data-action="msg-label" data-uid="${conv.partnerId}" data-label="${l.id}">${l.label}</button>`;
-    return `<div class="cx-labelset"><span class="cx-muted">Etichetă:</span> ${CONV_LABELS.map(btn).join("")}${cur ? `<button type="button" class="cx-labelbtn cx-labelbtn--clear" data-action="msg-label" data-uid="${conv.partnerId}" data-label="">✕</button>` : ""}${convHasEvents(conv) ? ` <span class="cx-convlabel" style="--l:#7c3aed">🎟️ Evenimente (auto)</span>` : ""}</div>`;
-  }
-
-  // "Conversație nouă" — a search box + result cards (no giant dropdown). The
-  // auto handle (@slug) disambiguates identical names; no user-chosen usernames
-  // (safer for minors — nothing inappropriate to moderate).
-  function newConversationBox(existingPartnerIds) {
-    const q = state.msgNewQuery.trim();
-    const ql = q.toLowerCase();
-    const teacherOpt = !state.conversations.some((c) => c.teacher)
-      ? `<button type="button" class="cx-newconv__item" data-action="msg-to-teacher">
-           <span class="cx-av" style="--a:#7c3aed">🎓</span>
-           <span class="cx-newconv__id"><b>Profesorul</b><span class="cx-muted">scrie-i cu cuvintele tale</span></span>
-         </button>`
-      : "";
-    let results = "";
-    if (ql.length >= 1) {
-      const matches = state.members
-        .map((id) => userById(id))
-        .filter((u) => u && u.id !== CURRENT_USER.id && !existingPartnerIds.has(u.id) && (u.name || "").toLowerCase().includes(ql))
-        .slice(0, 8);
-      const nameCount = {};
-      matches.forEach((u) => { const n = (u.name || "").toLowerCase(); nameCount[n] = (nameCount[n] || 0) + 1; });
-      results = matches.length
-        ? `<div class="cx-newconv__list">${matches
-            .map((u) => {
-              const dup = nameCount[(u.name || "").toLowerCase()] > 1;
-              const meta = [u.status ? `„${escapeHtml(u.status)}”` : `Nivel ${levelInfo(u.points || 0).level}`, dup ? `@${slugForUser(u.id)}` : ""].filter(Boolean).join(" · ");
-              return `<button type="button" class="cx-newconv__item" data-action="msg-to" data-uid="${u.id}">
-                  ${userAvatar(u.id)}
-                  <span class="cx-newconv__id"><b>${escapeHtml(u.name)}</b><span class="cx-muted">${meta}</span></span>
-                </button>`;
-            })
-            .join("")}</div>`
-        : `<p class="cx-muted cx-newconv__empty">Niciun coleg „${escapeHtml(q)}".${state.members.filter((id) => id !== CURRENT_USER.id).length ? "" : " Încă nu-s alți elevi înscriși."}</p>`;
-    }
-    return `<div class="cx-newconv">
-        <input class="cx-input" id="cx-msg-search-user" type="search" placeholder="🔍 Scrie unui coleg — caută după nume…" value="${escapeHtml(q)}" />
-        ${teacherOpt}
-        ${results}
-      </div>`;
-  }
-
-  function sectionMessages() {
-    const asAdmin = isAdmin();
-    const convs = state.conversations; // REAL conversations (Supabase)
-    const shownConvs = asAdmin && state.msgLabelFilter !== "all"
-      ? convs.filter((c) => (state.msgLabelFilter === "evenimente" ? convHasEvents(c) : convLabelId(c) === state.msgLabelFilter))
-      : convs;
-    // Search conversations by partner name OR message content.
-    const cq = state.convQuery.trim().toLowerCase();
-    const filteredConvs = cq
-      ? shownConvs.filter((c) => (c.partnerName || "").toLowerCase().includes(cq) || c.msgs.some((m) => (m.text || "").toLowerCase().includes(cq)))
-      : shownConvs;
-    let open = convs.find((c) => c.key === state.msgOpen) || null;
-    // Brand-new conversation (no messages yet) → synthesize an EMPTY one so the
-    // composer shows. This is how you message ANYONE — no friendship needed.
-    if (!open && state.msgOpen) {
-      if (state.msgOpen === "t") {
-        open = { key: "t", partnerId: null, partnerName: "Profesorul", teacher: true, guest: false, msgs: [], unread: 0 };
-      } else if (state.msgOpen.startsWith("u")) {
-        const pid = Number(state.msgOpen.slice(1));
-        const u = userById(pid);
-        if (u && pid !== CURRENT_USER.id) open = { key: state.msgOpen, partnerId: pid, partnerName: u.name || "Membru", teacher: false, guest: false, msgs: [], unread: 0 };
-      }
-    }
-
-    // --- left rail: conversations + "new message" (SEARCH real members) ---
-    const partnersInConvs = new Set(convs.map((c) => c.partnerId));
-    // Members start conversations via a search box (not a giant dropdown); the
-    // teacher only replies to incoming ones.
-    const newBox = asAdmin ? "" : newConversationBox(partnersInConvs);
-    const rail = convs.length || !asAdmin
-      ? `<aside class="cx-chat__list">
-          ${newBox}
-          ${asAdmin ? adminLabelBar() : ""}
-          ${convs.length > 1 ? `<input class="cx-input cx-chat__search" id="cx-conv-search" type="search" placeholder="Caută în mesaje…" value="${escapeHtml(state.convQuery)}" />` : ""}
-          ${filteredConvs
-            .map((c) => {
-              const last = c.msgs[c.msgs.length - 1];
-              const av = c.teacher
-                ? `<span class="cx-av" style="--a:#7c3aed">🎓</span>`
-                : c.guest
-                  ? `<span class="cx-av" style="--a:#94a3b8">✉️</span>`
-                  : userAvatar(c.partnerId); // plain (we're inside a <button> — no nested links)
-              return `<button type="button" class="cx-chat__item${c.key === state.msgOpen ? " on" : ""}" data-action="msg-open" data-key="${c.key}">
-                ${av}
-                <span class="cx-chat__meta">
-                  <b class="cx-chat__name">${escapeHtml(c.partnerName)}${c.guest ? ` <span class="cx-tag">vizitator</span>` : ""}</b>
-                  <span class="cx-chat__snippet">${escapeHtml(last.text.split("\n")[0].slice(0, 42))}${last.text.length > 42 ? "…" : ""}</span>
-                  ${asAdmin ? `<span class="cx-chat__labels">${convLabelChips(c)}</span>` : ""}
-                </span>
-                <span class="cx-chat__side">
-                  <span class="cx-chat__time">${relTime(Math.max(0, Date.now() - last.createdAt))}</span>
-                  ${c.unread ? `<b class="cx-chat__unread">${c.unread}</b>` : ""}
-                </span>
-              </button>`;
-            })
-            .join("")}
-          ${!filteredConvs.length && cq ? `<p class="cx-muted" style="padding:.6rem">Niciun rezultat pentru „${escapeHtml(state.convQuery)}".</p>` : ""}
-        </aside>`
-      : "";
-
-    // --- right pane: the open conversation ---
-    let pane;
-    if (!open) {
-      pane = `<div class="cx-chat__pane cx-chat__pane--empty">
-          ${emptyState("Alege o conversație", convs.length
-            ? "Deschide o discuție din stânga sau începe una nouă."
-            : asAdmin
-              ? "Mesajele elevilor și ale vizitatorilor vor apărea aici."
-              : "Începe o conversație cu un coleg sau scrie-i profesorului.")}
-        </div>`;
-    } else {
-      const mineIs = (m) => (asAdmin ? m.fromTeacher === true : m.fromId === 0 && !m.fromTeacher);
-      const partnerOnline = open.partnerId != null && !open.teacher ? isUserOnline(open.partnerId) : false;
-      const bubbles = renderBubbles(open.msgs, mineIs, partnerOnline);
-      const who = open.teacher
-        ? `<span class="cx-teacher">🎓 Profesorul</span>`
-        : open.guest
-          ? `<b>${escapeHtml(open.partnerName)}</b> <span class="cx-tag">vizitator</span>`
-          : userNameLink(open.partnerId, open.partnerName);
-      // Composer: free text toward/from the teacher, safe templates
-      // between members. (Server-side this will be enforced by RLS too.)
-      const freeText = asAdmin || open.teacher;
-      // A GUEST conversation can't be answered in-app (no account) — the
-      // teacher replies by e-mail. Show the address instead of a composer.
-      const composer = open.guest
-        ? `<div class="cx-chat__composer">
-             ${open.guestEmail
-               ? `<p class="cx-guestmail">✉️ Răspunde-i pe e-mail: <a href="mailto:${escapeHtml(open.guestEmail)}"><b>${escapeHtml(open.guestEmail)}</b></a></p>`
-               : `<p class="cx-muted">Vizitatorul nu a lăsat un e-mail — nu-i poți răspunde direct.</p>`}
-           </div>`
-        : freeText
-          ? `<div class="cx-chat__composer">
-               <textarea class="cx-input" id="cx-msg-free" rows="2" placeholder="${asAdmin ? "Răspunsul tău (text liber — ești profesorul)…" : "Scrie-i profesorului cu cuvintele tale…"}"></textarea>
-               ${state.msgWarn ? `<p class="cx-warn" role="alert">⚠️ ${escapeHtml(state.msgWarn)}</p>` : ""}
-               <div class="cx-excompose__actions">
-                 <button type="button" class="btn btn--primary btn--sm" data-action="msg-free-send">Trimite ✉️</button>
-               </div>
-             </div>`
-          : `<div class="cx-chat__composer">
-               ${freeMsgComposer(open)}
-               <p class="cx-muted cx-tplhint">…sau alege un șablon (nelimitate):</p>
-               ${templatePicker()}
-             </div>`;
-      // Admin: label the member conversation right under the header.
-      const labelSetter = asAdmin && open.partnerId != null ? convLabelSetter(open) : "";
-      pane = `<div class="cx-chat__pane">
-          <p class="cx-chat__head">${who}</p>
-          ${labelSetter}
-          <div class="cx-chat__scroll" id="cx-chat-scroll">${bubbles}</div>
-          ${composer}
-        </div>`;
-    }
-
-    return `
-      ${sectionHead("Mesaje", asAdmin
-        ? "Conversațiile cu elevii și vizitatorii. Le răspunzi cu text liber."
-        : "Mesagerie sigură: conversații pe șabloane cu colegii, cuvintele tale doar către profesor.")}
-      <div class="cx-chat">${rail}${pane}</div>`;
   }
 
   // ---------- Section: saved posts ("Salvate") ----------
@@ -3723,7 +3355,6 @@ export function renderCommunity(basePath = "") {
     lectii: sectionLessons,
     /* Numai locul gol: ecranul se așază după desen (vezi `lesson-writer.js`). */
     "scrie-lectie": lessonWriterSlot,
-    mesaje: sectionMessages,
     salvate: sectionSaved,
     caiet: sectionNotebook,
     puncte: sectionPoints,
@@ -3823,14 +3454,6 @@ export function renderCommunity(basePath = "") {
     render();
   }
 
-  // Reload conversations after sending/reading a message.
-  async function reloadConversations() {
-    state.conversations = await fetchConversations(isAdmin());
-    render();
-    const sc = mount.querySelector("#cx-chat-scroll");
-    if (sc) sc.scrollTop = sc.scrollHeight;
-  }
-
   // Load the REAL forum feed once (on first paint), then re-render.
   async function loadFeed() {
     try {
@@ -3894,7 +3517,6 @@ export function renderCommunity(basePath = "") {
         state.downloads = await adminFetchTestDownloads(); // all categories
         state.settings = await fetchAppSettings();         // Drive key + folders
         state.gateOff = await getGateOff();         // pre-launch gate state for the toggle
-        state.convLabels = await fetchConversationLabels();
         state.eventAccessUuids = await fetchEventAccessUsers();
         /* Dreptul de a scrie lecții și coada lor (0089). Amândouă cad singure
            pe o bază fără migrare, fără să oprească restul panoului. */
@@ -4047,11 +3669,6 @@ export function renderCommunity(basePath = "") {
       const local = mount.querySelector("#cx-simpreview");
       if (local) applyBar(local, state.simLevel || 1, 62, state.simPrestige || 0);
     }
-
-    // Chat: always land at the LATEST message (the conversation reads
-    // bottom-up like any messenger).
-    const chatScroll = mount.querySelector("#cx-chat-scroll");
-    if (chatScroll) chatScroll.scrollTop = chatScroll.scrollHeight;
 
     // First time the Clasament opens: confetti over the champion's crown —
     // the top of the top should feel like an event.
@@ -5511,152 +5128,6 @@ export function renderCommunity(basePath = "") {
         if (uuid) scrieInChat(uuid, { de: "semn", deschizator: btn });
         return;
       }
-      case "msg-to-teacher": {
-        deschideChat({ de: "semn", catreProf: true, deschizator: btn });
-        return;
-      }
-      case "msg-open": {
-        const key = btn.dataset.key;
-        state.msgOpen = key;
-        state.msgParts = [];
-        state.msgSlot = null;
-        state.msgWarn = null;
-        const conv = state.conversations.find((c) => c.key === key);
-        if (conv && conv.unread) {
-          markConversationReadReal(conv, isAdmin()); // REAL: persist read
-          conv.unread = 0;
-          conv.msgs.forEach((m) => (m.read = true));
-          window.dispatchEvent(new CustomEvent("atelier:notifs")); // badges follow
-        }
-        return render();
-      }
-      case "msg-cat":
-        state.msgCat = Number(btn.dataset.i);
-        state.msgQuery = "";
-        return render();
-      case "msg-locked":
-        // Locked template tapped: a nudge, not a wall — say HOW to get it.
-        showToast(`🔒 Se deblochează la nivelul ${btn.dataset.lvl} — adună puncte!`);
-        return;
-      case "msg-pick": {
-        if (state.msgParts.length >= MSG_MAX_PARTS) {
-          showToast(`Maxim ${MSG_MAX_PARTS} șabloane într-un mesaj`, { kind: "warn" });
-          return;
-        }
-        const text = btn.dataset.text;
-        // A slotted template ("…{opera}…") → pick the blank from a list first.
-        if (slotsIn(text).length) { state.msgSlot = text; return render(); }
-        state.msgParts.push(text);
-        return render();
-      }
-      case "msg-slot-add": {
-        const text = state.msgSlot;
-        if (!text) return;
-        const values = {};
-        for (const s of slotsIn(text)) values[s] = mount.querySelector(`#cx-slot-${s}`)?.value || "";
-        if (state.msgParts.length < MSG_MAX_PARTS) state.msgParts.push(fillTemplate(text, values));
-        state.msgSlot = null;
-        return render();
-      }
-      case "msg-slot-cancel":
-        state.msgSlot = null;
-        return render();
-      case "msg-part-del":
-        state.msgParts.splice(Number(btn.dataset.i), 1);
-        return render();
-      case "msg-parts-clear":
-        state.msgParts = [];
-        return render();
-      case "msg-send": {
-        // Member → member: chained templates, ONE message. REAL (Supabase);
-        // the server also requires a template_key (migration 0013).
-        const conv = state.msgOpen;
-        const toId = conv?.startsWith("u") ? Number(conv.slice(1)) : NaN;
-        const target = userById(toId);
-        if (!target || !state.msgParts.length) return;
-        const body = state.msgParts.join("\n");
-        sendTemplateMsg(toId, body, "tpl").then(reloadConversations);
-        state.msgParts = [];
-        showToast(`✉️ Trimis lui ${(target.name || "").split(" ")[0]}`, { kind: "success" });
-        touchStreak();
-        return render();
-      }
-      case "msg-free-user": {
-        // Member → member FREE text (≤30 chars), quota enforced by the server.
-        const conv = state.msgOpen;
-        const toId = conv?.startsWith("u") ? Number(conv.slice(1)) : NaN;
-        const target = userById(toId);
-        const box = mount.querySelector("#cx-free-msg");
-        const text = box?.value.trim();
-        if (!target || !text) return;
-        if (text.length > 30) { state.msgWarn = "Maxim 30 de caractere pentru un mesaj liber."; return render(); }
-        if (moderate(text).length) { state.msgWarn = "Mesajul conține limbaj nepotrivit — reformulează, te rog."; return render(); }
-        state.msgWarn = null;
-        sendFreeMsg(toId, text).then((res) => {
-          if (res && res.error === "quota") showToast("Ai terminat mesajele libere cu acest coleg — adună puncte pentru altele.", { kind: "warn" });
-          else if (res && res.error) showToast("Mesajul liber n-a putut fi trimis.", { kind: "error" });
-          reloadConversations();
-        });
-        touchStreak();
-        return render();
-      }
-      case "msg-report-msg": {
-        const mid = btn.dataset.id; // real message uuid
-        if (!mid) return;
-        confirmDialog("Mesajul va fi trimis profesorului spre verificare.", { title: "Raportezi mesajul?", okLabel: "Raportează" }).then((ok) => {
-          if (!ok) return;
-          reportMessage(mid);
-          showToast("⚑ Semnalat — profesorul va verifica.", { kind: "success" });
-        });
-        return;
-      }
-      case "msg-free-send": {
-        // Free text: member → teacher, or the teacher → anyone.
-        const box = mount.querySelector("#cx-msg-free");
-        const text = box?.value.trim();
-        if (!text) return;
-        // Free text — but still civilised, even toward the teacher.
-        if (moderate(text).length) {
-          state.msgWarn = "Mesajul conține limbaj nepotrivit — reformulează, te rog.";
-          return render();
-        }
-        state.msgWarn = null;
-        const conv = state.msgOpen;
-        if (isAdmin()) {
-          const open = state.conversations.find((c) => c.key === conv);
-          // Partner surrogate: from an existing conversation, OR parsed from a
-          // fresh "u<sid>" key when the teacher STARTS a chat with a member who
-          // hasn't written first (before, this returned → the message never sent).
-          let partner = open ? open.partnerId : null;
-          if (partner == null && typeof conv === "string" && /^u\d+$/.test(conv)) partner = Number(conv.slice(1));
-          if (partner == null) return; // guest replies are handled elsewhere
-          sendTeacherReply(partner, text).then(reloadConversations); // REAL
-          showToast("✉️ Mesaj trimis", { kind: "success" });
-        } else {
-          if (conv !== "t") return; // members' free text goes ONLY to the teacher
-          sendTeacherMsg(text).then(reloadConversations); // REAL
-          showToast("✉️ Mesaj trimis profesorului", { kind: "success" });
-          touchStreak();
-        }
-        return render();
-      }
-
-      // ---- admin inbox: conversation labels ----
-      case "msg-label": {
-        if (!isAdmin()) return;
-        const uid = Number(btn.dataset.uid);
-        const label = btn.dataset.label || null;
-        const uuid = uuidForSurrogate(uid);
-        if (uuid) {
-          if (label) state.convLabels[uuid] = label;
-          else delete state.convLabels[uuid];
-        }
-        setConversationLabel(uid, label); // REAL
-        return render();
-      }
-      case "msg-label-filter":
-        state.msgLabelFilter = btn.dataset.id;
-        return render();
 
       // ---- notebook / status ----
       case "add-note": {
@@ -5941,18 +5412,6 @@ export function renderCommunity(basePath = "") {
     if (e.target.id === "cx-member-search") {
       state.memberQuery = e.target.value;
       return rerenderKeepingFocus("cx-member-search");
-    }
-    if (e.target.id === "cx-conv-search") {
-      state.convQuery = e.target.value;
-      return rerenderKeepingFocus("cx-conv-search");
-    }
-    if (e.target.id === "cx-msg-search-user") {
-      state.msgNewQuery = e.target.value;
-      return rerenderKeepingFocus("cx-msg-search-user");
-    }
-    if (e.target.id === "cx-msg-search") {
-      state.msgQuery = e.target.value;
-      return rerenderKeepingFocus("cx-msg-search");
     }
     if (e.target.id === "cx-admin-usearch") {
       state.adminUserQuery = e.target.value;

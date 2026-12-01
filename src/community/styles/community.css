@@ -2174,51 +2174,6 @@
 /* Bookmark ("Salvate") */
 .post__act.is-saved { color: var(--color-primary); }
 
-/* =========================================================
-   Messages — safe inbox/outbox (templates between members)
-   ========================================================= */
-.cx-msglist { display: flex; flex-direction: column; gap: 0.6rem; }
-.cx-msg {
-  display: flex;
-  gap: 0.6rem;
-  align-items: flex-start;
-  padding: 0.65rem 0.85rem;
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--cx-radius-sm);
-  box-shadow: var(--shadow-sm);
-}
-.cx-msg.is-unread { background: color-mix(in srgb, var(--color-primary) 6%, var(--color-bg)); }
-.cx-msg__body { flex: 1; min-width: 0; }
-.cx-msg__head { margin: 0 0 0.15rem; font-size: 0.86rem; }
-.cx-msg__text { margin: 0; overflow-wrap: anywhere; }
-.cx-msg__reply { margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.35rem; }
-
-/* The template catalogue (collapsible categories of safe messages). */
-.cx-msgcat { border: 1px solid var(--color-border); border-radius: 10px; margin: 0.3rem 0; }
-.cx-msgcat > summary {
-  cursor: pointer;
-  padding: 0.45rem 0.7rem;
-  font-weight: 700;
-  font-size: 0.9rem;
-  list-style: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.cx-msgcat > summary::before { content: "▸ "; color: var(--color-primary); }
-.cx-msgcat[open] > summary::before { content: "▾ "; }
-.cx-msgcat__items { display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0 0.7rem 0.6rem; }
-.cx-msgtpl {
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  border-radius: 999px;
-  padding: 0.3rem 0.75rem;
-  font-size: 0.84rem;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
-}
-.cx-msgtpl:hover { border-color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 8%, transparent); transform: translateY(-1px); }
-
 /* "nou" pulse on a group card with unseen activity */
 .cx-group__new {
   display: inline-block;
@@ -2551,28 +2506,6 @@ button.cx-adminstat:hover { border-color: var(--color-primary); transform: trans
 }
 .cx-levelcard__track span { display: block; height: 100%; border-radius: 999px; background: var(--grad-brand); transition: width 0.5s ease; }
 
-/* Messages: category chips + always-visible template grid + sent tick */
-.cx-msgchips { display: flex; gap: 0.35rem; flex-wrap: wrap; margin: 0.5rem 0; }
-.cx-msggrid { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-/* Reply suggestions (💡) + slot fill-in box + slotted template chips */
-.cx-msgsugg { margin-bottom: 0.6rem; padding: 0.5rem 0.6rem; border: 1px dashed var(--color-primary); border-radius: 12px; background: color-mix(in srgb, var(--color-primary) 6%, transparent); }
-.cx-msgsugg .cx-muted { margin: 0 0 0.35rem; font-weight: 700; }
-.cx-msgtpl--slot { border-style: dashed; border-color: var(--color-primary); }
-.cx-slotbox { margin-bottom: 0.6rem; padding: 0.6rem 0.7rem; border: 1px solid var(--color-primary); border-radius: 12px; background: var(--color-surface); }
-.cx-slotbox__t { margin: 0 0 0.5rem; font-weight: 600; }
-.cx-slotbox__row { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.5rem; }
-.cx-slotpick { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.82rem; }
-.cx-slotpick select { min-width: 160px; }
-/* Admin inbox: conversation labels (Curent/Încheiat/Amânat/Evenimente) */
-.cx-msglabelbar { margin: 0.4rem 0; }
-.cx-convlabel { display: inline-block; padding: 0.05rem 0.4rem; margin-left: 0.25rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; color: #fff; background: var(--l, #64748b); }
-.cx-chat__labels { display: block; margin-top: 0.15rem; }
-.cx-labelset { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; padding: 0.4rem 0.2rem 0.6rem; }
-.cx-labelbtn { border: 1px solid var(--l, var(--color-border)); color: var(--l, var(--color-text)); background: transparent; border-radius: 999px; padding: 0.2rem 0.6rem; font-size: 0.78rem; font-weight: 600; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }
-.cx-labelbtn:hover { background: color-mix(in srgb, var(--l, var(--color-primary)) 12%, transparent); }
-.cx-labelbtn.on { background: var(--l, var(--color-primary)); color: #fff; }
-.cx-labelbtn--clear { --l: var(--color-danger); }
-.cx-guestmail { padding: 0.6rem 0.7rem; border: 1px dashed var(--color-primary); border-radius: 12px; background: var(--color-surface); }
 /* Profile action buttons (Message + friend) */
 .cx-profileacts { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; }
 .cx-msgbtn { border-color: var(--color-primary); color: var(--color-primary); }
@@ -2585,20 +2518,6 @@ button.cx-adminstat:hover { border-color: var(--color-primary); transform: trans
 .cx-namegate__card p { color: var(--color-text-muted); margin: 0 0 1rem; }
 .cx-namegate__card .cx-fieldgrid { text-align: left; }
 .cx-namegate__card .btn { width: 100%; margin-top: 0.9rem; }
-/* "Conversație nouă" — search box + result cards */
-.cx-newconv { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.5rem; border-bottom: 1px solid var(--color-border); }
-.cx-newconv__list { display: flex; flex-direction: column; gap: 0.25rem; max-height: 240px; overflow-y: auto; }
-.cx-newconv__item {
-  display: flex; align-items: center; gap: 0.5rem; width: 100%;
-  padding: 0.4rem 0.5rem; border: 1px solid transparent; border-radius: 10px;
-  background: transparent; cursor: pointer; text-align: left; transition: background 0.12s ease, border-color 0.12s ease;
-}
-.cx-newconv__item:hover { background: color-mix(in srgb, var(--color-primary) 8%, transparent); border-color: color-mix(in srgb, var(--color-primary) 25%, transparent); }
-.cx-newconv__id { display: flex; flex-direction: column; min-width: 0; }
-.cx-newconv__id b { font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cx-newconv__id .cx-muted { font-size: 0.76rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cx-newconv__empty { padding: 0.4rem 0.3rem; font-size: 0.82rem; }
-.cx-msg__sent { font-size: 0.72rem; font-weight: 700; color: var(--color-success); }
 
 /* Exercise proposal preview (hub, simple rendition) */
 .cx-expreview {
@@ -2694,16 +2613,6 @@ button.cx-adminstat:hover { border-color: var(--color-primary); transform: trans
 .cx-side__selltitle { margin: 0; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-muted); }
 .cx-side__sellrow { font-size: 0.82rem; }
 
-/* Admin inbox = conversations (thread per sender). */
-.cx-conv {
-  border: 1px solid var(--color-border);
-  border-radius: var(--cx-radius-sm);
-  padding: 0.6rem 0.7rem;
-  background: var(--color-surface);
-}
-.cx-conv__who { margin: 0 0 0.4rem; font-size: 0.9rem; }
-.cx-conv .cx-msg { margin-bottom: 0.4rem; }
-
 /* Admin on mobile: rows wrap instead of breaking. */
 @media (max-width: 720px) {
   .cx-adminrow { display: flex; flex-wrap: wrap; gap: 0.35rem; }
@@ -2730,211 +2639,6 @@ button.cx-adminstat:hover { border-color: var(--color-primary); transform: trans
   .cx-side__item .cx-side__label { display: none; }
   .cx-side__item.on .cx-side__label { display: inline; }
   .cx-side__demo { border-top: none; margin: 0; padding: 0; width: 100%; }
-}
-
-/* =========================================================
-   Messages — chat-style conversations
-   ========================================================= */
-.cx-chat {
-  display: grid;
-  grid-template-columns: 260px 1fr;
-  gap: 0.8rem;
-  align-items: start;
-}
-.cx-chat__list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  padding: 0.5rem;
-}
-.cx-chat__new .cx-input { width: 100%; font-size: 0.85rem; }
-.cx-chat__item {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  width: 100%;
-  padding: 0.45rem 0.5rem;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: none;
-  cursor: pointer;
-  text-align: left;
-  font: inherit;
-  color: var(--color-text);
-}
-.cx-chat__item:hover { background: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface)); }
-.cx-chat__item.on {
-  border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-border));
-  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));
-}
-.cx-chat__meta { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.cx-chat__name { font-size: 0.88rem; }
-.cx-chat__snippet {
-  font-size: 0.78rem;
-  color: var(--color-text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.cx-chat__side { display: flex; flex-direction: column; align-items: flex-end; gap: 0.15rem; }
-.cx-chat__time { font-size: 0.7rem; color: var(--color-text-muted); }
-.cx-chat__unread {
-  min-width: 1.15rem;
-  height: 1.15rem;
-  border-radius: 999px;
-  background: var(--color-accent);
-  color: #fff;
-  font-size: 0.7rem;
-  display: grid;
-  place-items: center;
-  padding: 0 0.25rem;
-}
-
-.cx-chat__pane {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  padding: 0.7rem;
-  display: flex;
-  flex-direction: column;
-  min-height: 320px;
-}
-.cx-chat__pane--empty { justify-content: center; }
-.cx-chat__head {
-  margin: 0 0 0.5rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--color-border);
-  font-size: 0.95rem;
-}
-.cx-chat__scroll {
-  flex: 1;
-  min-height: 0; /* flexbox: without this an overflow child won't actually scroll */
-  max-height: 21rem;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  padding: 0.25rem 0.15rem;
-  scrollbar-width: thin;
-}
-.cx-bubble {
-  max-width: 78%;
-  align-self: flex-start;
-  background: color-mix(in srgb, var(--color-text) 6%, var(--color-surface));
-  border: 1px solid var(--color-border);
-  border-radius: 14px 14px 14px 4px;
-  padding: 0.45rem 0.65rem;
-}
-.cx-bubble--me {
-  align-self: flex-end;
-  background: color-mix(in srgb, var(--color-primary) 14%, var(--color-surface));
-  border-color: color-mix(in srgb, var(--color-primary) 30%, var(--color-border));
-  border-radius: 14px 14px 4px 14px;
-}
-.cx-bubble.is-unread { box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 45%, transparent); }
-/* Teacher's messages wear the admin purple (default 🎓 accent). */
-.cx-bubble--teacher {
-  background: color-mix(in srgb, #7c3aed 16%, var(--color-surface));
-  border-color: color-mix(in srgb, #7c3aed 40%, var(--color-border));
-}
-.cx-bubble--teacher.cx-bubble--me { border-radius: 14px 14px 4px 14px; }
-/* WhatsApp-style delivery ticks: gray = sent/delivered, blue = read. */
-.cx-tick { color: var(--color-text-muted); font-weight: 700; letter-spacing: -2px; }
-.cx-tick--read { color: #2563eb; }
-/* Clear day separators inside a conversation. */
-.cx-daysep { display: flex; align-items: center; justify-content: center; margin: 0.6rem 0 0.4rem; }
-.cx-daysep span { padding: 0.15rem 0.7rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 8%, var(--color-surface)); border: 1px solid var(--color-border); }
-/* Free-text message box (quota that grows with points) */
-.cx-freebox { padding: 0.5rem 0.6rem; border: 1px solid var(--color-primary); border-radius: 12px; background: var(--color-surface); margin-bottom: 0.5rem; }
-.cx-freebox--empty { border-style: dashed; }
-.cx-freecount { display: inline-block; font-size: 0.78rem; font-weight: 700; color: var(--color-primary); margin-bottom: 0.35rem; }
-.cx-freerow { display: flex; gap: 0.4rem; }
-.cx-freerow .cx-input { flex: 1; }
-.cx-tplhint { margin: 0.4rem 0 0.2rem; font-size: 0.78rem; }
-.cx-bubble__report { border: none; background: transparent; cursor: pointer; color: var(--color-text-muted); font-size: 0.72rem; padding: 0 0.15rem; opacity: 0.55; }
-.cx-bubble__report:hover { opacity: 1; color: var(--color-danger); }
-.cx-bubble__text { margin: 0; font-size: 0.9rem; line-height: 1.45; overflow-wrap: anywhere; }
-.cx-bubble__meta {
-  display: flex;
-  gap: 0.3rem;
-  justify-content: flex-end;
-  font-size: 0.68rem;
-  color: var(--color-text-muted);
-  margin-top: 0.15rem;
-  user-select: none;
-}
-
-.cx-chat__composer { border-top: 1px solid var(--color-border); padding-top: 0.6rem; margin-top: 0.5rem; }
-.cx-msgsearch { width: 100%; margin-bottom: 0.4rem; }
-.cx-msgstats {
-  margin: 0 0 0.4rem;
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-  user-select: none;
-}
-/* Locked templates: visible (they tease the grind) but clearly not yours
-   yet — a lock, lower contrast, and the unlock level as a mini-tag. */
-.cx-msgtpl--locked {
-  opacity: 0.55;
-  cursor: help;
-  border-style: dashed;
-  position: relative;
-}
-.cx-msgtpl--locked:hover { opacity: 0.75; }
-.cx-msgtpl__lvl {
-  display: inline-block;
-  margin-left: 0.35rem;
-  font-size: 0.65rem;
-  font-weight: 800;
-  color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface));
-  border-radius: 999px;
-  padding: 0.05rem 0.4rem;
-  vertical-align: middle;
-}
-.cx-compose {
-  margin-top: 0.5rem;
-  border: 1px dashed color-mix(in srgb, var(--color-primary) 40%, var(--color-border));
-  border-radius: 10px;
-  padding: 0.5rem;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  align-items: center;
-}
-.cx-compose__label { width: 100%; margin: 0; font-size: 0.75rem; color: var(--color-text-muted); user-select: none; }
-.cx-compose__part {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface));
-  border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--color-border));
-  border-radius: 999px;
-  padding: 0.2rem 0.55rem;
-  font-size: 0.8rem;
-}
-.cx-compose__x {
-  border: none;
-  background: none;
-  cursor: pointer;
-  font-size: 0.9rem;
-  line-height: 1;
-  color: var(--color-text-muted);
-  padding: 0 0.1rem;
-}
-.cx-compose__x:hover { color: var(--color-accent); }
-.cx-compose .cx-excompose__actions { width: 100%; margin-top: 0.35rem; }
-.cx-compose__hint { margin: 0.5rem 0 0; font-size: 0.8rem; }
-
-/* Chat on small screens: the rail stacks above the conversation. */
-@media (max-width: 720px) {
-  .cx-chat { grid-template-columns: 1fr; }
-  .cx-chat__list { flex-direction: column; }
-  .cx-chat__scroll { max-height: 15rem; }
-  .cx-bubble { max-width: 92%; }
 }
 
 /* Pre-launch gate toggle (admin overview) */
