@@ -41,3 +41,69 @@ self.addEventListener("fetch", (e) => {
       .catch(() => caches.match(req).then((c) => c || caches.match("/")))
   );
 });
+
+// =========================================================
+// Anunțurile chatului, ca la WhatsApp:
+//   • push: vin de la funcția chat-push (Supabase), chiar cu situl închis, cât
+//     browserul e pornit (pe calculator: și strâns în bară);
+//   • message {tip:"msj"}: o filă a sitului, lăsată în spate, cere anunțul
+//     (merge și fără abonarea de mai sus).
+// Același mesaj nu se arată de două ori (id-urile stau în anunț), iar mesajele
+// unei conversații se strâng într-un singur anunț (tag). Cu o filă a sitului chiar
+// în față nu se arată nimic: pagina are biletul de la margine și sunetul ei.
+// Un clic aduce fila (ori deschide situl) și conversația (mesagerie.js).
+// =========================================================
+const aratate = new Set();
+let coada = Promise.resolve();
+const inCoada = (f) => (coada = coada.then(f, f));
+
+async function oFilaInFata() {
+  const l = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  return l.some((c) => c.focused && c.visibilityState === "visible");
+}
+async function arataAnunt(d) {
+  if (!d || d.tip !== "msj" || !d.cheie) return;
+  if (d.id && aratate.has(d.id)) return;
+  if (await oFilaInFata()) return;
+  const tag = `msj:${d.cheie}`;
+  const vechi = (await self.registration.getNotifications({ tag }))[0];
+  const ids = Array.isArray(vechi?.data?.ids) ? vechi.data.ids : [];
+  if (d.id && ids.includes(d.id)) return;
+  if (d.id) aratate.add(d.id);
+  const toate = [...ids, d.id].filter(Boolean).slice(-30);
+  const titlu = String(d.titlu || "Mesaj nou").slice(0, 80);
+  await self.registration.showNotification(toate.length > 1 ? `${titlu} (${toate.length} mesaje noi)` : titlu, {
+    body: String(d.text || "").slice(0, 200),
+    tag,
+    renotify: true,
+    icon: "/assets/logo/logo.png",
+    timestamp: Date.parse(d.la) || Date.now(),
+    data: { cheie: d.cheie, ids: toate },
+  });
+}
+
+self.addEventListener("push", (e) => {
+  let d = null;
+  try { d = e.data ? e.data.json() : null; } catch { d = null; }
+  e.waitUntil(inCoada(() => arataAnunt(d)));
+});
+
+self.addEventListener("message", (e) => {
+  if (e.data && e.data.tip === "msj") e.waitUntil(inCoada(() => arataAnunt(e.data)));
+});
+
+self.addEventListener("notificationclick", (e) => {
+  const cheie = e.notification.data && e.notification.data.cheie;
+  e.notification.close();
+  e.waitUntil((async () => {
+    const l = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const c = l.find((x) => x.focused) || l.find((x) => x.visibilityState === "visible") || l[0];
+    if (c) {
+      try { await c.focus(); } catch { /* fereastra rămâne unde e */ }
+      if (cheie) c.postMessage({ tip: "msj:deschide", cheie });
+      return;
+    }
+    // după #, cheia nu pleacă la server (a unui vizitator are e-mailul în ea)
+    await self.clients.openWindow(cheie ? `/#chat=${encodeURIComponent(cheie)}` : "/");
+  })());
+});

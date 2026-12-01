@@ -1,0 +1,807 @@
+/* =========================================================
+   Chatul (mesageria sitului), din proba locală Diverse/mesagerie/ (1 dec. 2026).
+   Fereastra e o foaie de hârtie, cu numele scrise de mână, ca biletul din buzunar;
+   bulele sunt liniștite, iar culoarea rămâne pentru ce contează.
+   Întâi felul de bază al ferestrei, apoi „Masa de lucru” (varianta 9, cea aleasă de
+   Marius): fereastra are data-v="9", iar regulile ei stau în a doua parte a fișierului.
+   Se încarcă din mesagerie.js (nu din main.css): fereastra stă ascunsă până o deschizi.
+   ========================================================= */
+.msj {
+  --hartie: #fffdf8;
+  --linie: #e3ebe6;
+  --cerneala: #233676;
+  --umbra: 22, 36, 31;
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2147482000;               /* sub toasturi (toast.css) */
+  width: min(400px, calc(100vw - 32px));
+  height: min(620px, calc(100dvh - 32px));
+  display: flex;
+  flex-direction: column;
+  background: var(--hartie);
+  border: 1px solid rgba(var(--umbra), 0.13);
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 1px 1px rgba(var(--umbra), 0.06),
+    0 6px 14px -6px rgba(var(--umbra), 0.2),
+    0 26px 50px -22px rgba(var(--umbra), 0.36);
+  overflow: hidden;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--color-text);
+  /* iese din buzunar: se desface de jos în sus, puțin strâmb, ca un bilet tras afară */
+  opacity: 0;
+  transform: translateY(14px) scale(0.97) rotate(-0.5deg);
+  transform-origin: 85% 100%;
+  clip-path: inset(100% 0 0 0 round 14px);
+  transition: opacity 0.18s ease, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), clip-path 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* din antet: stă sub buton și se desface în jos */
+.msj[data-de="antet"] {
+  top: var(--msj-sus, 76px);
+  bottom: auto;
+  height: min(620px, calc(100dvh - var(--msj-sus, 76px) - 16px));
+  transform: translateY(-12px) scale(0.97) rotate(0.4deg);
+  transform-origin: 85% 0;
+  clip-path: inset(0 0 100% 0 round 14px);
+}
+.msj.is-in { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 14px); }
+.msj [hidden] { display: none !important; }
+.msj :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.msj svg { flex: none; }
+
+/* pe telefon: tot ecranul, cu câmpul de scris deasupra tastaturii (visualViewport, din JS) */
+@media (max-width: 600px) {
+  .msj, .msj[data-de="antet"] {
+    left: 0;
+    right: 0;
+    top: var(--vv-sus, 0px);
+    bottom: auto;
+    width: 100%;
+    height: var(--vv-h, 100dvh);
+    border: 0;
+    border-radius: 0;
+    clip-path: inset(100% 0 0 0);
+  }
+  .msj[data-de="antet"] { clip-path: inset(0 0 100% 0); }
+  .msj.is-in { clip-path: inset(0); }
+  html.msj-deschis, html.msj-deschis body { overflow: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msj, .msj[data-de="antet"] { transform: none; clip-path: none; transition: opacity 0.15s ease; }
+}
+
+/* ---------- capul ferestrei, cu titlul de mână ---------- */
+.msj__cap {
+  order: 0;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 58px;
+  padding: 8px 8px 6px 16px;
+  border-bottom: 1px solid var(--linie);
+  background:
+    linear-gradient(to bottom, transparent calc(100% - 4px), rgba(35, 54, 118, 0.05) calc(100% - 4px)),
+    var(--hartie);
+}
+.msj:is([data-vedere="conv"], [data-vedere="nou"], [data-vedere="setari"]) .msj__cap { padding-left: 4px; }
+.msj__id { flex: 1; min-width: 0; }
+.msj__cine { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.msj__titlu {
+  margin: 0;
+  font-family: Caveat, "Segoe Print", cursive;
+  font-weight: 700;
+  font-size: 1.9rem;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  color: var(--cerneala);
+  text-shadow: 0 0 0.5px rgba(30, 45, 110, 0.35);
+}
+/* scrisul de mână trece puțin de cutie (codițele literelor): loc în dreapta, ca să nu se taie */
+.msj__titlu--nume { min-width: 0; font-size: 1.62rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px 3px 1px; }
+.msj__sub { margin: 1px 0 0; font-size: 0.74rem; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.msj[data-vedere="conv"] .msj__sub { padding-left: 38px; }
+.msj-activ { color: #15803d; font-weight: 700; }
+.msj-activ::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #16a34a; vertical-align: 1px; box-shadow: 0 0 0 2px #dcfce7; }
+.msj-sub__email { color: var(--color-text); }
+
+/* iconițele-buton */
+.msj-ic {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.msj-ic:hover, .msj-ic[aria-expanded="true"] { background: rgba(var(--umbra), 0.07); color: var(--color-text); }
+.msj-ic svg { width: 20px; height: 20px; }
+.msj-ic--mic { width: 26px; height: 26px; }
+.msj-ic--mic svg { width: 14px; height: 14px; }
+.msj-inline { width: 1.05em; height: 1.05em; vertical-align: -0.18em; }
+
+/* ---------- corpul ---------- */
+.msj__corp {
+  order: 1;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.msj[data-vedere="conv"] .msj__corp { display: flex; flex-direction: column; overflow: hidden; }
+.msj__bara {
+  order: 2;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 10px 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #1d2a25;
+  color: #fff;
+  font-size: 0.84rem;
+  box-shadow: 0 8px 20px -10px rgba(var(--umbra), 0.6);
+}
+.msj__bara .msj-link { color: #c8f06a; }
+.msj__jos { order: 3; flex: none; border-top: 1px solid var(--linie); background: #fffefb; }
+.msj__jos:empty { display: none; }
+.msj__anunt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+
+/* căutarea și filtrele */
+.msj-cauta { position: relative; margin: 10px 12px 4px; }
+.msj-cauta svg { position: absolute; left: 11px; top: 50%; translate: 0 -50%; width: 16px; height: 16px; color: var(--color-text-muted); pointer-events: none; }
+.msj-cauta input {
+  width: 100%;
+  padding: 8px 12px 8px 34px;
+  border: 1px solid var(--linie);
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--color-text);
+}
+.msj-cauta input:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 18%, transparent); }
+.msj-filtre { display: flex; gap: 6px; padding: 6px 12px 2px; overflow-x: auto; scrollbar-width: none; }
+.msj-filtru {
+  flex: none;
+  padding: 4px 11px;
+  border: 1px solid var(--linie);
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.msj-filtru:hover { border-color: rgba(var(--umbra), 0.3); color: var(--color-text); }
+.msj-filtru[aria-pressed="true"] { background: #1d2a25; border-color: #1d2a25; color: #fff; }
+.msj-sectiune { margin: 12px 18px 2px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-muted); }
+.msj-gol { margin: 0; padding: 28px 20px; text-align: center; font-size: 0.86rem; color: var(--color-text-muted); }
+.msj-gol--incarca { opacity: 0.8; }
+
+/* rândurile listei */
+.msj-lista { list-style: none; margin: 0; padding: 4px 6px 8px; }
+.msj-rand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 9px 9px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+.msj-rand:hover { background: color-mix(in srgb, var(--color-primary) 6%, transparent); }
+.msj-rand:focus-visible { outline-offset: -2px; }
+.msj-rand__mij { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.msj-rand__sus { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.msj-rand__nume { font-size: 0.92rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.msj-rand__ora { margin-left: auto; flex: none; font-size: 0.72rem; color: var(--color-text-muted); }
+.msj-rand__jos { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.msj-rand__text { flex: 1; min-width: 0; font-size: 0.84rem; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.msj-rand__text--tot { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.msj-rand__ciorna { color: #b45309; font-weight: 700; }
+.msj-rand.is-necitit .msj-rand__nume { font-weight: 800; }
+.msj-rand.is-necitit .msj-rand__text { color: var(--color-text); font-weight: 600; }
+.msj-rand.is-necitit .msj-rand__ora { color: var(--color-primary); font-weight: 700; }
+.msj-nr {
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+.msj mark { background: #fdf0a6; color: inherit; border-radius: 2px; padding: 0 1px; }
+
+/* avatarele: poza aleasă de om, ori inițialele în culoarea lui */
+.msj-av {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1px rgba(var(--umbra), 0.1);
+}
+.msj-av img { width: 100%; height: 100%; object-fit: cover; }
+.msj-av--init { background: var(--a); color: #fff; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.02em; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.12); }
+.msj-av--mic { width: 30px; height: 30px; font-size: 0.66rem; }
+
+/* etichetele (profesorul) și semnele mici */
+.msj-tag { flex: none; padding: 1px 7px; border-radius: 999px; background: #eef3f0; color: #4f645a; font-size: 0.64rem; font-weight: 700; }
+.msj-tag--med { background: #e9f0fd; color: #1d4ed8; }
+.msj-et { flex: none; padding: 1px 8px; border: 1px solid; border-radius: 999px; font-size: 0.64rem; font-weight: 700; }
+.msj-et--curent { color: #15803d; border-color: #bfe3cc; background: #effaf3; }
+.msj-et--amanat { color: #a16207; border-color: #f1dca4; background: #fdf8e8; }
+.msj-et--incheiat { color: #57534e; border-color: #e2deda; background: #f6f5f4; }
+
+/* ---------- conversația ---------- */
+.msj-fara-net { flex: none; display: flex; align-items: center; gap: 8px; padding: 7px 14px; background: #fff7e6; border-bottom: 1px solid #f3e2b8; color: #7a5200; font-size: 0.78rem; }
+.msj-fara-net svg { width: 16px; height: 16px; }
+.msj-fir {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 12px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.msj-fir > :first-child { margin-top: auto; }   /* puține mesaje: stau jos, lângă câmpul de scris */
+.msj-fir:focus { outline: none; }
+.msj-mai-vechi {
+  align-self: center;
+  margin: 4px 0 6px;
+  padding: 5px 13px;
+  border: 1px solid var(--linie);
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+.msj-mai-vechi:hover { border-color: var(--color-primary); }
+.msj-zi, .msj-noi { display: flex; align-items: center; gap: 10px; margin: 16px 2px 4px; font-size: 0.7rem; font-weight: 700; color: var(--color-text-muted); }
+.msj-zi::before, .msj-zi::after, .msj-noi::before, .msj-noi::after { content: ""; flex: 1; height: 1px; background: var(--linie); }
+.msj-noi { color: #c2410c; }
+.msj-noi::before, .msj-noi::after { background: #f5c9a8; }
+.msj-ctx { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; margin: 12px 0 -4px 4px; font-size: 0.72rem; color: var(--color-text-muted); text-decoration: none; }
+.msj-ctx svg { width: 12px; height: 12px; }
+.msj-ctx:hover { color: var(--color-primary); }
+.msj-ctx:hover span { text-decoration: underline; }
+
+/* bulele: albe pentru celălalt, verde foarte pal pentru tine; colțurile se lipesc în grup */
+.msj-b { display: flex; align-items: center; gap: 2px; margin-top: 8px; }
+.msj-b.cu-ant { margin-top: 2px; }
+.msj-b--eu { flex-direction: row-reverse; }
+.msj-b__bula {
+  max-width: 80%;
+  padding: 7px 12px 8px;
+  border-radius: 17px;
+  font-size: 0.9rem;
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+}
+.msj-b--el .msj-b__bula { background: #fff; border: 1px solid #e1e9e4; box-shadow: 0 1px 0 rgba(var(--umbra), 0.03); }
+.msj-b--eu .msj-b__bula { background: #e2f2ea; border: 1px solid #cbe4d7; color: #10302a; }
+.msj-b--el.cu-urm .msj-b__bula { border-bottom-left-radius: 5px; }
+.msj-b--el.cu-ant .msj-b__bula { border-top-left-radius: 5px; }
+.msj-b--eu.cu-urm .msj-b__bula { border-bottom-right-radius: 5px; }
+.msj-b--eu.cu-ant .msj-b__bula { border-top-right-radius: 5px; }
+.msj-b.is-trimite .msj-b__bula { opacity: 0.62; }
+/* bifele, ca la WhatsApp: în colțul din dreapta jos al bulei mele (ceas, o bifă, două gri, două albastre) */
+.msj-b__bula { position: relative; }
+.msj-b__loc { display: inline-block; width: 16px; height: 1px; }
+.msj-bife { display: inline-flex; line-height: 0; color: #869a91; }
+.msj-bife svg { width: 16px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; }
+.msj-bife--ceas svg { width: 11px; height: 11px; stroke-width: 1.3; }
+.msj-bife--vazut { color: #2196e0; }
+.msj-b__bula > .msj-bife { position: absolute; right: 7px; bottom: 7px; }
+/* doar o poză: bifele stau pe poză, pe un fond alb */
+.msj-b__bula > .msj-b__poza + .msj-bife { right: 10px; bottom: 10px; padding: 2px 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.9); }
+/* în listă, înaintea începutului de mesaj */
+.msj-bife--mic { margin-right: 4px; vertical-align: -1px; }
+.msj-bife--mic svg { width: 14px; height: 10.5px; }
+.msj-bife--mic.msj-bife--ceas svg { width: 10px; height: 10px; }
+.msj-b.is-eroare .msj-b__bula { background: #fff6f6; border-color: #f0b8b8; }
+.msj-b.is-retras .msj-b__bula { background: transparent; border: 1px dashed #cfd9d3; box-shadow: none; color: var(--color-text-muted); font-style: italic; font-size: 0.84rem; }
+.msj-b.is-gasit .msj-b__bula { box-shadow: 0 0 0 3px #fde68a; transition: box-shadow 0.4s; }
+.msj-b__t a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.msj-b__poza { display: block; margin: -2px -7px 5px; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.msj-b__poza:only-child { margin-bottom: -3px; }
+.msj-b__poza img { display: block; max-width: min(230px, 100%); max-height: 260px; border-radius: 12px; }
+.msj-b__act {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s, background 0.12s;
+}
+.msj-b__act svg { width: 16px; height: 16px; }
+.msj-b:hover .msj-b__act, .msj-b__act:focus-visible, .msj-b__act[aria-expanded="true"] { opacity: 1; }
+.msj-b__act:hover { background: rgba(var(--umbra), 0.07); }
+@media (hover: none) { .msj-b__act { opacity: 0.5; } }
+.msj-b__eroare { align-self: flex-end; margin: 3px 4px 0; font-size: 0.74rem; color: #b91c1c; text-align: right; }
+.msj-b__eroare .msj-link { margin-left: 6px; color: #b91c1c; }
+.msj-ora { margin: 3px 6px 0; font-size: 0.68rem; color: var(--color-text-muted); }
+.msj-ora:empty { display: none; }
+.msj-ora--eu { text-align: right; }
+.msj-stare { margin: 1px 6px 0; font-size: 0.7rem; color: var(--color-text-muted); text-align: right; }
+.msj-pastila {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 13px 6px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #1d2a25;
+  color: #fff;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: 0 8px 18px -8px rgba(var(--umbra), 0.6);
+  cursor: pointer;
+}
+.msj-pastila svg { width: 15px; height: 15px; }
+
+/* biletul profesorului, când conversația e goală (și la vizitator) */
+.msj-mana {
+  margin: 0;
+  font-family: Caveat, "Segoe Print", cursive;
+  font-size: 1.4rem;
+  font-weight: 500;
+  line-height: 1.18;
+  color: var(--cerneala);
+  text-shadow: 0 0 0.5px rgba(30, 45, 110, 0.35);
+}
+.msj-mana--sem { margin-top: 6px; text-align: right; font-weight: 700; }
+.msj-mana--intro { margin: 14px 18px 8px; }
+.msj-gol-conv {
+  margin: auto 18px;
+  padding: 14px 18px 12px;
+  background: repeating-linear-gradient(to bottom, transparent 0 26px, rgba(35, 54, 118, 0.09) 26px 27px), #fffef5;
+  background-position: 0 9px;
+  border: 1px solid #ece4cf;
+  border-radius: 3px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 1px 2px rgba(var(--umbra), 0.1), 0 6px 12px -8px rgba(var(--umbra), 0.25);
+  transform: rotate(-1.2deg);
+}
+
+/* ---------- câmpul de scris ---------- */
+.msj-scrie { padding: 8px 10px 8px; }
+.msj-scrie__rand { display: flex; align-items: flex-end; gap: 2px; }
+.msj-scrie :is(textarea, input[data-camp="text"]) {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  max-height: 168px;
+  margin: 0 4px 0 2px;
+  padding: 9px 14px;
+  border: 1px solid var(--linie);
+  border-radius: 20px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  color: var(--color-text);
+  resize: none;
+  field-sizing: content;
+}
+.msj-scrie :is(textarea, input):focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 16%, transparent); }
+.msj-scrie .msj-ic { margin-bottom: 2px; }
+.msj-trimite {
+  flex: none;
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--color-primary);
+  color: #fff;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.msj-trimite:hover { background: var(--color-primary-dark); }
+.msj-scrie__sfat { margin: 4px 0 0 46px; font-size: 0.68rem; color: var(--color-text-muted); }
+.msj-scrie__poza { position: relative; display: inline-block; margin: 2px 0 8px 42px; }
+.msj-scrie__poza img { display: block; height: 72px; max-width: 160px; object-fit: cover; border-radius: 10px; border: 1px solid var(--linie); }
+.msj-scrie__poza .msj-ic { position: absolute; top: -8px; right: -8px; background: #1d2a25; color: #fff; }
+.msj-scrie__cota { align-self: center; flex: none; margin-right: 6px; font-size: 0.72rem; color: var(--color-text-muted); white-space: nowrap; }
+.msj-scrie__nota { margin: 8px 14px 10px; font-size: 0.8rem; color: var(--color-text-muted); }
+.msj-scrie__nota--email { margin: 0 4px 8px; }
+.msj-sabloane { display: flex; gap: 6px; padding: 9px 10px 1px; overflow-x: auto; scrollbar-width: thin; }
+.msj-sablon {
+  flex: none;
+  padding: 5px 11px;
+  border: 1px solid var(--linie);
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--color-text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.msj-sablon:hover { border-color: var(--color-primary); }
+.msj-sablon--toate { color: var(--color-primary); font-weight: 700; text-decoration: none; }
+/* toate șabloanele, într-o vedere a ferestrei (pe categorii, cu căutare) */
+.msj-sabloane-toate { padding: 0 0 14px; }
+.msj-sabloane--toate { flex-wrap: wrap; overflow: visible; padding: 4px 18px 2px; }
+.msj-sabloane--toate .msj-sablon { flex: 0 1 auto; max-width: 100%; white-space: normal; text-align: left; line-height: 1.3; }
+.msj-sablon.is-incuiat { display: inline-flex; align-items: baseline; gap: 6px; background: transparent; border-style: dashed; color: var(--color-text-muted); cursor: default; }
+.msj-sablon.is-incuiat:hover { border-color: var(--linie); }
+.msj-sablon.is-incuiat small { font-size: 0.66rem; font-weight: 700; white-space: nowrap; }
+/* vizitatorul n-are cont: răspunsul pleacă din programul de e-mail */
+.msj-scrie--email { display: flex; flex-direction: column; align-items: flex-start; padding: 10px 14px 12px; }
+.msj-scrie--email .msj-scrie__nota--email { margin: 0 0 8px; }
+.msj-scrie__nota--email b { color: var(--color-text); overflow-wrap: anywhere; }
+/* poza unui mesaj care nu se poate deschide acum */
+.msj-b__fara-poza { display: block; font-size: 0.78rem; font-style: italic; opacity: 0.75; }
+/* îndemnul la anunțuri, o fâșie subțire deasupra firului */
+.msj-indemn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  padding: 6px 6px 6px 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-primary) 18%, transparent);
+  background: color-mix(in srgb, var(--color-primary) 7%, #fff);
+  color: var(--color-text);
+  font-size: 0.78rem;
+}
+.msj-indemn > span { flex: 1 1 170px; }
+
+/* ---------- meniurile mici ---------- */
+.msj-meniu {
+  position: absolute;
+  z-index: 5;
+  min-width: 210px;
+  max-width: min(320px, calc(100% - 16px));
+  max-height: 70%;
+  overflow-y: auto;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid rgba(var(--umbra), 0.13);
+  border-radius: 12px;
+  box-shadow: 0 14px 30px -12px rgba(var(--umbra), 0.38);
+}
+.msj-meniu__i {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  text-align: left;
+  color: var(--color-text);
+  cursor: pointer;
+}
+.msj-meniu__i:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--color-primary) 9%, transparent); outline: none; }
+.msj-meniu__i[aria-checked="true"]::after { content: ""; width: 7px; height: 12px; margin-left: auto; border: solid var(--color-primary); border-width: 0 2px 2px 0; rotate: 45deg; translate: -3px -2px; }
+.msj-meniu__i[data-mic] { font-size: 0.78rem; font-weight: 700; color: var(--color-primary); border-top: 1px solid var(--linie); border-radius: 0 0 8px 8px; margin-top: 4px; }
+.msj-meniu__titlu { margin: 4px 10px 4px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-muted); }
+.msj-meniu__nota { margin: 2px 10px 6px; font-size: 0.74rem; color: var(--color-text-muted); }
+
+/* ---------- setările ---------- */
+.msj-setari { padding: 4px 16px 18px; }
+.msj-comut { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--linie); cursor: pointer; }
+.msj-comut input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--color-primary); }
+.msj-comut b, .msj-setare b { display: block; font-size: 0.88rem; }
+.msj-setari small { display: block; margin-top: 2px; font-size: 0.76rem; line-height: 1.38; color: var(--color-text-muted); font-weight: 400; }
+.msj-setare { padding: 12px 0; border-bottom: 1px solid var(--linie); }
+.msj-setare p { margin: 0; }
+.msj-setare select { margin-top: 8px; padding: 6px 8px; border: 1px solid var(--linie); border-radius: 8px; background: #fff; font: inherit; font-size: 0.86rem; }
+.msj-setare--rapide { border-bottom: 0; }
+.msj-rapide-lista { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.msj-rapide-lista li { display: flex; gap: 4px; align-items: flex-start; }
+.msj-rapide-lista textarea { flex: 1; min-width: 0; padding: 7px 9px; border: 1px solid var(--linie); border-radius: 8px; background: #fff; font: inherit; font-size: 0.84rem; line-height: 1.35; resize: vertical; field-sizing: content; min-height: 2.6em; }
+.msj-rapide-butoane { display: flex; justify-content: space-between; gap: 8px; }
+
+/* ---------- butoane, linkuri ---------- */
+.msj-btn { padding: 7px 15px; border: 0; border-radius: 999px; background: var(--color-primary); color: #fff; font: inherit; font-size: 0.84rem; font-weight: 700; cursor: pointer; }
+.msj-btn:hover { background: var(--color-primary-dark); }
+.msj-btn:disabled { opacity: 0.6; cursor: default; }
+.msj-btn--usor { background: transparent; color: var(--color-primary); box-shadow: inset 0 0 0 1px currentColor; }
+.msj-btn--usor:hover { background: color-mix(in srgb, var(--color-primary) 8%, transparent); }
+.msj-btn--mare { width: 100%; padding: 11px; font-size: 0.92rem; }
+.msj-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--color-primary); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+
+/* ---------- vizitatorul ---------- */
+.msj-viz { display: flex; flex-direction: column; gap: 11px; padding: 4px 16px 16px; }
+.msj-viz label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; font-weight: 700; }
+.msj-viz label small { display: inline; font-weight: 500; color: var(--color-text-muted); }
+.msj-viz :is(input, textarea) { padding: 9px 11px; border: 1px solid var(--linie); border-radius: 10px; background: #fff; font: inherit; font-size: 0.92rem; font-weight: 400; color: var(--color-text); }
+.msj-viz textarea { min-height: 104px; max-height: 240px; resize: vertical; field-sizing: content; }
+.msj-viz :is(input, textarea):focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 16%, transparent); }
+.msj-capcana { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.msj-eroare { margin: 0; padding: 8px 11px; border-radius: 8px; background: #fef2f2; color: #b91c1c; font-size: 0.8rem; }
+.msj-trimis { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 26px 20px; }
+.msj-trimis .msj-btn { align-self: flex-start; margin-top: 14px; }
+
+/* ---------- poza, mărită ---------- */
+.msj-poza { padding: 0; border: 0; background: transparent; overflow: visible; max-width: 94vw; max-height: 94vh; }
+.msj-poza::backdrop { background: rgba(10, 16, 14, 0.8); }
+.msj-poza img { display: block; max-width: 94vw; max-height: 88vh; border-radius: 8px; }
+.msj-poza__x { position: absolute; top: -14px; right: -14px; width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #fff; color: #16241f; cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
+.msj-poza__x svg { width: 18px; height: 18px; }
+
+/* =========================================================
+   Bula abia venită: intră o dată, ușor (variantele își pun intrarea lor)
+   ========================================================= */
+.msj-b.is-nou { animation: msj-b-in 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--dupa, 0ms); }
+.msj-b--el.is-nou { transform-origin: 0 100%; }
+.msj-b--eu.is-nou { transform-origin: 100% 100%; }
+@keyframes msj-b-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+.msj-b.is-tocmai-retras .msj-b__bula { animation: msj-b-retras 0.5s ease both; animation-delay: var(--dupa, 0ms); }
+@keyframes msj-b-retras { from { opacity: 0.2; } }
+@media (prefers-reduced-motion: reduce) { .msj-b.is-nou, .msj-b.is-tocmai-retras .msj-b__bula { animation: none; } }
+
+/* =========================================================
+   Biletul de la margine: vine un mesaj, fereastra e închisă
+   ========================================================= */
+.msj-semn {
+  --hartie: #fffdf8;
+  --cerneala: #233676;
+  --umbra: 22, 36, 31;
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2147481900;
+  display: flex;
+  align-items: flex-start;
+  width: min(340px, calc(100vw - 32px));
+  background: var(--hartie);
+  border: 1px solid rgba(var(--umbra), 0.13);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 #fff, 0 1px 1px rgba(var(--umbra), 0.06), 0 14px 30px -14px rgba(var(--umbra), 0.42);
+  font-family: var(--font-body);
+  color: var(--color-text);
+  opacity: 0;
+  transform: translateX(28px) rotate(1.2deg);
+  transition: opacity 0.2s ease, transform 0.36s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.msj-semn[hidden] { display: none; }
+.msj-semn.is-in { opacity: 1; transform: rotate(-0.6deg); }
+.msj-semn.is-iar { animation: msj-semn-iar 0.5s cubic-bezier(0.3, 0.7, 0.3, 1); }
+@keyframes msj-semn-iar { 30% { transform: translateY(-5px) rotate(0.4deg); } }
+.msj-semn__deschide {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 4px 11px 12px;
+  border: 0;
+  border-radius: 12px 0 0 12px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+.msj-semn__deschide:focus-visible, .msj-semn__x:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+.msj-semn .msj-av { margin-top: 2px; }
+.msj-semn__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.msj-semn__sus { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.msj-semn__cine { min-width: 0; padding-right: 4px; font-family: Caveat, "Segoe Print", cursive; font-size: 1.34rem; font-weight: 700; line-height: 1; color: var(--cerneala); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.msj-semn__ora { margin-left: auto; flex: none; font-size: 0.7rem; color: var(--color-text-muted); }
+.msj-semn__ce { font-size: 0.86rem; line-height: 1.38; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.msj-semn__mai { margin-top: 3px; font-size: 0.72rem; font-weight: 700; color: var(--color-primary); }
+.msj-semn__x { flex: none; width: 30px; height: 30px; margin: 6px 6px 0 0; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--color-text-muted); cursor: pointer; }
+.msj-semn__x:hover { background: rgba(var(--umbra), 0.07); color: var(--color-text); }
+.msj-semn__x svg { width: 16px; height: 16px; }
+@media (max-width: 600px) { .msj-semn { right: 10px; bottom: 10px; width: calc(100vw - 20px); } }
+@media (prefers-reduced-motion: reduce) { .msj-semn, .msj-semn.is-in { transform: none; transition: opacity 0.15s; } .msj-semn.is-iar { animation: none; } }
+
+/* =========================================================
+   Varianta 9 · Masa de lucru („Chat”)
+   Fereastra e mică (280 × 434, cu 30% sub cea obișnuită), cu bara de sus mai scundă. Când
+   deschizi o conversație, fereastra se lățește spre stânga (540) și lista rămâne alături, ca
+   la WhatsApp (poza, numele, începutul ultimului mesaj): treci de la un om la altul dintr-un
+   clic ori cu Alt+↑ / Alt+↓; săgeata din stânga sus te duce înapoi la toată lista. Butonul de
+   mărire (sus, lângă ×) o face toată mesageria, pe tot ecranul; același buton o micșorează la
+   loc. Mărimea aleasă rămâne pentru data viitoare. Pe telefon: tot ecranul.
+   ========================================================= */
+.msj[data-v="9"] {
+  view-transition-name: msj-masa;
+  transition: opacity 0.18s ease, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), clip-path 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-group(msj-masa) { animation-duration: 0.34s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+::view-transition-old(msj-masa), ::view-transition-new(msj-masa) { height: 100%; object-fit: cover; object-position: 50% 0; }
+
+/* mai mică cu 30% (280 × 434 în loc de 400 × 620); pe telefon rămâne tot ecranul */
+@media (min-width: 601px) {
+  .msj[data-v="9"] { width: min(280px, calc(100vw - 32px)); height: min(434px, calc(100dvh - 32px)); }
+  .msj[data-v="9"][data-de="antet"] { height: min(434px, calc(100dvh - var(--msj-sus, 76px) - 16px)); }
+}
+
+/* bara de sus: 32 px (cu 35% mai scundă decât cei 49 de dinainte; la început avea 58) */
+.msj[data-v="9"] .msj__cap { min-height: 32px; gap: 0; padding: 2px 3px 2px 12px; }
+.msj[data-v="9"]:is([data-vedere="conv"], [data-vedere="nou"], [data-vedere="setari"]) .msj__cap { padding-left: 3px; }
+.msj[data-v="9"] .msj__titlu { font-size: 1.3rem; }
+.msj[data-v="9"] .msj__titlu--nume { font-size: 1.22rem; padding-bottom: 1px; }
+/* „Chat”: cu literele obișnuite ale sitului, nu de mână */
+.msj[data-v="9"][data-vedere="lista"] .msj__titlu,
+.msj-sina__titlu { font-family: var(--font-body); font-size: 0.95rem; font-weight: 700; letter-spacing: 0; line-height: 1.2; color: var(--color-text); text-shadow: none; }
+.msj[data-v="9"] .msj__cap .msj-ic { width: 26px; height: 26px; }
+.msj[data-v="9"] .msj__cap .msj-ic svg { width: 16px; height: 16px; }
+
+/* lista, strânsă pe lățimea mai mică */
+.msj[data-v="9"] .msj-cauta { margin: 10px 10px 4px; }
+.msj[data-v="9"] .msj-filtre { gap: 4px; padding: 4px 10px 2px; }
+.msj[data-v="9"] .msj-filtru { padding: 3px 6px; font-size: 0.72rem; }
+.msj[data-v="9"] .msj-lista { padding: 4px 6px 10px; }
+.msj[data-v="9"] .msj-rand { gap: 9px; padding: 8px 6px; }
+.msj[data-v="9"] .msj-rand .msj-av:not(.msj-av--mic) { width: 38px; height: 38px; }
+.msj[data-v="9"] .msj-rand__nume { font-size: 0.86rem; }
+.msj[data-v="9"] .msj-rand__text { font-size: 0.78rem; }
+/* starea meditațiilor (Curent, Amânat) se vede în capul conversației; în lista mică, doar felul omului */
+.msj[data-v="9"]:not(.is-mare) .msj-rand .msj-et { display: none; }
+.msj[data-v="9"] .msj-rand .msj-tag { padding: 0 6px; font-size: 0.6rem; }
+
+/* capul conversației, tot de 32 px: poza mai mică, iar ce era sub nume („La meditații”, „Activ acum”,
+   adresa vizitatorului) stă acum pe același rând, după nume (întreg, la trecerea cu mausul) */
+.msj[data-v="9"] .msj__cap .msj-av--mic { width: 22px; height: 22px; font-size: 0.52rem; }
+.msj[data-v="9"] .msj__id { display: flex; align-items: center; gap: 8px; }
+.msj[data-v="9"] .msj__cine { flex: 0 1 auto; gap: 6px; }
+.msj[data-v="9"] .msj__id .msj__sub { flex: 1 1 0; min-width: 0; margin: 0; padding: 0; font-size: 0.7rem; line-height: 1.3; }
+.msj[data-v="9"] .msj__cap .msj-et { padding: 0 6px; font-size: 0.6rem; }
+
+/* cu o conversație deschisă: fereastra se lățește spre stânga (540 în loc de 600 la început), iar
+   alături stă lista, ca la WhatsApp: poza, numele și începutul ultimului mesaj */
+.msj[data-v="9"].has-sina {
+  width: min(540px, calc(100vw - 32px));
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+}
+.msj[data-v="9"].has-sina > .msj__cap { grid-column: 2; grid-row: 1; }
+.msj[data-v="9"].has-sina > .msj__corp { grid-column: 2; grid-row: 2; }
+.msj[data-v="9"].has-sina > .msj__bara { grid-column: 2; grid-row: 3; }
+.msj[data-v="9"].has-sina > .msj__jos { grid-column: 2; grid-row: 4; }
+
+/* ---------- lista alături ---------- */
+.msj-sina { display: none; }
+.msj[data-v="9"].has-sina .msj-sina {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--linie);
+  background: linear-gradient(to right, #faf8f1, #f7f5ee);
+}
+.msj-sina__cap { flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 2px 8px 2px 12px; border-bottom: 1px solid var(--linie); }
+.msj-sina__titlu { margin: 0; }
+.msj-sina__lista { flex: 1; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 5px; scrollbar-width: thin; }
+.msj-sina__rand {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 6px 5px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+.msj-sina__rand:hover { background: rgba(var(--umbra), 0.05); }
+.msj-sina__rand[aria-current="true"] { background: #fff; box-shadow: 0 0 0 1px var(--linie), 0 2px 6px -3px rgba(var(--umbra), 0.2); }
+.msj-sina__rand[aria-current="true"]::before { content: ""; position: absolute; left: -6px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--color-primary); }
+.msj-sina__mij { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.msj-sina__nume { font-size: 0.8rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.msj-sina__text { font-size: 0.74rem; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.msj-sina__rand.is-necitit .msj-sina__nume { font-weight: 800; }
+.msj-sina__rand.is-necitit .msj-sina__text { color: var(--color-text); font-weight: 600; }
+.msj-sina__sfat { flex: none; margin: 0; padding: 8px 14px 10px; border-top: 1px solid var(--linie); font-size: 0.7rem; color: var(--color-text-muted); }
+.msj-sina__sfat kbd { font: inherit; font-weight: 700; padding: 0 4px; border: 1px solid var(--linie); border-radius: 4px; background: #fff; }
+/* mică: fără sfatul cu Alt (rămâne pe tot ecranul); rândurile, puțin mai strânse */
+.msj[data-v="9"]:not(.is-mare) .msj-sina__sfat { display: none; }
+.msj[data-v="9"]:not(.is-mare) .msj-sina__rand { gap: 8px; padding: 6px 6px; margin-bottom: 1px; }
+.msj[data-v="9"]:not(.is-mare) .msj-sina__text { font-size: 0.7rem; }
+.msj[data-v="9"]:not(.is-mare) .msj-sina__rand .msj-nr { min-width: 17px; height: 17px; padding: 0 4px; font-size: 0.6rem; line-height: 17px; }
+
+/* conversația nouă intră dinspre listă */
+.msj[data-v="9"].has-sina .msj-fir.is-schimbat { animation: v9-intra 0.24s ease both; }
+@keyframes v9-intra { from { opacity: 0; transform: translateX(-10px); } }
+
+/* ---------- mare: toată mesageria, pe tot ecranul (doar pe ecran lat) ---------- */
+.msj-v9-fond {
+  position: fixed;
+  inset: 0;
+  z-index: 2147481950;
+  background: rgba(12, 22, 18, 0.24);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+@media (min-width: 900px) {
+  html.msj-v9-mare.msj-deschis .msj-v9-fond { opacity: 1; pointer-events: auto; }
+  html.msj-v9-mare.msj-deschis, html.msj-v9-mare.msj-deschis body { overflow: hidden; }
+  .msj[data-v="9"].is-mare,
+  .msj[data-v="9"].is-mare[data-de="antet"] {
+    top: 20px;
+    bottom: 20px;
+    left: max(20px, calc((100vw - 1240px) / 2));
+    right: max(20px, calc((100vw - 1240px) / 2));
+    width: auto;
+    height: auto;
+    border-radius: 16px;
+  }
+  .msj[data-v="9"].is-mare.has-sina { width: auto; grid-template-columns: 300px minmax(0, 1fr); }
+  .msj[data-v="9"].is-mare .msj-sina__cap { padding-left: 18px; }
+  .msj[data-v="9"].is-mare .msj-sina__rand { padding: 9px 10px; gap: 11px; }
+  .msj[data-v="9"].is-mare .msj-sina .msj-av { width: 40px; height: 40px; }
+  .msj[data-v="9"].is-mare .msj-sina__nume { font-size: 0.9rem; }
+  .msj[data-v="9"].is-mare:not(.has-sina) .msj__cap { padding-left: 22px; }
+  .msj[data-v="9"].is-mare .msj-fir { padding: 14px 32px 18px; }
+  .msj[data-v="9"].is-mare .msj-b__bula { max-width: min(68%, 580px); font-size: 0.95rem; }
+  .msj[data-v="9"].is-mare .msj-scrie { padding: 10px 22px; }
+  .msj[data-v="9"].is-mare .msj-scrie textarea { max-height: 240px; }
+  /* lista întreagă (căutare, filtre), când e mare: la mijloc, nu întinsă pe tot ecranul */
+  .msj[data-v="9"].is-mare:not(.has-sina) .msj__corp > * { max-width: 720px; margin-left: auto; margin-right: auto; }
+  .msj[data-v="9"].is-mare:not(.has-sina) .msj-cauta { margin-top: 16px; }
+}
+@media (max-width: 899px) { .msj-v9-mare-btn { display: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  .msj[data-v="9"].has-sina .msj-fir.is-schimbat { animation: none; }
+  .msj[data-v="9"] { transition: opacity 0.15s; }
+  ::view-transition-group(msj-masa) { animation: none; }
+}
+
+/* Clopoțelul (site-chrome.js): mesajele necitite stau primele, cu poza omului. */
+.notif .msj-av { margin-top: 1px; }

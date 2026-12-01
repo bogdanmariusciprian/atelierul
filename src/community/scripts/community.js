@@ -20,6 +20,7 @@
 // =========================================================
 import { CURRENT_USER, isLoggedIn, isAdmin } from "../../shared/scripts/session.js";
 import { getGateOff, setGateOff } from "../../shared/scripts/site-gate.js";
+import { deschide as deschideChat, scrieLui as scrieInChat, stare as stareChat } from "../../shared/components/mesagerie.js";
 import { fetchFeed, fetchMembers, adminFetchUsers, fetchPublicProfile, uuidForSurrogate, surrogateForPostUuid, createPost, createComment, mapComment, mapPostSurrogate, togglePostLike, toggleSave, updatePost, deletePost, updateComment, deleteComment, toggleCommentLike, toggleCommentReaction, markCommentCorrect, fetchMyFriends, sendFriendRequest, cancelFriendRequest, acceptFriendRequest, declineFriendRequest, removeFriend, fetchMyProfile, updateMyProfile, fetchConversations, sendTemplateMsg, sendTeacherMsg, sendTeacherReply, sendFreeMsg, reportMessage, markConversationReadReal, fetchConversationLabels, setConversationLabel, fetchEventAccessUsers, fetchContentReports, resolveReport, fetchProfanityTerms, addProfanityTerm, removeProfanityTerm, fetchHeldContent, moderateContent, fetchMyBlocks, blockUser, unblockUser, fetchPointsHistory, fetchFavorites, addFavorite, removeFavorite, fetchMyLessonProgress, pinGroupPost, reportPostBySurrogate, reportCommentBySurrogate, resolveTestReport } from "../../shared/scripts/forum-repo.js";
 import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { isOnlineSince } from "../../shared/scripts/presence.js";
@@ -371,7 +372,16 @@ export function renderCommunity(basePath = "") {
   };
   const MSG_MAX_PARTS = 5;
   // Unread message count, derived from the REAL conversations.
-  const unreadMsgCount = () => state.conversations.reduce((n, c) => n + (c.unread || 0), 0);
+  // Mesajele stau din 1 dec. 2026 în chat (mesagerie.js): „Mesaje” din bara laterală îl
+  // deschide, iar numărul de lângă el e al chatului (ținut la zi mai jos, fără redesenare).
+  const unreadMsgCount = () => stareChat().necitite || 0;
+  window.addEventListener("atelier:mesaje", () => {
+    const b = document.querySelector('.cx-side__item[data-id="mesaje"]');
+    if (!b) return;
+    b.querySelector(".cx-side__badge")?.remove();
+    const n = unreadMsgCount();
+    if (n) b.insertAdjacentHTML("beforeend", `<span class="cx-side__badge" title="Mesaje necitite">${n}</span>`);
+  });
   // Deep links into the admin panel: #admin/moderare, #admin/lectii/<slug>/tabla…
   // Citirea și scrierea adresei stau în admin-nav.js, lângă bara care le
   // folosește; aici rămâne doar legătura cu starea.
@@ -409,14 +419,18 @@ export function renderCommunity(basePath = "") {
     return true;
   }
 
-  // Notification deep link: ...#msg/<sender-uuid> → open that conversation
-  // (resolved to the surrogate id once conversations have loaded).
+  // Legăturile vechi spre mesaje (#mesaje, #msg/<uuid>, din e-mailuri ori semne de carte)
+  // deschid chatul; pagina rămâne pe Forum.
   applyMsgHash();
   function applyMsgHash() {
     const h = location.hash.slice(1);
-    if (!h.startsWith("msg/")) return false;
-    state.section = "mesaje";
-    state.pendingMsgUuid = decodeURIComponent(h.slice(4));
+    if (h !== "mesaje" && !h.startsWith("msg/")) return false;
+    let uuid = null;
+    try { uuid = h.startsWith("msg/") ? decodeURIComponent(h.slice(4)) : null; } catch { /* legătură stricată */ }
+    if (state.section === "mesaje" || !ALL_SECTIONS.includes(state.section)) state.section = "forum";
+    history.replaceState(null, "", `#${state.section}`);
+    if (uuid && isLoggedIn()) scrieInChat(uuid, { de: "semn" });
+    else deschideChat({ de: "semn" });
     return true;
   }
 
@@ -3862,7 +3876,6 @@ export function renderCommunity(basePath = "") {
         g.posts = await fetchGroupPosts(g.id);
         g.color = groupColor(g.iconId);
       }));
-      state.conversations = await fetchConversations(isAdmin()); // real messages
       if (isAdmin()) {
         state.adminUsers = await adminFetchUsers(); // real members (+ e-mail); also bridges them so they're messageable
         state.contentReports = await fetchContentReports(); // real reports queue (posts/comments/teste/exerciții)
@@ -3897,14 +3910,6 @@ export function renderCommunity(basePath = "") {
         // rest: the panel must open even if the migration behind it isn't applied
         // yet, in which case `dash` stays null and the tab says so.
         fetchDashboard(30).then((d) => { state.dash = d; if (state.section === "admin") render(); });
-      }
-      // A #msg/<uuid> notification link → open that person's conversation.
-      if (state.pendingMsgUuid) {
-        const conv = state.conversations.find(
-          (c) => c.partnerId != null && uuidForSurrogate(c.partnerId) === state.pendingMsgUuid
-        );
-        if (conv) state.msgOpen = conv.key;
-        state.pendingMsgUuid = null;
       }
       state.saved = new Set(state.posts.filter((p) => p.savedByMe).map((p) => p.id));
       const fr = await fetchMyFriends(); // real friend graph
@@ -4218,6 +4223,8 @@ export function renderCommunity(basePath = "") {
 
     switch (action) {
       case "go":
+        // „Mesaje” nu mai e o secțiune: deschide fereastra chatului, peste pagină.
+        if (btn.dataset.id === "mesaje") { deschideChat({ de: "semn", deschizator: btn }); return; }
         remember();
         state.section = btn.dataset.id;
         // "Panou admin" from the sidebar always starts at Prezentare —
@@ -5497,27 +5504,16 @@ export function renderCommunity(basePath = "") {
 
       // ---- messages (chat) ----
       case "msg-to": {
-        // "✉️ Mesaj" on a member's profile → open (or start) their chat.
+        // "✉️ Mesaj" on a member's profile → their conversation, in the chat window.
         const uid = Number(btn.dataset.uid);
         if (!isLoggedIn() || uid === CURRENT_USER.id || !userById(uid)) return;
-        remember();
-        state.section = "mesaje";
-        state.msgOpen = `u${uid}`;
-        state.viewUser = null;
-        state.msgParts = [];
-        state.msgSlot = null;
-        state.msgWarn = null;
-        state.msgNewQuery = "";
-        history.replaceState(null, "", "#mesaje");
-        return render();
+        const uuid = uuidForSurrogate(uid);
+        if (uuid) scrieInChat(uuid, { de: "semn", deschizator: btn });
+        return;
       }
       case "msg-to-teacher": {
-        // "Conversație nouă → Profesorul" (member free-text channel).
-        state.section = "mesaje";
-        state.msgOpen = "t";
-        state.msgNewQuery = "";
-        state.msgWarn = null;
-        return render();
+        deschideChat({ de: "semn", catreProf: true, deschizator: btn });
+        return;
       }
       case "msg-open": {
         const key = btn.dataset.key;
@@ -6003,15 +5999,7 @@ export function renderCommunity(basePath = "") {
   window.addEventListener("hashchange", () => {
     remember(); // real-link navigation (profile anchors) is a jump too
     if (applyUserHash()) return render();
-    if (applyMsgHash()) {
-      // Conversations are already loaded → resolve + open immediately.
-      const conv = state.conversations.find(
-        (c) => c.partnerId != null && uuidForSurrogate(c.partnerId) === state.pendingMsgUuid
-      );
-      if (conv) state.msgOpen = conv.key;
-      state.pendingMsgUuid = null;
-      return render();
-    }
+    if (applyMsgHash()) return render();
     if (applyPostHash()) {
       // The feed is already loaded → resolve the uuid and jump to the post.
       const sid = surrogateForPostUuid(state.pendingPostUuid);

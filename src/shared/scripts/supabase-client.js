@@ -9,4 +9,9 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// realtime.worker: pulsul care ține legătura vie (chatul, tabla, clopoțelul) bate dintr-un
+// Web Worker. Chrome încetinește ceasurile filelor lăsate în spate, iar pulsul din pagină
+// ajungea prea rar: serverul închidea legătura și mesajele nu mai veneau pe loc.
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  realtime: { worker: true },
+});

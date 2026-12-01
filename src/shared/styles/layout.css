@@ -217,7 +217,7 @@
 /* Cât un panou plutitor e deschis, „L"-ul se dă la o parte: altfel ar sta
    peste el, pe jumătate acoperit, și ar părea stricat. Aceeași purtare ca
    săgeata „sus", câteva rânduri mai jos. */
-body:has(.msgr-panel:not([hidden])) .liceu-fab,
+html.msj-deschis .liceu-fab,
 body:has(.admin-quick__panel:not([hidden])) .liceu-fab {
   opacity: 0; visibility: hidden; pointer-events: none;
 }
@@ -773,50 +773,19 @@ body:has(.admin-quick__panel:not([hidden])) .liceu-fab {
 .skip-link:focus { transform: translateY(0); }
 
 /* =========================================================
-   Floating ✉️ "Scrie profesorului" (site-chrome.js) — non-admin, all pages
-   ========================================================= */
-/* ============ Floating Messenger widget ============ */
-.msgr { position: fixed; right: 22px; bottom: 26px; z-index: 2147482100; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 0.5rem; }
-/* Teacher has the 🛡️ toolbox bottom-right too → move the Messenger left of it. */
-.msgr--admin { right: 90px; }
-/* DOMOL CÂT STAI LINIȘTIT (cerut de Marius, 6 sept 2026: „poate să se afișeze
-   mai mic, mai discret, cu un alt icon"). Era un cerc de 56px cu degrade
-   violet-albastru și umbră mare, care trăgea ochiul de la conținut pe fiecare
-   pagină. Acum e de 40px, aproape stins, și se aprinde la atingere.
-   Bulina cu mesajele necitite rămâne la vedere ORICUM: ea nu e podoabă, e o
-   veste, iar dacă s-ar stinge și ea butonul n-ar mai avea niciun rost. */
-.msgr-fab {
-  position: relative; width: 40px; height: 40px; border-radius: 50%;
-  border: 1px solid var(--color-border); cursor: pointer;
-  font-size: 1.05rem; line-height: 1; color: var(--color-text-muted);
-  background: var(--color-surface);
-  box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.35);
-  opacity: 0.45; align-self: flex-end;
-  transition: opacity 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
-}
-.msgr-fab:hover, .msgr-fab:focus-visible {
-  opacity: 1; transform: scale(1.08); border-color: var(--color-primary);
-}
-/* Cât panoul e deschis, butonul nu mai are de ce să se ascundă. */
-.msgr:has(.msgr-panel:not([hidden])) .msgr-fab { opacity: 1; }
-/* Mesaje necitite: butonul iese din umbră singur, fără să aștepte mouse-ul. */
-.msgr-fab:has(.msgr-fabbadge) { opacity: 1; border-color: var(--color-primary); }
-.msgr-fabbadge { position: absolute; top: -2px; right: -2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: var(--color-danger); color: #fff; font-size: 0.7rem; line-height: 18px; font-weight: 700; }
-
-/* =========================================================
    SĂGEATA „ÎNAPOI SUS" (site-chrome.js): dreapta jos, pe paginile lungi.
    Cerută pe 6 septembrie 2026, la testele de la Câmpina, unde pagina trece
    de 19.000px.
 
-   AȘEZAREA E TOATĂ GRIJA. Colțul din dreapta jos are deja locatari, și nu
-   aceiași pentru toți: la elev, butonul de mesaje (40px); la profesor, trusa
-   🛡️ (3,1rem), iar mesagerul se mută atunci lângă ea. Săgeata stă DEASUPRA
-   celui de jos, la o depărtare socotită din mărimea lui, nu dintr-o cifră
-   nimerită din ochi.
+   AȘEZAREA E TOATĂ GRIJA. La profesor, colțul din dreapta jos îl are trusa
+   🛡️ (3,1rem): săgeata stă DEASUPRA ei, la o depărtare socotită din mărimea
+   ei, nu dintr-o cifră nimerită din ochi. La ceilalți colțul e liber (butonul
+   de mesaje de altădată a plecat pe 1 dec. 2026: chatul se deschide din
+   buzunarul din subsol și din clopoțel), deci săgeata coboară în colț.
    ========================================================= */
 .to-top {
-  position: fixed; right: 22px; bottom: calc(26px + 40px + 10px);
-  z-index: 2147482100; /* aceeași treaptă cu mesagerul și cu trusa */
+  position: fixed; right: 22px; bottom: 26px;
+  z-index: 2147482100; /* aceeași treaptă cu trusa */
   width: 36px; height: 36px; border-radius: 50%;
   display: grid; place-items: center;
   border: 1px solid var(--color-border); background: var(--color-surface);
@@ -833,16 +802,15 @@ body:has(.admin-quick__panel:not([hidden])) .liceu-fab {
 .to-top.is-on:hover, .to-top.is-on:focus-visible {
   opacity: 1; border-color: var(--color-primary); color: var(--color-primary);
 }
-/* La profesor, dedesubt stă trusa 🛡️ (3,1rem), nu butonul de mesaje. */
+/* La profesor, dedesubt stă trusa 🛡️ (3,1rem). */
 body:has(.admin-quick) .to-top { bottom: calc(26px + 3.1rem + 10px); }
 /* CÂT UN PANOU E DESCHIS, săgeata ar rămâne ascunsă sub el și ar părea
    stricată: se dă la o parte singură. */
-body:has(.msgr-panel:not([hidden])) .to-top,
+html.msj-deschis .to-top,
+body:has(.msj-semn:not([hidden])) .to-top,
 body:has(.admin-quick__panel:not([hidden])) .to-top {
   opacity: 0; visibility: hidden; pointer-events: none;
 }
-.msgr-panel { width: 340px; max-width: calc(100vw - 32px); height: 460px; max-height: calc(100vh - 120px); display: flex; flex-direction: column; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 16px; box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.35); overflow: hidden; }
-.msgr-panel[hidden] { display: none; } /* class display:flex would otherwise override the hidden attr */
 
 /* =========================================================
    EXERCISE PREVIEW — a proposed exercise shown in its FINAL form (options,
@@ -892,43 +860,6 @@ body:has(.admin-quick__panel:not([hidden])) .to-top {
 .exprev-wrap--compact .exprev { gap: 0.35rem; }
 .exprev-wrap--compact .exprev__prompt { font-weight: 500; font-size: 0.92rem; }
 .exprev-wrap--compact .exprev__opt { padding: 0.15rem 0.45rem; font-size: 0.8rem; }
-.msgr-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--color-border); font-size: 0.95rem; background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface)); }
-.msgr-back { border: none; background: transparent; font-size: 1.4rem; line-height: 1; cursor: pointer; color: var(--color-text-muted); }
-.msgr-list { overflow-y: auto; flex: 1; }
-.msgr-item { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.55rem 0.7rem; border: none; background: transparent; cursor: pointer; text-align: left; border-bottom: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent); }
-.msgr-item:hover { background: color-mix(in srgb, var(--color-primary) 7%, transparent); }
-.msgr-item.is-unread { font-weight: 600; }
-.msgr-av { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: color-mix(in srgb, var(--color-primary) 18%, var(--color-surface)); font-weight: 700; flex: none; }
-.msgr-item__id { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.msgr-item__id b { font-size: 0.86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.msgr-badge { background: var(--color-danger); color: #fff; border-radius: 999px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 0.7rem; line-height: 18px; text-align: center; }
-.msgr-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0.6rem; display: flex; flex-direction: column; gap: 0.3rem; }
-.msgr-head { justify-content: space-between; }
-.msgr-x { border: none; background: transparent; font-size: 1.3rem; line-height: 1; cursor: pointer; color: var(--color-text-muted); padding: 0 0.2rem; }
-.msgr-x:hover { color: var(--color-text); }
-.msgr-day { text-align: center; margin: 0.3rem 0; }
-.msgr-day span { padding: 0.1rem 0.6rem; border-radius: 999px; font-size: 0.68rem; font-weight: 700; color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 8%, var(--color-surface)); }
-.msgr-b { max-width: 82%; align-self: flex-start; padding: 0.35rem 0.55rem; border-radius: 12px 12px 12px 3px; background: color-mix(in srgb, var(--color-text) 6%, var(--color-surface)); border: 1px solid var(--color-border); }
-.msgr-b--me { align-self: flex-end; border-radius: 12px 12px 3px 12px; background: color-mix(in srgb, var(--color-primary) 14%, var(--color-surface)); }
-.msgr-b--teacher { background: color-mix(in srgb, #7c3aed 16%, var(--color-surface)); }
-.msgr-b__t { display: block; font-size: 0.85rem; overflow-wrap: anywhere; }
-.msgr-b__m { display: flex; gap: 0.25rem; justify-content: flex-end; font-size: 0.64rem; color: var(--color-text-muted); }
-.msgr-tick { font-weight: 700; letter-spacing: -2px; }
-.msgr-tick--read { color: #2563eb; }
-.msgr-report { border: none; background: transparent; cursor: pointer; color: var(--color-text-muted); font-size: 0.68rem; opacity: 0.6; }
-.msgr-report:hover { color: var(--color-danger); opacity: 1; }
-.msgr-compose { display: flex; gap: 0.35rem; padding: 0.5rem; border-top: 1px solid var(--color-border); }
-.msgr-input { flex: 1; padding: 0.4rem 0.6rem; border: 1px solid var(--color-border); border-radius: 10px; font: inherit; font-size: 0.85rem; background: var(--color-bg, #fff); resize: none; }
-.msgr-send { border: none; background: var(--color-primary); color: #fff; width: 36px; border-radius: 10px; cursor: pointer; font-size: 1rem; flex: none; }
-.msgr-tpls { display: flex; flex-wrap: wrap; gap: 0.3rem; padding: 0 0.5rem 0.5rem; }
-.msgr-tpl { border: 1px solid var(--color-border); background: transparent; border-radius: 999px; padding: 0.2rem 0.55rem; font-size: 0.76rem; cursor: pointer; }
-.msgr-tpl:hover { border-color: var(--color-primary); color: var(--color-primary); }
-.msgr-muted { color: var(--color-text-muted); font-size: 0.8rem; }
-.msgr-empty { padding: 1rem; text-align: center; }
-.msgr-guest { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.7rem; }
-.msgr-guest .msgr-input { width: 100%; }
-.msgr-guestmail { padding: 0.7rem; }
-.msgr-warn { color: var(--color-danger); font-size: 0.78rem; margin: 0; }
 
 /* Small honest note under the mock login button. */
 .login-note {
@@ -1077,6 +1008,9 @@ body.is-logged .nav-guest-only { display: none; }
 .notif__row:hover { background: color-mix(in srgb, var(--color-primary) 8%, transparent); text-decoration: none; }
 .notif__row.is-unread { background: color-mix(in srgb, var(--color-primary) 5%, var(--color-bg)); }
 .notif__row.is-unread:hover { background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg)); }
+/* un mesaj din chat: rândul e un buton (deschide conversația pe loc, în fereastra chatului) */
+.notif__mesaj { width: 100%; border: 0; font: inherit; text-align: left; cursor: pointer; }
+.notif__mesaj .notif__snip { font-style: normal; }
 .notif__ic {
   width: 2.1rem;
   height: 2.1rem;
@@ -1112,8 +1046,12 @@ body.is-logged .nav-guest-only { display: none; }
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
 }
-.notif__foot a {
+.notif__foot :is(a, button) {
   flex: 1;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
   text-align: center;
   padding: 0.35rem 0.4rem;
   border-radius: 8px;
@@ -1123,7 +1061,7 @@ body.is-logged .nav-guest-only { display: none; }
   text-decoration: none;
   transition: background 0.12s ease;
 }
-.notif__foot a:hover { background: color-mix(in srgb, var(--color-primary) 10%, transparent); text-decoration: none; }
+.notif__foot :is(a, button):hover { background: color-mix(in srgb, var(--color-primary) 10%, transparent); text-decoration: none; }
 
 /* The admin nav chip is a button now, with the same badge. */
 .nav-user { position: relative; cursor: pointer; }
@@ -1278,11 +1216,6 @@ body.is-logged .nav-guest-only { display: none; }
 }
 
 
-/* Vezi comentariul din admin-frame.css: mesageria urcă deasupra sertarului
-   de unelte al plannerului, ca să nu stea peste el. */
-@media (max-width: 700px) {
-  body.pl-phone .msgr { display: none; }
-}
 
 /* =========================================================
    PLANNER PE TELEFON (body.pl-phone) — cromul site-ului se dă la o parte

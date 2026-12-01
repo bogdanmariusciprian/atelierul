@@ -35,7 +35,7 @@ import { CURRENT_USER } from "../scripts/session.js";
 import { supabase } from "../scripts/supabase-client.js";
 import { startPresence } from "../scripts/presence.js";
 import { store } from "../scripts/store.js";
-import { initMessenger, openMessenger } from "./messenger.js";
+import { initMesagerie, deschide as deschideChat, rezumat as rezumatChat, avatarHtml as avatarChat } from "./mesagerie.js";
 import { enforceGate, revealGate } from "../scripts/site-gate.js";
 
 // Public navigation (visible to everyone). Labels are in Romanian
@@ -92,7 +92,7 @@ export async function renderChrome(basePath = "") {
   safe(() => initXpBar(basePath), "xpBar"); // permanent level/XP bar + identity
   safe(initAdminFrame, "adminFrame"); // pulsing page border in the admin role
   safe(() => initAdminQuickPanel(basePath), "adminQuickPanel"); // floating 🛡️ toolbox (admin)
-  safe(() => initMessenger(basePath), "messenger"); // floating 💬 Messenger + guest contact
+  safe(() => initMesagerie(), "chat"); // chatul: din buzunar, din clopoțel și din biletul de la margine (mesagerie.js)
   safe(() => initTodo(basePath), "todo"); // floating „TO-DO" bottom-left (admin only)
   /* Cele două butoane cu comutatoare pe elev. Ordinea de pornire nu mai
      contează pentru așezare: intră toate în suportul comun, iar locul în rând
@@ -594,7 +594,7 @@ function initSmoothPageScroll() {
     requestAnimationFrame(animate);
   }
 
-  // Defer to ANY self-scrolling region under the cursor (messenger, hub chat,
+  // Defer to ANY self-scrolling region under the cursor (chat, hub chat,
   // notifications, lightbox, future overlays) so we never steal their wheel.
   // Generic — walks the ancestry looking for a real overflow — so there's no
   // allowlist to keep in sync every time a new scrollable panel is added.
@@ -973,6 +973,21 @@ function initNotifCenter(basePath) {
         default: return titleFor(n);
       }
     };
+    // Mesajele necitite din chat stau primele: câte un rând pe conversație; un clic
+    // deschide conversația în fereastra chatului (rămân necitite până o deschizi).
+    const chatRows = rezumatChat().filter((c) => c.necitite).map((c) => {
+      const u = c.ultimul;
+      const ce = !u ? "" : !u.text ? "o poză" : u.text;
+      return `<button type="button" class="notif__row is-unread notif__mesaj" data-cheie="${esc(c.cheie)}">
+          ${avatarChat(c, true)}
+          <span class="notif__body">
+            <span class="notif__kind" style="--k:#0891b2">${c.necitite > 1 ? `${c.necitite} mesaje` : "Mesaj"}</span>
+            <span class="notif__text"><b>${esc(c.nume)}</b> ți-a scris</span>
+            ${ce ? `<span class="notif__snip">„${esc(ce.slice(0, 90))}”</span>` : ""}
+          </span>
+          <span class="notif__time">${u ? relTime(Date.parse(u.la)) : ""}</span>
+        </button>`;
+    });
     const rows = groups.map((g) =>
       row({
         kind: g.n.type,
@@ -994,11 +1009,11 @@ function initNotifCenter(basePath) {
           ? `<div class="notif__me" title="Adresa ta de email (doar tu o vezi)">✉️ ${CURRENT_USER.email.replace(/[<>&"]/g, "")}</div>`
           : ""}
         <div class="notif__list">
-          ${rows.join("") || `<p class="notif__empty">Ești la zi! 🎉 Tot istoricul e la „Activitatea mea”.</p>`}
+          ${chatRows.join("") + rows.join("") || `<p class="notif__empty">Ești la zi! 🎉 Tot istoricul e la „Activitatea mea”.</p>`}
         </div>
         <div class="notif__foot">
           <a href="${HUB}#activitate">Toată activitatea</a>
-          <a href="${HUB}#mesaje">Mesaje</a>
+          <button type="button" data-act="notif-chat">Toate mesajele</button>
           <a href="${HUB}#profil">Profilul tău</a>
         </div>
       </div>`;
@@ -1029,6 +1044,15 @@ function initNotifCenter(basePath) {
       e.stopPropagation();
       clearAllNotifications();
       close();
+    });
+    // Un mesaj din clopoțel, ori „Toate mesajele”: fereastra chatului, chiar sub cip.
+    panel.addEventListener("click", (e) => {
+      const m = e.target.closest(".notif__mesaj, [data-act='notif-chat']");
+      if (!m) return;
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+      deschideChat({ cheie: m.dataset.cheie || null, de: "antet", deschizator: anchor });
     });
     const r = anchor.getBoundingClientRect();
     const el = panel.firstElementChild;
@@ -1161,12 +1185,13 @@ function renderFooter(basePath) {
     document.head.insertAdjacentHTML("beforeend",
       `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap" />`);
   }
-  // „mă găsești aici” deschide „Scrie-i profesorului”: conversația cu profesorul (elev),
-  // lista (profesor) ori formularul de contact (vizitator).
-  mount.querySelector(".nota-mana__scrie")?.addEventListener("click", (e) => {
+  // „mă găsești aici” deschide chatul: conversația cu profesorul (elev), lista (profesor)
+  // ori formularul „Scrie-i profesorului” (vizitator). Fereastra iese din buzunar.
+  const scrie = mount.querySelector(".nota-mana__scrie");
+  scrie?.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation(); // altfel același clic, ajuns la pagină, închide fereastra abia deschisă
-    setTimeout(() => openMessenger({ teacher: true }), 0);
+    deschideChat({ de: "buzunar", catreProf: true, deschizator: scrie });
   });
 }
 
