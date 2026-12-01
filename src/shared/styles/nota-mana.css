@@ -74,17 +74,40 @@
     #a99f8b;
   transition: height var(--misca);
 }
-/* biletul: foaia, cu umbra și grosimea ei (urmează exact conturul tăiat al hârtiei) */
+/* biletul: foaia, băgată strâmb în buzunar. Conturul ei tăiat cu foarfeca (--contur) îl folosesc
+   și hârtia, și umbra de sub ea. */
 .nota-mana__bilet {
+  /* laturi din bucăți aproape drepte, colțuri tocite; acolo unde ies cutele la margine (și cele
+     mici), conturul se frânge (colțul îndoit e puțin înclinat, deci pare mai mic) */
+  --contur: polygon(2.2px 4.2px, 3.6px 2.2px, 6.5px 1.4px, 12.1px 1.5px, 12.8px 0.9px, 32px 1.3px, 33.6px 0.4px,
+    38% 1.2px, 71% 0.2px,
+    calc(100% - 8px) 1.3px, calc(100% - 3.5px) 1.8px, calc(100% - 1.2px) 3.6px,
+    calc(100% - 0.3px) 42%, calc(100% - 1.4px) 100%,
+    0.8px 100%, 0.1px 45px, 0.4px 31.6px, 0.9px 30.5px, 0.3px 29.2px, 0 23px, 1px 21.5px, 1.3px 11.6px, 0.6px 10.8px, 1.5px 6px);
   position: relative;
   display: block;
   transform: rotate(var(--strimb));
   transform-origin: 50% 100%;
+  transition: transform var(--misca);
+}
+/* umbra foii și grosimea ei (muchia de sus prinde lumina), după conturul hârtiei. Stă pe un strat
+   al ei, sub hârtie, nu pe tot biletul: un filtru pe ceva rotit face din el o imagine rotită, iar
+   scrisul de pe bilet ar ieși încețoșat (cerut de Marius pe 1 dec. 2026) */
+.nota-mana__umbra {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   filter:
     drop-shadow(0 -0.6px 0 rgba(255, 255, 255, 0.85))
     drop-shadow(0.4px 0.9px 0.5px rgba(18, 62, 50, 0.24))
     drop-shadow(0.8px 1.8px 1.6px rgba(18, 62, 50, 0.08));
-  transition: transform var(--misca);
+}
+.nota-mana__umbra::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #fffefa;
+  clip-path: var(--contur);
 }
 /* colțul din dreapta sus, ridicat de pe footer: umbra lui e mai mare și mai departe */
 .nota-mana__bilet::before {
@@ -103,14 +126,7 @@
   position: relative;
   display: block;
   padding: 7px 18px var(--adanc) 18px;
-  /* tăiată cu foarfeca: laturi din bucăți aproape drepte, colțuri tocite; acolo unde ies
-     cutele la margine (și cele mici), conturul se frânge (colțul îndoit e puțin înclinat, deci
-     pare mai mic); umbra foii urmează conturul */
-  clip-path: polygon(2.2px 4.2px, 3.6px 2.2px, 6.5px 1.4px, 12.1px 1.5px, 12.8px 0.9px, 32px 1.3px, 33.6px 0.4px,
-    38% 1.2px, 71% 0.2px,
-    calc(100% - 8px) 1.3px, calc(100% - 3.5px) 1.8px, calc(100% - 1.2px) 3.6px,
-    calc(100% - 0.3px) 42%, calc(100% - 1.4px) 100%,
-    0.8px 100%, 0.1px 45px, 0.4px 31.6px, 0.9px 30.5px, 0.3px 29.2px, 0 23px, 1px 21.5px, 1.3px 11.6px, 0.6px 10.8px, 1.5px 6px);
+  clip-path: var(--contur);       /* tăiată cu foarfeca (conturul e pe .nota-mana__bilet) */
   background:
     /* colțul din dreapta sus, ridicat: hârtia se curbează (o umbră moale unde se îndoaie,
        colțul însuși, întors spre lumină, mai deschis) */
@@ -152,19 +168,15 @@
 }
 .nota-mana__buzunar:hover .nota-mana__hartie::before { opacity: 1; }
 .nota-mana__buzunar:hover .nota-mana__hartie::after { opacity: 0; }
-/* scrisul, cu pixul: cerneala albastră, mai apăsată pe alocuri, puțin intrată în hârtie; pe
-   cute, literele se frâng o idee (filtrul #nota-mana-frange din footer, pus de site-chrome.js, cu harta
-   assets/images/cute-deplasare.png, pusă din colțul foii: de aceea scrisul e un bloc care
-   începe la 10 px din stânga și 3 px de sus; marginile negative îl lasă tot acolo unde era,
-   iar cutia mai largă nu taie, cu masca, literele care ies puțin din rând) */
+/* scrisul, cu pixul: cerneala albastră, mai apăsată pe alocuri, puțin intrată în hârtie (fără
+   filtre: pe bilet rotit, un filtru ar încețoșa literele; marginile negative lasă cutia mai largă,
+   ca masca să nu taie literele care ies puțin din rând) */
 .nota-mana__scris {
   position: relative;
   display: block;
   margin: -4px -8px;
   padding: 4px 8px;
-  filter: url(#nota-mana-frange);
-  /* pixul: pe alocuri bila sare și urma e mai subțire, mai deschisă (o mască de 64 px, repetată);
-     în filtru, cerneala se adună mai închis acolo unde linia se îngroașă */
+  /* pixul: pe alocuri bila sare și urma e mai subțire, mai deschisă (o mască de 64 px, repetată) */
   -webkit-mask: url("../../../assets/images/cerneala-pix.png") 0 0 / 64px 64px repeat;
   mask: url("../../../assets/images/cerneala-pix.png") 0 0 / 64px 64px repeat;
   color: transparent;

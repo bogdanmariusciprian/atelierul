@@ -1154,7 +1154,6 @@ function renderFooter(basePath) {
         <p>&copy; ${year} ${APP_NAME} <span aria-hidden="true">·</span> Limba și literatura română, pe înțelesul tău.
           <span class="site-footer__legal"><a href="/termeni/">Termeni de utilizare</a> <span aria-hidden="true">·</span> <a href="/confidentialitate/">Confidențialitate</a></span></p>
       </div>
-      ${BILET_FILTRU}
     </footer>`;
   // Scrisul de mână al biletului (Caveat): pe Acasă e deja cerut în <head>, pe celelalte
   // pagini se cere aici, o dată.
@@ -1174,28 +1173,7 @@ function renderFooter(basePath) {
 /* Biletul scris de mână, băgat în buzunarul footerului, cu gura tăiată în el
    (desenat în nota-mana.css). Stă primul în footer: nota-mana.css îl caută ca
    „.site-footer > .nota-mana”, urmat de cuprins. */
-const BILET = `<p class="container nota-mana"><span class="nota-mana__buzunar"><span class="nota-mana__gura" aria-hidden="true"></span><span class="nota-mana__bilet"><span class="nota-mana__hartie"><span class="nota-mana__scris">Dacă vrei să-ți clarifici unele nedumeriri, <a href="#" class="nota-mana__scrie">mă găsești aici</a>.</span></span></span><span class="nota-mana__fata" aria-hidden="true"></span><span class="nota-mana__urma" aria-hidden="true"></span></span></p>`;
-
-/* Scrisul biletului se frânge o idee pe cute: e mutat puțin, în sensuri opuse, de o parte și
-   de alta a fiecărei cute (harta: assets/images/cute-deplasare.png, aliniată cu colțul foii).
-   Pixul: unde linia e mai groasă (la începutul literelor, unde se întâlnesc liniile),
-   cerneala se adună și e mai închisă. */
-const BILET_FILTRU = `<svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
-        <filter id="nota-mana-frange" color-interpolation-filters="sRGB">
-          <feFlood flood-color="rgb(128,128,128)" result="neutru" />
-          <feImage href="/assets/images/cute-deplasare.png" x="-10" y="-3" width="130" height="66" preserveAspectRatio="none" result="harta" />
-          <feMerge result="deplasare"><feMergeNode in="neutru" /><feMergeNode in="harta" /></feMerge>
-          <feDisplacementMap in="SourceGraphic" in2="deplasare" scale="4" xChannelSelector="R" yChannelSelector="G" result="scris" />
-          <feMorphology in="scris" operator="erode" radius="0.75" result="gros" />
-          <feGaussianBlur in="gros" stdDeviation="0.6" result="balta" />
-          <feComponentTransfer in="scris" result="inchis">
-            <feFuncR type="linear" slope="0.55" /><feFuncG type="linear" slope="0.55" /><feFuncB type="linear" slope="0.62" />
-          </feComponentTransfer>
-          <feComposite in="inchis" in2="balta" operator="in" result="adunat" />
-          <feComposite in="adunat" in2="scris" operator="in" result="adunat2" />
-          <feMerge><feMergeNode in="scris" /><feMergeNode in="adunat2" /></feMerge>
-        </filter>
-      </svg>`;
+const BILET = `<p class="container nota-mana"><span class="nota-mana__buzunar"><span class="nota-mana__gura" aria-hidden="true"></span><span class="nota-mana__bilet"><span class="nota-mana__umbra" aria-hidden="true"></span><span class="nota-mana__hartie"><span class="nota-mana__scris">Dacă vrei să-ți clarifici unele nedumeriri, <a href="#" class="nota-mana__scrie">mă găsești aici</a>.</span></span></span><span class="nota-mana__fata" aria-hidden="true"></span><span class="nota-mana__urma" aria-hidden="true"></span></span></p>`;
 
 /* Cuprinsul din footer: capitolele și, în fiecare, paginile, cu felul lor
    (scris în dreapta, după linia punctată). La clase, doar testele și un
