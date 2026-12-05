@@ -254,6 +254,18 @@ table.grila { border-collapse: separate; border-spacing: 0; }
 .grila thead th > .redim:hover::after, .redim:focus-visible::after, .redim.trag::after { background: var(--accent); }
 .redim:focus-visible { outline: none; }
 body.trag-col, body.trag-col * { cursor: col-resize !important; user-select: none !important; }
+/* Mutarea coloanelor: coloana trasă vine după mouse, deasupra celorlalte, cu umbră pe margini;
+   celelalte se dau lin la o parte; la lăsare, coloana alunecă în golul ei. Coloanele „Nr.” și
+   „Elev” rămân deasupra tuturor (stau lipite în stânga). */
+body.muta-col, body.muta-col * { cursor: grabbing !important; user-select: none !important; }
+.grila .col-loc { transition: transform .18s ease; }
+.grila .col-aseaza { transition: transform .17s ease; }
+.grila .col-trasa { box-shadow: -12px 0 14px -12px rgba(36, 24, 72, .5), 12px 0 14px -12px rgba(36, 24, 72, .5); }
+.grila tbody td.col-trasa { z-index: 2; }
+.grila thead th.col-trasa, .grila tfoot td.col-trasa { z-index: 5; }
+.grila thead th.col-trasa { background: #ece5fd; }
+body.muta-col .grila tbody .nr, body.muta-col .grila tbody .nume { z-index: 3; }
+body.muta-col .grila thead .nr, body.muta-col .grila thead .nume, body.muta-col .grila tfoot .nr, body.muta-col .grila tfoot .nume { z-index: 6; }
 @media (pointer: coarse) { .redim { width: 18px; } }
 .grila .nume button:hover { color: var(--accent-tare); text-decoration: underline; text-underline-offset: 3px; }
 .grila tr.transferat .nume button { color: var(--sters-2); text-decoration: line-through; }
@@ -314,7 +326,14 @@ td.c .cel { user-select: none; -webkit-user-select: none; display: block; max-wi
    notelor sub 5 rămâne). Cifra stă la mijlocul cercului: din ea se ține doar înălțimea cifrei
    (text-box), nu și locul gol de deasupra ori de sub rând. */
 td.c .val.n-rosu { color: var(--rosu); }
-td.c .cel.multe .val { vertical-align: middle; }
+/* „Mai multe note”: fiecare notă stă în locul unui cerc (26 px), încercuită ori nu, ca trecerea în
+   catalog să nu miște nimic în celulă. */
+td.c .cel.multe .val {
+  position: relative; display: inline-grid; place-items: center; vertical-align: middle; box-sizing: border-box;
+  width: 26px; height: 26px; border: 1px solid transparent; border-radius: 50%; line-height: 1;
+}
+td.c .cel.multe .val.trecuta { border-color: currentColor; }
+td.c .cel.multe .cif { display: block; text-box: trim-both cap alphabetic; }
 td.c.trecuta .val, td.c .val.trecuta {
   display: inline-grid; place-items: center; vertical-align: middle; box-sizing: border-box;
   width: 26px; height: 26px; border: 1px solid currentColor; border-radius: 50%;
@@ -936,7 +955,22 @@ const numeMotiv = (cod) => (cod ? motiv(cod)?.nume || cod : "");
 /* Coloana „Mai multe note” n-are o dată a ei (fiecare notă o are pe a ei): nu se arată și stă la
    sfârșitul tabelului, ca o coloană fără dată. */
 const dataEv = (ev) => (ev.tip === "multe" ? null : ev.data);
-const evaluari = (cl) => [...cl.evaluari].sort((a, b) => (dataEv(a) || "9999").localeCompare(dataEv(b) || "9999") || a.creat - b.creat);
+const ordineDupaData = (a, b) => (dataEv(a) || "9999").localeCompare(dataEv(b) || "9999") || a.creat - b.creat;
+/* Ordinea coloanelor: după dată ori, după ce le-ai mutat cu mouse-ul, cea aleasă de tine (cl.ordine,
+   id-urile evaluărilor). O evaluare nouă, care nu e încă în ordine, își ia locul după dată: înaintea
+   primei coloane așezate care vine după ea. */
+function evaluari(cl) {
+  const d = [...cl.evaluari].sort(ordineDupaData);
+  if (!cl.ordine?.length) return d;
+  const poz = new Map(cl.ordine.map((x, i) => [x, i]));
+  const r = d.filter((ev) => poz.has(ev.id)).sort((a, b) => poz.get(a.id) - poz.get(b.id));
+  d.forEach((ev, i) => {
+    if (poz.has(ev.id)) return;
+    const urm = d.slice(i + 1).find((x) => poz.has(x.id));
+    r.splice(urm ? r.indexOf(urm) : r.length, 0, ev);
+  });
+  return r;
+}
 const elevi = (cl) => cl.elevi;
 const nota = (cl, evId, elId) => cl.note[evId]?.[elId] || null;
 /* Notele unei celule, câte una: la coloanele „Mai multe note” (ascultări, activitate), fiecare notă
@@ -1220,6 +1254,8 @@ function normalizeaza(d) {
     const latBuna = (x) => Number.isFinite(x) && x >= 40 && x <= 800;
     if (!latBuna(cl.latNume)) delete cl.latNume;
     if (cl.rupNume !== "rand") delete cl.rupNume;
+    if (Array.isArray(cl.ordine)) cl.ordine = cl.ordine.filter((x) => typeof x === "string");
+    if (!cl.ordine?.length) delete cl.ordine;
     for (const ev of cl.evaluari) { if (!latBuna(ev.lat)) delete ev.lat; if (ev.rup !== "rand") delete ev.rup; }
     for (const ev of cl.evaluari) { ev.creat ||= 0; ev.obs ||= ""; ev.titlu ||= ""; ev.tip ||= "evaluare"; ev.max ??= null; ev.data ??= null; ev.et = (ev.et || []).filter((k) => k in ETICHETE); ev.aj ||= []; }
     for (const m of Object.values(cl.note)) for (const n of Object.values(m)) {
@@ -1531,6 +1567,139 @@ function gataTragere(anulata) {
 document.addEventListener("pointerup", () => gataTragere(false));
 document.addEventListener("pointercancel", () => gataTragere(true));
 
+/* ---------- ordinea coloanelor ---------- */
+/* noua: evaluările în ordinea nouă; null: înapoi la ordinea datelor. Selecția și meniul coloanei
+   rămân la aceeași evaluare, oriunde ar ajunge ea. */
+function puneOrdinea(cl, noua) {
+  const evs = evaluari(cl);
+  const lista = noua || [...cl.evaluari].sort(ordineDupaData);
+  const selId = evs[S.ui.sel.c]?.id;
+  const colId = S.ui.coloana != null && S.ui.coloana !== "nume" ? evs[Number(S.ui.coloana)]?.id : null;
+  S.ui.sel.c = Math.max(0, lista.findIndex((x) => x.id === selId));
+  if (colId) S.ui.coloana = String(lista.findIndex((x) => x.id === colId));
+  fa("ordinea coloanelor", () => { if (noua) cl.ordine = noua.map((x) => x.id); else delete cl.ordine; });
+}
+function mutaColoana(de, la) {
+  const cl = clasa();
+  const evs = evaluari(cl);
+  if (de === la || !evs[de] || !evs[la]) return;
+  const [ev] = evs.splice(de, 1);
+  evs.splice(la, 0, ev);
+  puneOrdinea(cl, evs);
+}
+/* Tragi de capul unei evaluări: toată coloana vine după mouse, iar celelalte se dau la o parte pe loc,
+   ca să-i facă loc. La lăsare, coloana intră în golul ei și ordinea se păstrează (Ctrl+Z o anulează;
+   Esc, în timpul tragerii, o lasă cum era). Lângă marginile tabelului, acesta se derulează singur.
+   Un clic fără mișcare deschide, ca până acum, panoul evaluării. Cerut pe 5 dec. 2026. */
+let mutare = null;
+document.addEventListener("pointerdown", (e) => {
+  const b = e.target.closest?.("#scena thead th.ev .ev-b");
+  if (!b || e.button !== 0 || e.pointerType === "touch" || mutare) return;
+  mutare = { b, id: e.pointerId, x0: e.clientX, x: e.clientX, pornita: false };
+});
+document.addEventListener("pointermove", (e) => {
+  const m = mutare;
+  if (!m || e.pointerId !== m.id || m.lasata) return;
+  m.x = e.clientX;
+  if (m.pornita) return;
+  if (Math.abs(e.clientX - m.x0) < 6) return;
+  if (!pornesteMutarea(m)) { mutare = null; return; }
+  m.raf = requestAnimationFrame(cadruMutare);
+});
+/* Clicul care vine după o tragere (lăsată ori anulată cu Esc) nu mai deschide panoul evaluării. */
+let inghitLaRidicare = false, faraClicPana = 0;
+document.addEventListener("click", (e) => {
+  if (performance.now() > faraClicPana) return;
+  faraClicPana = 0;
+  e.stopPropagation();
+  e.preventDefault();
+}, true);
+document.addEventListener("pointerup", (e) => {
+  if (mutare && e.pointerId === mutare.id) lasaMutarea(false);
+  if (inghitLaRidicare) { inghitLaRidicare = false; faraClicPana = performance.now() + 400; }
+});
+document.addEventListener("pointercancel", (e) => {
+  if (mutare && e.pointerId === mutare.id) lasaMutarea(true);
+  inghitLaRidicare = false;
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || !mutare?.pornita || mutare.lasata) return;
+  e.preventDefault();
+  e.stopPropagation();
+  lasaMutarea(true);
+}, true);
+function pornesteMutarea(m) {
+  const cutie = $("#cutie");
+  const th = m.b.closest("th.ev");
+  const ths = $$("#scena thead th.ev");
+  if (!cutie || !th || ths.length < 2) return false;
+  const cr = cutie.getBoundingClientRect();
+  const sl = cutie.scrollLeft;
+  m.cutie = cutie;
+  m.de = m.la = Number(th.dataset.c);
+  m.cols = ths.map((t) => {
+    const r = t.getBoundingClientRect();
+    const c = Number(t.dataset.c);
+    return { c, st: r.left - cr.left + sl, lat: r.width, cel: $$(`#scena table.grila [data-c="${c}"]`) };
+  });
+  m.px0 = m.x0 - cr.left + sl;
+  m.pornita = true;
+  try { m.b.setPointerCapture(m.id); } catch { /* fără prindere merge și așa */ }
+  $("#meniuColoana").hidePopover?.();
+  document.body.classList.add("muta-col");
+  for (const col of m.cols) for (const x of col.cel) x.classList.add(col.c === m.de ? "col-trasa" : "col-loc");
+  return true;
+}
+function cadruMutare() {
+  const m = mutare;
+  if (!m?.pornita || m.lasata) return;
+  const cr = m.cutie.getBoundingClientRect();
+  /* Derularea singură: cu cât ești mai aproape de margine, cu atât mai repede. */
+  const stanga = cr.left + ($("#scena thead th.nr")?.offsetWidth || 40) + ($("#scena thead th.nume")?.offsetWidth || 232);
+  const prag = 56;
+  const v = m.x < stanga + prag ? -(stanga + prag - m.x) / 3 : m.x > cr.right - prag ? (m.x - (cr.right - prag)) / 3 : 0;
+  if (v) m.cutie.scrollLeft += Math.round(Math.max(-26, Math.min(26, v)));
+  const eu = m.cols[m.de];
+  const prima = m.cols[0], ultima = m.cols[m.cols.length - 1];
+  const dx = Math.max(prima.st - eu.st, Math.min(ultima.st + ultima.lat - eu.lat - eu.st, m.x - cr.left + m.cutie.scrollLeft - m.px0));
+  for (const x of eu.cel) x.style.transform = `translateX(${dx}px)`;
+  /* Locul în care ar intra: a trecut cu mijlocul de mijlocul vecinei. */
+  const mijloc = eu.st + dx + eu.lat / 2;
+  let la = m.de;
+  for (const col of m.cols) {
+    if (col.c > m.de && mijloc > col.st + col.lat / 2) la = Math.max(la, col.c);
+    if (col.c < m.de && mijloc < col.st + col.lat / 2) la = Math.min(la, col.c);
+  }
+  if (la !== m.la) {
+    m.la = la;
+    for (const col of m.cols) {
+      if (col.c === m.de) continue;
+      const d = col.c > m.de && col.c <= la ? -eu.lat : col.c < m.de && col.c >= la ? eu.lat : 0;
+      for (const x of col.cel) x.style.transform = d ? `translateX(${d}px)` : "";
+    }
+  }
+  m.raf = requestAnimationFrame(cadruMutare);
+}
+function lasaMutarea(anulata) {
+  const m = mutare;
+  if (!m || m.lasata) return;   /* după Esc, ridicarea mouse-ului nu mai mută nimic */
+  if (!m.pornita) { mutare = null; return; }
+  m.lasata = true;
+  cancelAnimationFrame(m.raf);
+  const eu = m.cols[m.de];
+  const la = anulata ? m.de : m.la;
+  if (anulata) for (const col of m.cols) if (col.c !== m.de) for (const x of col.cel) x.style.transform = "";
+  const tinta = la > m.de ? m.cols[la].st + m.cols[la].lat - eu.lat : la < m.de ? m.cols[la].st : eu.st;
+  for (const x of eu.cel) { x.classList.add("col-aseaza"); x.style.transform = `translateX(${tinta - eu.st}px)`; }
+  inghitLaRidicare = true;
+  setTimeout(() => {
+    mutare = null;
+    document.body.classList.remove("muta-col");
+    if (la !== m.de) { mutaColoana(m.de, la); return; }
+    for (const col of m.cols) for (const x of col.cel) { x.style.transform = ""; x.classList.remove("col-trasa", "col-loc", "col-aseaza"); }
+  }, 180);
+}
+
 function deschideColoana(cheie) {
   const m = $("#meniuColoana");
   S.ui.coloana = cheie;
@@ -1548,8 +1717,15 @@ function umpleColoana() {
     <button type="button" data-col-rup="rand" aria-pressed="${rand}"><span><b>Pe mai multe rânduri</b><small>Textul trece singur pe rândul următor</small></span></button>
     <hr>
     <div class="col-lat"><button type="button" data-col-lat="-20">− Mai îngustă</button><button type="button" data-col-lat="20">+ Mai lată</button></div>
-    <button type="button" data-col-lat="0"${col.lat ? "" : " disabled"}><span><b>Lățimea de la început</b></span></button>`;
+    <button type="button" data-col-lat="0"${col.lat ? "" : " disabled"}><span><b>Lățimea de la început</b></span></button>${S.ui.coloana === "nume" ? "" : meniuOrdine()}`;
   return true;
+}
+/* Mutarea din meniu (și de la tastatură): o coloană la stânga ori la dreapta; înapoi la ordinea datelor. */
+function meniuOrdine() {
+  const cl = clasa();
+  const c = Number(S.ui.coloana), n = evaluari(cl).length;
+  return `<hr><div class="col-lat"><button type="button" data-col-mut="-1"${c > 0 ? "" : " disabled"}>← La stânga</button><button type="button" data-col-mut="1"${c < n - 1 ? "" : " disabled"}>La dreapta →</button></div>
+    <button type="button" data-col-ord="data"${cl.ordine ? "" : " disabled"}><span><b>Toate coloanele după dată</b><small>Ordinea de la început</small></span></button>`;
 }
 /* Fereastra stă sub capul coloanei, cu marginea dreaptă la mâner. */
 function aseazaColoana() {
@@ -1567,7 +1743,14 @@ function actiuneColoana(b) {
   const col = coloana(cl, S.ui.coloana);
   if (!col) { $("#meniuColoana").hidePopover?.(); return; }
   let refocus;
-  if (b.dataset.colRup) {
+  if (b.dataset.colMut) {
+    refocus = `[data-col-mut="${b.dataset.colMut}"]`;
+    mutaColoana(Number(S.ui.coloana), Number(S.ui.coloana) + Number(b.dataset.colMut));
+    if ($(refocus, $("#meniuColoana"))?.disabled) refocus = '[data-col-mut]:not([disabled])';
+  } else if (b.dataset.colOrd) {
+    puneOrdinea(cl, null);
+    refocus = '[data-col-rup][aria-pressed="true"]';
+  } else if (b.dataset.colRup) {
     refocus = `[data-col-rup="${b.dataset.colRup}"]`;
     const v = b.dataset.colRup === "rand" ? "rand" : null;
     if ((col.rup ?? null) !== v) fa("text", () => col.pune("rup", v));
@@ -1599,7 +1782,7 @@ function capEvaluare(cl, ev, c) {
   } else cat = `<span class="ev-cat">fără note</span>`;
   const d = [fmtData(dataEv(ev)), ev.max ? `din ${fmt(ev.max)} p` : "", ev.tip === "multe" ? "mai multe note" : ev.tip !== "evaluare" && ev.tip !== "notite" ? TIPURI[ev.tip]?.toLowerCase() : ""].filter(Boolean).join(" · ");
   const et = etichete(ev).map((k) => ETICHETE[k]).join(", ");
-  return `<th class="ev${ev.tip === "notite" ? " notite" : ""}${et ? " cu-et" : ""}${c === S.ui.sel.c ? " col-sel" : ""}" scope="col" data-c="${c}"><button class="ev-b" type="button" data-ev="${ev.id}" title="${esc(ev.titlu)}${et ? "\nEtichete: " + et : ""}${ev.obs ? "\n\n" + esc(ev.obs) : ""}">${benziEtichete(ev)}<span class="ev-t">${esc(ev.titlu)}</span><span class="ev-d">${esc(d) || "&nbsp;"}</span>${cat}</button>${manerColoana(c, ev.titlu)}</th>`;
+  return `<th class="ev${ev.tip === "notite" ? " notite" : ""}${et ? " cu-et" : ""}${c === S.ui.sel.c ? " col-sel" : ""}" scope="col" data-c="${c}"><button class="ev-b" type="button" data-ev="${ev.id}" title="${esc(ev.titlu)}${et ? "\nEtichete: " + et : ""}${ev.obs ? "\n\n" + esc(ev.obs) : ""}\n\nClic: panoul evaluării · trage: muți coloana">${benziEtichete(ev)}<span class="ev-t">${esc(ev.titlu)}</span><span class="ev-d">${esc(d) || "&nbsp;"}</span>${cat}</button>${manerColoana(c, ev.titlu)}</th>`;
 }
 function subsolEvaluare(cl, ev, c) {
   const cs = c === S.ui.sel.c ? ' class="col-sel"' : "";
@@ -1698,6 +1881,7 @@ function panouAjutor() {
       <li><b>Lucrări punctate</b>: scrii punctajul maxim la evaluare (de exemplu 30), apoi punctele; nota iese puncte × 10 / maxim.</li>
       <li><b>Catalogul</b>: <kbd>Spațiu</kbd> ori dublu clic pe o notă o marchează „trecută” (în cerc verde); dublu clic dreapta, „nu se trece” (tăiată). Încă o dată, revine cum era. În Panou vezi tot ce mai ai de trecut, cu nota rotunjită.</li>
       <li><b>Ascultări, activitate</b>: la o coloană cu felul „Mai multe note”, fiecare elev poate avea oricâte note, fiecare cu data și observațiile ei. În tabel scrii nota și apeși <kbd>Enter</kbd>; data și observațiile le schimbi în panou. Dublu clic (stânga ori dreapta) schimbă doar nota pe care dai clic. O coloană doar cu text: felul „Observații”.</li>
+      <li><b>Ordinea coloanelor</b>: trage de capul unei coloane și las-o unde vrei; celelalte îi fac loc pe loc. Din meniul coloanei (clic pe marginea dreaptă a capului): „La stânga”, „La dreapta” ori „Toate coloanele după dată”.</li>
       <li><b>Lățimea coloanelor</b>: trage de marginea dreaptă a capului de coloană. La sfârșit (ori la un clic pe margine) alegi dacă textul se taie ori trece pe mai multe rânduri.</li>
       <li><b>Greșeli?</b> <kbd>Ctrl</kbd>+<kbd>Z</kbd> anulează orice, oricât de în urmă.</li>
     </ul></div>`;
@@ -3126,7 +3310,7 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (b.dataset.redim != null) { if (e.detail === 0) deschideColoana(b.dataset.redim); return; }
-  if (b.dataset.colRup || b.dataset.colLat != null) { actiuneColoana(b); return; }
+  if (b.dataset.colRup || b.dataset.colLat != null || b.dataset.colMut || b.dataset.colOrd) { actiuneColoana(b); return; }
   if (b.dataset.vedere) { S.ui.vedere = b.dataset.vedere; randeaza(); return; }
   if (b.dataset.clasa) {
     if (S.ui.clasaId !== b.dataset.clasa) { S.ui.sel = { r: 0, c: 0 }; S.ui.panou = "nota"; }
