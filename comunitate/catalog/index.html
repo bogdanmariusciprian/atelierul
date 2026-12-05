@@ -790,6 +790,12 @@ table.rezumat thead th { color: var(--sters); font-weight: 600; font-size: 12px;
 .foaie .o-tabel tr.o-det .o-obs { font-style: italic; margin-top: .4mm; overflow-wrap: anywhere; }
 .foaie .o-tabel .r-zi { white-space: nowrap; }
 .foaie .o-tabel .r-abs { font-style: italic; color: #666; }
+/* Nota trecută în catalog e încercuită, ca în tabel; toate stau în același loc, ca să nu se miște. */
+.foaie .o-tabel .o-nota {
+  display: inline-grid; place-items: center; box-sizing: border-box; width: 1.8em; height: 1.8em;
+  border: .3mm solid transparent; border-radius: 50%; line-height: 1; vertical-align: middle;
+}
+.foaie .o-tabel .o-nota.trecuta { border-color: currentColor; }
 .foaie .o-media { margin: 5mm 0 0; text-align: right; font-size: 1.05em; }
 .foaie .o-subsol { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 8mm; margin-top: 16mm; break-inside: avoid; }
 .foaie .o-ls { font-weight: 700; color: #777; letter-spacing: .1em; padding-bottom: 4mm; }
@@ -2638,7 +2644,7 @@ function htmlRaport(R) {
   /* „a obținut până la 5 decembrie 2026, la disciplina…”: data raportului, ori perioada aleasă. */
   const pana = c.panaLa || (c.dataRaport ? R.data : "");
   const perioada = c.deLa && pana ? ` de la ${dataLunga(c.deLa)} până la ${dataLunga(pana)},` : c.deLa ? ` începând cu ${dataLunga(c.deLa)},` : pana ? ` până la ${dataLunga(pana)},` : "";
-  const notaHtml = (x) => (x.cat != null ? `<b class="${rosuR(R, x.cat).trim()}">${x.cat}</b>${c.litere ? ` (${NOTE_LITERE[x.cat]})` : ""}` : `<span class="r-abs">${x.abs ? "absent" : x.n?.st === "copiat" ? "copiat" : "nesusținută"}</span>`);
+  const notaHtml = (x) => (x.cat != null ? `<b class="o-nota${x.n?.cat === "trecuta" ? " trecuta" : ""}${rosuR(R, x.cat)}">${x.cat}</b>${c.litere ? ` (${NOTE_LITERE[x.cat]})` : ""}` : `<span class="r-abs">${x.abs ? "absent" : x.n?.st === "copiat" ? "copiat" : "nesusținută"}</span>`);
   const med = c.media === "nimic" || media == null ? "" : c.media === "rotunjita" ? `${deTrecut(media)}${c.litere ? ` (${NOTE_LITERE[deTrecut(media)]})` : ""}` : fmt2(media);
   /* Ce e în spatele notei stă tot la observații: plusurile și minusurile, nota finală, ce ai scris.
      Coloanele „Nota la evaluare”, „Plusuri și minusuri” și „Nota finală” s-au scos pe 5 dec. 2026. */
