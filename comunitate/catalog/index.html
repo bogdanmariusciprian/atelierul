@@ -904,6 +904,7 @@ table.rezumat thead th { color: var(--sters); font-weight: 600; font-size: 12px;
 .foaie .o-tabel .o-nr { white-space: nowrap; }
 .foaie .o-tabel .o-pl-rand .o-punct { display: inline; }
 .foaie .o-tabel .o-pl-rand .o-punct + .o-punct::before { content: ", "; }
+.foaie .o-tabel .o-baza { white-space: nowrap; }
 .foaie .o-tabel td.o-obs { font-size: .8em; line-height: 1.4; font-style: italic; color: #333; text-align: justify; hyphens: auto; overflow-wrap: break-word; }
 .foaie .o-tabel tbody.o-cu-det > tr:first-child > td:not([rowspan]) { border-bottom: 0; }
 .foaie .o-tabel td[rowspan] { vertical-align: middle; }
@@ -3278,8 +3279,12 @@ function htmlRaport(R) {
     const pl = n.reex
       ? [`<span class="o-punct"><span class="o-nr">reExaminare: ${fmt(n.reex.v)}</span></span>`, ...n.reex.puncte.map((a) => `<span class="o-punct"><span class="o-nr">${esc(textPunct(a))}</span></span>`)]
       : [...(D.clasa ? (x.ev.aj || []).map((a) => `<span class="o-punct"><span class="o-nr">${esc(textPunct(a))}</span> <span class="o-mic">(toată clasa)</span></span>`) : []), ...(n.puncte || []).map((a) => `<span class="o-punct"><span class="o-nr">${esc(textPunct(a))}</span></span>`)];
+    /* La începutul rândului, nota de la care s-a pornit (cerut pe 5 dec. 2026): „8 −1 dezvoltare, −1 structură”;
+       la reexaminare, „la evaluare 6,04 · reExaminare: 7”. */
+    const b = baza(n, x.ev);
+    const start = b == null ? "" : `<span class="o-baza">${n.reex ? `la evaluare ${fmt(b)} · ` : `${fmt(b)} `}</span>`;
     /* Nota finală scrisă de mână: punctele apar tăiate, ca în panou (nu se mai socotesc). */
-    if (D.puncte && pl.length) o.puncte = n.fin != null ? `<s>${pl.join("")}</s>` : pl.join("");
+    if (D.puncte && pl.length) o.puncte = n.fin != null ? `<s>${start}${pl.join("")}</s>` : start + pl.join("");
     /* Nota finală, cu zecimale: doar când nu e aceeași cu nota din catalog și n-ai scris-o deja tu. */
     const fin = D.finala && x.f !== x.cat && !(D.obs && (n.obs || "").includes(fmt(x.f))) ? `nota finală: ${fmt(x.f)}` : "";
     /* La observații: întâi că nota nu se trece în catalog, apoi plusurile și minusurile, pe un rând,
