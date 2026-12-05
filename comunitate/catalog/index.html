@@ -362,8 +362,13 @@ th.adauga-ev { min-width: 120px; vertical-align: middle; }
 .grila thead th.adauga-ev { text-align: left; }
 th.adauga-ev button { margin: 0 10px; }
 th.media, td.media { min-width: 70px; text-align: center; }
-thead th.media { padding: 8px 8px; font-size: 12px; color: var(--sters); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; text-align: center; }
+thead th.media { padding: 0; font-size: 12px; color: var(--sters); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; text-align: center; }
 td.media { font-weight: 600; color: var(--cerneala); font-size: 13.5px; }
+/* Capul coloanei „Media”: un clic arată în dreapta statisticile mediilor (cerut pe 5 dec. 2026). */
+.med-b { display: block; width: 100%; padding: 8px; border: 0; background: none; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
+.med-b:hover { color: var(--accent-tare); }
+.med-b:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.grila thead th.media.ales { background: #ece5fd; color: var(--accent-tare); }
 td.media small { display: block; font-weight: 400; color: var(--sters-2); font-size: 11px; margin-top: -3px; }
 td.gol-dr { border-right: 0; }
 
@@ -642,6 +647,9 @@ td.c .val.st-u .cif, td.c .txt.st-u, .mare-nota .cifra.st-u, .nota-m .m-v.st-u, 
 .cifre { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
 .cifre div { background: var(--suprafata-2); border: 1px solid var(--linie); border-radius: 8px; padding: 6px 9px; }
 .cifre b { display: block; font-size: 17px; }
+.cifre-4 { grid-template-columns: repeat(4, 1fr); }
+.cifre-4 div { text-align: center; padding: 5px 4px; }
+.lista-mica li.sub5 b { color: var(--rosu); }
 .cifre span { font-size: 12px; color: var(--sters); }
 .butoane-col { display: grid; gap: 6px; }
 .butoane-col .btn { justify-content: flex-start; }
@@ -1021,6 +1029,9 @@ const MOTIVE_IMPLICITE = [
   { cod: "expr", nume: "exprimare", semn: 1 },
   { cod: "bonus", nume: "bonus", semn: 1 },
   { cod: "p", nume: "punct", semn: 1 },
+  /* Cerute pe 5 dec. 2026: aceeași greșeală a profesorului poate da ori lua un punct. */
+  { cod: "eprofplus", nume: "eroare profesor", semn: 1 },
+  { cod: "eprofminus", nume: "eroare profesor", semn: -1 },
 ];
 
 /* ---------- starea ---------- */
@@ -1579,6 +1590,12 @@ function curataFmt(ob, chei, cuStil = false) {
 function normalizeaza(d) {
   d.setari ||= { motive: MOTIVE_IMPLICITE.map((m) => ({ ...m })) };
   d.setari.motive ||= MOTIVE_IMPLICITE.map((m) => ({ ...m }));
+  /* „eroare profesor” (+1 și −1) se pune o singură dată și în cataloagele de dinainte;
+     dacă le ștergi din Setări, nu mai revin. */
+  if (!d.setari.eroareProfesor) {
+    for (const m of MOTIVE_IMPLICITE.filter((x) => x.cod.startsWith("eprof"))) if (!d.setari.motive.some((x) => x.cod === m.cod)) d.setari.motive.push({ ...m });
+    d.setari.eroareProfesor = 1;
+  }
   delete d.setari.scurtaturi;
   d.clase ||= [];
   d.an ||= anScolarCurent();
@@ -1823,7 +1840,7 @@ function randeazaGrila() {
     }).join("");
     const subsol = evs.map((ev, c) => subsolEvaluare(cl, ev, c)).join("");
     corp = `<div class="cutie" id="cutie" tabindex="-1"><table class="grila" role="grid" aria-label="Notele clasei ${esc(cl.nume)}">
-      <thead><tr><th class="nr" scope="col"><span class="ascuns-vizual">Nr.</span></th><th class="nume" scope="col">Elev${manerColoana("nume", "Elev")}</th>${cap}<th class="media" scope="col">Media</th><th class="adauga-ev" scope="col"><button class="mini" type="button" data-act="ev-noua">+ Evaluare</button></th></tr></thead>
+      <thead><tr><th class="nr" scope="col"><span class="ascuns-vizual">Nr.</span></th><th class="nume" scope="col">Elev${manerColoana("nume", "Elev")}</th>${cap}<th class="media${S.ui.panou === "medii" ? " ales" : ""}" scope="col"><button type="button" class="med-b" data-act="panou-medii" title="Clic: statisticile mediilor, în dreapta">Media</button></th><th class="adauga-ev" scope="col"><button class="mini" type="button" data-act="ev-noua">+ Evaluare</button></th></tr></thead>
       <tbody>${randuri}</tbody>
       <tfoot><tr><td class="nr"></td><th class="nume" scope="row"><button type="button" data-act="elevi-noi">+ Adaugă elevi</button></th>${subsol}<td></td><td class="gol-dr"></td></tr></tfoot>
     </table></div>
@@ -2266,6 +2283,7 @@ function panouAjutor() {
       <li><b>Ordinea coloanelor</b>: trage de capul unei coloane și las-o unde vrei; celelalte îi fac loc pe loc. Din meniul coloanei (clic pe marginea dreaptă a capului): „La stânga”, „La dreapta” ori „Toate coloanele după dată”.</li>
       <li><b>Lățimea coloanelor</b>: trage de marginea dreaptă a capului de coloană. La sfârșit (ori la un clic pe margine) alegi dacă textul se taie ori trece pe mai multe rânduri.</li>
       <li><b>Formatare, doar pentru tine</b>: <kbd>Ctrl</kbd>+<kbd>B</kbd> îngroașă, <kbd>Ctrl</kbd>+<kbd>I</kbd> înclină, <kbd>Ctrl</kbd>+<kbd>U</kbd> subliniază (încă o dată: înapoi). În observații, nume, titluri și notițe, ce ai selectat; pe o notă din tabel (ori cât o scrii), toată nota. În raport nu apare.</li>
+      <li><b>Statisticile mediilor</b>: clic pe capul coloanei „Media”. În dreapta vezi media clasei, mediana, cea mai mare și cea mai mică medie, câți elevi au fiecare medie, cine e sub 5 și media fiecărei evaluări; un clic pe un nume ori pe o evaluare te duce la ea.</li>
       <li><b>Copie de siguranță</b>: butonul de sus păstrează în cont catalogul așa cum e în clipa aceea. Copiile le găsești în Fișier → Copii de siguranță, de unde le readuci (se poate anula) ori le descarci.</li>
       <li><b>Greșeli?</b> <kbd>Ctrl</kbd>+<kbd>Z</kbd> anulează orice, oricât de în urmă.</li>
     </ul></div>`;
@@ -2277,7 +2295,9 @@ function randeazaPanou() {
   const evs = evaluari(cl);
   const els = elevi(cl);
   const fel = S.ui.panou;
+  $("#scena thead th.media")?.classList.toggle("ales", fel === "medii");
   if (fel === "clasa") p.innerHTML = panouClasa(cl);
+  else if (fel === "medii") p.innerHTML = panouMedii(cl);
   else if (fel === "elevi-noi") p.innerHTML = panouEleviNoi(cl);
   else if (fel === "evaluare" && evs[S.ui.sel.c]) p.innerHTML = panouEvaluare(cl, evs[S.ui.sel.c]);
   else if (fel === "elev" && els[S.ui.sel.r]) p.innerHTML = panouElev(cl, els[S.ui.sel.r]);
@@ -2288,7 +2308,10 @@ function seg(act, valori, curent, clsPref = "") {
   return `<div class="seg" role="group">${Object.entries(valori).map(([k, v]) => `<button type="button" class="${clsPref ? clsPref + k : ""}" data-act="${act}" data-v="${k}" aria-pressed="${curent === k}">${esc(v)}</button>`).join("")}</div>`;
 }
 function optiuniMotive(ales = "") {
-  return `<option value="">fără motiv</option>` + S.date.setari.motive.map((m) => `<option value="${esc(m.cod)}"${m.cod === ales ? " selected" : ""}>${esc(m.nume)}</option>`).join("");
+  const l = S.date.setari.motive;
+  /* Două motive cu același nume („eroare profesor”) se deosebesc în listă prin semn. */
+  const et = (m) => (l.filter((x) => x.nume === m.nume).length > 1 ? `${m.nume} (${m.semn < 0 ? "−1" : "+1"})` : m.nume);
+  return `<option value="">fără motiv</option>` + l.map((m) => `<option value="${esc(m.cod)}"${m.cod === ales ? " selected" : ""}>${esc(et(m))}</option>`).join("");
 }
 /* Chenarul-rezumat din capul panoului: sus nota din catalog și de unde vine (#pMare),
    dedesubt observațiile (#pObs), de citit; creionul le deschide de scris, chiar în chenar. */
@@ -2560,6 +2583,36 @@ function panouClasa(cl) {
       <button class="btn" type="button" data-act="alfabetic">Pune elevii în ordine alfabetică</button>
       <button class="btn btn--pericol" type="button" data-act="clasa-sterge">Șterge clasa</button>
     </div></div>`;
+}
+/* Clic pe capul coloanei „Media”: cum stau mediile clasei (cerut pe 5 dec. 2026). Fără elevii transferați. */
+function panouMedii(cl) {
+  const toti = elevi(cl).filter((e) => e.stare !== "transferat").map((el) => ({ el, ...mediaElev(cl, el) }));
+  const cu = toti.filter((x) => x.m != null).sort((a, b) => b.m - a.m || a.el.nume.localeCompare(b.el.nume, "ro"));
+  const fara = toti.filter((x) => x.m == null);
+  const v = cu.map((x) => x.m);
+  const k = v.length;
+  const media = k ? r2(v.reduce((s, x) => s + x, 0) / k) : null;
+  const mediana = k ? (k % 2 ? v[(k - 1) / 2] : r2((v[k / 2 - 1] + v[k / 2]) / 2)) : null;
+  const hist = Array(11).fill(0);
+  for (const x of v) hist[deTrecut(x)]++;
+  const max = Math.max(1, ...hist);
+  const bare = hist.slice(1).map((n, i) => `<div title="Media ${i + 1}: ${plural(n, "elev", "elevi")}"><i class="${i + 1 < 5 ? "sub5" : ""}" style="height:${(n / max) * 100}%"></i><span>${i + 1}</span></div>`).join("");
+  const grupe = [["9 și 10", (r) => r >= 9], ["7 și 8", (r) => r >= 7 && r < 9], ["5 și 6", (r) => r >= 5 && r < 7], ["sub 5", (r) => r < 5]];
+  const sub5 = cu.filter((x) => deTrecut(x.m) < 5);
+  const randEl = (x) => `<li${deTrecut(x.m) < 5 ? ' class="sub5"' : ""}><button type="button" data-elev="${x.el.id}">${fmtCamp(x.el, "nume")}</button><b>${fmt(x.m)} <span class="pasi">· ${plural(x.n, "notă", "note")}</span></b></li>`;
+  const evs = evaluari(cl).filter((ev) => ev.tip !== "notite").map((ev) => ({ ev, s: statEvaluare(cl, ev) })).filter((x) => x.s.puse);
+  const randEv = ({ ev, s: se }) => `<li><button type="button" data-ev="${ev.id}">${fmtCamp(ev, "titlu")}${dataEv(ev) ? ` · ${fmtData(ev.data)}` : ""}</button><b>${fmt(se.media)} <span class="pasi">· ${plural(se.puse, "notă", "note")}</span></b></li>`;
+  return `<div class="p-cap"><div class="sus">Mediile · ${fmtCamp(cl, "nume")}</div><h2>Media clasei ${media != null ? fmt(media) : "–"}</h2><p>${k ? `Din mediile a ${plural(k, "elev", "elevi")}` : "Niciun elev nu are încă note"}${fara.length ? `; ${plural(fara.length, "elev", "elevi")} fără note` : ""}.</p></div>
+    ${k ? `<div class="p-sec"><h3>Pe scurt</h3>
+      <div class="cifre"><div><b>${fmt(media)}</b><span>media clasei</span></div><div><b>${fmt(mediana)}</b><span>mediana (elevul din mijloc)</span></div><div><b>${fmt(v[0])}</b><span>cea mai mare</span></div><div><b>${fmt(v[k - 1])}</b><span>cea mai mică</span></div></div>
+      <div class="histograma" aria-label="Câți elevi au fiecare medie, rotunjită">${bare}</div>
+      <div class="cifre cifre-4">${grupe.map(([t, f]) => `<div><b>${cu.filter((x) => f(deTrecut(x.m))).length}</b><span>${t}</span></div>`).join("")}</div>
+      <p class="ajutor-sec">Câți elevi au fiecare medie, rotunjită ca în catalog (de la ,50 în sus).</p>
+    </div>` : ""}
+    ${sub5.length ? `<div class="p-sec"><h3>Sub 5</h3><ul class="lista-mica">${sub5.map(randEl).join("")}</ul></div>` : ""}
+    ${fara.length ? `<div class="p-sec"><h3>Fără note</h3><ul class="lista-mica">${fara.map((x) => `<li><button type="button" data-elev="${x.el.id}">${fmtCamp(x.el, "nume")}</button></li>`).join("")}</ul></div>` : ""}
+    ${k ? `<div class="p-sec"><h3>Toți elevii, după medie</h3><ul class="lista-mica">${cu.map(randEl).join("")}</ul></div>` : ""}
+    ${evs.length ? `<div class="p-sec"><h3>Media pe evaluări</h3><ul class="lista-mica">${evs.map(randEv).join("")}</ul></div>` : ""}`;
 }
 function panouEleviNoi(cl) {
   return `<div class="p-cap"><div class="sus">${esc(cl.nume)}</div><h2>Adaugă elevi</h2><p>Câte un nume pe rând. Îi poți copia direct din catalog ori din Excel.</p></div>
@@ -3610,6 +3663,7 @@ function actiune(act, btn) {
       return;
     }
     case "panou-clasa": S.ui.panou = "clasa"; randeazaPanou(); return;
+    case "panou-medii": S.ui.panou = "medii"; $$("#scena .col-sel").forEach((x) => x.classList.remove("col-sel")); randeazaPanou(); return;
     case "elevi-noi": S.ui.panou = "elevi-noi"; randeazaPanou(); $("#numeNoi")?.focus(); return;
     case "inapoi": S.ui.panou = "nota"; randeazaPanou(); return;
     case "elevi-adauga": {
@@ -3860,8 +3914,8 @@ document.addEventListener("change", (e) => {
     if (t.dataset.mk === "semn") m.semn = Number(t.value); else m[t.dataset.mk] = t.value.trim();
     salveazaCurand();
   }
-  if (t.id === "pctMot") {
-    const v = $("#pctVal");
+  if (t.id === "pctMot" || t.id === "totiMot") {
+    const v = $(t.id === "pctMot" ? "#pctVal" : "#totiVal");
     const semn = motiv(t.value)?.semn;
     if (v && semn && Math.abs(nr(v.value.replace(/[−–]/g, "-")) || 1) === 1) v.value = semn < 0 ? "-1" : "+1";
   }
