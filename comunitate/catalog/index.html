@@ -388,6 +388,13 @@ td.media { font-weight: 600; color: var(--cerneala); font-size: 13.5px; }
 .lista-nume li { display: flex; align-items: center; gap: 6px; }
 .lista-nume camp-bogat { flex: 1; min-width: 0; }
 .lista-nume li.transferat camp-bogat { color: var(--sters-2); text-decoration: line-through; }
+/* Băiat ori fată, lângă fiecare nume: în raport scrie „Elevul” ori „Eleva” (cerut pe 5 dec. 2026). */
+.gen { display: flex; gap: 3px; flex: none; }
+.gen button { border: 1px solid var(--linie-tare); background: #fff; border-radius: 99px; padding: 2px 8px; font-size: 12px; line-height: 1.4; color: var(--sters); }
+.gen button:hover { border-color: var(--accent); color: var(--accent-tare); }
+.gen button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.gen button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.gen-numar { margin: 0 0 8px; font-size: 12.5px; color: var(--sters); }
 td.media small { display: block; font-weight: 400; color: var(--sters-2); font-size: 11px; margin-top: -3px; }
 td.gol-dr { border-right: 0; }
 
@@ -1684,6 +1691,7 @@ function normalizeaza(d) {
     cl.elevi ||= []; cl.evaluari ||= []; cl.note ||= {}; cl.notite ||= [];
     for (const el of cl.elevi) {
       el.stare ||= "activ"; el.obs ||= "";
+      if (el.gen !== "b" && el.gen !== "f") delete el.gen;
       if (Array.isArray(el.semne)) el.semne = el.semne.filter((x) => x?.id && typeof x.text === "string" && x.text.trim()).map((x) => ({ ...x, fel: x.fel in SEMNE ? x.fel : "atentie" }));
       if (!el.semne?.length) delete el.semne;
       curataFmt(el, ["nume", "obs"]);
@@ -2377,7 +2385,7 @@ function panouAjutor() {
       <li><b>Lățimea coloanelor</b>: trage de marginea dreaptă a capului de coloană. La sfârșit (ori la un clic pe margine) alegi dacă textul se taie ori trece pe mai multe rânduri.</li>
       <li><b>Formatare, doar pentru tine</b>: <kbd>Ctrl</kbd>+<kbd>B</kbd> îngroașă, <kbd>Ctrl</kbd>+<kbd>I</kbd> înclină, <kbd>Ctrl</kbd>+<kbd>U</kbd> subliniază (încă o dată: înapoi). În observații, nume, titluri și notițe, ce ai selectat; pe o notă din tabel (ori cât o scrii), toată nota. În raport nu apare.</li>
       <li><b>TSU (evaluare cu subiect unic)</b>: la „+ Evaluare”, alegi felul „Evaluare cu subiect unic (TSU)”; primește singură numele TSU1, TSU2. Coloanele TSU stau mereu la capăt, lângă „Media”, iar notele lor sunt mai mari, îngroșate și înclinate. Intră în medie ca orice notă.</li>
-      <li><b>Numele elevilor</b>: clic pe capul coloanei „Elev”. În dreapta îi ai pe toți, de scris pe loc (<kbd>Enter</kbd> trece la următorul). Când schimbi un nume, tabelul se pune în ordine alfabetică, după regulile limbii române (a, ă, â … s, ș, t, ț): întâi numele de familie, apoi prenumele.</li>
+      <li><b>Numele elevilor</b>: clic pe capul coloanei „Elev”. În dreapta îi ai pe toți, de scris pe loc (<kbd>Enter</kbd> trece la următorul). Când schimbi un nume, tabelul se pune în ordine alfabetică, după regulile limbii române (a, ă, â … s, ș, t, ț): întâi numele de familie, apoi prenumele. Lângă fiecare nume alegi băiat ori fată, ca în raport să scrie „Elevul” ori „Eleva” (încă un clic îl lasă neales, și atunci scrie „Elevul(a)”). „Gata” păstrează pe loc și te duce înapoi în tabel.</li>
       <li><b>Statisticile mediilor</b>: clic pe capul coloanei „Media”. În dreapta vezi media clasei, mediana, cea mai mare și cea mai mică medie, câți elevi au fiecare medie, cine e sub 5 și media fiecărei evaluări; un clic pe un nume ori pe o evaluare te duce la ea.</li>
       <li><b>Copie de siguranță</b>: butonul de sus păstrează în baza site-ului catalogul așa cum e în clipa aceea; dacă vrei, scrii și o notă despre ea. Copiile le găsești în Fișier → Copii de siguranță, de unde le readuci (se poate anula) ori le descarci.</li>
       <li><b>Vezi o copie</b>: în Fișier → Copii de siguranță, „Vezi” deschide copia într-o fereastră, micșorată: tot catalogul de atunci, cu clasele, notele și panourile lui. Te uiți, verifici, apoi ieși cu „Închide” ori <kbd>Esc</kbd>. Acolo nu se poate schimba nimic.</li>
@@ -2753,14 +2761,23 @@ function panouMedii(cl) {
 function panouNume(cl) {
   const els = elevi(cl);
   const inOrdine = els.every((el, i) => i === 0 || comparaNume(els[i - 1].nume, el.nume) <= 0);
-  return `<div class="p-cap"><div class="sus">Elevii · ${fmtCamp(cl, "nume")}</div><h2>Numele elevilor</h2><p>${plural(els.length, "elev", "elevi")}. Când schimbi un nume și treci mai departe, tabelul se pune în ordine alfabetică: a, ă, â, b … s, ș, t, ț …, întâi după numele de familie, apoi după prenume.</p></div>
+  return `<div class="p-cap"><div class="sus">Elevii · ${fmtCamp(cl, "nume")}</div><h2>Numele elevilor</h2><p>${plural(els.length, "elev", "elevi")}. Când schimbi un nume și treci mai departe, tabelul se pune în ordine alfabetică: a, ă, â, b … s, ș, t, ț …, întâi după numele de familie, apoi după prenume. Lângă fiecare nume alegi băiat ori fată: în raport scrie „Elevul” ori „Eleva”.</p></div>
     <div class="p-sec">
       ${els.length && !inOrdine ? `<div class="cutie-lam"><b>Acum nu sunt în ordine alfabetică.</b><button class="mini" type="button" data-act="alfabetic">Pune-i în ordine alfabetică</button></div>` : ""}
-      <ol class="lista-nume">${els.map((el) => `<li${el.stare === "transferat" ? ' class="transferat"' : ""}>${campBogat(`data-nk="${el.id}" data-un-rand aria-label="Numele elevului"`, el.nume, el.fmt?.nume)}${el.stare === "transferat" ? '<span class="eticheta">transferat</span>' : ""}</li>`).join("")}</ol>
+      ${els.length ? `<p class="gen-numar" id="genNumar">${textGen(els)}</p>` : ""}
+      <ol class="lista-nume">${els.map((el) => `<li${el.stare === "transferat" ? ' class="transferat"' : ""}>${campBogat(`data-nk="${el.id}" data-un-rand aria-label="Numele elevului"`, el.nume, el.fmt?.nume)}${el.stare === "transferat" ? '<span class="eticheta">transferat</span>' : ""}<span class="gen" role="group" aria-label="Băiat ori fată"><button type="button" data-gen="b" data-gen-el="${el.id}" aria-pressed="${el.gen === "b"}">băiat</button><button type="button" data-gen="f" data-gen-el="${el.id}" aria-pressed="${el.gen === "f"}">fată</button></span></li>`).join("")}</ol>
       <span class="ajutor"><kbd>Enter</kbd> numele următor · <kbd>Shift</kbd>+<kbd>Enter</kbd> cel de deasupra · <kbd>Esc</kbd> înapoi în tabel</span>
     </div>
-    <div class="p-sec"><button class="btn" type="button" data-act="elevi-noi">Adaugă elevi</button></div>`;
+    <div class="p-sec"><div class="rand-camp"><button class="btn btn--plin" type="button" data-act="nume-gata">Gata</button><button class="btn" type="button" data-act="elevi-noi">Adaugă elevi</button></div></div>`;
 }
+/* „12 băieți, 14 fete; la 2 elevi nu e ales încă” */
+function textGen(els) {
+  const b = els.filter((e) => e.gen === "b").length, f = els.filter((e) => e.gen === "f").length, n = els.length - b - f;
+  if (!b && !f) return "Încă nu e ales băiat ori fată la niciun elev.";
+  return `${plural(b, "băiat", "băieți")}, ${plural(f, "fată", "fete")}${n ? `; la ${plural(n, "elev", "elevi")} nu e ales încă` : ""}.`;
+}
+/* Ce scrie în raport, înaintea numelui. */
+const formulaElev = (el) => (el?.gen === "f" ? "Eleva" : el?.gen === "b" ? "Elevul" : "Elevul(a)");
 function panouEleviNoi(cl) {
   return `<div class="p-cap"><div class="sus">${esc(cl.nume)}</div><h2>Adaugă elevi</h2><p>Câte un nume pe rând. Îi poți copia direct din catalog ori din Excel.</p></div>
     <div class="p-sec"><label class="camp"><span>Numele elevilor</span><textarea id="numeNoi" rows="12" placeholder="Popescu Ana Maria&#10;Ionescu Matei"></textarea></label>
@@ -3110,7 +3127,7 @@ const MARGINI_RAPORT = { inguste: 10, normale: 16, late: 24 };
 const SUS_RAPORT = ["scoala", "disciplina", "profesor", "dataRaport"];
 const RAPORT_IMPLICIT = {
   scoala: "", disciplina: "Limba și literatura română", profesor: "", dataRaport: true,
-  titlu: "SITUAȚIA ȘCOLARĂ", formula: "Elevul(a)", deLa: "", panaLa: "",
+  titlu: "SITUAȚIA ȘCOLARĂ", deLa: "", panaLa: "",
   litere: true, numerotare: true, data: true, absenti: false, media: "zecimale", director: false, ls: false,
   detalii: true, asezare: "coloane", det: { puncte: true, clasa: true, finala: true, obs: true },
   culoare: "#6d28d9", font: "modern", marime: "normala", margini: "normale", orientare: "portret", banda: true, rosu: true, pagini: true,
@@ -3198,7 +3215,7 @@ function htmlRaport(R) {
   return `<div class="o-cap"><div>${c.scoala.trim() ? `<b>${esc(c.scoala)}</b>` : "Unitatea de învățământ: …………………………"}</div></div>
     <h1 class="o-titlu">${esc(c.titlu.trim() || "SITUAȚIA ȘCOLARĂ")}</h1>
     ${c.dataRaport && R.data ? `<p class="o-la-data">(la data de: ${dataLunga(R.data)})</p>` : ""}
-    <p class="o-text">${esc(c.formula)} <b>${esc(R.el.nume)}</b>, din clasa <b>${esc(R.cl.nume)}</b>, a obținut${perioada} la disciplina <b>${esc(c.disciplina.trim() || "…………")}</b>, următoarele note:</p>
+    <p class="o-text">${formulaElev(R.el)} <b>${esc(R.el.nume)}</b>, din clasa <b>${esc(R.cl.nume)}</b>, a obținut${perioada} la disciplina <b>${esc(c.disciplina.trim() || "…………")}</b>, următoarele note:</p>
     ${tabel}
     ${med ? `<p class="o-media">Media: <b class="${rosuR(R, media).trim()}">${med}</b></p>` : ""}
     <div class="o-subsol"><div>${c.dataRaport && R.data ? `Data: ${dataLunga(R.data)}` : ""}</div>${c.ls ? '<div class="o-ls">L.S.</div>' : "<div></div>"}<div class="o-semnaturi">${semn.map(([t, nume]) => `<div class="o-semn">${t},${nume?.trim() ? `<br>${esc(nume)}` : ""}<div class="linie"></div></div>`).join("")}</div></div>`;
@@ -3331,7 +3348,12 @@ function optiuniRaportHtml() {
       ${R.toti ? '<p class="nota-mica" style="margin-top:6px">Un singur PDF, cu fiecare elev pe pagina lui, în ordinea din tabel (fără cei transferați). Evaluările bifate și alegerile de mai jos sunt aceleași pentru toți.</p>' : ""}</div>
     <div class="r-grup"><h3>Ce apare</h3>
       ${campR("titlu", "Titlul", c.titlu, "SITUAȚIA ȘCOLARĂ")}
-      ${randuriR(["Începe cu", segR("formula", { Elevul: "Elevul", Eleva: "Eleva", "Elevul(a)": "Elevul(a)" }, c.formula)], ["Media", segR("media", { zecimale: "Cu zecimale", rotunjita: "Rotunjită", nimic: "Fără" }, c.media)])}
+      ${randuriR(["Începe cu", R.toti ? `<span class="nota-mica">„Elevul” ori „Eleva”, după fiecare</span>` : `<div class="seg" role="group" aria-label="Începe cu"><button type="button" data-ra="gen" data-v="b" aria-pressed="${R.el.gen === "b"}">Elevul</button><button type="button" data-ra="gen" data-v="f" aria-pressed="${R.el.gen === "f"}">Eleva</button></div>`], ["Media", segR("media", { zecimale: "Cu zecimale", rotunjita: "Rotunjită", nimic: "Fără" }, c.media)])}
+      ${(() => {
+        const n = eleviRaport(R).filter((e) => !e.gen).length;
+        if (!n) return "";
+        return `<p class="nota-mica">${R.toti ? `La ${plural(n, "elev", "elevi")} nu e ales băiat ori fată, așa că scrie „Elevul(a)”.` : "Încă nu e ales băiat ori fată, așa că scrie „Elevul(a)”."} Se alege ${R.toti ? "la clic pe capul coloanei „Elev”, lângă fiecare nume" : "aici ori la clic pe capul coloanei „Elev”"}, și se ține minte la elev.</p>`;
+      })()}
       <div class="doua-campuri"><label class="camp"><span>Perioada: de la</span><input type="date" data-rc="deLa" value="${esc(c.deLa)}"></label><label class="camp"><span>până la</span><input type="date" data-rc="panaLa" value="${esc(c.panaLa)}"></label></div>
       <p class="nota-mica">Goală, în text scrie „până la” data raportului și intră toate evaluările bifate. Cu ea, doar cele dintre cele două date.</p>
       ${bifeR(bifaR("litere", "Nota și în litere", c.litere), bifaR("numerotare", "Nr. crt.", c.numerotare), bifaR("data", "Coloana cu data", c.data), bifaR("absenti", "Și absențele", c.absenti), bifaR("director", "Semnătura directorului", c.director), bifaR("ls", "L.S. (loc pentru ștampilă)", c.ls))}
@@ -3413,6 +3435,8 @@ $("#raport").addEventListener("click", (e) => {
     case "ev-niciuna": S.raport.ev = new Set(); break;
     case "ev-note": S.raport.ev = new Set(evaluari(R.cl).filter((ev) => ev.tip !== "notite" && eleviRaport(R).some((e) => noteLa(R.cl, ev, e).some((n) => finala(n, ev) != null))).map((ev) => ev.id)); break;
     case "pentru-elev": S.raport.toti = false; break;
+    /* Elevul ori Eleva: se ține minte la elev, ca băiat ori fată (ca în lista numelor). */
+    case "gen": fa("băiat ori fată", () => { R.el.gen = d.v; }, { randare: false }); break;
     case "pentru-toti": S.raport.toti = true; break;
     case "aspect": {
       /* Totul ca la început, în afară de școală, disciplină, profesor și dată. */
@@ -3810,6 +3834,16 @@ function actiune(act, btn) {
       return;
     }
     case "panou-clasa": S.ui.panou = "clasa"; randeazaPanou(); return;
+    /* „Gata” în lista numelor: ce s-a schimbat se păstrează pe loc, apoi înapoi în tabel. */
+    case "nume-gata": {
+      if (document.activeElement?.matches?.("#panou [data-nk]")) document.activeElement.blur();
+      S.ui.panou = "nota";
+      randeazaPanou();
+      focusSel();
+      salveazaAcum();
+      toast("Gata, am păstrat numele elevilor.");
+      return;
+    }
     case "panou-nume": S.ui.panou = "nume"; $$("#scena .col-sel").forEach((x) => x.classList.remove("col-sel")); randeazaPanou(); return;
     case "panou-medii": S.ui.panou = "medii"; $$("#scena .col-sel").forEach((x) => x.classList.remove("col-sel")); randeazaPanou(); return;
     case "elevi-noi": S.ui.panou = "elevi-noi"; randeazaPanou(); $("#numeNoi")?.focus(); return;
@@ -3981,6 +4015,18 @@ document.addEventListener("click", (e) => {
     if (b.querySelector(".editor")) return;
     selecteaza(Number(b.dataset.r), Number(b.dataset.c));
     focusSel();
+    return;
+  }
+  if (b.dataset.gen) {
+    const cl = clasa();
+    const e2 = cl?.elevi.find((x) => x.id === b.dataset.genEl);
+    if (!e2) return;
+    /* Încă un clic pe cel ales îl lasă neales. */
+    const nou = e2.gen === b.dataset.gen ? null : b.dataset.gen;
+    fa("băiat ori fată", () => { if (nou) e2.gen = nou; else delete e2.gen; }, { randare: false });
+    for (const x of b.parentElement.querySelectorAll("[data-gen]")) x.setAttribute("aria-pressed", String(x.dataset.gen === nou));
+    const n = $("#genNumar");
+    if (n) n.textContent = textGen(elevi(cl));
     return;
   }
   if (b.dataset.redim != null) { if (e.detail === 0) deschideColoana(b.dataset.redim); return; }
