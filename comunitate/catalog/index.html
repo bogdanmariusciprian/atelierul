@@ -3734,7 +3734,7 @@ function arataIndiciu(b) {
   const x = (clasaDupaId(c)?.semne || []).find((y) => y.id === s);
   const ind = $("#indiciuSemn");
   if (!x || $("#meniuSemn").matches(":popover-open")) return;
-  ind.innerHTML = `<b style="color:${getComputedStyle(b).color}">${SEMNE[x.fel].s} ${esc(SEMNE[x.fel].n)}</b>${esc(x.text)}<small>${x.data ? `${fmtData(x.data)} · ` : ""}clic: o schimbi ori o ștergi</small>`;
+  ind.innerHTML = `<b style="color:${getComputedStyle(b).color}">${SEMNE[x.fel].s} ${esc(SEMNE[x.fel].n)}</b>${esc(x.text)}${x.data ? `<small>${fmtData(x.data)}</small>` : ""}`;
   ind.hidden = false;
   const r = b.getBoundingClientRect();
   const vw = document.documentElement.clientWidth;
