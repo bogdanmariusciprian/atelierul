@@ -281,6 +281,8 @@ td.c .val { color: var(--cerneala); }
 td.c.n-rosu .val { color: var(--rosu); }
 td.c .abs { color: var(--sters); font-size: 12.5px; font-style: italic; }
 td.c .cel { display: block; max-width: 170px; padding: 0 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Nota trecută în catalog: mai mare, îngroșată, verde (fundalul roșu al notelor sub 5 rămâne). */
+td.c.trecuta .val { color: #15803d; font-weight: 700; font-size: 17px; }
 /* Nota care nu se trece: o tăietură pe diagonală, de jos-stânga spre sus-dreapta, mai lungă decât cifra. */
 td.c.nuse .val { position: relative; display: inline-block; color: var(--sters-2); }
 td.c.nuse .val::after {
@@ -1388,6 +1390,7 @@ function celula(cl, ev, el, r, c) {
       continut = `<span class="cel"><span class="val">${deTrecut(f)}</span></span>`;
       cls.push(clsNota(deTrecut(f)));
       if (n.cat === "nuse") cls.push("nuse");
+      if (n.cat === "trecuta") cls.push("trecuta");
       if (n.fin != null) tip.push(b != null ? `Notă evaluare ${fmt(b)}, nota finală ${fmt(f)} (scrisă de tine)` : `Nota finală ${fmt(f)}`);
       else tip.push(textSocoteala(n, ev) ? `${textSocoteala(n, ev)} = ${fmt(f)}` : `Nota ${fmt(f)}`);
       if (ev.max && n.p != null) tip.push(`${fmt(n.p)} din ${fmt(ev.max)} puncte`);
