@@ -219,7 +219,7 @@ svg.ic { width: 16px; height: 16px; flex: none; }
 }
 #meniuSemn textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 #meniuSemn .semn-jos { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-#meniuSemn .semn-jos .ajutor-sec { margin: 0; flex: 1; }
+#meniuSemn .semn-jos .ajutor-sec { margin: 0; flex: 1; line-height: 1.6; }
 #meniuSemn .semn-jos button { width: auto; }
 #meniuSemn .semn-jos .btn { height: 32px; padding: 0 14px; }
 #meniuSemn .semn-jos .btn--plin { background: var(--accent); border: 1px solid var(--accent); color: #fff; font-weight: 600; }
@@ -1993,7 +1993,7 @@ function panouAjutor() {
       <li><b>Notele le scrii direct în grilă</b>, de sus în jos: nota, apoi <kbd>Enter</kbd>.</li>
       <li><b>Observațiile și nota finală</b> le scrii în panoul din dreapta, la elevul pe care stai (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> te duce acolo).</li>
       <li><b>Puncte în plus ori în minus</b>: la toată clasa, din panoul evaluării (clic pe titlul coloanei); doar unui elev, din chenarul notei lui. Nota finală le adună singură.</li>
-      <li><b>Observații la clasă</b>: „+” din colțul filei (se vede la trecerea mouse-ului) ori clic dreapta pe filă. Alegi semnul (!, ? ori ✓) și scrii textul; semnul stă pe filă, iar textul se vede când treci cu mouse-ul peste el. Clic pe semn: îl schimbi ori îl ștergi.</li>
+      <li><b>Observații la clasă</b>: „+” din colțul filei (se vede la trecerea mouse-ului) ori clic dreapta pe filă. Alegi semnul (!, ? ori ✓) și scrii textul (Enter face rând nou; se păstrează cu „Păstrează” ori cu un clic în afara ferestrei, iar Esc renunță); semnul stă pe filă, iar textul se vede când treci cu mouse-ul peste el. Clic pe semn: îl schimbi ori îl ștergi.</li>
       <li><b>Rânduri evidențiate</b>: clic pe numărul de ordine al elevului și rândul lui rămâne colorat, ca să nu-l pierzi din vedere, oricâți elevi alegi. Încă un clic îl lasă. Dublu clic pe număr: o observație despre elev, cu semnul ei (!, ? ori bifă), care stă lângă nume; la trecerea mouse-ului peste semn îi vezi textul, iar un clic pe el o deschide, ca s-o schimbi ori s-o ștergi.</li>
       <li><b>Bulina de observații</b> (colțul de jos al notei) se vede doar cât ții mouse-ul pe notă. Un clic pe ea și rămâne la vedere; încă un clic o ascunde iar.</li>
       <li><b>În tabel</b> vezi doar nota de trecut în catalog (nota finală, rotunjită). Ce ai scris, nota finală și observațiile le vezi în panou. Celulele cu fundal gri au nota finală scrisă de mână.</li>
@@ -3652,10 +3652,8 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y" && !inCamp) { e.preventDefault(); refa(); return; }
-  if (tinta.id === "semnText") {
-    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); pastreazaSemn(); }
-    return;
-  }
+  /* În textul observației, Enter face rând nou; se păstrează cu „Păstrează” ori cu clic în afară. */
+  if (tinta.id === "semnText") return;
   if (tinta.id === "cauta") {
     const box = $("#rezultate");
     if (e.key === "Escape") { tinta.value = ""; box.hidden = true; }
@@ -3727,6 +3725,7 @@ function actiuneSemn(b) {
     const cl = clasaDupaId(u?.clasa);
     const ob = u?.elev ? cl?.elevi.find((x) => x.id === u.elev) : cl;
     if (!ob) return;
+    u.gata = true;
     $("#meniuSemn").hidePopover();
     fa(u.elev ? `Am șters observația despre ${ob.nume}.` : `Am șters observația clasei ${cl.nume}.`, () => { ob.semne = (ob.semne || []).filter((x) => x.id !== u.id); if (!ob.semne.length) delete ob.semne; }, { toastAnulare: true });
   }
@@ -3745,7 +3744,7 @@ function deschideSemn(ancora, clId, sId, elId = null) {
   m.innerHTML = `<p class="meniu-cap">${x ? "Observația" : "Observație nouă"} ${el ? `despre ${esc(el.nume)}` : `la clasa ${esc(cl.nume)}`}</p>
     <div class="semn-feluri" role="group" aria-label="${el ? "Semnul de lângă nume" : "Semnul de pe filă"}">${Object.entries(SEMNE).map(([k, v]) => `<button type="button" data-semn-fel="${k}" aria-pressed="${S.ui.semn.fel === k}"><span class="semn semn-${k}" aria-hidden="true">${v.s}</span>${v.n}</button>`).join("")}</div>
     <textarea id="semnText" rows="3" aria-label="Textul observației" placeholder="De exemplu: lucrarea de la U2 se reface">${esc(x?.text || "")}</textarea>
-    <div class="semn-jos">${x ? '<button type="button" class="mini" data-semn-act="sterge">Șterge</button>' : ""}<span class="ajutor-sec"><kbd>Enter</kbd> păstrează · <kbd>Esc</kbd> renunță</span><button type="button" class="btn btn--plin" data-semn-act="pastreaza">${x ? "Păstrează" : "Adaugă"}</button></div>`;
+    <div class="semn-jos">${x ? '<button type="button" class="mini" data-semn-act="sterge">Șterge</button>' : ""}<span class="ajutor-sec">Clic în afară păstrează<br><kbd>Esc</kbd> renunță</span><button type="button" class="btn btn--plin" data-semn-act="pastreaza">${x ? "Păstrează" : "Adaugă"}</button></div>`;
   ascundeIndiciu();
   if (!m.matches(":popover-open")) m.showPopover();
   const r = ancora.getBoundingClientRect();
@@ -3756,15 +3755,20 @@ function deschideSemn(ancora, clId, sId, elId = null) {
   t.focus();
   t.setSelectionRange(t.value.length, t.value.length);
 }
-function pastreazaSemn() {
+/* Din „Păstrează” ori, cu dinAfara, când fereastra se închide cu un clic în afara ei (cerut pe 5 dec.
+   2026). Esc ori „Șterge” o închid fără să păstreze (u.gata). Neschimbată, nu se mai scrie. */
+function pastreazaSemn({ dinAfara = false } = {}) {
   const u = S.ui.semn;
   const cl = clasaDupaId(u?.clasa);
   const ob = u?.elev ? cl?.elevi.find((x) => x.id === u.elev) : cl;
   const t = $("#semnText");
-  if (!ob || !t) return;
+  if (!ob || !t || u.gata) return;
   const text = t.value.trim();
-  if (!text) { toast("Scrie observația."); t.focus(); return; }
-  $("#meniuSemn").hidePopover();
+  if (!text) { if (dinAfara) return; toast("Scrie observația."); t.focus(); return; }
+  u.gata = true;
+  if (!dinAfara) $("#meniuSemn").hidePopover();
+  const vechi = u.id && (ob.semne || []).find((s) => s.id === u.id);
+  if (vechi && vechi.text === text && vechi.fel === u.fel) return;
   fa(u.elev ? "observația elevului" : "observația clasei", () => {
     ob.semne ||= [];
     const x = u.id && ob.semne.find((s) => s.id === u.id);
@@ -3772,6 +3776,8 @@ function pastreazaSemn() {
     else ob.semne.push({ id: id(), fel: u.fel, text, data: azi() });
   });
 }
+$("#meniuSemn").addEventListener("keydown", (e) => { if (e.key === "Escape" && S.ui.semn) S.ui.semn.gata = true; });
+$("#meniuSemn").addEventListener("toggle", (e) => { if (e.newState === "closed") pastreazaSemn({ dinAfara: true }); });
 /* La trecerea mouse-ului (ori cu Tab) peste un semn: textul observației, pe loc. */
 function arataIndiciu(b) {
   const [c, s, e] = b.dataset.semn.split("|");
