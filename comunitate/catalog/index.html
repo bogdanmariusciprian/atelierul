@@ -630,6 +630,9 @@ td.c .val.st-u .cif, td.c .txt.st-u, .mare-nota .cifra.st-u, .nota-m .m-v.st-u, 
 .lista-mica li button:hover { color: var(--accent-tare); text-decoration: underline; }
 .lista-mica li .pasi { color: var(--sters-2); font-weight: 400; }
 .lista-mica li.cu-obs { flex-wrap: wrap; row-gap: 2px; }
+.lista-mica .butoane-copie { display: flex; gap: 14px; flex: none; }
+.d-corp h3 { margin: 16px 0 6px; font-size: 14px; }
+.d-corp h3:first-child { margin-top: 4px; }
 .lista-mica li .obs-mica { flex-basis: 100%; color: var(--sters); font-size: 12px; line-height: 1.4; }
 .histograma { display: flex; align-items: flex-end; gap: 3px; height: 64px; margin: 6px 0 2px; }
 .histograma div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
@@ -872,6 +875,8 @@ body.inchis .lucru { grid-template-columns: minmax(0, 1fr); }
   .marca b, .marca small { white-space: nowrap; }
   .stare-salvare { order: 5; flex-basis: 100%; margin-left: 0; white-space: normal; }
   #bImport { display: none; }
+  #bCopie { width: 34px; padding: 0; justify-content: center; }
+  #bCopie .et-copie { display: none; }
   .de-trecut { columns: 1; }
 }
 
@@ -906,6 +911,10 @@ body.inchis .lucru { grid-template-columns: minmax(0, 1fr); }
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
       Importă din Excel
     </button>
+    <button class="btn" id="bCopie" type="button" aria-label="Copie de siguranță" title="Păstrează în cont o copie a catalogului, așa cum e acum">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.1 7.5 9.5 4.3-1.4 7.5-4.9 7.5-9.5V6z"/><path d="m8.8 12.2 2.3 2.3 4.2-4.6"/></svg>
+      <span class="et-copie">Copie de siguranță</span>
+    </button>
     <button class="btn" id="bFisier" type="button" popovertarget="meniuFisier">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>
       Fișier
@@ -922,7 +931,7 @@ body.inchis .lucru { grid-template-columns: minmax(0, 1fr); }
   <button type="button" data-meniu="deschide"><span><b>Deschide un fișier de note</b><small>Un .json salvat de catalog (de exemplu, cel din Google Drive). Ia locul notelor de acum; se poate anula.</small></span></button>
   <hr>
   <button type="button" data-meniu="descarca"><span><b>Descarcă o copie</b><small>Un .json cu tot ce e aici, acum</small></span></button>
-  <button type="button" data-meniu="copii"><span><b>Copii de siguranță</b><small>Câte o copie pe zi, în acest browser, și ce s-a lăsat deoparte la potrivirea cu contul</small></span></button>
+  <button type="button" data-meniu="copii"><span><b>Copii de siguranță</b><small>Cele din cont (făcute cu butonul „Copie de siguranță”) și cele din acest browser; le readuci ori le descarci</small></span></button>
 </div>
 <nav class="clase" id="clase" aria-label="Clase"></nav>
 <div class="aviz" id="aviz" hidden></div>
@@ -1519,13 +1528,46 @@ function pastreazaCopie(json, felul) {
 }
 /* Un .json salvat de catalog (din „Descarcă o copie” ori din aplicația de pe calculator). */
 function deschideFisier() { $("#alegeJson").click(); }
-function descarcaCopie() {
-  const blob = new Blob([deScris(1)], { type: "application/json" });
+function descarcaJson(text, nume) {
+  const blob = new Blob([text], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `Note ${S.date.an} (copie ${azi()}).json`;
+  a.download = nume;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function descarcaCopie() { descarcaJson(deScris(1), `Note ${S.date.an} (copie ${azi()}).json`); }
+/* „5 dec. 2026, 18:20”, după ora de aici. */
+function cand(iso) {
+  const o = new Date(iso);
+  if (isNaN(o)) return "";
+  const p = (x) => String(x).padStart(2, "0");
+  return `${o.getDate()} ${LUNI[o.getMonth()]} ${o.getFullYear()}, ${p(o.getHours())}:${p(o.getMinutes())}`;
+}
+/* Butonul „Copie de siguranță” (cerut pe 5 dec. 2026): păstrează în cont catalogul așa cum e acum.
+   Fără legătură cu contul (ori în probă), copia stă în acest browser. Ambele sunt la „Copii de siguranță”. */
+async function facCopie() {
+  const b = $("#bCopie");
+  if (!S.date) { toast("Nu ai încă note de păstrat."); return; }
+  if (b.disabled) return;
+  b.disabled = true;
+  const json = deScris();
+  try {
+    if (Cont.copieInCont) {
+      try {
+        const r = await Cont.copieInCont(JSON.parse(json));
+        toast(`Am păstrat o copie în cont (${cand(r.facut)}). O găsești în Fișier → Copii de siguranță.`);
+        return;
+      } catch (e) { console.warn("copie în cont:", e); }
+      pastreazaCopie(json, "mana");
+      toast("Nu am putut ajunge la cont, așa că am păstrat copia în acest browser (Fișier → Copii de siguranță).");
+    } else {
+      pastreazaCopie(json, "mana");
+      toast(PROBA ? "Probă: am păstrat copia doar în acest browser (Fișier → Copii de siguranță)." : "Am păstrat copia în acest browser (Fișier → Copii de siguranță).");
+    }
+  } finally {
+    b.disabled = false;
+  }
 }
 /* Formatarea (ob.fmt, ob.stil) doar unde are rost și doar cu ce trebuie. */
 function curataFmt(ob, chei, cuStil = false) {
@@ -2224,6 +2266,7 @@ function panouAjutor() {
       <li><b>Ordinea coloanelor</b>: trage de capul unei coloane și las-o unde vrei; celelalte îi fac loc pe loc. Din meniul coloanei (clic pe marginea dreaptă a capului): „La stânga”, „La dreapta” ori „Toate coloanele după dată”.</li>
       <li><b>Lățimea coloanelor</b>: trage de marginea dreaptă a capului de coloană. La sfârșit (ori la un clic pe margine) alegi dacă textul se taie ori trece pe mai multe rânduri.</li>
       <li><b>Formatare, doar pentru tine</b>: <kbd>Ctrl</kbd>+<kbd>B</kbd> îngroașă, <kbd>Ctrl</kbd>+<kbd>I</kbd> înclină, <kbd>Ctrl</kbd>+<kbd>U</kbd> subliniază (încă o dată: înapoi). În observații, nume, titluri și notițe, ce ai selectat; pe o notă din tabel (ori cât o scrii), toată nota. În raport nu apare.</li>
+      <li><b>Copie de siguranță</b>: butonul de sus păstrează în cont catalogul așa cum e în clipa aceea. Copiile le găsești în Fișier → Copii de siguranță, de unde le readuci (se poate anula) ori le descarci.</li>
       <li><b>Greșeli?</b> <kbd>Ctrl</kbd>+<kbd>Z</kbd> anulează orice, oricât de în urmă.</li>
     </ul></div>`;
 }
@@ -3512,16 +3555,28 @@ function deschideCopii() {
     const [zi, felul, ora] = z.split("~");
     let info = "";
     try { const x = JSON.parse(copii[z]); info = `${plural(x.clase.length, "clasă", "clase")}`; } catch { info = "copie stricată"; }
-    const cum = felul === "cont" ? `, ${ora}, varianta din cont lăsată deoparte` : felul === "aici" ? `, ${ora}, varianta din acest browser lăsată deoparte` : "";
+    const cum = felul === "cont" ? `, ${ora}, varianta din cont lăsată deoparte` : felul === "aici" ? `, ${ora}, varianta din acest browser lăsată deoparte` : felul === "mana" ? `, ${ora}, făcută cu butonul` : "";
     return `<li><span>${fmtData(zi)} ${zi.slice(0, 4)}${cum} · ${info}</span><button class="mini" type="button" data-dialog="copie" data-z="${esc(z)}">Readu</button></li>`;
   };
+  const inCont = !!Cont.copiiDinCont;
   d.innerHTML = `<div class="d-cap"><h2 id="dialogTitlu">Copii de siguranță</h2></div><div class="d-corp">
-      <p>În fiecare zi în care lucrezi, păstrez în acest browser cum arătau datele la începutul zilei. Tot aici pun și varianta lăsată deoparte când s-a lucrat deodată aici și pe alt dispozitiv. Dacă readuci una, o poți anula cu <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</p>
+      ${inCont ? `<h3>În cont</h3>
+      <p>Cele făcute cu butonul „Copie de siguranță”, de sus, ori direct în baza site-ului. Le vezi de pe orice dispozitiv. Dacă readuci una, o poți anula cu <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</p>
+      <ul class="lista-mica" id="copiiCont"><li><span>Se aduc din cont…</span></li></ul>
+      <h3>În acest browser</h3>` : ""}
+      <p>În fiecare zi în care lucrezi, păstrez în acest browser cum arătau datele la începutul zilei. Tot aici pun și varianta lăsată deoparte când s-a lucrat deodată aici și pe alt dispozitiv${inCont ? ", și copiile făcute cu butonul când nu era legătură cu contul" : ", și copiile făcute cu butonul"}.${inCont ? "" : " Dacă readuci una, o poți anula cu <kbd>Ctrl</kbd>+<kbd>Z</kbd>."}</p>
       ${zile.length ? `<ul class="lista-mica">${zile.map(rand).join("")}</ul>` : "<p>Încă nu e nicio copie.</p>"}
     </div><div class="d-subsol"><button class="btn" type="button" data-dialog="inchide">Închide</button></div>`;
   if (!d.open) d.showModal();
   d.onchange = null;
   d._copii = copii;
+  if (inCont) {
+    const pune = (html) => { const u = $("#copiiCont"); if (u && d.open) u.innerHTML = html; };
+    Cont.copiiDinCont().then((l) => pune(l.length
+      ? l.map((x) => `<li><span title="${esc(x.motiv)}">${cand(x.facut)} · ${esc(x.motiv)}</span><span class="butoane-copie"><button type="button" data-dialog="copie-cont" data-id="${x.id}" data-cand="${esc(cand(x.facut))}">Readu</button><button type="button" data-dialog="copie-cont-descarca" data-id="${x.id}">Descarcă</button></span></li>`).join("")
+      : "<li><span>Încă nu e nicio copie în cont. O faci cu butonul „Copie de siguranță”, de sus.</span></li>"),
+    (e) => { console.warn("copiile din cont:", e); pune("<li><span>Nu am putut aduce copiile din cont. Mai încearcă puțin mai târziu.</span></li>"); });
+  }
 }
 
 /* ---------- evenimente ---------- */
@@ -3769,9 +3824,23 @@ document.addEventListener("click", (e) => {
       alegeClasaImplicita(); randeaza();
       d.close();
     }
+    else if ((a === "copie-cont" || a === "copie-cont-descarca") && Cont.copieDinCont) {
+      if (b.disabled) return;
+      b.disabled = true;
+      const id = Number(b.dataset.id);
+      Cont.copieDinCont(id).then((date) => {
+        b.disabled = false;
+        if (a === "copie-cont-descarca") { descarcaJson(JSON.stringify(date, null, 1), `Note ${date?.an || ""} (copia ${id} din cont).json`); return; }
+        if (!S.deschis || !date?.clase) { toast("Copia nu se poate citi."); return; }
+        fa(`Am readus copia din cont din ${b.dataset.cand}.`, () => { S.date = normalizeaza(date); }, { toastAnulare: true });
+        alegeClasaImplicita(); randeaza();
+        d.close();
+      }, (e) => { console.warn("copie din cont:", e); b.disabled = false; toast("Nu am putut aduce copia din cont."); });
+    }
     return;
   }
   if (b.id === "bImport") { actiune("import", b); return; }
+  if (b.id === "bCopie") { facCopie(); return; }
   if (b.id === "bSetari") { deschideSetari(); return; }
   if (b.dataset.act) { actiune(b.dataset.act, b); }
 });
@@ -4298,6 +4367,9 @@ const Cont = {
   pornit: false,            // modulul a pornit
   dupaSalvare: null,        // pus de modul: trimite în cont după o clipă
   trimiteAcum: null,        // pus de modul: trimite pe loc
+  copieInCont: null,        // pus de modul: păstrează o copie în cont (0126)
+  copiiDinCont: null,       // pus de modul: lista copiilor din cont
+  copieDinCont: null,       // pus de modul: o copie din cont, întreagă
   deschide: deschideCatalogul,
   inchide: inchideCatalogul,
   deschis: () => S.deschis,
@@ -4463,6 +4535,23 @@ window.atelierEvaluari = { importaDinBuffer, stare: () => S, citesteScris, cont:
       clearTimeout(ceas);
       ceas = null;
       inCoada(() => trimite());
+    };
+    /* Copiile de siguranță din cont (0125, 0126): le face butonul „Copie de siguranță”; le arată „Copii de siguranță”. */
+    const COPII = "catalog_note_copii";
+    C.copieInCont = async (date) => {
+      const r = await supabase.from(COPII).insert({ motiv: "Făcută cu butonul „Copie de siguranță”", date }).select("id, facut").single();
+      if (r.error) throw r.error;
+      return r.data;
+    };
+    C.copiiDinCont = async () => {
+      const r = await supabase.from(COPII).select("id, facut, motiv").order("id", { ascending: false }).limit(40);
+      if (r.error) throw r.error;
+      return r.data || [];
+    };
+    C.copieDinCont = async (id) => {
+      const r = await supabase.from(COPII).select("date").eq("id", id).single();
+      if (r.error) throw r.error;
+      return r.data.date;
     };
     /* Revii în filă ori revine internetul: poate s-a lucrat între timp pe alt dispozitiv. */
     document.addEventListener("visibilitychange", () => {
