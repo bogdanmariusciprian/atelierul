@@ -183,11 +183,17 @@ svg.ic { width: 16px; height: 16px; flex: none; }
 .semn-intrebare { background: #ede9fe; border-color: #c4b5fd; color: var(--accent-tare); }
 .semn-bifa { background: #dcfce7; border-color: #86efac; color: #15803d; }
 .semn:hover, .semn:focus-visible { transform: scale(1.15); outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px currentColor; }
+/* „+” stă în colțul din stânga-sus al filei, departe de semnele din dreapta; e desenat din două
+   linii, ca să stea exact la mijlocul cercului (o literă „+” stă mereu puțin strâmb). */
 .semn-nou {
-  position: absolute; top: 1px; right: 1px; width: 15px; height: 15px; padding: 0;
-  display: grid; place-items: center; border: 1px dashed var(--linie-tare); border-radius: 50%;
-  background: #fff; color: var(--sters); font-size: 12px; line-height: 1; opacity: 0;
+  position: absolute; top: -2px; left: -3px; box-sizing: border-box; width: 16px; height: 16px; padding: 0;
+  border: 1px dashed var(--linie-tare); border-radius: 50%; background: #fff; color: var(--sters); opacity: 0;
 }
+.semn-nou::before, .semn-nou::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 1.5px;
+  border-radius: 1px; background: currentColor; transform: translate(-50%, -50%);
+}
+.semn-nou::after { transform: translate(-50%, -50%) rotate(90deg); }
 .fila-loc:hover .semn-nou, .semn-nou:focus-visible { opacity: 1; }
 .semn-nou:hover, .semn-nou:focus-visible { border: 1px solid var(--accent); color: var(--accent-tare); outline: none; }
 .indiciu-semn {
@@ -1472,7 +1478,7 @@ function randeazaClase() {
   const file = S.date.clase.map((cl) => {
     const st = statClasa(cl);
     const semne = (cl.semne || []).map((x) => `<button class="semn semn-${x.fel}" type="button" data-semn="${cl.id}|${x.id}" aria-label="${esc(SEMNE[x.fel].n)}: ${esc(x.text)}">${SEMNE[x.fel].s}</button>`).join("");
-    return `<span class="fila-loc"><button class="fila${S.ui.vedere === "clasa" && cl.id === S.ui.clasaId ? " activ" : ""}" type="button" data-clasa="${cl.id}">${esc(cl.nume)}<span class="num">${st.elevi}</span>${st.lam ? '<span class="punct" title="Are note de lămurit"></span>' : ""}</button>${semne ? `<span class="semne-cl">${semne}</span>` : ""}<button class="semn-nou" type="button" data-semn-nou="${cl.id}" aria-label="Adaugă o observație la clasa ${esc(cl.nume)}" title="Adaugă o observație la clasă (ori clic dreapta pe filă)">+</button></span>`;
+    return `<span class="fila-loc"><button class="fila${S.ui.vedere === "clasa" && cl.id === S.ui.clasaId ? " activ" : ""}" type="button" data-clasa="${cl.id}">${esc(cl.nume)}<span class="num">${st.elevi}</span>${st.lam ? '<span class="punct" title="Are note de lămurit"></span>' : ""}</button>${semne ? `<span class="semne-cl">${semne}</span>` : ""}<button class="semn-nou" type="button" data-semn-nou="${cl.id}" aria-label="Adaugă o observație la clasa ${esc(cl.nume)}" title="Adaugă o observație la clasă (ori clic dreapta pe filă)"></button></span>`;
   }).join("");
   nav.innerHTML = `<button class="fila${S.ui.vedere === "panou" ? " activ" : ""}" type="button" data-vedere="panou">Panou</button><span class="sep"></span>${file}<button class="fila fila--adauga" type="button" data-act="clasa-noua">+ Clasă</button>`;
 }
