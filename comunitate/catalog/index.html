@@ -2670,9 +2670,11 @@ function htmlRaport(R) {
   const randEv = (x, i) => {
     const o = det(x);
     /* Sub notă: sub dată și evaluare, observațiile; numărul și nota țin cât amândouă rândurile. */
+    /* La „Mai multe note”, celula datei rămâne goală: notele de acolo sunt din zile diferite (cerut pe
+       5 dec. 2026); data lor slujește doar la ordinea rândurilor. */
     const sub = !c.detalii || col ? false : !!o.obs;
     const rs = sub ? ' rowspan="2"' : "";
-    const rand = `<tr>${c.numerotare ? `<td class="r-cen"${rs}>${i + 1}</td>` : ""}${c.data ? `<td class="r-zi">${dataPuncte(x.data)}</td>` : ""}<td>${esc(x.ev.titlu)}</td><td class="r-cen"${rs}>${notaHtml(x)}</td>${col && D.obsCol ? `<td class="o-obs">${o.obs || ""}</td>` : ""}</tr>`;
+    const rand = `<tr>${c.numerotare ? `<td class="r-cen"${rs}>${i + 1}</td>` : ""}${c.data ? `<td class="r-zi">${x.ev.tip === "multe" ? "" : dataPuncte(x.data)}</td>` : ""}<td>${esc(x.ev.titlu)}</td><td class="r-cen"${rs}>${notaHtml(x)}</td>${col && D.obsCol ? `<td class="o-obs">${o.obs || ""}</td>` : ""}</tr>`;
     if (!sub) return `<tbody>${rand}</tbody>`;
     return `<tbody class="o-cu-det">${rand}<tr class="o-det"><td colspan="${c.data ? 2 : 1}">${o.obs ? `<div class="o-obs">Observații: ${o.obs}</div>` : ""}</td></tr></tbody>`;
   };
