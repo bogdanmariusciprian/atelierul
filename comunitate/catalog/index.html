@@ -6,6 +6,9 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <title>Note și evaluări</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&display=swap">
 <style id="stilPagina"></style>
 <style>
 :root {
@@ -157,14 +160,16 @@ svg.ic { width: 16px; height: 16px; flex: none; }
 
 /* ---------- clasele ---------- */
 .clase {
-  /* Granulația cartonului (pentru file și pentru fâșia dosarului de sub ele). */
-  --carton: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .3 0 0 0 0 .06 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
-  --carton-fasie: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='6'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .3 0 0 0 0 .06 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  /* Fibrele cartonului (pentru fila de acum și pentru dosarul de sub ea). */
+  --carton: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='120'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .28 0 0 0 0 .05 0 0 0 .3 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  --carton-fasie: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='15'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .28 0 0 0 0 .05 0 0 0 .3 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
   display: flex; align-items: flex-end; gap: 2px;
-  padding: 8px 18px 5px;
-  /* Jos, o fâșie gălbuie: marginea dosarului din care iese fila de acum. */
-  background: var(--carton-fasie) left bottom / 160px 6px repeat-x, linear-gradient(to top, #f3d99a 5px, #d6b764 5px 6px, transparent 6px), var(--suprafata);
-  border-bottom: 1px solid #dcc58a;
+  padding: 8px 18px 14px;
+  /* Jos, foaia din spate a dosarului, din care iese fila de acum; se oprește la marginea foii din față
+     (linia de jos), care își lasă umbra pe ea (cerut pe 6 dec. 2026). */
+  background: var(--carton-fasie) left bottom / 240px 15px repeat-x, linear-gradient(to top, #f3d99a 14px, #d6b764 14px 15px, transparent 15px), var(--suprafata);
+  border-bottom: 1px solid #c49a3e;
+  box-shadow: inset 0 -5px 5px -4px rgba(90, 60, 0, .35);
   overflow-x: auto; overflow-y: hidden;
 }
 .fila {
@@ -183,12 +188,15 @@ svg.ic { width: 16px; height: 16px; flex: none; }
 .fila.activ { zoom: 1.15; }
 /* Filele arată ca ale unor dosare de carton (cerut pe 5 dec. 2026). Fila de acum: carton manila, cu granulație,
    cu muchia de sus luminată și conturul mai închis, cu umbră ușoară; se continuă jos cu fâșia dosarului, în care
-   intră cu colțurile rotunjite în afară. Numele clasei stă pe o etichetă albă, lipită pe filă. */
+   intră cu colțurile rotunjite în afară. Numele clasei e scris de mână pe o etichetă albă, puțin strâmbă,
+   prinsă cu o bucățică de bandă adezivă. */
 :is(.clase > .fila.activ, .fila-loc:has(> .fila.activ)) {
   --raza: 8px;
   z-index: 1;
-  background: var(--carton), linear-gradient(#fcefcc, #f3d99a);
-  box-shadow: inset 1px 1px 0 #d6b764, inset -1px 0 0 #d6b764, inset 0 2px 0 rgba(255, 255, 255, .75), 0 0 8px rgba(110, 75, 0, .22);
+  /* Lumina vine de sus-stânga: cartonul e mai luminos la mijloc, mai umbrit spre laturi, iar muchia din dreapta,
+     grosimea lui, e mai închisă (cerut pe 6 dec. 2026). */
+  background: linear-gradient(90deg, rgba(120, 80, 0, .13), transparent 24%, rgba(255, 255, 255, .28) 50%, transparent 76%, rgba(120, 80, 0, .15)), var(--carton), linear-gradient(#fcefcc, #f3d99a);
+  box-shadow: inset 1px 1px 0 #d6b764, inset -2px 0 0 #c49a3e, inset 0 2px 0 rgba(255, 255, 255, .8), inset 2px 0 0 rgba(255, 255, 255, .35), 0 0 8px rgba(110, 75, 0, .22);
   clip-path: inset(-12px -12px 0 -12px);
 }
 .clase > .fila.activ { --raza: 7px; }
@@ -198,10 +206,32 @@ svg.ic { width: 16px; height: 16px; flex: none; }
 }
 :is(.clase > .fila.activ, .fila-loc:has(> .fila.activ))::before { right: calc(100% - 1px); background: radial-gradient(circle at 0 0, transparent calc(var(--raza) - 1.2px), #d6b764 calc(var(--raza) - 1px) var(--raza), #f3d99a calc(var(--raza) + .6px)); }
 :is(.clase > .fila.activ, .fila-loc:has(> .fila.activ))::after { left: calc(100% - 1px); background: radial-gradient(circle at 100% 0, transparent calc(var(--raza) - 1.2px), #d6b764 calc(var(--raza) - 1px) var(--raza), #f3d99a calc(var(--raza) + .6px)); }
-.fila.activ { padding: 5px 8px 6px; }
-.fila.activ .fila-eti { display: inline-block; padding: 3px 7px; border-radius: 3px; background: #fffdf7; box-shadow: 0 0 0 1px rgba(160, 125, 40, .3), 0 1px 2px rgba(90, 60, 0, .2); }
+.fila.activ { padding: 8px 9px 7px; }
+.fila.activ .fila-eti {
+  position: relative; display: inline-block; padding: 1px 8px; border-radius: 3px;
+  background: #fffdf7; box-shadow: 0 0 0 1px rgba(160, 125, 40, .3), 0 1px 2px rgba(90, 60, 0, .2);
+  font: 500 18px/1.05 Caveat, "Segoe Print", "Bradley Hand", cursive; color: #3b2a8f; transform: rotate(-2deg);
+}
+.fila.activ .fila-eti .num { font-size: 14px; font-weight: 500; color: #7a6f9c; }
+.fila.activ .fila-eti::after {
+  content: ""; position: absolute; top: -6px; left: 50%; width: 28px; height: 10px; transform: translateX(-50%) rotate(4deg);
+  background: rgba(255, 255, 255, .6); border: 1px solid rgba(170, 160, 140, .35);
+}
 .fila-loc:has(> .fila.activ) .semne-cl { margin-left: -2px; }
-.clase > .fila:not(.activ), .fila-loc:not(:has(> .fila.activ)) { opacity: .85; transition: opacity .12s ease; }
+.clase > .fila:not(.activ), .fila-loc:not(:has(> .fila.activ)) { opacity: .85; transition: opacity .12s ease, transform .18s ease; }
+/* Mișcarea filelor (cerut pe 6 dec. 2026): fila aleasă urcă din dosar, cu o mică revenire, iar cea de dinainte
+   coboară la loc; tabelul clasei se așază ca o foaie; fila apăsată se lasă puțin; o filă peste care treci cu
+   mouse-ul se ridică puțin, ca un dosar tras să vezi ce e în el. Nu se mișcă nimic dacă sistemul cere mișcare redusă. */
+@media (prefers-reduced-motion: no-preference) {
+  .fila-loc.ridica, .clase > .fila.ridica { animation: filaRidica .5s cubic-bezier(.3, 1.7, .5, 1); }
+  .fila-loc.coboara, .clase > .fila.coboara { animation: filaCoboara .3s ease; }
+  .scena.deschide { animation: dosarDeschis .35s ease; }
+  .clase .fila:active { transform: translateY(1px) scale(.97); }
+  .clase > .fila:not(.activ):hover, .fila-loc:not(:has(> .fila.activ)):hover { transform: translateY(-3px); }
+}
+@keyframes filaRidica { from { transform: translateY(12px); clip-path: inset(-12px -12px 12px -12px); } }
+@keyframes filaCoboara { from { transform: translateY(-6px); } }
+@keyframes dosarDeschis { from { opacity: .2; transform: translateY(8px); } }
 .clase > .fila:not(.activ):is(:hover, :focus-visible), .fila-loc:not(:has(> .fila.activ)):is(:hover, :focus-within) { opacity: 1; }
 .clase .sep { width: 1px; align-self: stretch; margin: 6px 6px 8px; background: var(--linie); }
 /* Observațiile clasei, chiar pe filă: câte un semn (!, ?, ✓) pentru fiecare; la trecerea mouse-ului
@@ -1972,6 +2002,8 @@ function randeaza({ panou = true } = {}) {
     if (panou) randeazaPanou();
   }
 }
+/* Ce filă era aleasă la desenul de dinainte: dacă s-a schimbat, fila nouă urcă din dosar (vezi CSS-ul filelor). */
+let filaDeAcum;
 function randeazaClase() {
   const nav = $("#clase");
   ascundeIndiciu();
@@ -1985,6 +2017,21 @@ function randeazaClase() {
     return `<span class="fila-loc"><button class="fila${S.ui.vedere === "clasa" && cl.id === S.ui.clasaId ? " activ" : ""}" type="button" data-clasa="${cl.id}"><span class="fila-eti">${fmtCamp(cl, "nume")}<span class="num">${st.elevi}</span>${st.lam ? '<span class="punct" title="Are note de lămurit"></span>' : ""}</span></button>${semne ? `<span class="semne-cl">${semne}</span>` : ""}<button class="semn-nou" type="button" data-semn-nou="${cl.id}" aria-label="Adaugă o observație la clasa ${esc(cl.nume)}" title="Adaugă o observație la clasă (ori clic dreapta pe filă)"></button></span>`;
   }).join("");
   nav.innerHTML = `<button class="fila${S.ui.vedere === "panou" ? " activ" : ""}" type="button" data-vedere="panou"><span class="fila-eti">Panou</span></button><span class="sep"></span>${file}<button class="fila fila--adauga" type="button" data-act="clasa-noua">+ Clasă</button>`;
+  const cheie = S.ui.vedere === "panou" ? "panou" : S.ui.vedere === "clasa" ? S.ui.clasaId : null;
+  if (filaDeAcum !== undefined && cheie !== filaDeAcum) {
+    const loc = (k) => k === "panou" ? $('[data-vedere="panou"]', nav) : k ? $(`[data-clasa="${k}"]`, nav)?.closest(".fila-loc") : null;
+    loc(cheie)?.classList.add("ridica");
+    loc(filaDeAcum)?.classList.add("coboara");
+    const sc = $("#scena");
+    if (cheie) {
+      sc.classList.remove("deschide");
+      void sc.offsetWidth;
+      sc.classList.add("deschide");
+      clearTimeout(sc._deschide);
+      sc._deschide = setTimeout(() => sc.classList.remove("deschide"), 400);
+    }
+  }
+  filaDeAcum = cheie;
 }
 function randeazaInceput() {
   $("#scena").innerHTML = `<div class="inceput"><div class="cartonas">
