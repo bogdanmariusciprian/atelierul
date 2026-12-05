@@ -1110,6 +1110,8 @@ const MOTIVE_IMPLICITE = [
   /* Cerute pe 5 dec. 2026: aceeași greșeală a profesorului poate da ori lua un punct. */
   { cod: "eprofplus", nume: "eroare profesor", semn: 1 },
   { cod: "eprofminus", nume: "eroare profesor", semn: -1 },
+  /* Cerut pe 5 dec. 2026: lucrarea dată ori predată mai târziu. */
+  { cod: "intarziere", nume: "întârziere", semn: -1 },
 ];
 
 /* ---------- starea ---------- */
@@ -1692,6 +1694,11 @@ function normalizeaza(d) {
   if (!d.setari.eroareProfesor) {
     for (const m of MOTIVE_IMPLICITE.filter((x) => x.cod.startsWith("eprof"))) if (!d.setari.motive.some((x) => x.cod === m.cod)) d.setari.motive.push({ ...m });
     d.setari.eroareProfesor = 1;
+  }
+  /* La fel „întârziere” (pus pe 5 dec. 2026). */
+  if (!d.setari.intarziere) {
+    if (!d.setari.motive.some((x) => x.cod === "intarziere")) d.setari.motive.push({ ...MOTIVE_IMPLICITE.find((x) => x.cod === "intarziere") });
+    d.setari.intarziere = 1;
   }
   /* „reExaminare” a stat o clipă printre motive (5 dec. 2026); acum e o notă nouă, cu punctele ei (n.reex). */
   d.setari.motive = d.setari.motive.filter((m) => m.cod !== "reex");
