@@ -281,8 +281,15 @@ td.c .val { color: var(--cerneala); }
 td.c.n-rosu .val { color: var(--rosu); }
 td.c .abs { color: var(--sters); font-size: 12.5px; font-style: italic; }
 td.c .cel { display: block; max-width: 170px; padding: 0 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Nota trecută în catalog: mai mare, îngroșată, verde (fundalul roșu al notelor sub 5 rămâne). */
-td.c.trecuta .val { color: #15803d; font-weight: 700; font-size: 17px; }
+/* Nota trecută în catalog: verde, îngroșată, mai mare, într-un cerc subțire (fundalul roșu al
+   notelor sub 5 rămâne). Cifra stă la mijlocul cercului: din ea se ține doar înălțimea cifrei
+   (text-box), nu și locul gol de deasupra ori de sub rând. */
+td.c.trecuta .val {
+  display: inline-grid; place-items: center; vertical-align: middle; box-sizing: border-box;
+  width: 30px; height: 30px; border: 1px solid currentColor; border-radius: 50%;
+  color: #15803d; font-weight: 700; font-size: 18px; line-height: 1; letter-spacing: -.02em;
+}
+td.c.trecuta .cif { display: block; text-box: trim-both cap alphabetic; }
 /* Nota care nu se trece: o tăietură pe diagonală, de jos-stânga spre sus-dreapta, mai lungă decât cifra. */
 td.c.nuse .val { position: relative; display: inline-block; color: var(--sters-2); }
 td.c.nuse .val::after {
@@ -1387,7 +1394,7 @@ function celula(cl, ev, el, r, c) {
       /* În tabel stă doar nota de trecut în catalog: nota finală, rotunjită (6,75 → 7).
          Nota scrisă, nota finală și observațiile se văd în panou. */
       const b = baza(n, ev);
-      continut = `<span class="cel"><span class="val">${deTrecut(f)}</span></span>`;
+      continut = `<span class="cel"><span class="val"><span class="cif">${deTrecut(f)}</span></span></span>`;
       cls.push(clsNota(deTrecut(f)));
       if (n.cat === "nuse") cls.push("nuse");
       if (n.cat === "trecuta") cls.push("trecuta");
