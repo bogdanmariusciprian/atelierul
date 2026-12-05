@@ -1941,7 +1941,7 @@ function celula(cl, ev, el, r, c) {
     if (l.length) {
       continut = `<span class="cel multe">${l.map((it) => {
         const c = deTrecut(finala(it, ev));
-        return `<span class="val ${clsNota(c)}${it.cat === "trecuta" ? " trecuta" : it.cat === "nuse" ? " nuse" : ""}" data-gid="${it.id}"><span class="cif">${c}</span></span>`;
+        return `<span class="val ${it.cat === "nuse" ? "" : clsNota(c)}${it.cat === "trecuta" ? " trecuta" : it.cat === "nuse" ? " nuse" : ""}" data-gid="${it.id}"><span class="cif">${c}</span></span>`;
       }).join(" ")}</span>`;
       for (const it of l) tip.push([deTrecut(finala(it, ev)), it.data ? fmtData(it.data) : "", CATALOG[it.cat], it.obs].filter(Boolean).join(" · "));
       if (l.some((it) => it.cat === "verificat")) mk += '<i class="mk mk-verif"></i>';
@@ -1954,8 +1954,9 @@ function celula(cl, ev, el, r, c) {
          Nota scrisă, nota finală și observațiile se văd în panou. */
       const b = baza(n, ev);
       continut = `<span class="cel"><span class="val"><span class="cif">${deTrecut(f)}</span></span></span>`;
-      cls.push(clsNota(deTrecut(f)));
+      /* Nota care nu se trece în catalog nu mai e roșie, nici sub 5: nu contează (cerut pe 5 dec. 2026). */
       if (n.cat === "nuse") cls.push("nuse");
+      else cls.push(clsNota(deTrecut(f)));
       if (n.cat === "trecuta") cls.push("trecuta");
       if (n.fin != null) cls.push("de-mana");
       if (n.fin != null) tip.push(b != null ? `Notă evaluare ${fmt(b)}, nota finală ${fmt(f)} (scrisă de tine)` : `Nota finală ${fmt(f)}`);
