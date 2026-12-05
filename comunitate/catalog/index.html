@@ -201,12 +201,6 @@ svg.ic { width: 16px; height: 16px; flex: none; }
 .fila.activ { padding: 5px 8px 6px; }
 .fila.activ .fila-eti { display: inline-block; padding: 3px 7px; border-radius: 3px; background: #fffdf7; box-shadow: 0 0 0 1px rgba(160, 125, 40, .3), 0 1px 2px rgba(90, 60, 0, .2); }
 .fila-loc:has(> .fila.activ) .semne-cl { margin-left: -2px; }
-/* Celelalte file: carton mai închis, ca al dosarelor din spate, pe care fâșia dosarului de acum le acoperă jos. */
-:is(.clase > .fila:not(.activ, .fila--adauga), .fila-loc:not(:has(> .fila.activ))) {
-  background: var(--carton), linear-gradient(#f0e3c0, #e3cd95);
-  box-shadow: inset 1px 1px 0 #d3bd85, inset -1px 0 0 #d3bd85, inset 0 -1px 0 #d6b764, inset 0 -6px 6px -5px rgba(90, 60, 0, .18);
-}
-:is(.clase > .fila:not(.activ, .fila--adauga), .fila-loc:not(:has(> .fila.activ))):hover { background: var(--carton), linear-gradient(#f7ecd0, #ecd8a5); }
 .clase > .fila:not(.activ), .fila-loc:not(:has(> .fila.activ)) { opacity: .85; transition: opacity .12s ease; }
 .clase > .fila:not(.activ):is(:hover, :focus-visible), .fila-loc:not(:has(> .fila.activ)):is(:hover, :focus-within) { opacity: 1; }
 .clase .sep { width: 1px; align-self: stretch; margin: 6px 6px 8px; background: var(--linie); }
