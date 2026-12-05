@@ -928,7 +928,10 @@ function anScolarCurent() {
 const clasa = () => S.date?.clase.find((c) => c.id === S.ui.clasaId) || null;
 const motiv = (cod) => S.date.setari.motive.find((m) => m.cod === cod);
 const numeMotiv = (cod) => (cod ? motiv(cod)?.nume || cod : "");
-const evaluari = (cl) => [...cl.evaluari].sort((a, b) => (a.data || "9999").localeCompare(b.data || "9999") || a.creat - b.creat);
+/* Coloana „Mai multe note” n-are o dată a ei (fiecare notă o are pe a ei): nu se arată și stă la
+   sfârșitul tabelului, ca o coloană fără dată. */
+const dataEv = (ev) => (ev.tip === "multe" ? null : ev.data);
+const evaluari = (cl) => [...cl.evaluari].sort((a, b) => (dataEv(a) || "9999").localeCompare(dataEv(b) || "9999") || a.creat - b.creat);
 const elevi = (cl) => cl.elevi;
 const nota = (cl, evId, elId) => cl.note[evId]?.[elId] || null;
 /* Notele unei celule, câte una: la coloanele „Mai multe note” (ascultări, activitate), fiecare notă
@@ -1589,7 +1592,7 @@ function capEvaluare(cl, ev, c) {
       ? `<span class="ev-cat gata">✓ în catalog</span>`
       : `<span class="ev-cat" title="Trecute în catalog: ${s.trecuta} din ${deTrecutAici}"><span class="bara-p"><i class="t" style="width:${(s.trecuta / tot) * 100}%"></i><i class="v" style="width:${(s.verificat / tot) * 100}%"></i></span>${s.trecuta}/${deTrecutAici}</span>`;
   } else cat = `<span class="ev-cat">fără note</span>`;
-  const d = [fmtData(ev.data), ev.max ? `din ${fmt(ev.max)} p` : "", ev.tip === "multe" ? "mai multe note" : ev.tip !== "evaluare" && ev.tip !== "notite" ? TIPURI[ev.tip]?.toLowerCase() : ""].filter(Boolean).join(" · ");
+  const d = [fmtData(dataEv(ev)), ev.max ? `din ${fmt(ev.max)} p` : "", ev.tip === "multe" ? "mai multe note" : ev.tip !== "evaluare" && ev.tip !== "notite" ? TIPURI[ev.tip]?.toLowerCase() : ""].filter(Boolean).join(" · ");
   const et = etichete(ev).map((k) => ETICHETE[k]).join(", ");
   return `<th class="ev${ev.tip === "notite" ? " notite" : ""}${et ? " cu-et" : ""}${c === S.ui.sel.c ? " col-sel" : ""}" scope="col" data-c="${c}"><button class="ev-b" type="button" data-ev="${ev.id}" title="${esc(ev.titlu)}${et ? "\nEtichete: " + et : ""}${ev.obs ? "\n\n" + esc(ev.obs) : ""}">${benziEtichete(ev)}<span class="ev-t">${esc(ev.titlu)}</span><span class="ev-d">${esc(d) || "&nbsp;"}</span>${cat}</button>${manerColoana(c, ev.titlu)}</th>`;
 }
@@ -1863,7 +1866,7 @@ function catNota(n, ev) {
 }
 function panouNota(cl, ev, el) {
   const n = nota(cl, ev.id, el.id);
-  const cap = `<div class="p-cap"><div class="sus">${esc(TIPURI[ev.tip] || "Evaluare")}${ev.data ? " · " + fmtData(ev.data) : ""}</div><h2>${esc(el.nume)}</h2><p>${esc(ev.titlu)}</p></div>`;
+  const cap = `<div class="p-cap"><div class="sus">${esc(TIPURI[ev.tip] || "Evaluare")}${dataEv(ev) ? " · " + fmtData(ev.data) : ""}</div><h2>${esc(el.nume)}</h2><p>${esc(ev.titlu)}</p></div>`;
   if (ev.tip === "notite") {
     return `${cap}<div class="p-sec"><label class="camp"><span>Text</span><textarea data-k="txt" rows="4">${esc(n?.txt || "")}</textarea></label>
       ${n?.lam ? cutieLam(n) : ""}
@@ -1906,11 +1909,11 @@ function panouEvaluare(cl, ev) {
   const max = Math.max(1, ...s.hist);
   const hist = s.hist.slice(1).map((k, i) => `<div title="Nota ${i + 1}: ${k}"><i class="${i + 1 < 5 ? "sub5" : ""}" style="height:${(k / max) * 100}%"></i><span>${i + 1}</span></div>`).join("");
   const activi = cl.elevi.filter((e) => e.stare !== "transferat").length;
-  return `<div data-pev="${ev.id}"><div class="p-cap"><div class="sus">Evaluare</div><h2>${esc(ev.titlu)}</h2><p>${esc(cl.nume)}${ev.data ? " · " + fmtData(ev.data) : ""}</p></div>
+  return `<div data-pev="${ev.id}"><div class="p-cap"><div class="sus">Evaluare</div><h2>${esc(ev.titlu)}</h2><p>${esc(cl.nume)}${dataEv(ev) ? " · " + fmtData(ev.data) : ""}</p></div>
     <div class="p-sec">
       <label class="camp"><span>Titlu</span><input data-ek="titlu" value="${esc(ev.titlu)}" autocomplete="off"></label>
       <div class="doua-campuri">
-        <label class="camp"><span>Data</span><input type="date" data-ek="data" value="${esc(ev.data || "")}"></label>
+        ${ev.tip === "multe" ? "" : `<label class="camp"><span>Data</span><input type="date" data-ek="data" value="${esc(ev.data || "")}"></label>`}
         <label class="camp"><span>Fel</span><select data-ek="tip">${Object.entries(TIPURI).map(([k, v]) => `<option value="${k}"${ev.tip === k ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
       </div>
       <div class="camp"><span id="etTitlu">Etichete</span><div class="seg" role="group" aria-labelledby="etTitlu">${Object.entries(ETICHETE).map(([k, v]) => `<button type="button" class="e-${k}" data-act="ev-et" data-v="${k}" aria-pressed="${etichete(ev).includes(k)}"><i class="bz bz-${k}"></i>${v}</button>`).join("")}</div></div>
@@ -2014,7 +2017,7 @@ function randeazaPanouGeneral() {
         randuri.push(`<li><label><input type="checkbox" data-bifa="${cl.id}|${ev.id}|${el.id}${ev.tip === "multe" ? "|" + n.id : ""}" aria-label="${esc(el.nume)}, nota ${deTrecut(f)}: am trecut-o în catalog"><span class="nm">${esc(el.nume)}</span>${ev.tip === "multe" && n.data ? `<span class="din">${fmtData(n.data)}</span>` : ""}${n.cat === "verificat" ? '<span class="din" title="De verificat">verif.</span>' : ""}${cuSageata(n, ev) !== String(deTrecut(f)) ? `<span class="din">${cuSageata(n, ev)}</span>` : ""}<span class="nt">${deTrecut(f)}</span></label></li>`);
       }
       if (randuri.length) {
-        deTrecutHtml += `<div class="grup"><div class="grup-cap"><b>${esc(cl.nume)} · ${esc(ev.titlu)}${pastileEtichete(ev)}</b><span>${ev.data ? fmtData(ev.data) + " · " : ""}${plural(randuri.length, "notă", "note")}</span><button class="mini" type="button" data-bifa-tot="${cl.id}|${ev.id}">Le-am trecut pe toate</button></div><ul class="de-trecut">${randuri.join("")}</ul></div>`;
+        deTrecutHtml += `<div class="grup"><div class="grup-cap"><b>${esc(cl.nume)} · ${esc(ev.titlu)}${pastileEtichete(ev)}</b><span>${dataEv(ev) ? fmtData(ev.data) + " · " : ""}${plural(randuri.length, "notă", "note")}</span><button class="mini" type="button" data-bifa-tot="${cl.id}|${ev.id}">Le-am trecut pe toate</button></div><ul class="de-trecut">${randuri.join("")}</ul></div>`;
       }
     }
     const lams = [];
@@ -2494,7 +2497,7 @@ function optiuniRaportHtml() {
     const nt = nota(R.cl, ev.id, R.el.id);
     const f = finala(nt, ev);
     const cat = ev.tip === "multe" ? noteLa(R.cl, ev, R.el).sort(dupaData).map((n) => deTrecut(finala(n, ev))).join(", ") || "–" : nt?.st === "absent" ? "abs" : f != null ? String(deTrecut(f)) : "–";
-    return `<label><input type="checkbox" data-rev="${ev.id}"${R.ev.has(ev.id) ? " checked" : ""}><span>${esc(ev.titlu)} <small>${ev.data ? fmtData(ev.data) : ""}</small></span><b>${cat}</b></label>`;
+    return `<label><input type="checkbox" data-rev="${ev.id}"${R.ev.has(ev.id) ? " checked" : ""}><span>${esc(ev.titlu)} <small>${dataEv(ev) ? fmtData(ev.data) : ""}</small></span><b>${cat}</b></label>`;
   }).join("");
   const alta = CULORI_RAPORT.some(([h]) => h === c.culoare) ? "" : c.culoare;
   return `<div class="r-grup"><h3>Ce apare</h3>
@@ -3285,6 +3288,8 @@ document.addEventListener("input", (e) => {
       ev.max = v || null;
     } else if (ek === "tip") {
       if (!schimbaFelul(cl, ev, t.value)) { t.value = ev.tip; return; }
+      /* „Mai multe note” n-are dată și trece la capăt: selecția merge după coloană. */
+      S.ui.sel.c = evaluari(cl).findIndex((x) => x.id === ev.id);
       randeaza();
       salveazaCurand();
       return;
