@@ -350,7 +350,14 @@ td.c.nuse .val::after, td.c .val.nuse::after {
 .mk { position: absolute; pointer-events: none; }
 .mk-verif { top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; border: 2px solid var(--verif); }
 .mk-lam { top: 0; left: 0; width: 0; height: 0; border-top: 9px solid var(--lam); border-right: 9px solid transparent; }
-.mk-obs { bottom: 5px; right: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--sters-2); }
+/* Bulina de observații: se vede doar cât ții mouse-ul pe notă; un clic pe ea o fixează (rămâne la
+   vedere), încă un clic o ascunde iar (n.obsFix, cerut pe 5 dec. 2026). Locul de apăsat (15 px) e mai
+   mare decât bulina (5 px), care stă tot în colțul de jos. */
+.mk-obs { bottom: 0; right: 0; width: 15px; height: 15px; pointer-events: auto; cursor: pointer; opacity: 0; }
+.mk-obs::after { content: ""; position: absolute; bottom: 5px; right: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--sters-2); transition: transform .12s ease; }
+td.c:hover .mk-obs { opacity: .55; }
+.mk-obs.fix, td.c:hover .mk-obs.fix, td.c .mk-obs:hover { opacity: 1; }
+td.c .mk-obs:hover::after { background: var(--accent); transform: scale(1.5); }
 td.c .editor {
   position: absolute; inset: -1px; z-index: 5;
   width: calc(100% + 2px); height: calc(100% + 2px);
@@ -1260,6 +1267,7 @@ function normalizeaza(d) {
     for (const ev of cl.evaluari) { ev.creat ||= 0; ev.obs ||= ""; ev.titlu ||= ""; ev.tip ||= "evaluare"; ev.max ??= null; ev.data ??= null; ev.et = (ev.et || []).filter((k) => k in ETICHETE); ev.aj ||= []; }
     for (const m of Object.values(cl.note)) for (const n of Object.values(m)) {
       n.cat ||= "netrecuta"; n.obs ||= "";
+      if (n.obsFix !== true) delete n.obsFix;
       n.puncte = (n.puncte || []).filter((a) => typeof a?.d === "number" && a.d !== 0);
       for (const k of ["v", "p", "fin", "st", "txt", "lam"]) n[k] ??= null;
       /* „Note refăcute” s-a scos pe 5 dec. 2026 (refacerea se scrie acum cu nota finală, „4 → 7”).
@@ -1832,7 +1840,6 @@ function celula(cl, ev, el, r, c) {
       }).join(" ")}</span>`;
       for (const it of l) tip.push([deTrecut(finala(it, ev)), it.data ? fmtData(it.data) : "", CATALOG[it.cat], it.obs].filter(Boolean).join(" · "));
       if (l.some((it) => it.cat === "verificat")) mk += '<i class="mk mk-verif"></i>';
-      if (!n.obs && l.some((it) => it.obs)) mk += '<i class="mk mk-obs"></i>';
     }
   } else if (n) {
     const f = finala(n, ev);
@@ -1860,7 +1867,9 @@ function celula(cl, ev, el, r, c) {
     }
     if (n.st === "copiat") tip.push("Copiat");
   }
-  if (n?.obs) { tip.push(`Obs.: ${n.obs}`); mk += '<i class="mk mk-obs"></i>'; }
+  if (n?.obs) tip.push(`Obs.: ${n.obs}`);
+  const obs = [n?.obs, ...(ev.tip === "multe" ? (n?.lista || []).map((it) => it.obs) : [])].filter((x) => x?.trim());
+  if (obs.length) mk += `<span class="mk mk-obs${n.obsFix ? " fix" : ""}" title="${esc(obs.join("\n"))}\n\n${n.obsFix ? "Clic: bulina se ascunde iar (se vede doar la trecerea mouse-ului)" : "Clic: bulina rămâne la vedere"}"></span>`;
   if (n?.lam) { tip.push(`De lămurit: ${n.lam}`); mk += '<i class="mk mk-lam"></i>'; }
   if (sel) cls.push("sel");
   if (c === S.ui.sel.c) cls.push("col-sel");
@@ -1877,6 +1886,7 @@ function panouAjutor() {
       <li><b>Notele le scrii direct în grilă</b>, de sus în jos: nota, apoi <kbd>Enter</kbd>.</li>
       <li><b>Observațiile și nota finală</b> le scrii în panoul din dreapta, la elevul pe care stai (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> te duce acolo).</li>
       <li><b>Puncte în plus ori în minus</b>: la toată clasa, din panoul evaluării (clic pe titlul coloanei); doar unui elev, din chenarul notei lui. Nota finală le adună singură.</li>
+      <li><b>Bulina de observații</b> (colțul de jos al notei) se vede doar cât ții mouse-ul pe notă. Un clic pe ea și rămâne la vedere; încă un clic o ascunde iar.</li>
       <li><b>În tabel</b> vezi doar nota de trecut în catalog (nota finală, rotunjită). Ce ai scris, nota finală și observațiile le vezi în panou.</li>
       <li><b>Lucrări punctate</b>: scrii punctajul maxim la evaluare (de exemplu 30), apoi punctele; nota iese puncte × 10 / maxim.</li>
       <li><b>Catalogul</b>: <kbd>Spațiu</kbd> ori dublu clic pe o notă o marchează „trecută” (în cerc verde); dublu clic dreapta, „nu se trece” (tăiată). Încă o dată, revine cum era. În Panou vezi tot ce mai ai de trecut, cu nota rotunjită.</li>
@@ -3301,6 +3311,8 @@ function actiune(act, btn) {
 document.addEventListener("click", (e) => {
   const t = e.target;
   if (!t.closest(".cauta")) $("#rezultate").hidden = true;
+  const bo = t.closest("td.c .mk-obs");
+  if (bo) { if (e.detail < 2) comutaBulina(bo.closest("td.c")); return; }
   const b = t.closest("button, [data-bifa], td.c");
   if (!b) return;
   if (b.matches("td.c")) {
@@ -3567,6 +3579,18 @@ document.addEventListener("keydown", (e) => {
   else if (k === "End") { e.preventDefault(); selecteaza(S.ui.sel.r, 999); focusSel(); }
   else if (k.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); pornesteEditarea(k); }
 });
+/* Clic pe bulina de observații: rămâne la vedere ori se ascunde iar; celula se și selectează. */
+function comutaBulina(td) {
+  const r = Number(td.dataset.r), c = Number(td.dataset.c);
+  const cl = clasa();
+  const ev = evaluari(cl)[c], el = elevi(cl)[r];
+  const n = ev && el && nota(cl, ev.id, el.id);
+  if (!n) return;
+  fa("bulina", () => { if (n.obsFix) delete n.obsFix; else n.obsFix = true; }, { randare: false });
+  selecteaza(r, c);
+  reimprospateazaCelula(r, c);
+  focusSel();
+}
 /* Dublu clic pe o notă: trecută în catalog ori înapoi (comutaCatalog). Nota se scrie din tastatură, cu Enter ori F2. */
 /* La „Mai multe note”: nota pe care ai dat clic ori, dacă ai nimerit între ele, cea mai apropiată. */
 function notaDinCelula(td, e) {
@@ -3577,6 +3601,7 @@ function notaDinCelula(td, e) {
 }
 document.addEventListener("dblclick", (e) => {
   const td = e.target.closest("td.c");
+  if (e.target.closest(".mk-obs")) return;
   if (td && !td.querySelector(".editor")) { const g = notaDinCelula(td, e); selecteaza(Number(td.dataset.r), Number(td.dataset.c)); comutaCatalog("trecuta", g); }
 });
 /* Dublu clic dreapta pe o notă: „nu se trece” ori înapoi (cerut pe 5 dec. 2026). Pe note nu se mai
