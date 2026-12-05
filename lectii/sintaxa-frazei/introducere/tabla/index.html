@@ -14,7 +14,7 @@
      se pronunță poarta de prelansare, și modulul care o cheamă. Niciun rând
      din aplicație nu e atins.
 
-     Fișierele stau AICI, lângă pagina lor, nu în `src/`. Restul sitului e cod
+     Fișierele stau AICI, lângă pagina lor, nu în `src/`. Restul site-ului e cod
      pe care îl scriem noi și îl tot schimbăm; ăsta e un întreg terminat, adus
      din afară. Pe deasupra, `styles.css` folosește nume obișnuite (`.toolbar`,
      `.brand`, `.pill`): dacă ar sta în `src/site/styles/`, cineva l-ar putea
@@ -274,9 +274,9 @@
 
 <script type="module">
   // =========================================================
-  // ÎNVELIȘUL SITULUI, în jurul aplicației.
+  // ÎNVELIȘUL SITE-ULUI, în jurul aplicației.
   //
-  // 1. Poarta de prelansare. Aplicația nu cheamă bara sitului, deci n-ar fi
+  // 1. Poarta de prelansare. Aplicația nu cheamă bara site-ului, deci n-ar fi
   //    fost chemată de la sine, iar pagina ar fi rămas deschisă oricui.
   //
   // 2. PUNTEA spre cont. `app.js` e un script obișnuit, nu un modul, deci nu
@@ -295,7 +295,7 @@
   if (await enforceGate()) {
     revealGate();
 
-  /* Butonul „TO-DO" al profesorului. Pagina asta nu cheamă bara sitului, deci
+  /* Butonul „TO-DO" al profesorului. Pagina asta nu cheamă bara site-ului, deci
      nu-l primește de la sine; îl chemăm de mână, cu drumul până la rădăcină. */
     import("../../../../src/shared/components/todo-fab.js")
       .then((m) => m.initTodo("../../../../"))

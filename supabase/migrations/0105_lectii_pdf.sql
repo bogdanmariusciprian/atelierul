@@ -4,11 +4,11 @@
 -- Cererea lui Marius (4 octombrie 2026): „vreau să pot adăuga eu fișiere pdf
 -- aici, care la click să le previzualizeze". A ales: fișierele în Supabase,
 -- într-o găleată PUBLICĂ, urcate din pagină de el, fără push; previzualizarea
--- cu pdf.js, pe o pagină a sitului (`lectii/pdf/#adresa`), la fel pe telefon și
+-- cu pdf.js, pe o pagină a site-ului (`lectii/pdf/#adresa`), la fel pe telefon și
 -- pe calculator. Doar la Literatură (liceu); asta o păzește pagina.
 --
 -- DE CE PUBLICĂ, spre deosebire de `liceu-fise` (0095): lecțiile de aici sunt
--- pentru oricine, chiar și nelogat, exact ca restul lecțiilor sitului. O
+-- pentru oricine, chiar și nelogat, exact ca restul lecțiilor site-ului. O
 -- găleată privată ar fi cerut o semnătură la fiecare deschidere, fără să
 -- apere nimic. Tot ce se urcă aici e deci public: fișe proprii, da; manuale
 -- scanate ori cărți ale altora, nu.

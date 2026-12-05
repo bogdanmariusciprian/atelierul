@@ -1,5 +1,5 @@
 -- =========================================================
--- Migrarea 0088: etichetarea se dă PE ELEV, nu pe tot situl.
+-- Migrarea 0088: etichetarea se dă PE ELEV, nu pe tot site-ul.
 --
 -- DE CE. Până acum îngăduința era un singur da/nu pentru toată lumea
 -- (`app_flags['pupil_tagging']`): îl ridicai, și puteau eticheta toți elevii de

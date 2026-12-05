@@ -5,7 +5,7 @@
 // într-o pânză, la o lățime mare, și abia poza aceea se plimbă prin fereastra
 // 16:9 (vezi `pdf-pagina.js`).
 //
-// pdf.js vine din `src/shared/scripts/pdfjs.js`, același pentru tot situl
+// pdf.js vine din `src/shared/scripts/pdfjs.js`, același pentru tot site-ul
 // (versiunea, lucrătorul și calea de rezervă sunt lămurite acolo).
 //
 // DACĂ TOTUȘI NU MERGE, funcția aruncă, iar ecranul fișei arată limpede că

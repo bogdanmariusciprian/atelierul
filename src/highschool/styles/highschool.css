@@ -2,7 +2,7 @@
    MODULUL „LICEU".
 
    Culorile vin din `variables.css`, ca să se recunoască familia, dar restul e
-   al lui: fără antet, fără subsol, fără lățimea strânsă a sitului. Modulul
+   al lui: fără antet, fără subsol, fără lățimea strânsă a site-ului. Modulul
    umple ecranul și se derulează pe dinăuntru, nu pe pagină.
 
    AȘEZAREA E O GRILĂ DE TREI COLOANE: panoul, mânerul, cuprinsul. Lățimea
@@ -255,7 +255,7 @@
   min-inline-size: 0;
   overflow-y: auto;
   padding: 1.4rem 1.6rem 3rem;
-  /* Regula casei: pe sit nimic nu se selectează, afară de text. Aici e chiar
+  /* Regula casei: pe site nimic nu se selectează, afară de text. Aici e chiar
      textul, deci se selectează. Panoul și rândul de sus rămân neselectabile,
      cum moștenesc din `base.css`: sunt unelte, nu cuvinte de copiat. */
   user-select: text;
@@ -279,7 +279,7 @@
    ECRANUL DE PORNIRE: cartonașele claselor, de sticlă.
 
    STICLA ARE NEVOIE DE CEVA DEDESUBT. `backdrop-filter` tulbură ce e ÎN SPATELE
-   elementului. Pe fundalul plat al sitului n-ar avea ce tulbura, iar cartonașul
+   elementului. Pe fundalul plat al site-ului n-ar avea ce tulbura, iar cartonașul
    ar fi ieșit o casetă spălăcită, nu sticlă. De-aia dedesubt stau pete mari și
    neclare de culoare – `.lic-aurora` – luate chiar din nuanțele claselor.
    ========================================================= */
@@ -1468,7 +1468,7 @@ a.lic-ora .lic-ora__semn {
 /* CADRUL E STRĂVEZIU, nu alb. O fișă cu fundal propriu îl acoperă oricum, iar
    una care se face străvezie în modul (`?in=liceu`) capătă chiar culoarea
    modulului. Cu albul de dinainte, fișa aceea ar fi stat pe alb, nu pe fundalul
-   sitului, iar până se încărca orice fișă clipea o pânză albă. */
+   site-ului, iar până se încărca orice fișă clipea o pânză albă. */
 .lic-fisa__cadru {
   flex: 1;
   min-block-size: 0;

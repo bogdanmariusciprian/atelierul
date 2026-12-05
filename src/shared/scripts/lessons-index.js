@@ -160,7 +160,7 @@ export const LESSONS = [
   // ---------- Literatură (liceu) ----------
   /* O PAGINĂ ÎNTREAGĂ, ADUSĂ DIN AFARĂ, ca tabla de la sintaxa frazei: poemul
      cu adnotările lui Marius, cu tema și cu uneltele lui. Nu cheamă bara
-     sitului, dinadins („fără titlul paginii, fără navul paginii; pui doar o
+     site-ului, dinadins („fără titlul paginii, fără navul paginii; pui doar o
      săgeată discretă «Către site»"), deci în listă e singurul loc din care se
      poate ajunge la ea.
      A stat la Lectură până la 4 octombrie 2026. S-a mutat doar domeniul:

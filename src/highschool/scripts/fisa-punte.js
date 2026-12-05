@@ -79,7 +79,7 @@
 //      altul, în loc să tacă și să pară stricată. APĂSĂRILE MERG ȘI AȘA.
 //
 // DE CE E CU PUTINȚĂ. Fișele vin din găleată ca adresă `blob:`, făcută chiar de
-// modul, iar Luceafărul stă în sit: amândouă sunt pe aceeași origine cu pagina,
+// modul, iar Luceafărul stă în site: amândouă sunt pe aceeași origine cu pagina,
 // deci se poate vorbi cu ele. Dacă vreodată o fișă ar veni de pe alt domeniu,
 // `contentWindow` ar arunca, iar aici se întoarce puntea goală.
 // Cuprins în română, nume în engleză.

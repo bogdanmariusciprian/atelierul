@@ -14,7 +14,7 @@
 --    12-a — și se deschide de pe oricare.
 --
 -- 2. `fisier` SAU `cale`, niciodată niciunul. `fisier` e numele din găleată
---    („11d-5-b.html"), pentru fișele de la clasă. `cale` e o adresă din sit,
+--    („11d-5-b.html"), pentru fișele de la clasă. `cale` e o adresă din site,
 --    pentru cele care sunt lecții publice și acolo le e locul: deocamdată
 --    Luceafărul, la `lectii/lectura/`.
 --
@@ -39,7 +39,7 @@ create table if not exists public.school_fise (
 
   slug      text not null,            -- numele scurt din adresă: „11d-5-b"
   fisier    text,                     -- numele din găleată: „11d-5-b.html"
-  cale      text,                     -- ori o adresă din sit
+  cale      text,                     -- ori o adresă din site
 
   creat_la  timestamptz not null default now(),
 

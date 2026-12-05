@@ -27,7 +27,7 @@ import { supabase } from "./supabase-client.js";
       pe care o vrea e refuzată ca ambiguă.
    2. FĂRĂ SPAȚIU înainte de paranteză. Serverul citește tot ce e până la
       paranteză ca nume de legătură, iar un spațiu lipit la coadă îl face să nu
-      mai recunoască nimic. Toate celelalte cereri din sit sunt scrise lipit; a
+      mai recunoască nimic. Toate celelalte cereri din site sunt scrise lipit; a
       mea nu era, și numai ea nu mergea.
    3. NUMAI COLOANELE PUBLICE. `profiles` n-are drept de citire pe tot tabelul:
       migrarea 0009 l-a retras și l-a dat pe coloane anume, ca datele minorilor

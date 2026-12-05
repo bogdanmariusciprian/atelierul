@@ -259,7 +259,7 @@ async function addPlannerLink() {
 // stea pe mijlocul ecranului. E capcana care ne-a stricat odată un modal.
 async function addLiceuFab() {
   if (window.__liceuFabOn) return;
-  /* În modul nu-l punem: acolo ești deja, iar modulul n-are bara sitului. */
+  /* În modul nu-l punem: acolo ești deja, iar modulul n-are bara site-ului. */
   if (canonicalPath("/liceu/") === canonicalPath(window.location.pathname)) return;
   window.__liceuFabOn = true;
 
@@ -1151,7 +1151,7 @@ function renderFooter(basePath) {
      V. La tablă), fiecare cu paginile lui, iar între titlu și felul paginii (teste, lecție,
      tablă) o linie punctată. Antetul, mereu la vedere, are deja Acasă / Despre / Lecții /
      Teste / Atelier, deci footerul nu le mai repetă. Pagina în care ești are, în locul felului,
-     „ești aici”. Numele sitului, deviza și paginile legale stau pe rândul de jos.
+     „ești aici”. Numele site-ului, deviza și paginile legale stau pe rândul de jos.
      Sus, pe dreapta, buzunarul cu biletul scris de mână („mă găsești aici” deschide „Scrie-i
      profesorului”); stilurile lui sunt în nota-mana.css. E același footer peste tot, inclusiv
      pe Admitere Drept (cerut de Marius pe 30 nov. 2026). */

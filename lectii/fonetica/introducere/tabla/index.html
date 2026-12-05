@@ -406,7 +406,7 @@
 
 
 <script type="module">
-  // Tabla nu cheamă bara sitului, deci nici poarta n-ar fi fost chemată de la
+  // Tabla nu cheamă bara site-ului, deci nici poarta n-ar fi fost chemată de la
   // sine: o punem noi, altfel pagina ar fi rămas deschisă oricui știe adresa.
   // Unealta se încarcă abia după ce poarta răspunde, deci un vizitator
   // nechemat nici măcar n-o descarcă.
@@ -414,7 +414,7 @@
   if (await enforceGate()) {
     await import("../../../../src/site/scripts/tabla-fonetica.js");
     revealGate();
-  /* Butoanele plutitoare ale profesorului. Pagina asta nu cheamă bara sitului,
+  /* Butoanele plutitoare ale profesorului. Pagina asta nu cheamă bara site-ului,
      deci nu le primește de la sine; le chemăm de mână, cu drumul până la
      rădăcină. Comutatorul de etichetare vine DUPĂ TO-DO, ca să intre în același
      mănunchi: pornit înainte, ar face un al doilea, iar cele două butoane ar

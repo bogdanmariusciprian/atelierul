@@ -7,7 +7,7 @@
 // TREI HOTĂRÂRI, ca să se înțeleagă de ce arată așa:
 //
 // 1. DE SINE STĂTĂTOR. Nici antet, nici subsol, nici butoanele plutitoare ale
-//    sitului: pagina nu cheamă `renderChrome()`. Singura ieșire e săgeata din
+//    site-ului: pagina nu cheamă `renderChrome()`. Singura ieșire e săgeata din
 //    colțul de sus-stânga, care își schimbă vorba.
 //
 // 2. ÎNAPOI ÎNSEAMNĂ „UNDE AM FOST", NU „CU UN NIVEL MAI SUS". De-aia nu ținem
@@ -19,7 +19,7 @@
 //    (și orice vedere cu `inapoiAcasa`), fiindcă se ajunge în el de oriunde; și
 //    un ecran deschis de-a dreptul pe adresa lui, fiindcă de-acolo n-ai fost
 //    nicăieri înăuntru.
-//    Iar ECRANUL CU CLASELE E RĂDĂCINA: de pe el se iese la sit, oricum ai fi
+//    Iar ECRANUL CU CLASELE E RĂDĂCINA: de pe el se iese la site, oricum ai fi
 //    ajuns acolo. Toate trei sunt scrise într-un singur loc, `sageataInapoi()`.
 //
 // 3. LĂȚIMEA PANOULUI E A CONTULUI, nu a browserului. Trece prin `punLocal`,
@@ -151,7 +151,7 @@ const vedereaDeAcum = () => (rutaE("v") ? vedereaDupaId(rutaId()) : null);
  *
  * Trei feluri, în ordinea în care se întreabă:
  *
- * 1. ECRANUL CU CLASELE E RĂDĂCINA MODULULUI. De-acolo se iese la sit, și nu se
+ * 1. ECRANUL CU CLASELE E RĂDĂCINA MODULULUI. De-acolo se iese la site, și nu se
  *    mai numără pașii: „Clasele mele" înseamnă capăt, oricum ai ajuns la el.
  *
  * 2. ORARUL (și orice vedere cu `inapoiAcasa`) duce la clase. El se deschide
@@ -160,13 +160,13 @@ const vedereaDeAcum = () => (rutaE("v") ? vedereaDupaId(rutaId()) : null);
  *    însemnat, de acolo, orice.
  *
  * 3. CINE A INTRAT DE-A DREPTUL pe adresa unui ecran (dintr-un mesaj, dintr-un
- *    favorit) n-a fost nicăieri înăuntru: „un pas în urmă" l-ar fi scos din sit
+ *    favorit) n-a fost nicăieri înăuntru: „un pas în urmă" l-ar fi scos din site
  *    de la prima apăsare. Duce tot la clase.
  *
  * În rest, un pas în urmă, prin chiar istoria browserului.
  */
 function sageataInapoi() {
-  if (!stare.vedere) return { vorba: "Înapoi la site", fel: "sit" };
+  if (!stare.vedere) return { vorba: "Înapoi la site", fel: "site" };
   if (vedereaDeAcum()?.inapoiAcasa) return { vorba: "Înapoi la clase", fel: "clase" };
   if (stare.adancime === 0) return { vorba: "Înapoi la clase", fel: "clase" };
   return { vorba: "Înapoi", fel: "pas" };
@@ -174,7 +174,7 @@ function sageataInapoi() {
 
 function inapoi() {
   const { fel } = sageataInapoi();
-  if (fel === "sit") { location.href = caleaSitului || "/"; return; }
+  if (fel === "site") { location.href = caleaSitului || "/"; return; }
   if (fel === "clase") {
     /* Pasul se ÎNLOCUIEȘTE, nu se pune altul peste el. Cu un pas nou, Back-ul
        browserului te-ar fi întors de unde tocmai ai plecat, de unde săgeata
@@ -1023,7 +1023,7 @@ function unelteleOrei(c, o, f) {
 function unelteleMaterialului(f, cheie = "") {
   if (!isAdmin()) return "";
   /* Numai materialele din găleată se înlocuiesc și se șterg de aici. Cele cu
-     `cale` sunt lecții ale sitului: acelea se schimbă acolo unde stau. */
+     `cale` sunt lecții ale site-ului: acelea se schimbă acolo unde stau. */
   if (!f || f.cale) return "";
   return `<span class="lic-unelte">
     <button type="button" class="lic-unealta" data-act="fisa-inlocuieste"
@@ -1642,14 +1642,14 @@ function baraDeFisa(f, adresaSingura, semn = "") {
  * clasă. Cadrul le ține fiecare la ea acasă.
  *
  * DOUĂ FELURI DE FIȘE, de când avem găleata (migrarea 0095):
- *   · cele din GĂLEATĂ – cele nouă de la clasă. Nu au adresă pe sit, fiindcă
+ *   · cele din GĂLEATĂ – cele nouă de la clasă. Nu au adresă pe site, fiindcă
  *     găleata e privată: vin ca text și se fac adresă `blob:`. Cu semnul stins,
  *     nu vin deloc, și asta e tot rostul mutării;
- *   · cele din SIT – deocamdată Luceafărul, lecție publică la `lectii/lectura/`,
+ *   · cele din SITE – deocamdată Luceafărul, lecție publică la `lectii/lectura/`,
  *     unde îi e locul. Ele primesc `?in=liceu` și culoarea modulului, ca să se
  *     așeze în cadru; cele din găleată n-au nevoie, n-au fundal al lor.
  *
- * `?in=liceu` e singurul lucru pe care i-l spune modulul unei fișe din sit:
+ * `?in=liceu` e singurul lucru pe care i-l spune modulul unei fișe din site:
  * „ești arătată înăuntru". Fișa face ce vrea cu vorba asta ori o trece cu
  * vederea. Semnul se pune NUMAI pe cadru; „Singură ↗" deschide fișa curată.
  */
@@ -1662,7 +1662,7 @@ function vedereDeFisa(f) {
     const adresa = adresaFisei(f, caleaSitului);
     const bg = culoareaModulului();
     const inCadru = `${adresa}?in=liceu${bg ? `&bg=${encodeURIComponent(bg)}` : ""}`;
-    /* Și fișa din sit se încremenește cât urmează. Lipsea, și tabla ar fi putut
+    /* Și fișa din site se încremenește cât urmează. Lipsea, și tabla ar fi putut
        fi abătută cu degetul tocmai la Luceafărul. */
     return `
       <div class="lic-fisa${telec.rol === "urmez" && seConduce() ? " lic-fisa--urmeaza" : ""}">
@@ -2369,7 +2369,7 @@ function apasa(e) {
  * o masă întinsă.
  *
  * Rămâne numai fundalul colorat al modulului, încețoșat, ca pagina să nu arate
- * ca o eroare a sitului: nu e stricată, e închisă.
+ * ca o eroare a site-ului: nu e stricată, e închisă.
  */
 async function deschisAcum() {
   const v = await liceulDeschisAcum();

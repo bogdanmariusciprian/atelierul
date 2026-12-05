@@ -1,5 +1,5 @@
 // =========================================================
-// pdf.js, adus o singură dată, pentru tot situl: fișele PDF din modulul Liceu
+// pdf.js, adus o singură dată, pentru tot site-ul: fișele PDF din modulul Liceu
 // (`pdf-desen.js`) și lecțiile PDF de la Literatură (liceu) (`pdf-lesson.js`).
 //
 // BIBLIOTECA VINE DIN AFARĂ, de pe `esm.sh`, de unde vine deja și Supabase.

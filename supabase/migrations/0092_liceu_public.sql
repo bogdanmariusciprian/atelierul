@@ -14,7 +14,7 @@
 --
 -- CE ÎNSEAMNĂ, PE ȘLEAU: din clipa asta, orarul (clase, săli, ceasuri) și tot
 -- cuprinsul planificărilor, inclusiv noțiunile și vorbele „pentru fișa de
--- bacalaureat", se pot citi de oricine ajunge pe sit, și de oricine cheamă
+-- bacalaureat", se pot citi de oricine ajunge pe site, și de oricine cheamă
 -- direct interfața bazei. E o hotărâre luată în cunoștință de cauză, pentru
 -- perioada asta. Ca s-o întorci, se schimbă UN SINGUR loc: politica de citire
 -- de mai jos. Vezi de ce, la funcție.

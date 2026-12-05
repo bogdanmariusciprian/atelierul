@@ -3,9 +3,9 @@
 
    STILURILE ÎȘI POARTĂ SINGURE CULORILE, nu le iau din `variables.css`.
    Motivul e practic: widgetul trebuie să meargă și pe paginile care nu încarcă
-   foaia sitului, adică pe cele două table (#LaTablă) și pe atelierul de
+   foaia site-ului, adică pe cele două table (#LaTablă) și pe atelierul de
    redactare, care își au tema lor, cu alt set de variabile. Dacă m-aș fi
-   sprijinit pe variabilele sitului, butonul ar fi ieșit acolo fără culoare, iar
+   sprijinit pe variabilele site-ului, butonul ar fi ieșit acolo fără culoare, iar
    greșeala s-ar fi văzut abia peste săptămâni.
 
    De-aia fișierul e adus de widget, nu din `main.css`: o pagină care cheamă

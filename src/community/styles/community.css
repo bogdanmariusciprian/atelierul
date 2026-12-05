@@ -2770,7 +2770,7 @@ button.cx-adminstat:hover { border-color: var(--color-primary); transform: trans
    ========================================================= */
 /* PAGINA DE ADMIN E LATĂ, ANUME.
 
-   Restul sitului stă strâns la 1120px fiindcă e de citit: rândul prea lung
+   Restul site-ului stă strâns la 1120px fiindcă e de citit: rândul prea lung
    obosește ochiul, care pierde începutul rândului următor. Panoul de admin nu e
    de citit, e de LUCRAT: tabele cu șase coloane, liste de sute de cuvinte,
    grafice. Acolo îngustimea nu apără pe nimeni, doar îngrămădește.
@@ -2947,7 +2947,7 @@ body.is-admin-larg main.container { max-width: 1800px; }
    La o sută de rânduri și patru coloane de bifat, ochiul are de făcut un drum
    lung de la cuvânt până la bifa lui, peste celule aproape goale. Un rând
    luminat ține linia în locul tău, ca rigla pusă pe caiet. Culoarea e cea a
-   sitului, subțiată, ca să se vadă fără să strige.
+   site-ului, subțiată, ca să se vadă fără să strige.
 
    Se pune pe CELULE, nu pe rând: rândurile care sunt deja în bancă au fundalul
    lor pe `tr`, iar un fundal pus tot pe `tr` s-ar fi bătut cu el și n-ar fi

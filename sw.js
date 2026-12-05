@@ -44,14 +44,14 @@ self.addEventListener("fetch", (e) => {
 
 // =========================================================
 // Anunțurile chatului, ca la WhatsApp:
-//   • push: vin de la funcția chat-push (Supabase), chiar cu situl închis, cât
+//   • push: vin de la funcția chat-push (Supabase), chiar cu site-ul închis, cât
 //     browserul e pornit (pe calculator: și strâns în bară);
-//   • message {tip:"msj"}: o filă a sitului, lăsată în spate, cere anunțul
+//   • message {tip:"msj"}: o filă a site-ului, lăsată în spate, cere anunțul
 //     (merge și fără abonarea de mai sus).
 // Același mesaj nu se arată de două ori (id-urile stau în anunț), iar mesajele
-// unei conversații se strâng într-un singur anunț (tag). Cu o filă a sitului chiar
+// unei conversații se strâng într-un singur anunț (tag). Cu o filă a site-ului chiar
 // în față nu se arată nimic: pagina are biletul de la margine și sunetul ei.
-// Un clic aduce fila (ori deschide situl) și conversația (mesagerie.js).
+// Un clic aduce fila (ori deschide site-ul) și conversația (mesagerie.js).
 // =========================================================
 const aratate = new Set();
 let coada = Promise.resolve();

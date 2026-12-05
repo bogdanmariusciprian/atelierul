@@ -6,7 +6,7 @@
 //   • Foldere pe clase, fiecare cu codul ei (`012c`). În fiecare clasă,
 //     lecții; fiecare lecție are paginile ei de tablă și un material.
 //   • Două file: Tabla (whiteboardul) și Material (o lecție HTML de-a lui,
-//     urcată ca fișier, ori o pagină a sitului).
+//     urcată ca fișier, ori o pagină a site-ului).
 //   • „Conduc eu": elevii văd fila, pagina, bucata de planșă și derularea
 //     materialului ale profesorului. „Liber": se plimbă singuri prin lecția
 //     deschisă (file, pagini, material). Lecția o alege tot profesorul.
@@ -817,7 +817,7 @@ function salveazaLocul() {
 }
 
 /** Tot ce e de ținut minte pleacă acum în bază: la plecarea de pe lecție, de
- *  pe clasă ori de pe pagina sitului.
+ *  pe clasă ori de pe pagina site-ului.
  *  LA ÎNCHIDEREA FILEI NU E SIGUR: browserul poate tăia o cerere abia pornită.
  *  Se poate pierde doar ce ai mișcat în ultima jumătate de secundă (două
  *  secunde și jumătate în material); rămâne locul de dinainte. */
@@ -1117,7 +1117,7 @@ async function deseneazaMaterialul() {
       <span>${m.fel === "fisier" ? `${ic("fisier", 16)} ${esc(m.nume || "lecția.html")}` : m.fel === "pagina" ? `${ic("legatura", 16)} ${esc(m.adresa)}` : "Lecția n-are încă material."}</span>
       <span class="ta-g"></span>
       <button type="button" class="ta-btn" data-m="fisier">${m.fel === "fisier" ? "Înlocuiește fișierul" : "Urcă o lecție .html"}</button>
-      <button type="button" class="ta-btn" data-m="pagina">Pagină de pe sit</button>
+      <button type="button" class="ta-btn" data-m="pagina">Pagină de pe site</button>
       ${m.fel ? `<button type="button" class="ta-btn" data-m="inceput" title="Ia lecția de la capăt: uită unde ai rămas în ea">De la început</button>
       <button type="button" class="ta-btn ta-btn--rosu" data-m="scoate">Scoate</button>` : ""}
     </div>` : "";
@@ -1139,7 +1139,7 @@ async function deseneazaMaterialul() {
   legaLaAratare = null;
   if (!m.fel) {
     filaMaterial.innerHTML = `${unelteM}<div class="ta-mat-gol">${admin
-      ? "Pune aici lecția ta HTML: o urci ca fișier ori alegi o pagină a sitului."
+      ? "Pune aici lecția ta HTML: o urci ca fișier ori alegi o pagină a site-ului."
       : "Profesorul n-a pus încă material la lecția asta."}</div>`;
     return;
   }
@@ -1377,10 +1377,10 @@ filaMaterial.addEventListener("click", async (e) => {
     return;
   }
   if (b === "pagina") {
-    const r = prompt("Adresa paginii de pe sit, de la bară încolo, de exemplu:\n/lectii/lectura/luceafarul/\n\nAtenție: cât e situl în prelansare, vizitatorii fără cont nu văd paginile lui; o lecție urcată ca fișier .html o văd toți.", lectie.material?.adresa || "/lectii/");
+    const r = prompt("Adresa paginii de pe site, de la bară încolo, de exemplu:\n/lectii/lectura/luceafarul/\n\nAtenție: cât e site-ul în prelansare, vizitatorii fără cont nu văd paginile lui; o lecție urcată ca fișier .html o văd toți.", lectie.material?.adresa || "/lectii/");
     if (r == null) return;
     const adresa = r.trim().replace(/^https?:\/\/[^/]+/i, "");
-    if (!ADRESA_BUNA.test(adresa)) { arataVestea("Adresa trebuie să înceapă cu / și să fie de pe sit.", true); return; }
+    if (!ADRESA_BUNA.test(adresa)) { arataVestea("Adresa trebuie să înceapă cu / și să fie de pe site.", true); return; }
     await puneMaterialul({ fel: "pagina", adresa }, null);
   } else if (b === "scoate") {
     if (!confirm("Scoți materialul lecției? Fișierul urcat se șterge.")) return;

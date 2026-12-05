@@ -82,13 +82,13 @@ function listaHtml() {
   }).join("")}</ul>`;
 }
 
-/* LECȚIILE DEJA PE SIT, ca profesorul să le poată și scoate. Scoaterea nu
+/* LECȚIILE DEJA PE SITE, ca profesorul să le poată și scoate. Scoaterea nu
    șterge nimic: lecția se întoarce în așteptare, de unde poate fi publicată din
-   nou. De-aia butonul spune „Scoate de pe sit", nu „Șterge". */
+   nou. De-aia butonul spune „Scoate de pe site", nu „Șterge". */
 function peSitHtml() {
   if (!stare.peSitAduse) return `<p class="lq-gol">Aduc lecțiile publicate…</p>`;
   if (!stare.peSit.length) {
-    return `<p class="lq-gol">Nicio lecție scrisă de elevi nu e pe sit acum.</p>`;
+    return `<p class="lq-gol">Nicio lecție scrisă de elevi nu e pe site acum.</p>`;
   }
   return `<ul class="lq-lista">${stare.peSit.map((l) => `
     <li class="lq-rand">
@@ -98,7 +98,7 @@ function peSitHtml() {
       <p class="lq-rand__meta">${esc(domeniuLabel(l.domain))} ·
         publicată ${zi(l.published_at)} · <code>/lectii/propuse/#${esc(l.slug || "")}</code></p>
       <div class="lq-rand__act">
-        <button type="button" class="lq-btn lq-btn--rau" data-act="scoate" data-id="${l.id}">Scoate de pe sit</button>
+        <button type="button" class="lq-btn lq-btn--rau" data-act="scoate" data-id="${l.id}">Scoate de pe site</button>
       </div>
     </li>`).join("")}</ul>`;
 }
@@ -113,7 +113,7 @@ function fileHtml() {
       data-act="coada-fila" data-fila="${id}">${text}${n ? ` <b>${n}</b>` : ""}</button>`;
   return `<div class="lq-tabs">
     ${f("asteptare", "În așteptare", stare.lista.length)}
-    ${f("pe-sit", "Pe sit", stare.peSit.length)}
+    ${f("pe-sit", "Pe site", stare.peSit.length)}
   </div>`;
 }
 
@@ -134,7 +134,7 @@ function deschisaHtml() {
 
       <div class="lq-jos">
         <button type="button" class="lq-btn lq-btn--bun" data-act="publica"${
-          stare.lucrez ? " disabled" : ""}>Publică pe sit</button>
+          stare.lucrez ? " disabled" : ""}>Publică pe site</button>
         <span class="lq-sfat">Ce îndrepți aici se publică: elevul nu mai trece încă o dată prin ea.</span>
       </div>
 
@@ -192,7 +192,7 @@ async function incarca() {
   if (typeof anuntaSchimbarea === "function") anuntaSchimbarea(stare.lista);
 }
 
-/** Lecțiile de pe sit se cer abia când profesorul se uită la ele: coada e
+/** Lecțiile de pe site se cer abia când profesorul se uită la ele: coada e
  *  pentru ce are de făcut acum, nu pentru ce a făcut deja. */
 async function incarcaPeSit() {
   stare.peSit = await publishedLessons();
@@ -203,8 +203,8 @@ async function incarcaPeSit() {
 async function scoate(id) {
   const l = stare.peSit.find((x) => String(x.id) === String(id));
   const da = await confirmDialog(
-    `„${esc(l?.title || "Lecția")}” nu se mai vede pe sit. Nu se pierde: se întoarce în așteptare.`,
-    { title: "Scoți lecția de pe sit?", okLabel: "Scot", danger: true });
+    `„${esc(l?.title || "Lecția")}” nu se mai vede pe site. Nu se pierde: se întoarce în așteptare.`,
+    { title: "Scoți lecția de pe site?", okLabel: "Scot", danger: true });
   if (!da) return;
   const r = await unpublishLesson(id);
   if (!r.ok) { showToast(r.message, { kind: "error" }); return; }
@@ -220,7 +220,7 @@ async function publica() {
   const titlu = String(d.title || "").trim();
   if (titlu.length < 3) { showToast("Titlul e prea scurt.", { kind: "error" }); return; }
   /* Ce se publică e CURĂȚAT, nu ce e pe masă: textul a fost scris de un elev,
-     deci trece prin listele albe încă o dată înainte să ajungă pe sit. */
+     deci trece prin listele albe încă o dată înainte să ajungă pe site. */
   const file = editor ? editor.valoare() : [];
   if (!file.length) { showToast("Lecția n-are nicio filă cu text.", { kind: "error" }); return; }
 
@@ -229,7 +229,7 @@ async function publica() {
   stare.lucrez = false;
 
   if (!r.ok) { showToast(r.message, { kind: "error" }); deseneaza(); return; }
-  showToast(`„${r.title}” e pe sit.`, { kind: "success" });
+  showToast(`„${r.title}” e pe site.`, { kind: "success" });
   stare.deschisa = null;
   await incarca();
   deseneaza();

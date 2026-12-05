@@ -4,7 +4,7 @@
 -- Marius vrea un comutator care să ascundă modulul de elevi până îl deschide
 -- el. Un buton ascuns n-ar fi însemnat nimic — adresa `/liceu/` rămâne scrisă
 -- de mână, iar datele s-ar fi cerut mai departe de la bază. Lacătul se pune
--- deci AICI, în politici, iar butonul și fereastra din sit sunt doar chipul lui.
+-- deci AICI, în politici, iar butonul și fereastra din site sunt doar chipul lui.
 --
 -- 1. SEMNUL STĂ ÎN `school_config`, lângă intervale și structura anului, sub
 --    cheia `liceu_deschis`. Nu i-am făcut tabel al lui: e o singură vorbă de

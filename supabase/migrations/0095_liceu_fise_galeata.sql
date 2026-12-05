@@ -13,11 +13,11 @@
 -- CE NU FACE MIGRAREA ASTA, și e bine de scris negru pe alb:
 --   · fișele urcate până azi sunt în commit-uri publice, iar istoria unui
 --     depozit nu se șterge cu o migrare. Mutarea le apără de-acum înainte;
---   · pagina Luceafărului NU se mută. E lecție a sitului, la `lectii/lectura/`,
+--   · pagina Luceafărului NU se mută. E lecție a site-ului, la `lectii/lectura/`,
 --     și acolo e menită să fie publică. Rămâne unde e, deschisă.
 --
 -- SE RULEAZĂ ÎNAINTE DE URCARE. După ea, găleata e făcută și goală; fișierele
--- se urcă pe urmă, din Supabase ori din modul. Situl merge mai departe pe
+-- se urcă pe urmă, din Supabase ori din modul. Site-ul merge mai departe pe
 -- fișierele din depozit până schimbăm și codul — nimic nu se rupe între timp.
 -- =========================================================
 

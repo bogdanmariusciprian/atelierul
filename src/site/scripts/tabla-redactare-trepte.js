@@ -2,10 +2,10 @@
 // TABLA DE REDACTARE: eseul pe trepte (fără bază, fără pagină).
 //
 // Aleasă de Marius dintre modelele din Diverse/tabla-redactare-modele (v01,
-// „Ora cu elevul”, varianta simplă), trecută pe sit pe 1 decembrie 2026.
+// „Ora cu elevul”, varianta simplă), trecută pe site pe 1 decembrie 2026.
 //
 // TIPURILE DE ESEU au etichetele și treptele tablei de dinainte (încadrare,
-// liric, personaj, relație). Fără coduri de culoare: toate au culoarea sitului
+// liric, personaj, relație). Fără coduri de culoare: toate au culoarea site-ului
 // (cerut pe 30 nov.).
 //
 // TREPTELE LIBERE. O treaptă nu mai desface fiecare enunț de dedesubt în

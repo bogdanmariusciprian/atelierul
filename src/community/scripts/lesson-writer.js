@@ -61,17 +61,17 @@ function listaHtml() {
     return `<p class="lw-gol">Îți aduc lecțiile…</p>`;
   }
   if (!stare.lista.length) {
-    return `<p class="lw-gol">N-ai trimis încă nicio lecție. Scrie una: se vede pe sit
+    return `<p class="lw-gol">N-ai trimis încă nicio lecție. Scrie una: se vede pe site
       după ce o citește profesorul.</p>`;
   }
   return `<ul class="lw-lista">${stare.lista.map((l) => {
     const s = STARI[l.status] || { text: l.status, fel: "asteapta" };
     const nrFile = Array.isArray(l.pages) ? l.pages.length : 0;
     /* Butoanele se dau după soartă, nu de-a valma: o lecție publicată nu se mai
-       schimbă de aici (ar însemna să se schimbe singură pe sit), iar una
+       schimbă de aici (ar însemna să se schimbe singură pe site), iar una
        trimisă înapoi se ia de la capăt cu tot cu ce-a scris. */
     const butoane = l.status === "publicata"
-      ? `<a class="lw-btn" href="${caleaSitului}lectii/propuse/#${esc(l.slug || "")}">Vezi lecția pe sit</a>`
+      ? `<a class="lw-btn" href="${caleaSitului}lectii/propuse/#${esc(l.slug || "")}">Vezi lecția pe site</a>`
       : `<button type="button" class="lw-btn" data-act="deschide" data-id="${l.id}">Deschide</button>
          ${l.status === "in_asteptare"
            ? `<button type="button" class="lw-btn lw-btn--rau" data-act="retrage" data-id="${l.id}">Retrage</button>`
@@ -129,7 +129,7 @@ function deseneaza() {
     <div class="lw">
       <div class="cx-head">
         <h1 class="cx-head__title">Scriu o lecție</h1>
-        <p class="cx-head__sub">Scrii lecția pe file, o trimiți, iar profesorul o publică pe sit.</p>
+        <p class="cx-head__sub">Scrii lecția pe file, o trimiți, iar profesorul o publică pe site.</p>
       </div>
       ${stare.ciorna ? ciornaHtml() : `
         <div class="lw-sus">

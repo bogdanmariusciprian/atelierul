@@ -587,7 +587,7 @@ function initLessonsSearch(basePath) {
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") results.hidden = true;
-    /* „/" duce în căutare, ca pe siturile de documentație; nu și când scrii deja. */
+    /* „/" duce în căutare, ca pe site-urile de documentație; nu și când scrii deja. */
     if (e.key === "/" && !e.target.closest("input, textarea, [contenteditable]")) {
       e.preventDefault();
       input.focus();
@@ -742,7 +742,7 @@ export function renderLessonsHub(basePath = "") {
   }
 
   /* Lecțiile publicate de elevi, aduse O DATĂ pe pagină. Se cer și pentru un
-     vizitator nelogat: sunt conținut de sit, ca oricare altă lecție. */
+     vizitator nelogat: sunt conținut de site, ca oricare altă lecție. */
   if (!_propuseAduse) {
     _propuseAduse = true;
     publishedLessons().then((l) => {

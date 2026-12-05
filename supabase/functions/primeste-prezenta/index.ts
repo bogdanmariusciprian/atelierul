@@ -1,7 +1,7 @@
 // =========================================================
 // PRIMEȘTE PREZENȚA din tabelul Google (Apps Script, `SITE_SYNC` în Cod.gs).
 //
-// Apps Script n-are cont pe sit, deci funcția e publicată FĂRĂ verificare JWT
+// Apps Script n-are cont pe site, deci funcția e publicată FĂRĂ verificare JWT
 // și se apără cu o parolă, trimisă în antetul `x-prezenta-secret`.
 //
 // PAROLA NU STĂ AICI (repository-ul e public). În bază, în `prezenta_cheie`

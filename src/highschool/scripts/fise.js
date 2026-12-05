@@ -10,7 +10,7 @@
 // 0095), nu în depozit. Găleata se uită la cine cere și la semnul „Liceu
 // deschis": cu semnul stins, fișierul nu se dă nimănui afară de profesor. Cât au
 // stat în depozit, GitHub le dădea oricui le știa adresa.
-// Fac excepție fișele cu `cale`: acelea sunt lecții publice ale sitului și
+// Fac excepție fișele cu `cale`: acelea sunt lecții publice ale site-ului și
 // acolo le e locul (deocamdată Luceafărul, la `lectii/lectura/`).
 //
 // DE CE NU MAI E O LISTĂ SCRISĂ DE MÂNĂ. A fost, până acum: o fișă nouă cerea
@@ -157,7 +157,7 @@ export const numeDinFisier = (numeDePeDisc) =>
   String(numeDePeDisc || "").replace(/\.[^.]+$/, "").trim();
 
 /**
- * Adresa unei fișe care stă ÎN SIT, nu în găleată (deocamdată Luceafărul).
+ * Adresa unei fișe care stă ÎN SITE, nu în găleată (deocamdată Luceafărul).
  *
  * Codarea se face pe bucăți: `encodeURIComponent` pe toată calea ar fi prefăcut
  * și liniuțele de despărțire în `%2F`, iar adresa n-ar mai fi arătat spre niciun

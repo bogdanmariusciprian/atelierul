@@ -17,7 +17,7 @@
 // lipsește e curtoazie, politica din bază e paza.
 //
 // STILURILE ȘI LE ADUCE SINGUR. Widgetul merge și pe paginile care n-au foaia
-// sitului (cele două table, atelierul de redactare), deci nu se poate sprijini
+// site-ului (cele două table, atelierul de redactare), deci nu se poate sprijini
 // pe ea. Vezi `todo.css`. Content Romanian, identifiers English.
 // =========================================================
 import { isAdmin, iaLocal, punLocal } from "../scripts/session.js";
@@ -268,8 +268,8 @@ function imbracaIstoricul() {
 }
 
 /**
- * Pune butonul în pagină. `basePath` e drumul până la rădăcina sitului, același
- * pe care îl primește și bara sitului („", „../", „../../../../").
+ * Pune butonul în pagină. `basePath` e drumul până la rădăcina site-ului, același
+ * pe care îl primește și bara site-ului („", „../", „../../../../").
  */
 export async function initTodo(basePath = "") {
   if (!isAdmin()) return;

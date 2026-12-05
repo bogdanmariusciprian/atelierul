@@ -4,7 +4,7 @@
 // FIȘIER PROPRIU, nu o ramură într-al Dreptului: lucrul aici nu poate strica
 // jocul care merge deja. Ce e cu adevărat comun — chemările spre Supabase —
 // stă în `test-repo.js`, unde îi e locul; iar înfățișarea cărții de item
-// (`.tgame-card`, `.tgame-opt`, verdictul) e vocabularul de stil al sitului,
+// (`.tgame-card`, `.tgame-opt`, verdictul) e vocabularul de stil al site-ului,
 // pe care îl FOLOSESC fără să-l ating, ca itemul să arate la fel oriunde.
 //
 // PATRU MODURI, fiecare cu altă întrebare pusă elevului:
@@ -279,7 +279,7 @@ function verdictHtml(r, laCerere = false) {
         /* ACEEAȘI ÎNFĂȚIȘARE ȘI ACELAȘI TEXT CA LA ADMITERE DREPT, unde butonul
            ăsta există de mult (`.tgame-obsbtn`, „Vezi explicația"). N-am inventat
            altul: două butoane care fac același lucru în două jocuri ale
-           aceluiași sit n-au de ce arăta diferit. Dreptul nu e atins, doar i se
+           aceluiași site n-au de ce arăta diferit. Dreptul nu e atins, doar i se
            împrumută clasa din foaia împărțită. */
         : `<button type="button" class="tgame-obsbtn" data-act="explain">Vezi explicația</button>`;
   return `<div class="tgame-verdict ${r.isRight ? "ok" : "no"}">${r.isRight

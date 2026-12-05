@@ -4,7 +4,7 @@
 -- Cererea lui Marius (12 septembrie 2026), din pagina Conturi: „vreau să pot
 -- acorda elevilor și dreptul de a adăuga lecții. Deci aici faci un buton
 -- «Lecții»". Drumul ales: elevul scrie o lecție, profesorul o citește, o
--- îndreaptă dacă vrea și o publică; lecția publicată se vede pe sit pe loc,
+-- îndreaptă dacă vrea și o publică; lecția publicată se vede pe site pe loc,
 -- fără commit.
 --
 -- TREI HOTĂRÂRI, ca să se înțeleagă de ce arată așa:
@@ -24,7 +24,7 @@
 --    (Lecția din august, scrisă în `migrarea-si-codul-impreuna`.)
 --
 -- 3. LECȚIA PUBLICATĂ E CITITĂ DE ORICINE, inclusiv de un vizitator nelogat:
---    e conținut de învățat, ca orice altă lecție a sitului. Ce nu-i publicat
+--    e conținut de învățat, ca orice altă lecție a site-ului. Ce nu-i publicat
 --    se vede doar de autorul ei și de profesor.
 -- =========================================================
 
@@ -66,7 +66,7 @@ create table if not exists public.learn_lesson_proposals (
   status       text not null default 'in_asteptare'
                  check (status in ('in_asteptare','publicata','respinsa')),
   /* Adresa lecției publicate. Se pune ABIA la publicare, de profesor, și e
-     unică pe tot situl: două lecții cu același nume s-ar acoperi una pe alta. */
+     unică pe tot site-ul: două lecții cu același nume s-ar acoperi una pe alta. */
   slug         text unique,
   /* De ce a fost respinsă. Un refuz fără motiv nu învață pe nimeni nimic. */
   note         text,
@@ -92,7 +92,7 @@ create index if not exists learn_lesson_proposals_slug
 alter table public.learn_lesson_proposals enable row level security;
 
 /* CITIREA. Trei feluri de oameni, trei răspunsuri:
-     · oricine, chiar nelogat, vede lecțiile PUBLICATE (sunt conținut de sit);
+     · oricine, chiar nelogat, vede lecțiile PUBLICATE (sunt conținut de site);
      · autorul își vede și propunerile nehotărâte;
      · profesorul le vede pe toate. */
 drop policy if exists lesson_proposals_read on public.learn_lesson_proposals;
@@ -123,7 +123,7 @@ create policy lesson_proposals_update_own on public.learn_lesson_proposals
   with check (author_id = auth.uid() and status = 'in_asteptare' and slug is null);
 
 /* Elevul își poate retrage propunerea cât timp n-a fost citită. După ce
-   profesorul a hotărât, nu: o lecție publicată e a sitului, iar una respinsă e
+   profesorul a hotărât, nu: o lecție publicată e a site-ului, iar una respinsă e
    urma unei hotărâri. */
 drop policy if exists lesson_proposals_delete_own on public.learn_lesson_proposals;
 create policy lesson_proposals_delete_own on public.learn_lesson_proposals
@@ -309,7 +309,7 @@ $$;
 revoke all on function public.reject_lesson(uuid, text) from public;
 grant execute on function public.reject_lesson(uuid, text) to authenticated;
 
-/* O lecție publicată poate fi scoasă de pe sit fără să piară: se întoarce în
+/* O lecție publicată poate fi scoasă de pe site fără să piară: se întoarce în
    așteptare, cu adresa ștearsă, ca profesorul s-o poată îndrepta și publica
    iar. Ștergerea de tot rămâne a lui, prin politica de admin. */
 create or replace function public.unpublish_lesson(p_id uuid)

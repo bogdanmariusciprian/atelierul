@@ -1,5 +1,5 @@
 // =========================================================
-// Chatul sitului. Lucrat întâi ca probă locală (Diverse/mesagerie/), pus pe sit
+// Chatul site-ului. Lucrat întâi ca probă locală (Diverse/mesagerie/), pus pe site
 // pe 1 dec. 2026, cu aspectul ales: „Masa de lucru” (lista alături, pe ecran lat).
 // Fără buton plutitor și fără „Mesaje” sus, în antet:
 //   • oricine îl deschide din buzunarul din subsol („mă găsești aici”);
@@ -8,7 +8,7 @@
 // Mesajele vin pe loc, pe un singur canal (mesagerie-repo.js), și se adaugă câte unul,
 // fără să se redeseneze fereastra, așa că ce scrii nu se pierde. Ce se pierde cât fila
 // stă în spate ori netul cade se recuperează la revenire. Cu fila în spate: anunț pe
-// ecran (prin sw.js); cu situl închis: anunțurile Web Push (funcția chat-push).
+// ecran (prin sw.js); cu site-ul închis: anunțurile Web Push (funcția chat-push).
 // Detaliile, la fiecare funcție.
 // =========================================================
 import * as repo from "../scripts/mesagerie-repo.js";
@@ -58,7 +58,7 @@ function vazutText(t) {
 }
 
 /* ---------- bifele, ca la WhatsApp ----------
-   ceas: se trimite · o bifă gri: trimis, dar încă nu i-a ajuns (n-are situl deschis) ·
+   ceas: se trimite · o bifă gri: trimis, dar încă nu i-a ajuns (n-are site-ul deschis) ·
    două bife gri: i-a ajuns, încă nu l-a văzut · două bife albastre: l-a văzut */
 const BIFA_1 = `<path d="M1.3 6.5l3 3L10.9 2.3"/>`;
 const BIFA_2 = `<path d="M6.9 8l1.5 1.5L15 2.3"/>`;
@@ -80,7 +80,7 @@ function textBife(fel, m) {
   if (fel === "ceas") return "Se trimite…";
   if (fel === "vazut") return vazutText(m.citit);
   if (fel === "primit") return `I-a ajuns${eAzi(m.primit) ? ` la ${ora(m.primit)}` : ""}; încă nu l-a văzut`;
-  return "Trimis. Încă nu i-a ajuns: n-are situl deschis";
+  return "Trimis. Încă nu i-a ajuns: n-are site-ul deschis";
 }
 /** Bifele unui mesaj al meu: în bulă (mare) ori în listă, înaintea textului (mic). */
 export function bifeHtml(m, c, mic = false) {
@@ -142,7 +142,7 @@ const S = {
   rapide: [],
   oprire: null,
   incarcare: null,          // prima încărcare a listei (recuperarea o așteaptă)
-  lider: false,             // fila care sună când toate filele sitului stau în spate
+  lider: false,             // fila care sună când toate filele site-ului stau în spate
   sunate: new Set(),        // mesajele pentru care a sunat deja o filă din față
   deschizator: null,
   ascunsLa: 0,
@@ -153,7 +153,7 @@ const S = {
 };
 const PROASPAT_MS = 900;
 let el = null, semn = null, optiuni = {};
-// filele sitului deschise deodată își spun una alteia „am sunat deja”
+// filele site-ului deschise deodată își spun una alteia „am sunat deja”
 const fileSitului = "BroadcastChannel" in window ? new BroadcastChannel("atelier:chat") : null;
 const CHEIE_BUNA = /^(prof|u:[0-9a-f-]{36}|v:[^\s]{3,200})$/i;
 const fir = (cheie) => { if (!S.fire.has(cheie)) S.fire.set(cheie, { lista: [], maiSunt: false, gata: false, primulNecitit: null }); return S.fire.get(cheie); };
@@ -243,7 +243,7 @@ export function initMesagerie(o = {}) {
     if (e.data?.tip === "msj:deschide") deschideCheia(e.data.cheie);
   });
   navigator.serviceWorker?.startMessages?.();
-  // mai multe file ale sitului: una singură sună când toate stau în spate (Web Locks)
+  // mai multe file ale site-ului: una singură sună când toate stau în spate (Web Locks)
   if (navigator.locks?.request) navigator.locks.request("atelier-chat-lider", () => { S.lider = true; return new Promise(() => {}); }).catch(() => {});
   else S.lider = true;
   if (fileSitului) fileSitului.onmessage = ({ data }) => { if (data?.tip === "sunat" && data.id) S.sunate.add(data.id); };
@@ -258,7 +258,7 @@ export function initMesagerie(o = {}) {
     deschidereAsteptata = null;
     (S.incarcare || Promise.resolve()).then(() => deschide(d));
   }
-  // #chat=<cheie>: venit dintr-un anunț apăsat cu situl închis (sw.js deschide pagina așa;
+  // #chat=<cheie>: venit dintr-un anunț apăsat cu site-ul închis (sw.js deschide pagina așa;
   // după #, cheia nu pleacă la server: a vizitatorului are e-mailul în ea)
   const ceChat = /^#chat=(.+)$/.exec(location.hash);
   if (ceChat) {
@@ -287,9 +287,9 @@ function deschideCheia(cheie) {
 /** Pagina pe care e omul când îi scrie profesorului (profesorul o vede deasupra mesajului). */
 function paginaDeAici() {
   const titlu = (titluBaza ?? document.title).replace(/^\(\d+\+?\)\s*/, "").trim();
-  return { titlu: titlu.slice(0, 120) || "O pagină a sitului", url: (location.pathname + location.hash).slice(0, 300) };
+  return { titlu: titlu.slice(0, 120) || "O pagină a site-ului", url: (location.pathname + location.hash).slice(0, 300) };
 }
-/** Adresa paginii de unde s-a scris vine din browserul celuilalt: se folosește doar dacă e din sit. */
+/** Adresa paginii de unde s-a scris vine din browserul celuilalt: se folosește doar dacă e din site. */
 function adresaDinSit(u) {
   const s = String(u || "");
   return /^\/(?![\/\\])/.test(s) ? s : "/";
@@ -449,7 +449,7 @@ export function deschide({ de = "antet", catreProf = false, cheie = null, deschi
   else if (cheie) { S.vedere = "conv"; S.cheie = cheie; }
   else if (catreProf && !eAdmin()) { S.vedere = "conv"; S.cheie = "prof"; }
   else if (!S.deschis) { S.vedere = "lista"; S.cheie = null; }
-  // din antet (clopoțelul), fereastra stă chiar sub el (antetul sitului se strânge la derulare, deci se măsoară)
+  // din antet (clopoțelul), fereastra stă chiar sub el (antetul site-ului se strânge la derulare, deci se măsoară)
   const ancora = de === "antet" ? deschizator : null;
   const sub = ancora?.isConnected ? ancora.getBoundingClientRect().bottom + 10 : 76;
   el.style.setProperty("--msj-sus", `${Math.round(sub)}px`);
@@ -659,7 +659,7 @@ function deseneazaSetari() {
   el.querySelector(".msj__corp").innerHTML = `<div class="msj-setari">
     <label class="msj-comut"><input type="checkbox" data-setare="sunet" ${s.sunet ? "checked" : ""}><span><b>Sunet la mesaj nou</b><small>Un clinchet scurt, doar când nu ești chiar în conversația aceea.</small></span></label>
     <label class="msj-comut"><input type="checkbox" data-setare="desktop" ${s.desktop && perm === "granted" ? "checked" : ""} ${perm === "lipsa" || perm === "denied" ? "disabled" : ""}><span><b>Anunță-mă când îmi scrie cineva</b>
-      <small>${perm === "denied" ? "Browserul a blocat anunțurile pentru sit. Le poți porni din setările browserului (lacătul de lângă adresă)." : perm === "lipsa" ? "Browserul ăsta nu poate face anunțuri." : `Un anunț pe ecran (pe telefon, sus, ca la WhatsApp) când situl nu e în față${repo.poatePush() ? ", chiar și cu situl închis, cât browserul e pornit" : ""}.`}</small></span></label>
+      <small>${perm === "denied" ? "Browserul a blocat anunțurile pentru site. Le poți porni din setările browserului (lacătul de lângă adresă)." : perm === "lipsa" ? "Browserul ăsta nu poate face anunțuri." : `Un anunț pe ecran (pe telefon, sus, ca la WhatsApp) când site-ul nu e în față${repo.poatePush() ? ", chiar și cu site-ul închis, cât browserul e pornit" : ""}.`}</small></span></label>
     ${admin ? `
     <div class="msj-setare msj-setare--rapide">
       <p><b>Răspunsurile tale rapide</b><small>Le pui în mesaj cu ${IC.rapide.replace("<svg", '<svg class="msj-inline"')}, apoi le poți schimba înainte să trimiți.</small></p>
@@ -1158,7 +1158,7 @@ function semnaleaza(r, c) {
   if (!S.deschis) arataSemnul(r, c);
   const s = setari();
   if (!document.hidden) {
-    // fila din față sună și le spune celorlalte file ale sitului că a sunat
+    // fila din față sună și le spune celorlalte file ale site-ului că a sunat
     if (s.sunet) { clinchet(); fileSitului?.postMessage({ tip: "sunat", id: r.id }); }
     return;
   }
@@ -1167,7 +1167,7 @@ function semnaleaza(r, c) {
   if (peEcran) anuntPeEcran(r, cine, ce);    // anunțul are sunetul lui
   else if (s.sunet && S.lider) setTimeout(() => { if (!S.sunate.has(r.id)) clinchet(); }, 600);
 }
-/** Anunțul pe ecran trece prin sw.js: el vede toate filele sitului, îl arată o singură dată
+/** Anunțul pe ecran trece prin sw.js: el vede toate filele site-ului, îl arată o singură dată
  *  (și doar dacă nicio filă nu e în față), iar un clic aduce fila și conversația. */
 async function anuntPeEcran(r, cine, ce) {
   try {
@@ -1541,7 +1541,7 @@ async function schimbaSetarea(t) {
     el.querySelector(".msj-indemn")?.remove();
     if (!t.checked) repo.dezaboneazaPush();
     else repo.aboneazaPush().then((ok) => {
-      if (!ok && repo.poatePush()) showToast("Anunțurile merg cât situl e deschis; cele cu situl închis n-au pornit acum. Încearcă din nou mai târziu.", { kind: "info", duration: 4600 });
+      if (!ok && repo.poatePush()) showToast("Anunțurile merg cât site-ul e deschis; cele cu site-ul închis n-au pornit acum. Încearcă din nou mai târziu.", { kind: "info", duration: 4600 });
     });
   }
 }
@@ -1576,7 +1576,7 @@ async function trimiteVizitator(f) {
 }
 
 /* =========================================================
-   Pe sit, în plus față de probă
+   Pe site, în plus față de probă
    ========================================================= */
 /** Nivelul de pe bara de progres (deschide șabloanele mai rare). */
 function nivelMeu() {
@@ -1647,7 +1647,7 @@ function indemnHtml(c) {
   if (setari().desktop && Notification.permission === "granted") return "";
   try { if (localStorage.getItem(cheieIndemn())) return ""; } catch { /* nimic */ }
   if (!eAdmin() && !(c.tip === "prof" && fir(c.cheie).lista.some((m) => m.mine && m.id))) return "";
-  const t = eAdmin() ? "Află pe loc când îți scrie un elev, chiar cu situl în spate." : "Află pe loc când îți răspunde profesorul, chiar cu situl în spate.";
+  const t = eAdmin() ? "Află pe loc când îți scrie un elev, chiar cu site-ul în spate." : "Află pe loc când îți răspunde profesorul, chiar cu site-ul în spate.";
   return `<div class="msj-indemn" role="note"><span>${t}</span>
     <button type="button" class="msj-link" data-act="porneste-anunturi">Pornește anunțurile</button>
     <button type="button" class="msj-ic msj-ic--mic" data-act="fara-indemn" aria-label="Nu acum" title="Nu acum">${IC.x}</button></div>`;
@@ -1668,7 +1668,7 @@ async function pornesteAnunturile(b) {
   }
   puneSetare("desktop", true);
   const ok = await repo.aboneazaPush();
-  showToast(ok ? "Gata: afli pe loc când îți scrie cineva, chiar cu situl închis." : "Gata: afli pe loc când îți scrie cineva, cât situl e deschis.", { kind: "success", duration: 3600 });
+  showToast(ok ? "Gata: afli pe loc când îți scrie cineva, chiar cu site-ul închis." : "Gata: afli pe loc când îți scrie cineva, cât site-ul e deschis.", { kind: "success", duration: 3600 });
 }
 
 /* =========================================================

@@ -380,9 +380,9 @@ export async function scrieVizitator({ nume = "", email = "", text = "", capcana
 }
 
 /* ---------- prezența și „de obicei răspunde…” ---------- */
-/** Prezența o ține presence.js (un puls pe minut, în tot situl). */
+/** Prezența o ține presence.js (un puls pe minut, în tot site-ul). */
 export function semnal() {}
-/** Când a fost văzut ultima oară pe sit (ms; 0 = nu se știe). */
+/** Când a fost văzut ultima oară pe site (ms; 0 = nu se știe). */
 export async function vazutLa(id) {
   if (!id || !UUID.test(id)) return 0;
   const { data } = await supabase.from("profiles").select("last_seen_at").eq("id", id).maybeSingle();
@@ -492,7 +492,7 @@ export function uita() {
 }
 
 /* =========================================================
-   Anunțurile cu situl închis (Web Push). Abonarea e a browserului; baza ține
+   Anunțurile cu site-ul închis (Web Push). Abonarea e a browserului; baza ține
    minte al cui cont e (chat_aboneaza), ca să știe cui îi duce anunțul.
    ========================================================= */
 const cheieServer = () => {

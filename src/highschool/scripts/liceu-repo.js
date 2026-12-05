@@ -144,7 +144,7 @@ export async function fetchPlan(clasa) {
  * NU TRECE PRIN PLASĂ. Celelalte cereri de aici își țin ultimul răspuns în
  * browser, ca să meargă și fără net; o fișă are între 200 KB și 4 MB, iar nouă
  * dintre ele ar fi umplut memoria browserului de câteva ori peste ce-i dă el
- * voie unui sit. Cine are nevoie de ea o cere din nou.
+ * voie unui site. Cine are nevoie de ea o cere din nou.
  *
  * Întoarce textul paginii, nu o adresă: găleata e privată, deci fișierul nu are
  * o adresă pe care s-o poată deschide cineva. Vine ca text și se face adresă

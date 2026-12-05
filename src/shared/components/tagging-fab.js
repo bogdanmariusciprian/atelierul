@@ -2,7 +2,7 @@
 // „Etichetare cuvinte fonetică din #LaTablă" — comutatoarele profesorului, pe elev.
 //
 // CE S-A SCHIMBAT ȘI DE CE. Până la 28 august 2026 butonul ăsta era un singur
-// da/nu pentru tot situl: îl deschideai, și puteau eticheta toți elevii de la
+// da/nu pentru tot site-ul: îl deschideai, și puteau eticheta toți elevii de la
 // meditații deodată. Numai că Marius lucrează cu câte un elev, nu cu toți, așa
 // că a cerut același tipar ca la explicații: deschizi butonul, vezi lista, și
 // pornești pe cine stă cu tine. Îngăduința s-a mutat din `app_flags` în coloana

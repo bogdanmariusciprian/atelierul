@@ -2,7 +2,7 @@
 // LECȚIILE PROPUSE DE ELEVI (migrarea 0089).
 //
 // Elevul cu dreptul dat de profesor scrie o lecție; profesorul o citește, o
-// îndreaptă dacă vrea și o publică. Lecția publicată se vede pe sit, la
+// îndreaptă dacă vrea și o publică. Lecția publicată se vede pe site, la
 // `/lectii/propuse/#adresa-ei`, fără commit.
 //
 // DE CE E UN FIȘIER AL LUI, și nu încă o bucată în `events-repo.js`: acolo stă
@@ -206,12 +206,12 @@ export async function rejectLesson(id, note) {
   return { ok: true };
 }
 
-/** Scoate lecția de pe sit fără s-o piardă: se întoarce în așteptare. */
+/** Scoate lecția de pe site fără s-o piardă: se întoarce în așteptare. */
 export async function unpublishLesson(id) {
   const { data, error } = await supabase.rpc("unpublish_lesson", { p_id: id });
   if (error) {
     console.warn("unpublishLesson:", error.message);
-    return { ok: false, message: "N-am putut scoate lecția de pe sit." };
+    return { ok: false, message: "N-am putut scoate lecția de pe site." };
   }
   if (data?.error) return { ok: false, message: data.error };
   return { ok: true };
@@ -220,7 +220,7 @@ export async function unpublishLesson(id) {
 /* ---------- lecțiile publicate ---------- */
 
 /** Toate lecțiile publicate, pentru lista de lecții. Citibile de oricine,
- *  inclusiv de un vizitator nelogat: sunt conținut de sit. */
+ *  inclusiv de un vizitator nelogat: sunt conținut de site. */
 export async function publishedLessons() {
   const { data, error } = await supabase
     .from("learn_lesson_proposals")

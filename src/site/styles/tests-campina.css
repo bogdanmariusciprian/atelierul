@@ -394,7 +394,7 @@
    totul, iar elevul crede că nu există.
 
    De aceea, orice lucru care trebuie CITIT nu ia culoarea brută, ci `--cap-lum`:
-   aceeași culoare amestecată cu alb, cum își face și situl accentul de consolă.
+   aceeași culoare amestecată cu alb, cum își face și site-ul accentul de consolă.
    Fundalurile păstrează bruta, unde întunericul e tocmai ce se vrea. */
 .cmp-cap-scena, .cmp-cap { --cap-lum: color-mix(in srgb, var(--cap, #0f766e) 45%, #ffffff); }
 

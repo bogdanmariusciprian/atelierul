@@ -23,7 +23,7 @@
 // RUTELE. Fiecare intrare are o adresă `#admin/...`, ca să meargă legăturile din
 // afară și butonul „înapoi". Adresele vechi (`#admin/moderare`,
 // `#admin/utilizatori`, `#admin/prezentare`) rămân în picioare: sunt scrise în
-// bara sitului și în cardurile de pe dashboard, iar o adresă moartă e o pagubă
+// bara site-ului și în cardurile de pe dashboard, iar o adresă moartă e o pagubă
 // tăcută. Content Romanian, identifiers English.
 // =========================================================
 import { LESSONS } from "../../shared/scripts/lessons-index.js";

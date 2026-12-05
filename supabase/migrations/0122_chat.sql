@@ -1,8 +1,8 @@
 -- =========================================================
--- 0122 · CHATUL: mesageria nouă, pe sit
+-- 0122 · CHATUL: mesageria nouă, pe site
 --
 -- Cererea lui Marius (1 decembrie 2026): chatul lucrat local (Diverse/mesagerie/,
--- varianta 9, „Masa de lucru”) trece pe sit, în locul mesageriei vechi, „cât mai
+-- varianta 9, „Masa de lucru”) trece pe site, în locul mesageriei vechi, „cât mai
 -- fiabil: fără întârzieri”, cu mesajele venite pe loc, ca pe Facebook ori WhatsApp,
 -- chiar dacă fila e în spate ori Chrome e strâns în bară.
 --
@@ -30,7 +30,7 @@
 -- 3. VIZITATORUL (fără cont): cel mult 3 mesaje pe oră de pe o adresă de e-mail și
 --    6 de pe același calculator (după IP, păstrat doar ca amprentă md5, o zi).
 --
--- 4. ANUNȚURILE CU SITUL ÎNCHIS (Web Push): fiecare browser care a spus „da”
+-- 4. ANUNȚURILE CU SITE-UL ÎNCHIS (Web Push): fiecare browser care a spus „da”
 --    anunțurilor are un rând în push_abonamente. La un mesaj nou, baza cheamă
 --    funcția chat-push (pg_net, fără să aștepte), care îl trimite criptat prin
 --    serviciul de anunțuri al browserului (Google, Mozilla, Apple). Cheile (VAPID)
@@ -413,7 +413,7 @@ create policy chat_poze_citire on storage.objects for select to authenticated
                 where m.image_path = storage.objects.name and m.withdrawn_at is null
                   and (m.recipient_id = auth.uid() or (m.to_admin and public.is_admin_user())))));
 
--- ---------- 4. anunțurile cu situl închis (Web Push) ----------
+-- ---------- 4. anunțurile cu site-ul închis (Web Push) ----------
 create extension if not exists pg_net with schema extensions;
 
 create table if not exists public.push_abonamente (

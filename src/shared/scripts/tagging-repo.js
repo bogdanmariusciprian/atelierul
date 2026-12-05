@@ -12,7 +12,7 @@
 // trăiește în browser se ocolește cu unealta de dezvoltare. Ce se face aici e
 // numai ca elevul să nu vadă un buton care oricum n-ar merge.
 //
-// ÎNGĂDUINȚA E A ELEVULUI, NU A SITULUI (din 28 august 2026, migrarea 0088).
+// ÎNGĂDUINȚA E A ELEVULUI, NU A SITE-ULUI (din 28 august 2026, migrarea 0088).
 // Stătea într-un singur da/nu pentru toată lumea (`app_flags['pupil_tagging']`):
 // îl ridicai, și puteau eticheta toți elevii de la meditații deodată. Numai că
 // Marius lucrează cu câte un elev, deci acum fiecare are comutatorul lui, în

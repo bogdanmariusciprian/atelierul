@@ -13,7 +13,7 @@
 --
 -- 2. LECȚII ȘI PAGINI. În fiecare clasă, lecții; fiecare lecție are paginile
 --    ei de tablă și un material (o lecție HTML de-a profesorului ori o pagină
---    a sitului), arătat în fila „Material".
+--    a site-ului), arătat în fila „Material".
 --
 -- 3. NIMENI NU CITEȘTE DIRECT DIN TABELE, afară de admin. Vizitatorul primește
 --    doar prin funcțiile de mai jos, care îi cer codul clasei.

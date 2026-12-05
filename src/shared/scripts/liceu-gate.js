@@ -8,7 +8,7 @@
 // butonul „L" care se ascunde și fereastra de peste modul.
 //
 // DE CE STĂ ÎN `shared` ȘI NU ÎN MODUL. Îl întreabă două părți care n-au nimic
-// una cu alta: bara sitului, pe fiecare pagină, ca să știe dacă pune „L"-ul; și
+// una cu alta: bara site-ului, pe fiecare pagină, ca să știe dacă pune „L"-ul; și
 // modulul însuși, ca să știe dacă desenează ori arată fereastra. Scris în modul,
 // bara ar fi tras după ea tot depozitul lui.
 //

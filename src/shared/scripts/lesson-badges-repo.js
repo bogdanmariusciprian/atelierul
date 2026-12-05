@@ -1,6 +1,6 @@
 // =========================================================
 // Semnul „BAC" pe lecții (0103). Un rând în `lectii_bac` = o lecție marcată,
-// după slug-ul ei stabil. Îl citește oricine (e conținut de sit), îl pune și
+// după slug-ul ei stabil. Îl citește oricine (e conținut de site), îl pune și
 // îl scoate doar adminul; regula o ține baza, nu pagina.
 // =========================================================
 import { supabase } from "./supabase-client.js";

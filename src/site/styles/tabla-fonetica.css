@@ -2,9 +2,9 @@
    #LaTablă, fonetică: tabla de lucru.
 
    Cuvânt -> despărțire în silabe -> transcriere -> tipul sunetelor.
-   Unealta are tema ei, alta decât a sitului, fiindcă e un spațiu de lucru
+   Unealta are tema ei, alta decât a site-ului, fiindcă e un spațiu de lucru
    pe tot ecranul: fundal deschis, tablă albă, fără nimic în jur. De-aia nu
-   încarcă `main.css` și nu împrumută variabilele sitului.
+   încarcă `main.css` și nu împrumută variabilele site-ului.
    ========================================================= */
 
   /* ============ Variabile de temă ============ */
@@ -775,7 +775,7 @@
   }
 
 /* ============ Întoarcerea la lecție ============
-   Tabla e un spațiu de lucru, nu o pagină de citit: n-are bara sitului,
+   Tabla e un spațiu de lucru, nu o pagină de citit: n-are bara site-ului,
    fiindcă meniul ar fura din înălțimea tablei. Rămâne o singură ieșire,
    discretă, în capătul din stânga al capului de pagină. */
 .tb-inapoi {

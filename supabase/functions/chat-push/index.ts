@@ -1,13 +1,13 @@
 // =========================================================
 // chat-push: anunțul unui mesaj nou, trimis în browserele omului (Web Push),
-// ca să-l afle și cu situl închis ori cu Chrome strâns în bară.
+// ca să-l afle și cu site-ul închis ori cu Chrome strâns în bară.
 //
 // O cheamă baza (0122, chat_push_anunta), la fiecare mesaj nou al cuiva care are
 // anunțurile pornite: { id } plus parola din push_config, în antetul x-chat-secret.
 // Funcția citește mesajul, află cui îi e adresat (profesorului, ori elevului), și
 // trimite anunțul, criptat (RFC 8291) și semnat (VAPID, RFC 8292), prin serviciul
 // de anunțuri al fiecărui browser. Un browser care nu mai vrea anunțuri (404, 410)
-// e scos din listă. Pagina (sw.js) arată anunțul doar dacă situl nu e chiar în față.
+// e scos din listă. Pagina (sw.js) arată anunțul doar dacă site-ul nu e chiar în față.
 // =========================================================
 import * as webpush from "jsr:@negrel/webpush@0.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2";

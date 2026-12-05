@@ -2,7 +2,7 @@
 -- 0121 · TABLA DE REDACTARE, CEA NOUĂ: „Ora cu elevul”
 --
 -- Cererea lui Marius (1 decembrie 2026): tabla aleasă și șlefuită local
--- (Diverse/tabla-redactare-modele/v01-simplu.html) trece pe sit, în locul
+-- (Diverse/tabla-redactare-modele/v01-simplu.html) trece pe site, în locul
 -- tablei de până acum (0106–0112), pe care o găsea „foarte, foarte greoaie”.
 --
 -- CE SE SCHIMBĂ. Până acum era o singură tablă live, văzută de toți, din care

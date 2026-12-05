@@ -55,7 +55,7 @@ function cand(p) {
   if (!p.date || p.slot == null) return "";
   const zi = new Date(`${p.date}T12:00:00`).toLocaleDateString("ro-RO", { weekday: "long", day: "numeric", month: "long" });
   const acum = locAcum(), loc = [p.date, p.slot];
-  const timp = dupa(loc, acum) ? "apare" : loc[0] === acum[0] && loc[1] === acum[1] ? "e pe sit acum" : "a apărut";
+  const timp = dupa(loc, acum) ? "apare" : loc[0] === acum[0] && loc[1] === acum[1] ? "e pe site acum" : "a apărut";
   return `${timp}: ${zi}, de la ${ORE_TURE[p.slot]}`;
 }
 
@@ -122,7 +122,7 @@ function desen() {
       : `<p class="cq-gol">Nimic aici${stare.dom || stare.cauta ? " (vezi filtrele)" : ""}.</p>`;
   radacina.innerHTML = `
     <div class="cq-sus">
-      <p class="cq-info">Așteaptă în coadă: <b>${coada.length}</b> ${coada.length === 1 ? "provocare" : "provocări"}${panaLa ? `, până pe ${esc(panaLa)}` : ""}. Pe sit apar trei pe zi: de la ${ORE_TURE.join(", de la ")}.</p>
+      <p class="cq-info">Așteaptă în coadă: <b>${coada.length}</b> ${coada.length === 1 ? "provocare" : "provocări"}${panaLa ? `, până pe ${esc(panaLa)}` : ""}. Pe site apar trei pe zi: de la ${ORE_TURE.join(", de la ")}.</p>
       <div class="cq-file">
         ${[["nou", "De lucru"], ["acceptat", "Acceptate"], ["respins", "Respinse"]].map(([k, et]) => `<button class="cq-chip${stare.fila === k ? " on" : ""}" data-fila="${k}">${et} <small>${nr(k)}</small></button>`).join("")}
         <span class="cq-sp"></span>

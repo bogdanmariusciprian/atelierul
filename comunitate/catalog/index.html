@@ -724,7 +724,7 @@ table.rezumat thead th { color: var(--sters); font-weight: 600; font-size: 12px;
   #tipar .r-gol { display: none; }
 }
 
-/* ---------- pe sit ---------- */
+/* ---------- pe site ---------- */
 .inapoi {
   display: grid; place-items: center; width: 32px; height: 32px; margin-right: -6px; flex: none;
   border-radius: 9px; color: var(--sters); text-decoration: none;
@@ -762,7 +762,7 @@ body.inchis .lucru { grid-template-columns: minmax(0, 1fr); }
 </head>
 <body class="inchis">
 <header class="bara">
-  <a class="inapoi" id="inapoi" href="/" title="Înapoi pe sit" aria-label="Înapoi pe sit"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+  <a class="inapoi" id="inapoi" href="/" title="Înapoi pe site" aria-label="Înapoi pe site"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
   <div class="marca">
     <span class="marca__semn" aria-hidden="true">N</span>
     <div><b>Note și evaluări</b><small id="anScolar">2026-2027</small></div>
@@ -810,7 +810,7 @@ body.inchis .lucru { grid-template-columns: minmax(0, 1fr); }
 <script>
 "use strict";
 /* =========================================================
-   Note și evaluări: catalogul de lucru al profesorului, pe sit.
+   Note și evaluări: catalogul de lucru al profesorului, pe site.
 
    Datele stau într-un singur obiect (S.date), salvat:
      1. în cont (tabelul catalog_note, migrarea 0124), ca să-l găsești de pe
@@ -1374,7 +1374,7 @@ function randeazaClase() {
 function randeazaInceput() {
   $("#scena").innerHTML = `<div class="inceput"><div class="cartonas">
     <h1>Catalogul tău de lucru</h1>
-    <p>Aici ții elevii, lucrările și notele, cu observațiile tale, și vezi dintr-o privire ce ai trecut în catalog și ce nu. Notele stau în contul tău de pe sit, unde le vezi doar tu, de pe orice calculator ori telefon. O copie rămâne și în acest browser, ca să meargă și fără internet.</p>
+    <p>Aici ții elevii, lucrările și notele, cu observațiile tale, și vezi dintr-o privire ce ai trecut în catalog și ce nu. Notele stau în contul tău de pe site, unde le vezi doar tu, de pe orice calculator ori telefon. O copie rămâne și în acest browser, ca să meargă și fără internet.</p>
     <div class="optiuni">
       <button class="optiune" type="button" data-act="import"><b>Importă din Excel</b><span>Aduc clasele, elevii și notele din „Note - Catalog.xlsm”.</span></button>
       <button class="optiune" type="button" data-meniu="deschide"><b>Deschide un fișier de note</b><span>Un .json salvat de catalog, de exemplu cel din Google Drive.</span></button>
@@ -3558,7 +3558,7 @@ window.atelierEvaluari = { importaDinBuffer, stare: () => S, citesteScris, cont:
 </script>
 
 <!-- =========================================================
-     CONTUL. Catalogul stă și în baza sitului (catalog_note, 0124), doar pentru admin.
+     CONTUL. Catalogul stă și în baza site-ului (catalog_note, 0124), doar pentru admin.
      · La deschidere verific contul: doar profesorul vede catalogul.
      · Apoi potrivesc browserul cu contul: dacă în cont e o variantă nouă (de pe alt
        dispozitiv), o aduc; dacă aici e ceva netrimis, îl trimit.
@@ -3575,7 +3575,7 @@ window.atelierEvaluari = { importaDinBuffer, stare: () => S, citesteScris, cont:
   const ia = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const pune = (k, v) => { try { localStorage.setItem(k, v); } catch { /* nimic */ } };
 
-  /* „← Înapoi”: dacă ai venit de pe sit, te duce exact acolo; altfel, pe prima pagină. */
+  /* „← Înapoi”: dacă ai venit de pe site, te duce exact acolo; altfel, pe prima pagină. */
   document.getElementById("inapoi")?.addEventListener("click", (ev) => {
     let deAici = false;
     try { deAici = new URL(document.referrer).origin === location.origin; } catch { /* nimic */ }
@@ -3678,8 +3678,8 @@ window.atelierEvaluari = { importaDinBuffer, stare: () => S, citesteScris, cont:
 
     const nuEProfesorul = (sesiune) => {
       C.uita();
-      if (sesiune) C.inchide("Catalogul e doar al profesorului", "Contul cu care ești acum pe sit nu are acces la catalog.");
-      else C.inchide("Intră în cont", 'Catalogul se deschide după ce intri în cont pe sit. <a href="/">Mergi pe sit</a>');
+      if (sesiune) C.inchide("Catalogul e doar al profesorului", "Contul cu care ești acum pe site nu are acces la catalog.");
+      else C.inchide("Intră în cont", 'Catalogul se deschide după ce intri în cont pe site. <a href="/">Mergi pe site</a>');
     };
 
     async function verificaContul() {

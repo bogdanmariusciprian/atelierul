@@ -48,7 +48,7 @@ export async function initLiceuToggle(basePath = "") {
   if (window.__liceuToggleOn) return;
   if (!isAdmin()) return;
   /* În modul nu-l punem: acolo ești deja înăuntru, iar pagina n-are bara
-     sitului și nici rândul de butoane plutitoare. */
+     site-ului și nici rândul de butoane plutitoare. */
   if (window.location.pathname.replace(/\/+$/, "") === "/liceu") return;
   window.__liceuToggleOn = true;
 

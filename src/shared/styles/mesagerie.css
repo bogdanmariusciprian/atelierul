@@ -1,5 +1,5 @@
 /* =========================================================
-   Chatul (mesageria sitului), din proba locală Diverse/mesagerie/ (1 dec. 2026).
+   Chatul (mesageria site-ului), din proba locală Diverse/mesagerie/ (1 dec. 2026).
    Fereastra e o foaie de hârtie, cu numele scrise de mână, ca biletul din buzunar;
    bulele sunt liniștite, iar culoarea rămâne pentru ce contează.
    Întâi felul de bază al ferestrei, apoi „Masa de lucru” (varianta 9, cea aleasă de
@@ -670,7 +670,7 @@
 .msj[data-v="9"]:is([data-vedere="conv"], [data-vedere="nou"], [data-vedere="setari"]) .msj__cap { padding-left: 3px; }
 .msj[data-v="9"] .msj__titlu { font-size: 1.3rem; }
 .msj[data-v="9"] .msj__titlu--nume { font-size: 1.22rem; padding-bottom: 1px; }
-/* „Chat”: cu literele obișnuite ale sitului, nu de mână */
+/* „Chat”: cu literele obișnuite ale site-ului, nu de mână */
 .msj[data-v="9"][data-vedere="lista"] .msj__titlu,
 .msj-sina__titlu { font-family: var(--font-body); font-size: 0.95rem; font-weight: 700; letter-spacing: 0; line-height: 1.2; color: var(--color-text); text-shadow: none; }
 .msj[data-v="9"] .msj__cap .msj-ic { width: 26px; height: 26px; }

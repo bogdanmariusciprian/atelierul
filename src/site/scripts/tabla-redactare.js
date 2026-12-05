@@ -2,7 +2,7 @@
 // #LaTablă, redactare: de la 5 la 18 enunțuri. „Ora cu elevul.”
 //
 // Tabla aleasă de Marius dintre modelele din Diverse/tabla-redactare-modele
-// (v01-simplu.html, „Ora cu elevul”, varianta simplă) și trecută pe sit pe
+// (v01-simplu.html, „Ora cu elevul”, varianta simplă) și trecută pe site pe
 // 1 decembrie 2026, în locul tablei de dinainte, pe care o găsea greoaie.
 //
 // CINE CE VEDE

@@ -1058,7 +1058,7 @@
   }
 
   /* Puntea spre cont, pusă de pagină. Lipsește doar dacă aplicația e deschisă
-     de una singură, în afara sitului; atunci ne purtăm ca la un vizitator. */
+     de una singură, în afara site-ului; atunci ne purtăm ca la un vizitator. */
   const punte = () => window.qwzkyBoards || null;
 
   /* Numele lucrării: data și ora salvării. Numărul de ordine îl pune lista. */

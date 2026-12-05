@@ -11,7 +11,7 @@
 -- în `learn_`, `forum_` ori `tests_`, care sunt despre ce văd elevii.
 --
 -- CINE VEDE. NIMENI în afară de profesor, nici măcar la citire. E singurul tabel
--- din tot situl cu regula asta, și e o deosebire care contează: banca de material
+-- din tot site-ul cu regula asta, și e o deosebire care contează: banca de material
 -- e deschisă la citire (0079), fiindcă e material de lucru; aici sunt gândurile
 -- lui de lucru, care n-au de ce ajunge sub ochii nimănui. De-aia nici nu există
 -- politică pentru `anon`, iar `select` nu e dat rolului acela.

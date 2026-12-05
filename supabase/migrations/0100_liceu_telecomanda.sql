@@ -3,7 +3,7 @@
 --
 -- Marius conduce lecția de pe laptop, iar tabla o urmează. Împingerea aceea
 -- trece printr-un canal Supabase Realtime – singura țeavă prin care poate veni
--- ceva din afară într-un sit care stă pe GitHub Pages, fără server al lui.
+-- ceva din afară într-un site care stă pe GitHub Pages, fără server al lui.
 --
 -- 1. CONDUCE UNUL, URMEAZĂ ORICINE. Asta e împărțirea, și e toată paza:
 --    SCRIE numai profesorul – nimeni altcineva nu poate mișca tabla;

@@ -143,7 +143,7 @@ syncCurrentUser();
 //
 // Stă în `session.js` fiindcă e o întrebare de identitate („al cui e?"), și
 // fiindcă ăsta e singurul modul pe care-l cheamă absolut toate paginile,
-// inclusiv cele două table, care nu încarcă bara sitului.
+// inclusiv cele două table, care nu încarcă bara site-ului.
 // =========================================================
 
 /** Cine e acum, ca nume de sertar. Nedeconectat ori nelogat: „invitat". */

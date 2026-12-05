@@ -3,7 +3,7 @@
 //
 // Se încarcă drept modul, DUPĂ ce poarta de prelansare a spus „poți intra".
 // Fiind modul, nu mai varsă nimic în fereastra globală: tot ce e mai jos
-// rămâne închis aici, deci nu se poate ciocni cu restul sitului.
+// rămâne închis aici, deci nu se poate ciocni cu restul site-ului.
 // =========================================================
 
 /* ==========================================================================

@@ -3,7 +3,7 @@
 //
 // Un canal Supabase Realtime, pe care scrie numai profesorul, dar îl poate
 // asculta oricine intră în modul – și tabla, care nu e logată în niciun cont, și
-// un elev care vrea lecția pe ecranul lui (migrarea 0100). Situl stă pe GitHub
+// un elev care vrea lecția pe ecranul lui (migrarea 0100). Site-ul stă pe GitHub
 // Pages, fără server al lui, deci ăsta e singurul drum pe care poate veni o
 // împingere din afară într-o filă deschisă.
 //

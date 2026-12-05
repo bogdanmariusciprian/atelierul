@@ -2,9 +2,9 @@
 // PAGINA-ȘABLON A LECȚIILOR SCRISE DE ELEVI (0089 + 0090).
 //
 // O SINGURĂ PAGINĂ pentru toate lecțiile publicate, nu câte un fișier de
-// fiecare. Marius a ales așa („pe sit, pe loc, dintr-o pagină-șablon"), și e
+// fiecare. Marius a ales așa („pe site, pe loc, dintr-o pagină-șablon"), și e
 // alegerea bună: o lecție publicată de profesor din panou n-are cum să nască un
-// fișier în depozit, fiindcă situl stă pe GitHub Pages, iar fișierele se nasc
+// fișier în depozit, fiindcă site-ul stă pe GitHub Pages, iar fișierele se nasc
 // numai la un commit. Textul vine din bază, la deschiderea paginii.
 //
 // FĂRĂ HASH e lista lecțiilor publicate; cu `#adresa-ei` e lecția.
@@ -106,7 +106,7 @@ function negasitHtml() {
   return `
     <div class="pl-gol">
       <h1>Lecția asta nu se găsește</h1>
-      <p>Ori a fost scoasă de pe sit, ori adresa e greșită.</p>
+      <p>Ori a fost scoasă de pe site, ori adresa e greșită.</p>
       <p><a class="btn btn--ghost" href="#">Lecțiile scrise de elevi</a></p>
     </div>`;
 }

@@ -25,7 +25,7 @@ const BLOCURI = new Set(["p", "h2", "h3", "ul", "ol", "li", "blockquote"]);
 const INLINE = new Set(["b", "i", "u", "s", "sup", "sub", "mark", "br"]);
 
 /* Clasele îngăduite, tot ca listă albă: fără ea, `class` ar fi o ușă deschisă
-   spre orice regulă de stil din sit. */
+   spre orice regulă de stil din site. */
 const CLASE = new Set(["mic", "al-stanga", "al-centru", "al-dreapta"]);
 
 /* Numele vechi ale aceleiași formatări, ca un text scris cu altă unealtă (ori
@@ -140,7 +140,7 @@ export const execStrike = () => porunca("strikeThrough");
 
 /** Treapta de text: titlu mare, titlu mic, text obișnuit, text mărunt.
  *  Marius a ales trepte, nu mărimi libere în puncte: așa lecțiile seamănă
- *  între ele și cu restul sitului, iar pe telefon se așază singure. */
+ *  între ele și cu restul site-ului, iar pe telefon se așază singure. */
 export function execTreapta(treapta) {
   const bloc = treapta === "titlu-mare" ? "h2" : treapta === "titlu-mic" ? "h3" : "p";
   porunca("formatBlock", `<${bloc}>`);

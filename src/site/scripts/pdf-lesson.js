@@ -2,7 +2,7 @@
 // PAGINA-ȘABLON A LECȚIILOR PDF (0105), la `lectii/pdf/#adresa`.
 //
 // O SINGURĂ PAGINĂ pentru toate PDF-urile, ca la lecțiile scrise de elevi: un
-// PDF urcat din panou n-are cum să nască un fișier în depozit (situl stă pe
+// PDF urcat din panou n-are cum să nască un fișier în depozit (site-ul stă pe
 // GitHub Pages, iar fișierele se nasc numai la un commit).
 //
 // PAGINILE SE DESENEAZĂ CU PDF.JS, nu cu vizualizatorul browserului: pe Android

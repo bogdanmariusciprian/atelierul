@@ -44,7 +44,7 @@ comment on column public.school_fise.ordine is
 
 -- ---------- 2. rândurile de acum ----------
 /* Toate cele de până azi sunt HTML-uri, și se vede din coada numelui ori din
-   calea din sit. Se scrie o singură dată, și numai unde n-a scris nimeni ceva
+   calea din site. Se scrie o singură dată, și numai unde n-a scris nimeni ceva
    între timp. */
 update public.school_fise
    set format = 'pdf'

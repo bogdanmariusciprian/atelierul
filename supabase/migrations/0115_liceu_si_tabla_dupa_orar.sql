@@ -9,7 +9,7 @@
 --     deschis Liceul, dacă profesorul a lăsat-o „Deschisă" și dacă e ora
 --     clasei după orar (±2 minute). Profesorul intră oricând.
 --
--- PAGINA ADMITERII LA DREPT NU SE ATINGE. Bara sitului (cu „L"-ul și butonul
+-- PAGINA ADMITERII LA DREPT NU SE ATINGE. Bara site-ului (cu „L"-ul și butonul
 -- „Liceu") citește semnul scris de mână din `school_config`, nu funcția de mai
 -- jos; semnul acela rămâne cum era. Se schimbă doar `liceu_deschis()`, pe care
 -- o întreabă politicile Liceului și pagina modulului.

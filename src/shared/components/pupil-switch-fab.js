@@ -1,7 +1,7 @@
 // =========================================================
 // BUTONUL PLUTITOR CU COMUTATOARE PE ELEV — scris o singură dată.
 //
-// LA CE E BUN. Profesorul dă îngăduințe pe om, nu pe tot situl: „elevul ăsta
+// LA CE E BUN. Profesorul dă îngăduințe pe om, nu pe tot site-ul: „elevul ăsta
 // îmi transmite explicații", „elevul ăsta poate eticheta cuvinte". Butonul stă
 // pe orice pagină, se deschide într-o listă scurtă cu elevii de la meditații și
 // un comutator la fiecare.
