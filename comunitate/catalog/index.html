@@ -174,7 +174,8 @@ svg.ic { width: 16px; height: 16px; flex: none; }
 .fila-loc { position: relative; display: inline-flex; align-items: center; border-radius: 8px 8px 0 0; }
 .fila-loc:hover { background: var(--suprafata-2); }
 .fila-loc .fila:hover { background: none; }
-.semne-cl { display: inline-flex; gap: 3px; margin: 0 12px 0 -8px; }
+/* Semnele intră puțin peste marginea filei; stau deasupra ei, ca să se aprindă de oriunde din cerc. */
+.semne-cl { position: relative; z-index: 1; display: inline-flex; gap: 3px; margin: 0 12px 0 -8px; }
 .semn {
   display: inline-grid; place-items: center; width: 17px; height: 17px; padding: 0;
   border: 1px solid transparent; border-radius: 50%; font-size: 11px; font-weight: 800; line-height: 1; cursor: pointer;
@@ -2457,9 +2458,13 @@ function inapoiLaTabel(dr) {
   else { randeazaPanou(); focusSel(); }
 }
 /* Scrie în celulă ce ai tastat. Întoarce true (s-a schimbat), false (nimic de schimbat) ori „gresit”. */
-/* O notă scrisă cu zecimale („6,50”) se trece și la observații, ca „-6,50” (cerut pe 5 dec. 2026):
-   în tabel se vede doar nota rotunjită, iar așa rămâne scris ce ai pus. La cele punctate, nu. */
-const cuZecimale = (t, ev) => !ev.max && /\d[.,]\d/.test(t);
+/* Ce se trece singur la observații din ce scrii în tabel (cerut pe 5 dec. 2026), fiindcă în tabel se
+   vede doar nota rotunjită: o notă cu zecimale, cum ai scris-o („6,50”, ca „-6,50”); la lucrările
+   punctate, punctele („25 din 30 p.”). Notele întregi („7”), nu. */
+function scrisLaObs(t, ev, c) {
+  if (ev.max) return c?.p != null ? `${fmt(c.p)} din ${fmt(ev.max)} p.` : "";
+  return /\d[.,]\d/.test(t) ? t : "";
+}
 function scrieInCelula(cl, ev, el, text, { randare = true } = {}) {
   const vechi = nota(cl, ev.id, el.id);
   const t = text.trim();
@@ -2474,7 +2479,7 @@ function scrieInCelula(cl, ev, el, text, { randare = true } = {}) {
     const c = citesteScris(t, ev);
     const v = c && !c.afara && !c.st ? c.fin ?? c.v : null;
     if (v == null) { toast(`„${t}”: scrie o notă între 1 și 10 (după ea, dacă vrei, o observație).`); return "gresit"; }
-    fa("notă", () => { const n = asiguraNota(cl, ev.id, el.id); (n.lista ||= []).push({ id: id(), v, data: azi(), obs: c.obs ? t.replace(/^\d+(?:[.,]\d+)?\s+/, "") : cuZecimale(t, ev) ? t : "", cat: "netrecuta" }); }, { randare });
+    fa("notă", () => { const n = asiguraNota(cl, ev.id, el.id); (n.lista ||= []).push({ id: id(), v, data: azi(), obs: c.obs ? t.replace(/^\d+(?:[.,]\d+)?\s+/, "") : scrisLaObs(t, ev, c), cat: "netrecuta" }); }, { randare });
     return true;
   }
   if (!t) {
@@ -2493,7 +2498,7 @@ function scrieInCelula(cl, ev, el, text, { randare = true } = {}) {
   fa("notă", () => {
     const n = asiguraNota(cl, ev.id, el.id);
     n.v = citita.v; n.p = citita.p; n.fin = citita.fin; n.st = citita.st; n.lam = null;
-    n.obs = adaugaLaObs(n.obs, citita.obs || (cuZecimale(t, ev) ? t : ""));
+    n.obs = adaugaLaObs(n.obs, citita.obs || scrisLaObs(t, ev, citita));
     if (inCatalogInainte != null && deTrecut(finala(n, ev)) !== inCatalogInainte) {
       n.cat = "verificat";
       toast(`În catalog era ${inCatalogInainte}: am pus nota la „de verificat”.`);
@@ -2633,7 +2638,19 @@ function htmlRaport(R) {
   const notaHtml = (x) => (x.cat != null ? `<b class="${rosuR(R, x.cat).trim()}">${x.cat}</b>${c.litere ? ` (${NOTE_LITERE[x.cat]})` : ""}` : '<span class="r-abs">absent</span>');
   const med = c.media === "nimic" || media == null ? "" : c.media === "rotunjita" ? `${deTrecut(media)}${c.litere ? ` (${NOTE_LITERE[deTrecut(media)]})` : ""}` : fmt2(media);
   /* Ce e în spatele notei: nota la evaluare, plusurile și minusurile, nota finală, observațiile. */
-  const D = c.detalii ? c.det : {};
+  const D = { ...(c.detalii ? c.det : {}) };
+  /* Coloana „Nota la evaluare” se lasă afară când n-ar spune nimic nou: la fiecare rând nota e aceeași
+     cu nota finală ori e scrisă la observații („6,50”, „-5,50”; la cele punctate, și punctele). Rămâne
+     când punctele ori nota schimbată de plusuri nu sunt scrise nicăieri. Cerut pe 5 dec. 2026. */
+  const spusaDeja = (x) => {
+    if (x.f == null) return true;
+    const b = baza(x.n, x.ev);
+    if (b == null) return true;
+    const obs = D.obs ? x.n.obs || "" : "";
+    if (x.ev.max && x.n.p != null && !obs.includes(`${fmt(x.n.p)} din ${fmt(x.ev.max)} p.`)) return false;
+    return (D.finala && b === x.f) || obs.includes(fmt(b));
+  };
+  if (c.detalii && c.asezare === "coloane" && D.notaEv && rows.every(spusaDeja)) D.notaEv = false;
   const det = (x) => {
     const n = x.n, o = {};
     if (x.f == null) return o;
