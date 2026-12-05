@@ -428,6 +428,20 @@ td.c-txt .editor { text-align: left; font-weight: 400; min-width: 240px; }
 tr.rand-sel td, tr.rand-sel th { background: var(--rand); }
 tr.rand-sel td.c.n-rosu { background: #f9dfe4; }
 tr.rand-sel .nume button { font-weight: 600; color: var(--accent-tare); }
+/* Rândurile fixate (clic pe numărul de ordine): rămân colorate ca rândul pe care stai, cu o dungă
+   violet la stânga, ca să nu pierzi elevii din vedere (cerut pe 5 dec. 2026). */
+.grila td.nr .fix-rand {
+  all: unset; display: grid; place-items: center; box-sizing: border-box; width: 100%; min-height: 34px;
+  cursor: pointer; border-radius: 4px;
+}
+.grila td.nr .fix-rand:hover { color: var(--accent-tare); background: var(--accent-fin); }
+.grila td.nr .fix-rand:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+tr.fixat td, tr.fixat th { background: var(--rand); }
+tr.fixat td.c.n-rosu { background: #f9dfe4; }
+tr.fixat td.c.de-mana { background: #e9e6f0; }
+tr.fixat .nume button { font-weight: 600; color: var(--accent-tare); }
+tr.fixat td.nr { box-shadow: inset 3px 0 0 var(--accent); }
+tr.fixat td.nr .fix-rand { color: var(--accent-tare); font-weight: 700; }
 td.c.col-sel, .grila tfoot td.col-sel { background: var(--rand); }
 td.c.col-sel.n-rosu { background: #f9dfe4; }
 tr.rand-sel td.c.de-mana, td.c.col-sel.de-mana { background: #e9e6f0; }
@@ -1337,6 +1351,8 @@ function normalizeaza(d) {
     if (Array.isArray(cl.ordine)) cl.ordine = cl.ordine.filter((x) => typeof x === "string");
     if (Array.isArray(cl.semne)) cl.semne = cl.semne.filter((x) => x?.id && typeof x.text === "string" && x.text.trim()).map((x) => ({ ...x, fel: x.fel in SEMNE ? x.fel : "atentie" }));
     if (!cl.semne?.length) delete cl.semne;
+    if (Array.isArray(cl.fixati)) cl.fixati = cl.fixati.filter((x) => typeof x === "string" && (cl.elevi || []).some((e) => e.id === x));
+    if (!cl.fixati?.length) delete cl.fixati;
     if (!cl.ordine?.length) delete cl.ordine;
     for (const ev of cl.evaluari) { if (!latBuna(ev.lat)) delete ev.lat; if (ev.rup !== "rand") delete ev.rup; }
     for (const ev of cl.evaluari) { ev.creat ||= 0; ev.obs ||= ""; ev.titlu ||= ""; ev.tip ||= "evaluare"; ev.max ??= null; ev.data ??= null; ev.et = (ev.et || []).filter((k) => k in ETICHETE); ev.aj ||= []; }
@@ -1528,8 +1544,9 @@ function randeazaGrila() {
     const cap = evs.map((ev, c) => capEvaluare(cl, ev, c)).join("");
     const randuri = els.map((el, r) => {
       const cel = evs.map((ev, c) => celula(cl, ev, el, r, c)).join("");
-      return `<tr class="${r === sel.r ? "rand-sel " : ""}${el.stare === "transferat" ? "transferat" : ""}" data-r="${r}">
-        <td class="nr">${r + 1}</td>
+      const fix = (cl.fixati || []).includes(el.id);
+      return `<tr class="${r === sel.r ? "rand-sel " : ""}${fix ? "fixat " : ""}${el.stare === "transferat" ? "transferat" : ""}" data-r="${r}">
+        <td class="nr"><button type="button" class="fix-rand" data-fix="${el.id}" aria-pressed="${fix}" aria-label="${r + 1}. ${fix ? "Lasă rândul" : "Ține evidențiat rândul"} lui ${esc(el.nume)}" title="${fix ? "Rândul rămâne evidențiat. Clic ca să-l lași." : "Clic: rândul rămâne evidențiat, ca să nu-l pierzi din vedere"}">${r + 1}</button></td>
         <th class="nume" scope="row"><button type="button" data-elev="${el.id}" title="${esc(el.nume)}${el.obs ? "\n\n" + esc(el.obs) : ""}">${esc(el.nume)}${el.stare === "transferat" ? '<span class="eticheta">transferat</span>' : ""}</button></th>
         ${cel}
         ${celulaMedie(cl, el)}
@@ -1965,6 +1982,7 @@ function panouAjutor() {
       <li><b>Observațiile și nota finală</b> le scrii în panoul din dreapta, la elevul pe care stai (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> te duce acolo).</li>
       <li><b>Puncte în plus ori în minus</b>: la toată clasa, din panoul evaluării (clic pe titlul coloanei); doar unui elev, din chenarul notei lui. Nota finală le adună singură.</li>
       <li><b>Observații la clasă</b>: „+” din colțul filei (se vede la trecerea mouse-ului) ori clic dreapta pe filă. Alegi semnul (!, ? ori ✓) și scrii textul; semnul stă pe filă, iar textul se vede când treci cu mouse-ul peste el. Clic pe semn: îl schimbi ori îl ștergi.</li>
+      <li><b>Rânduri evidențiate</b>: clic pe numărul de ordine al elevului și rândul lui rămâne colorat, ca să nu-l pierzi din vedere, oricâți elevi alegi. Încă un clic îl lasă.</li>
       <li><b>Bulina de observații</b> (colțul de jos al notei) se vede doar cât ții mouse-ul pe notă. Un clic pe ea și rămâne la vedere; încă un clic o ascunde iar.</li>
       <li><b>În tabel</b> vezi doar nota de trecut în catalog (nota finală, rotunjită). Ce ai scris, nota finală și observațiile le vezi în panou. Celulele cu fundal gri au nota finală scrisă de mână.</li>
       <li><b>Lucrări punctate</b>: scrii punctajul maxim la evaluare (de exemplu 30), apoi punctele; nota iese puncte × 10 / maxim.</li>
@@ -3402,6 +3420,8 @@ document.addEventListener("click", (e) => {
   if (bs) { actiuneSemn(bs); return; }
   const bo = t.closest("td.c .mk-obs");
   if (bo) { if (e.detail < 2) comutaBulina(bo.closest("td.c")); return; }
+  const bf = t.closest("[data-fix]");
+  if (bf) { comutaFixat(bf); return; }
   const b = t.closest("button, [data-bifa], td.c");
   if (!b) return;
   if (b.matches("td.c")) {
@@ -3755,6 +3775,24 @@ document.addEventListener("contextmenu", (e) => {
   deschideSemn(plus, plus.dataset.semnNou, null);
 });
 /* Clic pe bulina de observații: rămâne la vedere ori se ascunde iar; celula se și selectează. */
+/* Clic pe numărul de ordine: rândul elevului rămâne evidențiat (cl.fixati), ori nu mai rămâne. */
+function comutaFixat(b) {
+  const cl = clasa();
+  const elId = b.dataset.fix;
+  if (!cl || !elId) return;
+  fa("rândul fixat", () => {
+    const l = new Set(cl.fixati || []);
+    if (l.has(elId)) l.delete(elId); else l.add(elId);
+    if (l.size) cl.fixati = [...l]; else delete cl.fixati;
+  }, { randare: false });
+  const on = (cl.fixati || []).includes(elId);
+  const nume = cl.elevi.find((x) => x.id === elId)?.nume || "";
+  const nrc = b.textContent;
+  b.closest("tr")?.classList.toggle("fixat", on);
+  b.setAttribute("aria-pressed", String(on));
+  b.setAttribute("aria-label", `${nrc}. ${on ? "Lasă rândul" : "Ține evidențiat rândul"} lui ${nume}`);
+  b.title = on ? "Rândul rămâne evidențiat. Clic ca să-l lași." : "Clic: rândul rămâne evidențiat, ca să nu-l pierzi din vedere";
+}
 function comutaBulina(td) {
   const r = Number(td.dataset.r), c = Number(td.dataset.c);
   const cl = clasa();
