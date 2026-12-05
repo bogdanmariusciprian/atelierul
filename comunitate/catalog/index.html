@@ -281,7 +281,13 @@ td.c .val { color: var(--cerneala); }
 td.c.n-rosu .val { color: var(--rosu); }
 td.c .abs { color: var(--sters); font-size: 12.5px; font-style: italic; }
 td.c .cel { display: block; max-width: 170px; padding: 0 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-td.c.nuse .val { color: var(--sters-2); text-decoration: line-through; text-decoration-thickness: 1px; }
+/* Nota care nu se trece: o tăietură pe diagonală, de jos-stânga spre sus-dreapta, mai lungă decât cifra. */
+td.c.nuse .val { position: relative; display: inline-block; color: var(--sters-2); }
+td.c.nuse .val::after {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: 26px; height: 1.6px; border-radius: 1px; background: currentColor;
+  transform: translate(-50%, -50%) rotate(-62deg); pointer-events: none;
+}
 .mk { position: absolute; pointer-events: none; }
 .mk-cat { top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--cat); }
 .mk-verif { top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; border: 2px solid var(--verif); }
