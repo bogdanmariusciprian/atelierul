@@ -169,6 +169,55 @@ svg.ic { width: 16px; height: 16px; flex: none; }
 .fila .punct { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--lam); margin-left: 5px; vertical-align: 2px; }
 .fila--adauga { color: var(--sters-2); font-weight: 500; }
 .clase .sep { width: 1px; align-self: stretch; margin: 6px 6px 8px; background: var(--linie); }
+/* Observațiile clasei, chiar pe filă: câte un semn (!, ?, ✓) pentru fiecare; la trecerea mouse-ului
+   se vede textul. „+” (sus, în colț, la trecerea mouse-ului peste filă) ori clic dreapta pe filă: una nouă. */
+.fila-loc { position: relative; display: inline-flex; align-items: center; border-radius: 8px 8px 0 0; }
+.fila-loc:hover { background: var(--suprafata-2); }
+.fila-loc .fila:hover { background: none; }
+.semne-cl { display: inline-flex; gap: 3px; margin: 0 12px 0 -8px; }
+.semn {
+  display: inline-grid; place-items: center; width: 17px; height: 17px; padding: 0;
+  border: 1px solid transparent; border-radius: 50%; font-size: 11px; font-weight: 800; line-height: 1; cursor: pointer;
+}
+.semn-atentie { background: #fef3c7; border-color: #fcd34d; color: #b45309; }
+.semn-intrebare { background: #ede9fe; border-color: #c4b5fd; color: var(--accent-tare); }
+.semn-bifa { background: #dcfce7; border-color: #86efac; color: #15803d; }
+.semn:hover, .semn:focus-visible { transform: scale(1.15); outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px currentColor; }
+.semn-nou {
+  position: absolute; top: 1px; right: 1px; width: 15px; height: 15px; padding: 0;
+  display: grid; place-items: center; border: 1px dashed var(--linie-tare); border-radius: 50%;
+  background: #fff; color: var(--sters); font-size: 12px; line-height: 1; opacity: 0;
+}
+.fila-loc:hover .semn-nou, .semn-nou:focus-visible { opacity: 1; }
+.semn-nou:hover, .semn-nou:focus-visible { border: 1px solid var(--accent); color: var(--accent-tare); outline: none; }
+.indiciu-semn {
+  position: fixed; z-index: 70; max-width: 280px; padding: 8px 11px;
+  border: 1px solid var(--linie); border-radius: 9px; background: #fff; box-shadow: var(--umbra);
+  font-size: 13px; line-height: 1.4; color: var(--cerneala); white-space: pre-wrap; overflow-wrap: break-word; pointer-events: none;
+}
+.indiciu-semn b { display: block; font-size: 11.5px; letter-spacing: .03em; text-transform: uppercase; margin-bottom: 2px; }
+.indiciu-semn small { display: block; margin-top: 5px; color: var(--sters-2); font-size: 11.5px; white-space: normal; }
+#meniuSemn { width: 300px; padding: 10px; }
+#meniuSemn .meniu-cap { margin: 0 2px 8px; }
+#meniuSemn .semn-feluri { display: flex; gap: 6px; margin-bottom: 8px; }
+#meniuSemn .semn-feluri button {
+  flex: 1; justify-content: center; gap: 6px; padding: 6px 4px;
+  border: 1px solid var(--linie); border-radius: 8px; font-size: 12.5px;
+}
+#meniuSemn .semn-feluri button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-fin); color: var(--accent-tare); font-weight: 600; }
+#meniuSemn .semn-feluri i { font-style: normal; }
+#meniuSemn textarea {
+  display: block; width: 100%; min-height: 64px; padding: 7px 9px; resize: vertical;
+  border: 1px solid var(--linie); border-radius: 8px; font: inherit; font-size: 13.5px; line-height: 1.4;
+}
+#meniuSemn textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+#meniuSemn .semn-jos { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+#meniuSemn .semn-jos .ajutor-sec { margin: 0; flex: 1; }
+#meniuSemn .semn-jos button { width: auto; }
+#meniuSemn .semn-jos .btn { height: 32px; padding: 0 14px; }
+#meniuSemn .semn-jos .btn--plin { background: var(--accent); border: 1px solid var(--accent); color: #fff; font-weight: 600; }
+#meniuSemn .semn-jos .btn--plin:hover { background: var(--accent-tare); }
+#meniuSemn .semn-jos .mini { padding: 3px 9px; border: 1px solid var(--linie); }
 
 /* bandă de anunț (fișierul de date) */
 .aviz {
@@ -814,6 +863,8 @@ body.inchis .lucru { grid-template-columns: minmax(0, 1fr); }
   </div>
 </header>
 <div class="meniu" id="meniuColoana" popover aria-label="Coloana"></div>
+<div class="meniu" id="meniuSemn" popover aria-label="Observație la clasă"></div>
+<div class="indiciu-semn" id="indiciuSemn" role="tooltip" hidden></div>
 <div class="meniu" id="meniuFisier" popover>
   <button type="button" data-meniu="deschide"><span><b>Deschide un fișier de note</b><small>Un .json salvat de catalog (de exemplu, cel din Google Drive). Ia locul notelor de acum; se poate anula.</small></span></button>
   <hr>
@@ -866,6 +917,12 @@ const TIPURI = {
   altele: "Altele",
   multe: "Mai multe note (ascultări, activitate)",
   notite: "Observații (doar text, fără note)",
+};
+/* Semnele observațiilor unei clase (cl.semne: { id, fel, text, data }), arătate pe fila ei. */
+const SEMNE = {
+  atentie: { s: "!", n: "Atenție" },
+  intrebare: { s: "?", n: "Întrebare" },
+  bifa: { s: "✓", n: "Bifă" },
 };
 /* Etichetele unei evaluări: se pun mai multe deodată, dar „Trecut” și „Netrecut” se exclud. */
 const ETICHETE = {
@@ -1262,6 +1319,8 @@ function normalizeaza(d) {
     if (!latBuna(cl.latNume)) delete cl.latNume;
     if (cl.rupNume !== "rand") delete cl.rupNume;
     if (Array.isArray(cl.ordine)) cl.ordine = cl.ordine.filter((x) => typeof x === "string");
+    if (Array.isArray(cl.semne)) cl.semne = cl.semne.filter((x) => x?.id && typeof x.text === "string" && x.text.trim()).map((x) => ({ ...x, fel: x.fel in SEMNE ? x.fel : "atentie" }));
+    if (!cl.semne?.length) delete cl.semne;
     if (!cl.ordine?.length) delete cl.ordine;
     for (const ev of cl.evaluari) { if (!latBuna(ev.lat)) delete ev.lat; if (ev.rup !== "rand") delete ev.rup; }
     for (const ev of cl.evaluari) { ev.creat ||= 0; ev.obs ||= ""; ev.titlu ||= ""; ev.tip ||= "evaluare"; ev.max ??= null; ev.data ??= null; ev.et = (ev.et || []).filter((k) => k in ETICHETE); ev.aj ||= []; }
@@ -1408,10 +1467,12 @@ function randeaza({ panou = true } = {}) {
 }
 function randeazaClase() {
   const nav = $("#clase");
+  ascundeIndiciu();
   if (!S.date) { nav.innerHTML = ""; return; }
   const file = S.date.clase.map((cl) => {
     const st = statClasa(cl);
-    return `<button class="fila${S.ui.vedere === "clasa" && cl.id === S.ui.clasaId ? " activ" : ""}" type="button" data-clasa="${cl.id}">${esc(cl.nume)}<span class="num">${st.elevi}</span>${st.lam ? '<span class="punct" title="Are note de lămurit"></span>' : ""}</button>`;
+    const semne = (cl.semne || []).map((x) => `<button class="semn semn-${x.fel}" type="button" data-semn="${cl.id}|${x.id}" aria-label="${esc(SEMNE[x.fel].n)}: ${esc(x.text)}">${SEMNE[x.fel].s}</button>`).join("");
+    return `<span class="fila-loc"><button class="fila${S.ui.vedere === "clasa" && cl.id === S.ui.clasaId ? " activ" : ""}" type="button" data-clasa="${cl.id}">${esc(cl.nume)}<span class="num">${st.elevi}</span>${st.lam ? '<span class="punct" title="Are note de lămurit"></span>' : ""}</button>${semne ? `<span class="semne-cl">${semne}</span>` : ""}<button class="semn-nou" type="button" data-semn-nou="${cl.id}" aria-label="Adaugă o observație la clasa ${esc(cl.nume)}" title="Adaugă o observație la clasă (ori clic dreapta pe filă)">+</button></span>`;
   }).join("");
   nav.innerHTML = `<button class="fila${S.ui.vedere === "panou" ? " activ" : ""}" type="button" data-vedere="panou">Panou</button><span class="sep"></span>${file}<button class="fila fila--adauga" type="button" data-act="clasa-noua">+ Clasă</button>`;
 }
@@ -1886,6 +1947,7 @@ function panouAjutor() {
       <li><b>Notele le scrii direct în grilă</b>, de sus în jos: nota, apoi <kbd>Enter</kbd>.</li>
       <li><b>Observațiile și nota finală</b> le scrii în panoul din dreapta, la elevul pe care stai (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> te duce acolo).</li>
       <li><b>Puncte în plus ori în minus</b>: la toată clasa, din panoul evaluării (clic pe titlul coloanei); doar unui elev, din chenarul notei lui. Nota finală le adună singură.</li>
+      <li><b>Observații la clasă</b>: „+” din colțul filei (se vede la trecerea mouse-ului) ori clic dreapta pe filă. Alegi semnul (!, ? ori ✓) și scrii textul; semnul stă pe filă, iar textul se vede când treci cu mouse-ul peste el. Clic pe semn: îl schimbi ori îl ștergi.</li>
       <li><b>Bulina de observații</b> (colțul de jos al notei) se vede doar cât ții mouse-ul pe notă. Un clic pe ea și rămâne la vedere; încă un clic o ascunde iar.</li>
       <li><b>În tabel</b> vezi doar nota de trecut în catalog (nota finală, rotunjită). Ce ai scris, nota finală și observațiile le vezi în panou.</li>
       <li><b>Lucrări punctate</b>: scrii punctajul maxim la evaluare (de exemplu 30), apoi punctele; nota iese puncte × 10 / maxim.</li>
@@ -3311,6 +3373,8 @@ function actiune(act, btn) {
 document.addEventListener("click", (e) => {
   const t = e.target;
   if (!t.closest(".cauta")) $("#rezultate").hidden = true;
+  const bs = t.closest("[data-semn], [data-semn-nou], [data-semn-fel], [data-semn-act]");
+  if (bs) { actiuneSemn(bs); return; }
   const bo = t.closest("td.c .mk-obs");
   if (bo) { if (e.detail < 2) comutaBulina(bo.closest("td.c")); return; }
   const b = t.closest("button, [data-bifa], td.c");
@@ -3525,6 +3589,10 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y" && !inCamp) { e.preventDefault(); refa(); return; }
+  if (tinta.id === "semnText") {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); pastreazaSemn(); }
+    return;
+  }
   if (tinta.id === "cauta") {
     const box = $("#rezultate");
     if (e.key === "Escape") { tinta.value = ""; box.hidden = true; }
@@ -3578,6 +3646,88 @@ document.addEventListener("keydown", (e) => {
   else if (k === "Home") { e.preventDefault(); selecteaza(S.ui.sel.r, 0); focusSel(); }
   else if (k === "End") { e.preventDefault(); selecteaza(S.ui.sel.r, 999); focusSel(); }
   else if (k.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); pornesteEditarea(k); }
+});
+/* ---------- observațiile clasei, pe filă ---------- */
+const clasaDupaId = (id) => S.date?.clase.find((x) => x.id === id);
+function actiuneSemn(b) {
+  if (b.dataset.semnNou) { deschideSemn(b, b.dataset.semnNou, null); return; }
+  if (b.dataset.semn) { const [c, s] = b.dataset.semn.split("|"); deschideSemn(b, c, s); return; }
+  if (b.dataset.semnFel) {
+    S.ui.semn.fel = b.dataset.semnFel;
+    for (const x of $$("#meniuSemn [data-semn-fel]")) x.setAttribute("aria-pressed", String(x === b));
+    $("#semnText")?.focus();
+    return;
+  }
+  if (b.dataset.semnAct === "pastreaza") pastreazaSemn();
+  else if (b.dataset.semnAct === "sterge") {
+    const cl = clasaDupaId(S.ui.semn?.clasa);
+    if (!cl) return;
+    $("#meniuSemn").hidePopover();
+    fa(`Am șters observația clasei ${cl.nume}.`, () => { cl.semne = (cl.semne || []).filter((x) => x.id !== S.ui.semn.id); if (!cl.semne.length) delete cl.semne; }, { toastAnulare: true });
+  }
+}
+/* Fereastra: semnul, textul și „Adaugă” (ori „Păstrează” și „Șterge”, la una care există). */
+function deschideSemn(ancora, clId, sId) {
+  const cl = clasaDupaId(clId);
+  if (!cl) return;
+  const x = sId ? (cl.semne || []).find((s) => s.id === sId) : null;
+  S.ui.semn = { clasa: clId, id: x?.id || null, fel: x?.fel || "atentie" };
+  const m = $("#meniuSemn");
+  m.innerHTML = `<p class="meniu-cap">${x ? "Observația" : "Observație nouă"} la clasa ${esc(cl.nume)}</p>
+    <div class="semn-feluri" role="group" aria-label="Semnul de pe filă">${Object.entries(SEMNE).map(([k, v]) => `<button type="button" data-semn-fel="${k}" aria-pressed="${S.ui.semn.fel === k}"><span class="semn semn-${k}" aria-hidden="true">${v.s}</span>${v.n}</button>`).join("")}</div>
+    <textarea id="semnText" rows="3" aria-label="Textul observației" placeholder="De exemplu: lucrarea de la U2 se reface">${esc(x?.text || "")}</textarea>
+    <div class="semn-jos">${x ? '<button type="button" class="mini" data-semn-act="sterge">Șterge</button>' : ""}<span class="ajutor-sec"><kbd>Enter</kbd> păstrează · <kbd>Esc</kbd> renunță</span><button type="button" class="btn btn--plin" data-semn-act="pastreaza">${x ? "Păstrează" : "Adaugă"}</button></div>`;
+  ascundeIndiciu();
+  if (!m.matches(":popover-open")) m.showPopover();
+  const r = ancora.getBoundingClientRect();
+  const vw = document.documentElement.clientWidth;
+  m.style.top = `${Math.round(r.bottom + 6)}px`;
+  m.style.left = `${Math.round(Math.max(8, Math.min(r.left - 10, vw - m.offsetWidth - 8)))}px`;
+  const t = $("#semnText");
+  t.focus();
+  t.setSelectionRange(t.value.length, t.value.length);
+}
+function pastreazaSemn() {
+  const u = S.ui.semn;
+  const cl = clasaDupaId(u?.clasa);
+  const t = $("#semnText");
+  if (!cl || !t) return;
+  const text = t.value.trim();
+  if (!text) { toast("Scrie observația."); t.focus(); return; }
+  $("#meniuSemn").hidePopover();
+  fa("observația clasei", () => {
+    cl.semne ||= [];
+    const x = u.id && cl.semne.find((s) => s.id === u.id);
+    if (x) { x.text = text; x.fel = u.fel; }
+    else cl.semne.push({ id: id(), fel: u.fel, text, data: azi() });
+  });
+}
+/* La trecerea mouse-ului (ori cu Tab) peste un semn: textul observației, pe loc. */
+function arataIndiciu(b) {
+  const [c, s] = b.dataset.semn.split("|");
+  const x = (clasaDupaId(c)?.semne || []).find((y) => y.id === s);
+  const ind = $("#indiciuSemn");
+  if (!x || $("#meniuSemn").matches(":popover-open")) return;
+  ind.innerHTML = `<b style="color:${getComputedStyle(b).color}">${SEMNE[x.fel].s} ${esc(SEMNE[x.fel].n)}</b>${esc(x.text)}<small>${x.data ? `${fmtData(x.data)} · ` : ""}clic: o schimbi ori o ștergi</small>`;
+  ind.hidden = false;
+  const r = b.getBoundingClientRect();
+  const vw = document.documentElement.clientWidth;
+  ind.style.top = `${Math.round(r.bottom + 7)}px`;
+  ind.style.left = `${Math.round(Math.max(8, Math.min(r.left + r.width / 2 - ind.offsetWidth / 2, vw - ind.offsetWidth - 8)))}px`;
+}
+function ascundeIndiciu() { const ind = $("#indiciuSemn"); if (ind) ind.hidden = true; }
+document.addEventListener("pointerover", (e) => { const b = e.target.closest?.("[data-semn]"); if (b) arataIndiciu(b); });
+document.addEventListener("pointerout", (e) => { const b = e.target.closest?.("[data-semn]"); if (b && !b.contains(e.relatedTarget)) ascundeIndiciu(); });
+document.addEventListener("focusin", (e) => { if (e.target.matches?.("[data-semn]") && e.target.matches(":focus-visible")) arataIndiciu(e.target); });
+document.addEventListener("focusout", (e) => { if (e.target.matches?.("[data-semn]")) ascundeIndiciu(); });
+$("#clase").addEventListener("scroll", ascundeIndiciu);
+/* Clic dreapta pe filă: observație nouă la clasa ei. */
+document.addEventListener("contextmenu", (e) => {
+  const f = e.target.closest?.(".fila-loc");
+  if (!f) return;
+  e.preventDefault();
+  const plus = $("[data-semn-nou]", f);
+  deschideSemn(plus, plus.dataset.semnNou, null);
 });
 /* Clic pe bulina de observații: rămâne la vedere ori se ascunde iar; celula se și selectează. */
 function comutaBulina(td) {
