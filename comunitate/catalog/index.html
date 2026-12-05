@@ -429,7 +429,12 @@ th.ev.col-sel .ev-t { color: var(--accent-tare); }
 .nota-m select.c-nuse { color: var(--sters-2); }
 .nota-m .x { width: 24px; height: 24px; border: 0; border-radius: 50%; background: none; color: var(--sters); font-size: 16px; line-height: 1; }
 .nota-m .x:hover { background: rgba(0, 0, 0, .07); color: var(--cerneala); }
-.nota-m.noua { grid-template-columns: 52px minmax(0, 1fr) auto; margin-top: 10px; background: #fff; border-style: dashed; }
+/* Nota nouă: o cutie a ei, cu titlu, câmpuri cu nume deasupra și butonul pe toată lățimea. */
+.nota-m.noua { grid-template-columns: 64px minmax(0, 1fr); gap: 8px; align-items: end; margin-top: 12px; padding: 10px; background: #fff; border: 1px dashed var(--linie-tare); }
+.nota-m.noua .m-titlu { grid-column: 1 / -1; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent-tare); }
+.m-camp { display: grid; gap: 3px; min-width: 0; }
+.m-camp > span { font-size: 11.5px; color: var(--sters); }
+.nota-m.noua .m-buton { grid-column: 1 / -1; justify-content: center; height: 32px; }
 .gol-m { margin: 0; color: var(--sters); font-size: 13px; }
 .adauga-pct { margin: 4px 0 2px; border: 1px dashed var(--linie-tare); background: none; border-radius: 7px; padding: 3px 10px; font-size: 12.5px; color: var(--sters); }
 .adauga-pct:hover { border-color: var(--accent); color: var(--accent-tare); background: #fff; }
@@ -1640,7 +1645,7 @@ function celula(cl, ev, el, r, c) {
     if (l.length) {
       continut = `<span class="cel multe">${l.map((it) => {
         const c = deTrecut(finala(it, ev));
-        return `<span class="val ${clsNota(c)}${it.cat === "trecuta" ? " trecuta" : it.cat === "nuse" ? " nuse" : ""}"><span class="cif">${c}</span></span>`;
+        return `<span class="val ${clsNota(c)}${it.cat === "trecuta" ? " trecuta" : it.cat === "nuse" ? " nuse" : ""}" data-gid="${it.id}"><span class="cif">${c}</span></span>`;
       }).join(" ")}</span>`;
       for (const it of l) tip.push([deTrecut(finala(it, ev)), it.data ? fmtData(it.data) : "", CATALOG[it.cat], it.obs].filter(Boolean).join(" · "));
       if (l.some((it) => it.cat === "verificat")) mk += '<i class="mk mk-verif"></i>';
@@ -1692,7 +1697,7 @@ function panouAjutor() {
       <li><b>În tabel</b> vezi doar nota de trecut în catalog (nota finală, rotunjită). Ce ai scris, nota finală și observațiile le vezi în panou.</li>
       <li><b>Lucrări punctate</b>: scrii punctajul maxim la evaluare (de exemplu 30), apoi punctele; nota iese puncte × 10 / maxim.</li>
       <li><b>Catalogul</b>: <kbd>Spațiu</kbd> ori dublu clic pe o notă o marchează „trecută” (în cerc verde); dublu clic dreapta, „nu se trece” (tăiată). Încă o dată, revine cum era. În Panou vezi tot ce mai ai de trecut, cu nota rotunjită.</li>
-      <li><b>Ascultări, activitate</b>: la o coloană cu felul „Mai multe note”, fiecare elev poate avea oricâte note, fiecare cu data și observațiile ei. În tabel scrii nota și apeși <kbd>Enter</kbd>; data și observațiile le schimbi în panou. O coloană doar cu text: felul „Observații”.</li>
+      <li><b>Ascultări, activitate</b>: la o coloană cu felul „Mai multe note”, fiecare elev poate avea oricâte note, fiecare cu data și observațiile ei. În tabel scrii nota și apeși <kbd>Enter</kbd>; data și observațiile le schimbi în panou. Dublu clic (stânga ori dreapta) schimbă doar nota pe care dai clic. O coloană doar cu text: felul „Observații”.</li>
       <li><b>Lățimea coloanelor</b>: trage de marginea dreaptă a capului de coloană. La sfârșit (ori la un clic pe margine) alegi dacă textul se taie ori trece pe mai multe rânduri.</li>
       <li><b>Greșeli?</b> <kbd>Ctrl</kbd>+<kbd>Z</kbd> anulează orice, oricât de în urmă.</li>
     </ul></div>`;
@@ -1889,13 +1894,19 @@ function panouMulte(n, cap) {
       <input type="date" data-gk="data" value="${esc(it.data || "")}" aria-label="Data notei ${fmt(it.v)}">
       <select class="c-${it.cat}" data-gk="cat" aria-label="Nota ${fmt(it.v)} în catalog">${optCat(it.cat)}</select>
       <button type="button" class="x" data-act="m-sterge" data-id="${it.id}" aria-label="Șterge nota ${fmt(it.v)}" title="Șterge nota">×</button>
-      <input class="m-obs" data-gk="obs" value="${esc(it.obs || "")}" placeholder="Observații (de exemplu: ascultare)" autocomplete="off" aria-label="Observații la nota ${fmt(it.v)}">
+      <input class="m-obs" data-gk="obs" value="${esc(it.obs || "")}" placeholder="Observații la această notă" autocomplete="off" aria-label="Observații la nota ${fmt(it.v)}">
     </div>`;
   return `${cap}
     <div class="p-sec"><h3>Notele${l.length ? ` (${l.length})` : ""}</h3>
       <div class="note-m">${l.map(rand).join("") || '<p class="gol-m">Nicio notă încă.</p>'}</div>
-      <div class="nota-m noua"><input class="m-v" id="mV" inputmode="decimal" autocomplete="off" placeholder="Nota" aria-label="Nota nouă"><input type="date" id="mData" value="${azi()}" aria-label="Data notei noi"><button class="mini" type="button" data-act="m-adauga">Adaugă</button><input class="m-obs" id="mObs" placeholder="Observații (de exemplu: ascultare)" autocomplete="off" aria-label="Observații la nota nouă"></div>
-      <p class="ajutor-sec">Mai repede, din tabel: scrii nota și apeși <kbd>Enter</kbd>; se adaugă cu data de azi. Dublu clic pe celulă: toate trecute în catalog; dublu clic dreapta: nu se trec.</p>
+      <div class="nota-m noua" role="group" aria-labelledby="mTitlu">
+        <span class="m-titlu" id="mTitlu">Adaugă o notă nouă</span>
+        <label class="m-camp"><span>Nota</span><input class="m-v" id="mV" inputmode="decimal" autocomplete="off"></label>
+        <label class="m-camp"><span>Data</span><input type="date" id="mData" value="${azi()}"></label>
+        <label class="m-camp m-obs"><span>Observații doar la această notă</span><input id="mObs" placeholder="de exemplu: ascultare, Eminescu" autocomplete="off"></label>
+        <button class="btn btn--plin m-buton" type="button" data-act="m-adauga">Adaugă nota</button>
+      </div>
+      <p class="ajutor-sec">Mai repede, din tabel: scrii nota și apeși <kbd>Enter</kbd>; se adaugă cu data de azi. Dublu clic pe o notă din tabel: trecută în catalog; dublu clic dreapta: nu se trece. <kbd>Spațiu</kbd>: toate notele elevului deodată.</p>
     </div>
     ${n?.lam ? cutieLam(n) : ""}
     ${n?.obs ? `<div class="p-sec"><label class="camp"><span>Observații (de la nota de dinainte)</span><textarea data-k="obs">${esc(n.obs)}</textarea></label></div>` : ""}
@@ -2234,12 +2245,13 @@ function muta(dr, dc) {
 /* Spațiu ori dublu clic pe o notă: o trece în catalog (cercul verde); încă o dată o readuce la
    starea de dinainte (de trecut, de verificat ori nu se trece), ținută minte în n.catInainte. */
 /* Dublu clic dreapta pe o notă: „nu se trece” (stare = "nuse"); încă o dată, revine la fel.
-   La „Mai multe note”: toate notele din celulă (la „trecută”, fără cele care nu se trec). */
-function comutaCatalog(stare = "trecuta") {
+   La „Mai multe note”: cu mouse-ul, doar nota pe care ai dat dublu clic (gid; cerut pe 5 dec. 2026);
+   cu Spațiu, toate notele din celulă (la „trecută”, fără cele care nu se trec). */
+function comutaCatalog(stare = "trecuta", gid = null) {
   const cl = clasa();
   const ev = evaluari(cl)[S.ui.sel.c];
   const el = elevi(cl)[S.ui.sel.r];
-  const l = noteLa(cl, ev, el).filter((n) => finala(n, ev) != null && (ev.tip !== "multe" || stare === "nuse" || n.cat !== "nuse"));
+  const l = noteLa(cl, ev, el).filter((n) => finala(n, ev) != null && (gid && ev.tip === "multe" ? n.id === gid : ev.tip !== "multe" || stare === "nuse" || n.cat !== "nuse"));
   if (!l.length) return;
   fa("catalog", () => {
     if (l.every((n) => n.cat === stare)) {
@@ -3372,9 +3384,16 @@ document.addEventListener("keydown", (e) => {
   else if (k.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); pornesteEditarea(k); }
 });
 /* Dublu clic pe o notă: trecută în catalog ori înapoi (comutaCatalog). Nota se scrie din tastatură, cu Enter ori F2. */
+/* La „Mai multe note”: nota pe care ai dat clic ori, dacă ai nimerit între ele, cea mai apropiată. */
+function notaDinCelula(td, e) {
+  const v = [...td.querySelectorAll(".val[data-gid]")];
+  if (!v.length) return null;
+  const d = (b) => { const r = b.getBoundingClientRect(); return Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)); };
+  return v.reduce((a, b) => (d(b) < d(a) ? b : a)).dataset.gid;
+}
 document.addEventListener("dblclick", (e) => {
   const td = e.target.closest("td.c");
-  if (td && !td.querySelector(".editor")) { selecteaza(Number(td.dataset.r), Number(td.dataset.c)); comutaCatalog(); }
+  if (td && !td.querySelector(".editor")) { const g = notaDinCelula(td, e); selecteaza(Number(td.dataset.r), Number(td.dataset.c)); comutaCatalog("trecuta", g); }
 });
 /* Dublu clic dreapta pe o notă: „nu se trece” ori înapoi (cerut pe 5 dec. 2026). Pe note nu se mai
    deschide meniul browserului; în celula pe care o scrii, da. */
@@ -3383,11 +3402,12 @@ document.addEventListener("contextmenu", (e) => {
   const td = e.target.closest?.("td.c");
   if (!td || td.querySelector(".editor")) return;
   e.preventDefault();
-  const k = `${td.dataset.r}|${td.dataset.c}`;
+  const g = notaDinCelula(td, e);
+  const k = `${td.dataset.r}|${td.dataset.c}|${g || ""}`;
   if (clicDreapta.k === k && e.timeStamp - clicDreapta.t < 500) {
     clicDreapta = { t: -1e9, k: "" };
     selecteaza(Number(td.dataset.r), Number(td.dataset.c));
-    comutaCatalog("nuse");
+    comutaCatalog("nuse", g);
   } else clicDreapta = { t: e.timeStamp, k };
 });
 
