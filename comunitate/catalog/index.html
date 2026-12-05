@@ -2451,6 +2451,9 @@ function inapoiLaTabel(dr) {
   else { randeazaPanou(); focusSel(); }
 }
 /* Scrie în celulă ce ai tastat. Întoarce true (s-a schimbat), false (nimic de schimbat) ori „gresit”. */
+/* O notă scrisă cu zecimale („6,50”) se trece și la observații, ca „-6,50” (cerut pe 5 dec. 2026):
+   în tabel se vede doar nota rotunjită, iar așa rămâne scris ce ai pus. La cele punctate, nu. */
+const cuZecimale = (t, ev) => !ev.max && /\d[.,]\d/.test(t);
 function scrieInCelula(cl, ev, el, text, { randare = true } = {}) {
   const vechi = nota(cl, ev.id, el.id);
   const t = text.trim();
@@ -2465,7 +2468,7 @@ function scrieInCelula(cl, ev, el, text, { randare = true } = {}) {
     const c = citesteScris(t, ev);
     const v = c && !c.afara && !c.st ? c.fin ?? c.v : null;
     if (v == null) { toast(`„${t}”: scrie o notă între 1 și 10 (după ea, dacă vrei, o observație).`); return "gresit"; }
-    fa("notă", () => { const n = asiguraNota(cl, ev.id, el.id); (n.lista ||= []).push({ id: id(), v, data: azi(), obs: c.obs ? t.replace(/^\d+(?:[.,]\d+)?\s+/, "") : "", cat: "netrecuta" }); }, { randare });
+    fa("notă", () => { const n = asiguraNota(cl, ev.id, el.id); (n.lista ||= []).push({ id: id(), v, data: azi(), obs: c.obs ? t.replace(/^\d+(?:[.,]\d+)?\s+/, "") : cuZecimale(t, ev) ? t : "", cat: "netrecuta" }); }, { randare });
     return true;
   }
   if (!t) {
@@ -2484,7 +2487,7 @@ function scrieInCelula(cl, ev, el, text, { randare = true } = {}) {
   fa("notă", () => {
     const n = asiguraNota(cl, ev.id, el.id);
     n.v = citita.v; n.p = citita.p; n.fin = citita.fin; n.st = citita.st; n.lam = null;
-    n.obs = adaugaLaObs(n.obs, citita.obs);
+    n.obs = adaugaLaObs(n.obs, citita.obs || (cuZecimale(t, ev) ? t : ""));
     if (inCatalogInainte != null && deTrecut(finala(n, ev)) !== inCatalogInainte) {
       n.cat = "verificat";
       toast(`În catalog era ${inCatalogInainte}: am pus nota la „de verificat”.`);
