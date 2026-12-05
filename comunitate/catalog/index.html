@@ -544,8 +544,13 @@ th.ev.col-sel .ev-t { color: var(--accent-tare); }
 .rand-soc .x { width: 24px; height: 24px; border: 0; border-radius: 50%; background: none; color: var(--sters); font-size: 16px; line-height: 1; }
 .rand-soc .x:hover { background: rgba(0, 0, 0, .07); color: var(--cerneala); }
 .rand-soc .x:focus-visible { outline: 2px solid var(--accent); }
-#pRanduri.nu-conteaza .rand-soc, #pBaza.nu-conteaza .rand-soc { color: var(--sters-2); }
-#pRanduri.nu-conteaza .rand-soc > b, #pBaza.nu-conteaza .rand-soc > b { text-decoration: line-through; font-weight: 400; }
+#pRanduri.nu-conteaza .rand-soc, #pBaza.nu-conteaza .rand-soc, #pReex.nu-conteaza .rand-soc { color: var(--sters-2); }
+#pRanduri.nu-conteaza .rand-soc > b, #pBaza.nu-conteaza .rand-soc > b, #pReex.nu-conteaza .rand-soc > b { text-decoration: line-through; font-weight: 400; }
+/* ReExaminarea (cerută pe 5 dec. 2026): nota nouă și, sub ea, punctele puse la ea. */
+.reex { margin-top: 6px; padding: 2px 0 2px 10px; border-left: 2px solid var(--accent); }
+.reex-cap > span:first-child { display: flex; align-items: center; gap: 2px; font-weight: 600; }
+.reex .rand-soc.sub > span:first-child { position: relative; padding-left: 16px; }
+.reex .rand-soc.sub > span:first-child::before { content: "↳"; position: absolute; left: 0; color: var(--sters-2); }
 /* Creionul notei finale stă sus, lângă nota din catalog; câmpul ei se deschide sub ea. */
 .mare-nota > .creion { margin-left: auto; align-self: flex-start; }
 .creion[hidden] { display: none; }
@@ -1105,8 +1110,6 @@ const MOTIVE_IMPLICITE = [
   /* Cerute pe 5 dec. 2026: aceeași greșeală a profesorului poate da ori lua un punct. */
   { cod: "eprofplus", nume: "eroare profesor", semn: 1 },
   { cod: "eprofminus", nume: "eroare profesor", semn: -1 },
-  /* Cerut pe 5 dec. 2026, scris exact așa. */
-  { cod: "reex", nume: "reExaminare", semn: 1 },
 ];
 
 /* ---------- starea ---------- */
@@ -1381,7 +1384,7 @@ function asiguraNota(cl, evId, elId) {
   return (cl.note[evId][elId] ||= notaGoala());
 }
 function notaEGoala(n) {
-  return !n || (n.v == null && n.p == null && !n.st && !n.obs && !n.txt && !n.lam && n.fin == null && !n.puncte?.length && !n.lista?.length);
+  return !n || (n.v == null && n.p == null && !n.st && !n.obs && !n.txt && !n.lam && n.fin == null && !n.puncte?.length && !n.lista?.length && !n.reex);
 }
 function curataNota(cl, evId, elId) {
   const n = nota(cl, evId, elId);
@@ -1390,7 +1393,9 @@ function curataNota(cl, evId, elId) {
 /* Nota finală = nota de la evaluare (ori punctele aduse la 10) + punctele date la toată clasa
    + punctele date doar acestui elev, între 1 și 10. Dacă ai scris-o de mână (fin), ea rămâne.
    Punctele clasei (ev.aj) stau la evaluare și se adaugă doar celor care au notă la ea;
-   cele ale elevului stau la nota lui (n.puncte). */
+   cele ale elevului stau la nota lui (n.puncte).
+   ReExaminarea (n.reex, cerută pe 5 dec. 2026): o notă nouă, care ia locul celei de la evaluare,
+   cu punctele ei (n.reex.puncte); ce era înainte (nota, punctele clasei și ale elevului) nu se mai adună. */
 function baza(n, ev) {
   if (!n) return null;
   if (ev.max && n.p != null) return (n.p * 10) / ev.max;
@@ -1400,6 +1405,7 @@ const suma = (l) => (l || []).reduce((s, a) => s + a.d, 0);
 /* Socoteala, fără nota finală scrisă de mână. */
 function socotita(n, ev) {
   if (!n || ev.tip === "notite" || n.st === "absent") return null;
+  if (n.reex) return r2(Math.min(10, Math.max(1, n.reex.v + suma(n.reex.puncte))));
   const b = baza(n, ev);
   if (b == null) return null;
   return r2(Math.min(10, Math.max(1, b + suma(ev.aj) + suma(n.puncte))));
@@ -1414,6 +1420,7 @@ function finala(n, ev) {
 const textPunct = (a) => `${fmtSemn(a.d)}${a.m ? " " + numeMotiv(a.m) : ""}`;
 /* „5,50 +1 dezbatere (toată clasa) −1 ortografie”: de unde iese nota, pentru bula din tabel. */
 function textSocoteala(n, ev) {
+  if (n.reex) return `${baza(n, ev) != null ? `la evaluare ${fmt(baza(n, ev))} · ` : ""}reExaminare ${fmt(n.reex.v)}${n.reex.puncte.map((a) => " " + textPunct(a)).join("")}`;
   const l = [...(ev.aj || []).map((a) => `${textPunct(a)} (toată clasa)`), ...(n.puncte || []).map(textPunct)];
   return l.length ? `${fmt(baza(n, ev))} ${l.join(" ")}` : "";
 }
@@ -1686,11 +1693,9 @@ function normalizeaza(d) {
     for (const m of MOTIVE_IMPLICITE.filter((x) => x.cod.startsWith("eprof"))) if (!d.setari.motive.some((x) => x.cod === m.cod)) d.setari.motive.push({ ...m });
     d.setari.eroareProfesor = 1;
   }
-  /* La fel „reExaminare” (pus pe 5 dec. 2026). */
-  if (!d.setari.reExaminare) {
-    if (!d.setari.motive.some((x) => x.cod === "reex")) d.setari.motive.push({ ...MOTIVE_IMPLICITE.find((x) => x.cod === "reex") });
-    d.setari.reExaminare = 1;
-  }
+  /* „reExaminare” a stat o clipă printre motive (5 dec. 2026); acum e o notă nouă, cu punctele ei (n.reex). */
+  d.setari.motive = d.setari.motive.filter((m) => m.cod !== "reex");
+  delete d.setari.reExaminare;
   delete d.setari.scurtaturi;
   d.clase ||= [];
   d.an ||= anScolarCurent();
@@ -1741,6 +1746,11 @@ function normalizeaza(d) {
       if (n.obsFix !== true) delete n.obsFix;
       curataFmt(n, ["obs", "txt"], true);
       n.puncte = (n.puncte || []).filter((a) => typeof a?.d === "number" && a.d !== 0);
+      if (n.reex) {
+        const v = Number(n.reex.v);
+        if (Number.isFinite(v) && v >= 1 && v <= 10) n.reex = { v, puncte: (n.reex.puncte || []).filter((a) => typeof a?.d === "number" && a.d !== 0) };
+        else delete n.reex;
+      }
       for (const k of ["v", "p", "fin", "st", "txt", "lam"]) n[k] ??= null;
       /* „Note refăcute” s-a scos pe 5 dec. 2026 (refacerea se scrie acum cu nota finală, „4 → 7”).
          Notele vechi puse acolo trec la observații, ca să nu se piardă. Cele fără dată erau de la
@@ -2393,6 +2403,7 @@ function panouAjutor() {
       <li><b>Formatare, doar pentru tine</b>: <kbd>Ctrl</kbd>+<kbd>B</kbd> îngroașă, <kbd>Ctrl</kbd>+<kbd>I</kbd> înclină, <kbd>Ctrl</kbd>+<kbd>U</kbd> subliniază (încă o dată: înapoi). În observații, nume, titluri și notițe, ce ai selectat; pe o notă din tabel (ori cât o scrii), toată nota. În raport nu apare.</li>
       <li><b>TSU (evaluare cu subiect unic)</b>: la „+ Evaluare”, alegi felul „Evaluare cu subiect unic (TSU)”; primește singură numele TSU1, TSU2. Coloanele TSU stau mereu la capăt, lângă „Media”, iar notele lor sunt mai mari, îngroșate și înclinate. Intră în medie ca orice notă.</li>
       <li><b>Numele elevilor</b>: clic pe capul coloanei „Elev”. În dreapta îi ai pe toți, de scris pe loc (<kbd>Enter</kbd> trece la următorul). Când schimbi un nume, tabelul se pune în ordine alfabetică, după regulile limbii române (a, ă, â … s, ș, t, ț): întâi numele de familie, apoi prenumele. Lângă fiecare nume alegi băiat ori fată, ca în raport să scrie „Elevul” ori „Eleva” (încă un clic îl lasă neales, și atunci scrie „Elevul(a)”). „Gata” păstrează pe loc și te duce înapoi în tabel.</li>
+      <li><b>ReExaminare</b>: în panoul notei, la „+ Puncte doar pentru acest elev”, alegi „reExaminare” și scrii nota nouă. Ea ia locul notei de la evaluare (ce era înainte apare tăiat, nu se mai adună), iar punctele puse de acum încolo („+ Puncte la reExaminare”) se adaugă ori se scad din ea. Creionul o schimbă, × o scoate, cu punctele ei.</li>
       <li><b>Statisticile mediilor</b>: clic pe capul coloanei „Media”. În dreapta vezi media clasei, mediana, cea mai mare și cea mai mică medie, câți elevi au fiecare medie, cine e sub 5 și media fiecărei evaluări; un clic pe un nume ori pe o evaluare te duce la ea.</li>
       <li><b>Copie de siguranță</b>: butonul de sus păstrează în baza site-ului catalogul așa cum e în clipa aceea; dacă vrei, scrii și o notă despre ea. Copiile le găsești în Fișier → Copii de siguranță, de unde le readuci (se poate anula) ori le descarci.</li>
       <li><b>Vezi o copie</b>: în Fișier → Copii de siguranță, „Vezi” deschide copia într-o fereastră, micșorată: tot catalogul de atunci, cu clasele, notele și panourile lui. Te uiți, verifici, apoi ieși cu „Închide” ori <kbd>Esc</kbd>. Acolo nu se poate schimba nimic.</li>
@@ -2500,16 +2511,17 @@ document.addEventListener("focusout", (e) => {
 });
 /* Când ieși din observații ori din nota finală, chenarul le arată iar de citit. */
 document.addEventListener("focusout", (e) => {
-  const k = e.target.matches('#pObs [data-k="obs"]') ? "obs" : e.target.matches('#pFin [data-k="fin"]') ? "fin" : e.target.matches('#pBaza [data-k="baza"]') ? "baza" : null;
+  const k = e.target.matches('#pObs [data-k="obs"]') ? "obs" : e.target.matches('#pFin [data-k="fin"]') ? "fin" : e.target.matches('#pBaza [data-k="baza"]') ? "baza" : e.target.matches('#pReexCap [data-k="reex"]') ? "reex" : null;
   if (!k) return;
   setTimeout(() => {
-    const box = $(k === "obs" ? "#pObs" : k === "fin" ? "#pFin" : "#pBaza");
+    const box = $(k === "obs" ? "#pObs" : k === "fin" ? "#pFin" : k === "reex" ? "#pReexCap" : "#pBaza");
     if (!box || box.contains(document.activeElement)) return;
     const cl = clasa();
     const ev = cl && evaluari(cl)[S.ui.sel.c];
     const el = cl && elevi(cl)[S.ui.sel.r];
     if (!ev || !el) return;
     const n = nota(cl, ev.id, el.id);
+    if (k === "reex") { box.innerHTML = n?.reex ? reexDeCitit(n.reex) : ""; return; }
     box.innerHTML = k === "obs" ? obsDeCitit(n) : k === "fin" ? finDeCitit(n, ev) : bazaDeCitit(n, ev);
   });
 });
@@ -2523,9 +2535,10 @@ function blocMare(n, ev) {
 function socoteala(n, ev) {
   if (ev.tip === "notite") return "";
   return `<div class="socoteala" id="pSoc"${n?.st === "absent" ? " hidden" : ""}>
-    <div id="pBaza"${n?.fin != null ? ' class="nu-conteaza"' : ""}>${bazaDeCitit(n, ev)}</div>
-    <div id="pRanduri"${n?.fin != null ? ' class="nu-conteaza"' : ""} data-cheie="${esc(cheieRanduri(n, ev))}">${randuriSocoteala(n, ev)}</div>
-    <div id="pAdauga">${butonPunct()}</div>
+    <div id="pBaza"${n?.fin != null || n?.reex ? ' class="nu-conteaza"' : ""}>${bazaDeCitit(n, ev)}</div>
+    <div id="pRanduri"${n?.fin != null || n?.reex ? ' class="nu-conteaza"' : ""} data-cheie="${esc(cheieRanduri(n, ev))}">${randuriSocoteala(n, ev)}</div>
+    <div id="pReex"${n?.fin != null ? ' class="nu-conteaza"' : ""} data-cheie="${esc(cheieReex(n))}">${blocReex(n)}</div>
+    <div id="pAdauga">${butonPunct(n)}</div>
   </div>`;
 }
 function cifraNota(n, ev) {
@@ -2543,25 +2556,53 @@ function randuriSocoteala(n, ev) {
 }
 /* Cheia rândurilor: le redesenez doar dacă s-a schimbat ceva în ele (ca să nu se piardă un clic pe ×). */
 const cheieRanduri = (n, ev) => JSON.stringify([baza(n, ev), n?.p, ev.max, ev.aj, n?.puncte, n?.fin != null]);
-function butonPunct() {
-  return `<button type="button" class="adauga-pct" data-act="pct-deschide">+ Puncte doar pentru acest elev</button>`;
+function butonPunct(n) {
+  return `<button type="button" class="adauga-pct" data-act="pct-deschide">${n?.reex ? "+ Puncte la reExaminare" : "+ Puncte doar pentru acest elev"}</button>`;
+}
+/* ReExaminarea: nota nouă (cu creion și ×) și, sub ea, punctele puse la ea. */
+const cheieReex = (n) => JSON.stringify(n?.reex ?? null);
+function reexDeCitit(r) {
+  return `<div class="rand-soc reex-cap"><span>reExaminare<button type="button" class="creion mic" data-act="reex-scrie" aria-label="Schimbă nota de la reexaminare" title="Schimbă nota de la reexaminare">${CREION}</button></span><b>${fmt(r.v)}</b><button type="button" class="x" data-act="reex-sterge" aria-label="Scoate reexaminarea" title="Scoate reexaminarea, cu punctele ei">×</button></div>`;
+}
+function blocReex(n) {
+  const r = n?.reex;
+  if (!r) return "";
+  return `<div class="reex"><div id="pReexCap">${reexDeCitit(r)}</div>${r.puncte.map((a, i) => `<div class="rand-soc sub"><span>${esc(a.m ? numeMotiv(a.m) : "puncte")}<span class="cine elev">la reExaminare</span></span><b>${fmtSemn(a.d)}</b><button type="button" class="x" data-act="pct-sterge" data-reex="1" data-i="${i}" aria-label="Scoate ${esc(textPunct(a))}" title="Scoate">×</button></div>`).join("")}</div>`;
+}
+function deschideReex() {
+  const pc = $("#pReexCap");
+  const cl = clasa();
+  const ev = cl && evaluari(cl)[S.ui.sel.c];
+  const n = ev && nota(cl, ev.id, elevi(cl)[S.ui.sel.r]?.id);
+  if (!pc || !n?.reex) return;
+  pc.innerHTML = `<label class="rand-soc fin-scrie"><span>reExaminare</span><input data-k="reex" inputmode="decimal" autocomplete="off" value="${fmt(n.reex.v)}" aria-describedby="reexAjutor"><span></span></label><span class="ajutor" id="reexAjutor">Nota nouă, între 1 și 10. <kbd>Enter</kbd> gata · <kbd>Esc</kbd> înapoi în tabel</span>`;
+  const t = pc.querySelector("input");
+  t.focus();
+  t.select();
 }
 /* Rândul în care dai puncte doar acestui elev: motivul (cu semnul lui: ortografie −1, dezbatere +1) și cât. */
-function randPunctNou() {
+function randPunctNou(n) {
   const m = S.ui.ultimMotiv ?? S.date.setari.motive[0]?.cod ?? "";
   const semn = motiv(m)?.semn ?? -1;
-  return `<div class="pct-nou"><div class="rand-camp"><select id="pctMot" aria-label="Motivul">${optiuniMotive(m)}</select><input id="pctVal" value="${semn < 0 ? "-1" : "+1"}" inputmode="decimal" autocomplete="off" aria-label="Cât (de exemplu -1 ori +0,5)"><button class="mini" type="button" data-act="pct-adauga">Adaugă</button></div><span class="ajutor"><kbd>Enter</kbd> adaugă · <kbd>Esc</kbd> renunță</span></div>`;
+  /* „reExaminare” nu e un punct: e o notă nouă, cu punctele ei. Se pune o dată; apoi punctele merg la ea. */
+  const reex = n?.reex ? "" : `<option value="reex">reExaminare</option>`;
+  return `<div class="pct-nou"><div class="rand-camp"><select id="pctMot" aria-label="Motivul">${optiuniMotive(m)}${reex}</select><input id="pctVal" value="${semn < 0 ? "-1" : "+1"}" inputmode="decimal" autocomplete="off" aria-label="Cât (de exemplu -1 ori +0,5)"><button class="mini" type="button" data-act="pct-adauga">Adaugă</button></div><span class="ajutor"><kbd>Enter</kbd> adaugă · <kbd>Esc</kbd> renunță</span></div>`;
+}
+function notaSel() {
+  const cl = clasa();
+  const ev = cl && evaluari(cl)[S.ui.sel.c];
+  return ev ? nota(cl, ev.id, elevi(cl)[S.ui.sel.r]?.id) : null;
 }
 function deschidePunct() {
   const box = $("#pAdauga");
   if (!box) return;
-  box.innerHTML = randPunctNou();
+  box.innerHTML = randPunctNou(notaSel());
   $("#pctMot").focus();
 }
 function inchidePunct() {
   const box = $("#pAdauga");
   if (!box) return;
-  box.innerHTML = butonPunct();
+  box.innerHTML = butonPunct(notaSel());
   box.querySelector("button").focus();
 }
 const cheieFin = (n, ev) => `${n?.fin ?? ""}|${(n && socotita(n, ev)) ?? ""}`;
@@ -2702,7 +2743,8 @@ function panouElev(cl, el) {
       const pasi = [b != null && r2(b) !== c ? fmt(b) : null, f !== c && f !== r2(b) ? fmt(f) : null].filter(Boolean);
       dr = `${pasi.length ? `<span class="pasi">${pasi.join(" → ")} → </span>` : ""}${c}${n.cat === "trecuta" ? " ✓" : ""}`;
     }
-    const sub = [esc((n?.puncte || []).map(textPunct).join(", ")), n?.obs ? fmtCamp(n, "obs") : ""].filter(Boolean).join(" · ");
+    const pl = n?.reex ? [`reExaminare ${fmt(n.reex.v)}`, ...n.reex.puncte.map(textPunct)] : (n?.puncte || []).map(textPunct);
+    const sub = [esc(pl.join(", ")), n?.obs ? fmtCamp(n, "obs") : ""].filter(Boolean).join(" · ");
     return `<li${sub ? ' class="cu-obs"' : ""}><button type="button" data-salt-ev="${ev.id}">${fmtCamp(ev, "titlu")}${ev.data ? ` · ${fmtData(ev.data)}` : ""}</button><b>${dr}</b>${sub ? `<span class="obs-mica">${sub}</span>` : ""}</li>`;
   }).join("");
   return `<div class="p-cap"><div class="sus">Elev · ${fmtCamp(cl, "nume")}</div><h2>${fmtCamp(el, "nume")}</h2><p>${m.m != null ? `Media ${fmt(m.m)} din ${plural(m.n, "notă", "note")}` : "Nicio notă încă"}</p></div>
@@ -2954,10 +2996,15 @@ function actualizeazaPanouNota(n, ev) {
   const r = $("#pRanduri");
   const cheie = cheieRanduri(n, ev);
   if (r.dataset.cheie !== cheie) { r.innerHTML = randuriSocoteala(n, ev); r.dataset.cheie = cheie; }
-  r.classList.toggle("nu-conteaza", n?.fin != null);
+  r.classList.toggle("nu-conteaza", n?.fin != null || !!n?.reex);
   /* Nota de la evaluare: o redesenez doar dacă s-a schimbat (ca să nu se piardă un clic pe creion). */
   const pb = $("#pBaza");
-  pb.classList.toggle("nu-conteaza", n?.fin != null);
+  pb.classList.toggle("nu-conteaza", n?.fin != null || !!n?.reex);
+  const px = $("#pReex");
+  if (px) {
+    if (px.dataset.cheie !== cheieReex(n) && !px.contains(document.activeElement)) { px.innerHTML = blocReex(n); px.dataset.cheie = cheieReex(n); }
+    px.classList.toggle("nu-conteaza", n?.fin != null);
+  }
   if ($("#pBazaRand") && $("#pBazaRand").dataset.cheie !== cheieBaza(n, ev)) pb.innerHTML = bazaDeCitit(n, ev);
   const cr = $('#pMare .creion[data-act="fin-scrie"]');
   if (cr) cr.hidden = n?.st === "absent";
@@ -3022,7 +3069,7 @@ function scrieInCelula(cl, ev, el, text, { randare = true, stil = null } = {}) {
   }
   if (!t) {
     if (!vechi) return false;
-    fa(`Am șters nota lui ${el.nume}.`, () => { const n = asiguraNota(cl, ev.id, el.id); n.v = n.p = n.fin = null; n.st = null; n.puncte = []; delete n.stil; curataNota(cl, ev.id, el.id); }, { toastAnulare: true, randare });
+    fa(`Am șters nota lui ${el.nume}.`, () => { const n = asiguraNota(cl, ev.id, el.id); n.v = n.p = n.fin = null; n.st = null; n.puncte = []; delete n.reex; delete n.stil; curataNota(cl, ev.id, el.id); }, { toastAnulare: true, randare });
     return true;
   }
   const citita = citesteScris(t, ev);
@@ -3043,6 +3090,8 @@ function scrieInCelula(cl, ev, el, text, { randare = true, stil = null } = {}) {
       toast(`În catalog era ${inCatalogInainte}: am pus nota la „de verificat”.`);
     }
   }, { randare });
+  /* Cu reexaminare, nota de la evaluare nu se mai socotește: o spun, ca să nu pară că n-a mers. */
+  if (nota(cl, ev.id, el.id)?.reex) toast(`Am schimbat nota de la evaluare, dar ${el.nume} are reexaminare: în catalog rămâne nota ei (o schimbi din panou).`);
   return true;
 }
 function muta(dr, dc) {
@@ -3192,7 +3241,10 @@ function htmlRaport(R) {
     const n = x.n, o = {};
     if (x.f == null) return o;
     /* Câte un punct pe rând; „−1 ortografie” nu se rupe. */
-    const pl = [...(D.clasa ? (x.ev.aj || []).map((a) => `<span class="o-punct"><span class="o-nr">${esc(textPunct(a))}</span> <span class="o-mic">(toată clasa)</span></span>`) : []), ...(n.puncte || []).map((a) => `<span class="o-punct"><span class="o-nr">${esc(textPunct(a))}</span></span>`)];
+    /* După reexaminare: nota ei și punctele puse la ea (ce era înainte nu se mai socotește). */
+    const pl = n.reex
+      ? [`<span class="o-punct"><span class="o-nr">reExaminare: ${fmt(n.reex.v)}</span></span>`, ...n.reex.puncte.map((a) => `<span class="o-punct"><span class="o-nr">${esc(textPunct(a))}</span></span>`)]
+      : [...(D.clasa ? (x.ev.aj || []).map((a) => `<span class="o-punct"><span class="o-nr">${esc(textPunct(a))}</span> <span class="o-mic">(toată clasa)</span></span>`) : []), ...(n.puncte || []).map((a) => `<span class="o-punct"><span class="o-nr">${esc(textPunct(a))}</span></span>`)];
     /* Nota finală scrisă de mână: punctele apar tăiate, ca în panou (nu se mai socotesc). */
     if (D.puncte && pl.length) o.puncte = n.fin != null ? `<s>${pl.join("")}</s>` : pl.join("");
     /* Nota finală, cu zecimale: doar când nu e aceeași cu nota din catalog și n-ai scris-o deja tu. */
@@ -3904,6 +3956,17 @@ function actiune(act, btn) {
     case "obs-scrie": deschideObs(); return;
     case "fin-scrie": deschideFin(); return;
     case "baza-scrie": deschideBaza(); return;
+    case "reex-scrie": deschideReex(); return;
+    case "reex-sterge": {
+      const n = nota(cl, ev.id, el.id);
+      if (!n?.reex) return;
+      let verif = false;
+      fa("", () => { verif = schimbaPuncteElev(n, ev, () => { delete n.reex; }); curataNota(cl, ev.id, el.id); });
+      const f = finala(nota(cl, ev.id, el.id), ev);
+      toast(`Am scos reexaminarea lui ${el.nume}, cu punctele ei.${f != null ? ` Nota e iar ${fmt(f)}.` : ""}${verif ? " Era trecută în catalog cu altă notă: e de verificat." : ""}`, { anuleaza: true });
+      $('#panou [data-act="pct-deschide"]')?.focus();
+      return;
+    }
     case "fin-gol": {
       const n = nota(cl, ev.id, el.id);
       if (!n) return;
@@ -3916,13 +3979,26 @@ function actiune(act, btn) {
     case "pct-deschide": deschidePunct(); return;
     case "pct-adauga": {
       const d = nr($("#pctVal").value.replace(/[−–]/g, "-"));
-      if (d == null || d === 0) { toast("Scrie cât, de exemplu -1 ori +0,5."); $("#pctVal").focus(); return; }
       const m = $("#pctMot").value;
+      /* ReExaminarea: o notă nouă, care ia locul celei de la evaluare; punctele de acum încolo merg la ea. */
+      if (m === "reex") {
+        if (d == null || d < 1 || d > 10) { toast("Scrie nota de la reexaminare, între 1 și 10."); $("#pctVal").focus(); return; }
+        let verif = false;
+        fa("", () => {
+          const n = asiguraNota(cl, ev.id, el.id);
+          verif = schimbaPuncteElev(n, ev, () => { n.reex = { v: d, puncte: [] }; });
+        });
+        const n = nota(cl, ev.id, el.id);
+        toast(`Am pus reExaminarea, cu nota ${fmt(d)}. Ce era înainte nu se mai adună; punctele de acum încolo se pun la ea.${verif ? " Era trecută în catalog cu altă notă: e de verificat." : ""}${n.fin != null ? " Nota finală e scrisă de tine, așa că ea rămâne." : ""}`, { anuleaza: true });
+        $('#panou [data-act="pct-deschide"]')?.focus();
+        return;
+      }
+      if (d == null || d === 0) { toast("Scrie cât, de exemplu -1 ori +0,5."); $("#pctVal").focus(); return; }
       S.ui.ultimMotiv = m;
       let verif = false;
       fa("", () => {
         const n = asiguraNota(cl, ev.id, el.id);
-        verif = schimbaPuncteElev(n, ev, () => n.puncte.push({ d, m }));
+        verif = schimbaPuncteElev(n, ev, () => (n.reex ? n.reex.puncte : n.puncte).push({ d, m }));
       });
       const n = nota(cl, ev.id, el.id);
       if (verif) toast(`Era trecută în catalog cu altă notă; acum iese ${deTrecut(finala(n, ev))}: e de verificat.`, { anuleaza: true });
@@ -3933,10 +4009,11 @@ function actiune(act, btn) {
     case "pct-sterge": {
       const n = nota(cl, ev.id, el.id);
       const i = Number(btn.dataset.i);
-      const a = n?.puncte[i];
+      const l = btn.dataset.reex ? n?.reex?.puncte : n?.puncte;
+      const a = l?.[i];
       if (!a) return;
       let verif = false;
-      fa("", () => { verif = schimbaPuncteElev(n, ev, () => n.puncte.splice(i, 1)); curataNota(cl, ev.id, el.id); });
+      fa("", () => { verif = schimbaPuncteElev(n, ev, () => l.splice(i, 1)); curataNota(cl, ev.id, el.id); });
       toast(`Am scos ${textPunct(a)} de la ${el.nume}.${verif ? " Era trecută în catalog cu altă notă: e de verificat." : ""}`, { anuleaza: true });
       $('#panou [data-act="pct-deschide"]')?.focus();
       return;
@@ -4128,6 +4205,16 @@ document.addEventListener("change", (e) => {
     if (t.dataset.mk === "semn") m.semn = Number(t.value); else m[t.dataset.mk] = t.value.trim();
     salveazaCurand();
   }
+  if (t.id === "pctMot") {
+    const v = $("#pctVal");
+    const re = t.value === "reex";
+    if (v) {
+      if (re) v.value = "";
+      v.placeholder = re ? "nota" : "";
+      v.setAttribute("aria-label", re ? "Nota de la reexaminare, între 1 și 10" : "Cât (de exemplu -1 ori +0,5)");
+      if (re) { v.focus(); return; }
+    }
+  }
   if (t.id === "pctMot" || t.id === "totiMot") {
     const v = $(t.id === "pctMot" ? "#pctVal" : "#totiVal");
     const semn = motiv(t.value)?.semn;
@@ -4148,7 +4235,7 @@ document.addEventListener("focusin", (e) => {
     const it = notaDinLista(e.target);
     S.inCatalogLaFocus = it?.cat === "trecuta" ? deTrecut(it.v) : null;
   }
-  if (e.target.matches('#panou [data-k="fin"], #panou [data-k="baza"]')) {
+  if (e.target.matches('#panou [data-k="fin"], #panou [data-k="baza"], #panou [data-k="reex"]')) {
     const cl = clasa();
     const ev = cl && evaluari(cl)[S.ui.sel.c];
     const n = ev && nota(cl, ev.id, elevi(cl)[S.ui.sel.r]?.id);
@@ -4209,6 +4296,15 @@ document.addEventListener("input", (e) => {
       const n = asiguraNota(cl, ev.id, el.id);
       n.fin = v;
       /* Era trecută în catalog cu altă notă: o pun la „de verificat” (și înapoi, dacă revii). */
+      if (S.inCatalogLaFocus != null) n.cat = deTrecut(finala(n, ev)) !== S.inCatalogLaFocus ? "verificat" : "trecuta";
+      actualizeazaPanouNota(n, ev);
+    } else if (k === "reex") {
+      const v = nr(t.value);
+      const ok = v != null && v >= 1 && v <= 10;
+      t.setAttribute("aria-invalid", String(!ok));
+      const n = nota(cl, ev.id, el.id);
+      if (!ok || !n?.reex) return;
+      n.reex.v = v;
       if (S.inCatalogLaFocus != null) n.cat = deTrecut(finala(n, ev)) !== S.inCatalogLaFocus ? "verificat" : "trecuta";
       actualizeazaPanouNota(n, ev);
     } else if (k === "baza") {
@@ -4301,6 +4397,15 @@ document.addEventListener("keydown", (e) => {
       const i = opt.findIndex((o) => o.classList.contains("activ"));
       opt[i]?.classList.remove("activ");
       opt[(i + (e.key === "ArrowDown" ? 1 : -1) + opt.length) % opt.length]?.classList.add("activ");
+    }
+    return;
+  }
+  if (tinta.matches('#panou [data-k="reex"]')) {
+    if (e.key === "Escape") { e.preventDefault(); inapoiLaTabel(0); }
+    else if (e.key === "Enter") {
+      e.preventDefault();
+      if (tinta.getAttribute("aria-invalid") === "true") { toast("Nota de la reexaminare e între 1 și 10."); return; }
+      inapoiLaTabel(0);
     }
     return;
   }
