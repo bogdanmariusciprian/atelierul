@@ -1564,6 +1564,19 @@ function normalizeaza(d) {
     for (const ev of cl.evaluari) { if (!latBuna(ev.lat)) delete ev.lat; if (ev.rup !== "rand") delete ev.rup; }
     for (const ev of cl.evaluari) { ev.creat ||= 0; ev.obs ||= ""; ev.titlu ||= ""; ev.tip ||= "evaluare"; ev.max ??= null; ev.data ??= null; ev.et = (ev.et || []).filter((k) => k in ETICHETE); ev.aj ||= []; curataFmt(ev, ["titlu", "obs"]); }
     for (const ev of cl.evaluari) {
+      /* Câmpul „Observații” al evaluării s-a scos pe 5 dec. 2026 (sunt acum semnele din capul coloanei):
+         ce era scris acolo trece la o observație cu semnul „Atenție”, cu formatarea ei. */
+      if (ev.obs?.trim()) {
+        const t = ev.obs.trim();
+        if (!Array.isArray(ev.semne)) ev.semne = [];
+        if (!ev.semne.some((x) => x?.text === t)) {
+          const x = { id: id(), fel: "atentie", text: t, data: null };
+          puneFmt(x, "text", fmtPentru(t, ev.fmt?.obs));
+          ev.semne.unshift(x);
+        }
+      }
+      ev.obs = "";
+      puneFmt(ev, "obs", "");
       if (Array.isArray(ev.semne)) ev.semne = ev.semne.filter((x) => x?.id && typeof x.text === "string" && x.text.trim()).map((x) => ({ ...x, fel: x.fel in SEMNE ? x.fel : "atentie" }));
       if (!ev.semne?.length) delete ev.semne;
       for (const x of ev.semne || []) curataFmt(x, ["text"]);
@@ -2102,7 +2115,7 @@ function capEvaluare(cl, ev, c) {
      butonul capului (title="" ca să nu apară peste ele și eticheta lui), iar clicul lor e prins înainte. */
   const semne = (ev.semne || []).map((x) => `<span class="semn semn-${x.fel}" data-semn="${cl.id}|${x.id}||${ev.id}" title="">${SEMNE[x.fel].s}</span>`).join("");
   const textSemne = (ev.semne || []).map((x) => `\n${SEMNE[x.fel].n}: ${x.text}`).join("");
-  return `<th class="ev${ev.tip === "notite" ? " notite" : ""}${et ? " cu-et" : ""}${c === S.ui.sel.c ? " col-sel" : ""}" scope="col" data-c="${c}"><button class="ev-b" type="button" data-ev="${ev.id}" title="${esc(ev.titlu)}${et ? "\nEtichete: " + et : ""}${ev.obs ? "\n\n" + esc(ev.obs) : ""}${textSemne ? "\n" + esc(textSemne) : ""}\n\nClic: panoul evaluării · trage: muți coloana · clic dreapta: observație cu semn">${benziEtichete(ev)}<span class="ev-t">${fmtCamp(ev, "titlu")}</span><span class="ev-d">${semne ? `<span class="semne-ev">${semne}</span>` : ""}${esc(d) || "&nbsp;"}</span>${cat}</button>${manerColoana(c, ev.titlu)}</th>`;
+  return `<th class="ev${ev.tip === "notite" ? " notite" : ""}${et ? " cu-et" : ""}${c === S.ui.sel.c ? " col-sel" : ""}" scope="col" data-c="${c}"><button class="ev-b" type="button" data-ev="${ev.id}" title="${esc(ev.titlu)}${et ? "\nEtichete: " + et : ""}${textSemne ? "\n" + esc(textSemne) : ""}\n\nClic: panoul evaluării · trage: muți coloana · clic dreapta: observație cu semn">${benziEtichete(ev)}<span class="ev-t">${fmtCamp(ev, "titlu")}</span><span class="ev-d">${semne ? `<span class="semne-ev">${semne}</span>` : ""}${esc(d) || "&nbsp;"}</span>${cat}</button>${manerColoana(c, ev.titlu)}</th>`;
 }
 function subsolEvaluare(cl, ev, c) {
   const cs = c === S.ui.sel.c ? ' class="col-sel"' : "";
@@ -2441,7 +2454,6 @@ function panouEvaluare(cl, ev) {
       </div>
       <div class="camp"><span id="etTitlu">Etichete</span><div class="seg" role="group" aria-labelledby="etTitlu">${Object.entries(ETICHETE).map(([k, v]) => `<button type="button" class="e-${k}" data-act="ev-et" data-v="${k}" aria-pressed="${etichete(ev).includes(k)}"><i class="bz bz-${k}"></i>${v}</button>`).join("")}</div></div>
       ${ev.tip !== "notite" && ev.tip !== "multe" ? `<label class="camp"><span>Punctaj maxim</span><input data-ek="max" inputmode="decimal" value="${ev.max ? fmt(ev.max) : ""}" placeholder="gol: scrii direct nota" autocomplete="off"><span class="ajutor">Dacă îl scrii, la elevi treci punctele, iar nota iese puncte × 10 / maxim.</span></label>` : ""}
-      <label class="camp"><span>Observații</span>${campBogat('data-ek="obs" aria-label="Observații" placeholder="De exemplu: +1 punct la toți, au avut 8 întrebări în loc de 9"', ev.obs, ev.fmt?.obs)}</label>
     </div>
     ${ev.tip !== "notite" ? `<div class="p-sec"><h3>Notele</h3>
       <div class="cifre"><div><b>${s.puse}${ev.tip === "multe" ? "" : `<span style="font-size:13px;color:var(--sters)"> / ${activi}</span>`}</b><span>note puse</span></div><div><b>${s.media != null ? fmt(s.media) : "–"}</b><span>media</span></div></div>
