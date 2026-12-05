@@ -183,6 +183,9 @@ svg.ic { width: 16px; height: 16px; flex: none; }
 .semn-atentie { background: #fef3c7; border-color: #fcd34d; color: #b45309; }
 .semn-intrebare { background: #ede9fe; border-color: #c4b5fd; color: var(--accent-tare); }
 .semn-bifa { background: #dcfce7; border-color: #86efac; color: #15803d; }
+/* Observațiile unei evaluări: semnele stau în capul coloanei, pe rândul datei (cerut pe 5 dec. 2026). */
+.semne-ev { display: inline-flex; gap: 3px; margin-right: 5px; vertical-align: -3px; }
+.semne-ev .semn { width: 15px; height: 15px; font-size: 10px; }
 .semn:hover, .semn:focus-visible { transform: scale(1.15); outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px currentColor; }
 /* „+” stă în colțul din stânga-sus al filei, departe de semnele din dreapta; e desenat din două
    linii, ca să stea exact la mijlocul cercului (o literă „+” stă mereu puțin strâmb). */
@@ -1557,6 +1560,11 @@ function normalizeaza(d) {
     if (!cl.ordine?.length) delete cl.ordine;
     for (const ev of cl.evaluari) { if (!latBuna(ev.lat)) delete ev.lat; if (ev.rup !== "rand") delete ev.rup; }
     for (const ev of cl.evaluari) { ev.creat ||= 0; ev.obs ||= ""; ev.titlu ||= ""; ev.tip ||= "evaluare"; ev.max ??= null; ev.data ??= null; ev.et = (ev.et || []).filter((k) => k in ETICHETE); ev.aj ||= []; curataFmt(ev, ["titlu", "obs"]); }
+    for (const ev of cl.evaluari) {
+      if (Array.isArray(ev.semne)) ev.semne = ev.semne.filter((x) => x?.id && typeof x.text === "string" && x.text.trim()).map((x) => ({ ...x, fel: x.fel in SEMNE ? x.fel : "atentie" }));
+      if (!ev.semne?.length) delete ev.semne;
+      for (const x of ev.semne || []) curataFmt(x, ["text"]);
+    }
     for (const m of Object.values(cl.note)) for (const n of Object.values(m)) {
       n.cat ||= "netrecuta"; n.obs ||= "";
       if (n.obsFix !== true) delete n.obsFix;
@@ -2087,7 +2095,11 @@ function capEvaluare(cl, ev, c) {
   } else cat = `<span class="ev-cat">fără note</span>`;
   const d = [fmtData(dataEv(ev)), ev.max ? `din ${fmt(ev.max)} p` : "", ev.tip === "multe" ? "mai multe note" : ev.tip !== "evaluare" && ev.tip !== "notite" ? TIPURI[ev.tip]?.toLowerCase() : ""].filter(Boolean).join(" · ");
   const et = etichete(ev).map((k) => ETICHETE[k]).join(", ");
-  return `<th class="ev${ev.tip === "notite" ? " notite" : ""}${et ? " cu-et" : ""}${c === S.ui.sel.c ? " col-sel" : ""}" scope="col" data-c="${c}"><button class="ev-b" type="button" data-ev="${ev.id}" title="${esc(ev.titlu)}${et ? "\nEtichete: " + et : ""}${ev.obs ? "\n\n" + esc(ev.obs) : ""}\n\nClic: panoul evaluării · trage: muți coloana">${benziEtichete(ev)}<span class="ev-t">${fmtCamp(ev, "titlu")}</span><span class="ev-d">${esc(d) || "&nbsp;"}</span>${cat}</button>${manerColoana(c, ev.titlu)}</th>`;
+  /* Semnele observațiilor evaluării, înaintea datei; clic pe unul: îl schimbi ori îl ștergi. Sunt în
+     butonul capului (title="" ca să nu apară peste ele și eticheta lui), iar clicul lor e prins înainte. */
+  const semne = (ev.semne || []).map((x) => `<span class="semn semn-${x.fel}" data-semn="${cl.id}|${x.id}||${ev.id}" title="">${SEMNE[x.fel].s}</span>`).join("");
+  const textSemne = (ev.semne || []).map((x) => `\n${SEMNE[x.fel].n}: ${x.text}`).join("");
+  return `<th class="ev${ev.tip === "notite" ? " notite" : ""}${et ? " cu-et" : ""}${c === S.ui.sel.c ? " col-sel" : ""}" scope="col" data-c="${c}"><button class="ev-b" type="button" data-ev="${ev.id}" title="${esc(ev.titlu)}${et ? "\nEtichete: " + et : ""}${ev.obs ? "\n\n" + esc(ev.obs) : ""}${textSemne ? "\n" + esc(textSemne) : ""}\n\nClic: panoul evaluării · trage: muți coloana · clic dreapta: observație cu semn">${benziEtichete(ev)}<span class="ev-t">${fmtCamp(ev, "titlu")}</span><span class="ev-d">${semne ? `<span class="semne-ev">${semne}</span>` : ""}${esc(d) || "&nbsp;"}</span>${cat}</button>${manerColoana(c, ev.titlu)}</th>`;
 }
 function subsolEvaluare(cl, ev, c) {
   const cs = c === S.ui.sel.c ? ' class="col-sel"' : "";
@@ -2186,6 +2198,7 @@ function panouAjutor() {
       <li><b>Observațiile și nota finală</b> le scrii în panoul din dreapta, la elevul pe care stai (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> te duce acolo).</li>
       <li><b>Puncte în plus ori în minus</b>: la toată clasa, din panoul evaluării (clic pe titlul coloanei); doar unui elev, din chenarul notei lui. Nota finală le adună singură.</li>
       <li><b>Observații la clasă</b>: „+” din colțul filei (se vede la trecerea mouse-ului) ori clic dreapta pe filă. Alegi semnul (!, ? ori ✓) și scrii textul (Enter face rând nou; se păstrează cu „Păstrează” ori cu un clic în afara ferestrei, iar Esc renunță); semnul stă pe filă, iar textul se vede când treci cu mouse-ul peste el. Clic pe semn: îl schimbi ori îl ștergi.</li>
+      <li><b>Observații la evaluare</b>: clic dreapta pe capul coloanei. La fel, cu semnul ei (!, ? ori ✓), care stă în capul coloanei, înaintea datei; textul îl vezi la trecerea mouse-ului, iar un clic pe semn o deschide, ca s-o schimbi ori s-o ștergi.</li>
       <li><b>Rânduri evidențiate</b>: clic pe numărul de ordine al elevului și rândul lui rămâne colorat, ca să nu-l pierzi din vedere, oricâți elevi alegi. Încă un clic îl lasă. Dublu clic pe număr: o observație despre elev, cu semnul ei (!, ? ori bifă), care stă lângă nume; la trecerea mouse-ului peste semn îi vezi textul, iar un clic pe el o deschide, ca s-o schimbi ori s-o ștergi.</li>
       <li><b>Bulina de observații</b> (colțul de jos al notei) se vede doar cât ții mouse-ul pe notă. Un clic pe ea și rămâne la vedere; încă un clic o ascunde iar.</li>
       <li><b>În tabel</b> vezi doar nota de trecut în catalog (nota finală, rotunjită). Ce ai scris, nota finală și observațiile le vezi în panou. Celulele cu fundal gri au nota finală scrisă de mână.</li>
@@ -3961,9 +3974,14 @@ function formateazaNota(t, k) {
 }
 /* ---------- observațiile clasei, pe filă ---------- */
 const clasaDupaId = (id) => S.date?.clase.find((x) => x.id === id);
+/* Unde stau observațiile cu semn: la un elev (elId), la o evaluare (evId) ori la clasă. */
+function obiectSemn(clId, elId, evId) {
+  const cl = clasaDupaId(clId);
+  return elId ? cl?.elevi.find((x) => x.id === elId) : evId ? cl?.evaluari.find((x) => x.id === evId) : cl;
+}
 function actiuneSemn(b) {
   if (b.dataset.semnNou) { deschideSemn(b, b.dataset.semnNou, null); return; }
-  if (b.dataset.semn) { const [c, s, e] = b.dataset.semn.split("|"); deschideSemn(b, c, s, e); return; }
+  if (b.dataset.semn) { const [c, s, e, v] = b.dataset.semn.split("|"); deschideSemn(b, c, s, e, v); return; }
   if (b.dataset.semnFel) {
     S.ui.semn.fel = b.dataset.semnFel;
     for (const x of $$("#meniuSemn [data-semn-fel]")) x.setAttribute("aria-pressed", String(x === b));
@@ -3973,27 +3991,27 @@ function actiuneSemn(b) {
   if (b.dataset.semnAct === "pastreaza") pastreazaSemn();
   else if (b.dataset.semnAct === "sterge") {
     const u = S.ui.semn;
-    const cl = clasaDupaId(u?.clasa);
-    const ob = u?.elev ? cl?.elevi.find((x) => x.id === u.elev) : cl;
+    const ob = obiectSemn(u?.clasa, u?.elev, u?.ev);
     if (!ob) return;
     u.gata = true;
     $("#meniuSemn").hidePopover();
-    fa(u.elev ? `Am șters observația despre ${ob.nume}.` : `Am șters observația clasei ${cl.nume}.`, () => { ob.semne = (ob.semne || []).filter((x) => x.id !== u.id); if (!ob.semne.length) delete ob.semne; }, { toastAnulare: true });
+    fa(u.elev ? `Am șters observația despre ${ob.nume}.` : u.ev ? `Am șters observația evaluării „${ob.titlu}”.` : `Am șters observația clasei ${ob.nume}.`, () => { ob.semne = (ob.semne || []).filter((x) => x.id !== u.id); if (!ob.semne.length) delete ob.semne; }, { toastAnulare: true });
   }
 }
 /* Fereastra: semnul, textul și „Adaugă” (ori „Păstrează” și „Șterge”, la una care există). */
 /* La un elev (elId): aceeași fereastră; semnul stă lângă numele lui, în tabel (cerut pe 5 dec. 2026). */
-function deschideSemn(ancora, clId, sId, elId = null) {
-  const cl = clasaDupaId(clId);
-  const el = elId ? cl?.elevi.find((x) => x.id === elId) : null;
-  const ob = elId ? el : cl;
+/* La o evaluare (evId): la fel; semnul stă în capul coloanei, lângă dată (cerut pe 5 dec. 2026). */
+function deschideSemn(ancora, clId, sId, elId = null, evId = null) {
+  elId ||= null;
+  evId = elId ? null : evId || null;
+  const ob = obiectSemn(clId, elId, evId);
   if (!ob) return;
   const x = sId ? (ob.semne || []).find((s) => s.id === sId) : null;
-  S.ui.semn = { clasa: clId, elev: elId || null, id: x?.id || null, fel: x?.fel || "atentie" };
+  S.ui.semn = { clasa: clId, elev: elId, ev: evId, id: x?.id || null, fel: x?.fel || "atentie" };
   const m = $("#meniuSemn");
-  m.setAttribute("aria-label", el ? "Observație despre elev" : "Observație la clasă");
-  m.innerHTML = `<p class="meniu-cap">${x ? "Observația" : "Observație nouă"} ${el ? `despre ${esc(el.nume)}` : `la clasa ${esc(cl.nume)}`}</p>
-    <div class="semn-feluri" role="group" aria-label="${el ? "Semnul de lângă nume" : "Semnul de pe filă"}">${Object.entries(SEMNE).map(([k, v]) => `<button type="button" data-semn-fel="${k}" aria-pressed="${S.ui.semn.fel === k}"><span class="semn semn-${k}" aria-hidden="true">${v.s}</span>${v.n}</button>`).join("")}</div>
+  m.setAttribute("aria-label", elId ? "Observație despre elev" : evId ? "Observație la evaluare" : "Observație la clasă");
+  m.innerHTML = `<p class="meniu-cap">${x ? "Observația" : "Observație nouă"} ${elId ? `despre ${esc(ob.nume)}` : evId ? `la „${esc(ob.titlu)}”` : `la clasa ${esc(ob.nume)}`}</p>
+    <div class="semn-feluri" role="group" aria-label="${elId ? "Semnul de lângă nume" : evId ? "Semnul din capul coloanei" : "Semnul de pe filă"}">${Object.entries(SEMNE).map(([k, v]) => `<button type="button" data-semn-fel="${k}" aria-pressed="${S.ui.semn.fel === k}"><span class="semn semn-${k}" aria-hidden="true">${v.s}</span>${v.n}</button>`).join("")}</div>
     ${campBogat('id="semnText" aria-label="Textul observației" placeholder="De exemplu: lucrarea de la U2 se reface"', x?.text, x?.fmt?.text)}
     <div class="semn-jos">${x ? '<button type="button" class="mini" data-semn-act="sterge">Șterge</button>' : ""}<span class="ajutor-sec">Clic în afară păstrează<br><kbd>Esc</kbd> renunță</span><button type="button" class="btn btn--plin" data-semn-act="pastreaza">${x ? "Păstrează" : "Adaugă"}</button></div>`;
   ascundeIndiciu();
@@ -4010,8 +4028,7 @@ function deschideSemn(ancora, clId, sId, elId = null) {
    2026). Esc ori „Șterge” o închid fără să păstreze (u.gata). Neschimbată, nu se mai scrie. */
 function pastreazaSemn({ dinAfara = false } = {}) {
   const u = S.ui.semn;
-  const cl = clasaDupaId(u?.clasa);
-  const ob = u?.elev ? cl?.elevi.find((x) => x.id === u.elev) : cl;
+  const ob = obiectSemn(u?.clasa, u?.elev, u?.ev);
   const t = $("#semnText");
   if (!ob || !t || u.gata) return;
   const text = t.value.trim();
@@ -4021,7 +4038,7 @@ function pastreazaSemn({ dinAfara = false } = {}) {
   if (!dinAfara) $("#meniuSemn").hidePopover();
   const vechi = u.id && (ob.semne || []).find((s) => s.id === u.id);
   if (vechi && vechi.text === text && vechi.fel === u.fel && (vechi.fmt?.text || "") === f) return;
-  fa(u.elev ? "observația elevului" : "observația clasei", () => {
+  fa(u.elev ? "observația elevului" : u.ev ? "observația evaluării" : "observația clasei", () => {
     ob.semne ||= [];
     const x = u.id && ob.semne.find((s) => s.id === u.id);
     const y = x || { id: id(), data: azi() };
@@ -4034,9 +4051,8 @@ $("#meniuSemn").addEventListener("keydown", (e) => { if (e.key === "Escape" && S
 $("#meniuSemn").addEventListener("toggle", (e) => { if (e.newState === "closed") pastreazaSemn({ dinAfara: true }); });
 /* La trecerea mouse-ului (ori cu Tab) peste un semn: textul observației, pe loc. */
 function arataIndiciu(b) {
-  const [c, s, e] = b.dataset.semn.split("|");
-  const cl = clasaDupaId(c);
-  const ob = e ? cl?.elevi.find((y) => y.id === e) : cl;
+  const [c, s, e, v] = b.dataset.semn.split("|");
+  const ob = obiectSemn(c, e, v);
   const x = (ob?.semne || []).find((y) => y.id === s);
   const ind = $("#indiciuSemn");
   if (!x || $("#meniuSemn").matches(":popover-open")) return;
@@ -4060,6 +4076,16 @@ function semneElev(cl, el, buton) {
   const semne = el.semne.map((x) => `<button class="semn semn-${x.fel}" type="button" data-semn="${cl.id}|${x.id}|${el.id}" aria-label="${esc(SEMNE[x.fel].n)}, despre ${esc(el.nume)}: ${esc(x.text)}">${SEMNE[x.fel].s}</button>`).join("");
   return `<div class="nume-loc">${buton}<span class="semne-el">${semne}</span></div>`;
 }
+/* Clic dreapta pe capul unei evaluări: observație nouă la ea (pe un semn al ei: îl deschide). */
+document.addEventListener("contextmenu", (e) => {
+  const th = e.target.closest?.("#scena thead th.ev");
+  const b = th?.querySelector("[data-ev]");
+  if (!b) return;
+  e.preventDefault();
+  const s = e.target.closest("[data-semn]");
+  if (s) { actiuneSemn(s); return; }
+  deschideSemn(th, clasa()?.id, null, null, b.dataset.ev);
+});
 /* Clic dreapta pe filă: observație nouă la clasa ei. */
 document.addEventListener("contextmenu", (e) => {
   const f = e.target.closest?.(".fila-loc");
