@@ -43,3 +43,16 @@
 .prezenta-fab-wrap { gap: 8px; }
 .prezenta-fab-btn--tabla { background: #c2410c; box-shadow: 0 12px 28px -10px rgba(194, 65, 12, 0.7); }
 .prezenta-fab-btn--tabla:focus-visible { outline-color: #c2410c; }
+
+/* „Catalog" (0124), între „Pregătire BAC" și „Tabla", în violetul catalogului. */
+.prezenta-fab-btn--catalog { background: #6d28d9; box-shadow: 0 12px 28px -10px rgba(109, 40, 217, 0.7); }
+.prezenta-fab-btn--catalog:focus-visible { outline-color: #6d28d9; }
+
+/* Cu trei pastile, pe telefon: scrisul nu se rupe în două, iar rândul se strânge puțin.
+   Dacă tot nu încap, trec întregi pe rândul următor. */
+.prezenta-fab-btn { white-space: nowrap; }
+.prezenta-fab-wrap { flex-wrap: wrap; }
+@media (max-width: 480px) {
+  .prezenta-fab-wrap { gap: 6px; }
+  .prezenta-fab-btn { padding: 0 11px; gap: 0.3rem; font-size: 0.76rem; letter-spacing: 0.01em; }
+}
