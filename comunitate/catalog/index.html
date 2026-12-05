@@ -175,6 +175,11 @@ svg.ic { width: 16px; height: 16px; flex: none; }
 .fila .num { font-weight: 500; color: var(--sters-2); font-size: 12px; margin-left: 4px; }
 .fila .punct { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--lam); margin-left: 5px; vertical-align: 2px; }
 .fila--adauga { color: var(--sters-2); font-weight: 500; }
+/* Fila de acum se vede mai bine (cerut pe 5 dec. 2026): e cu 15% mai mare (fila, textul, semnele ei),
+   iar celelalte sunt puțin stinse (opacitate cu 15% mai mică); la trecerea mouse-ului se aprind iar. */
+.clase > .fila.activ, .fila-loc:has(> .fila.activ) { zoom: 1.15; }
+.clase > .fila:not(.activ), .fila-loc:not(:has(> .fila.activ)) { opacity: .85; transition: opacity .12s ease; }
+.clase > .fila:not(.activ):is(:hover, :focus-visible), .fila-loc:not(:has(> .fila.activ)):is(:hover, :focus-within) { opacity: 1; }
 .clase .sep { width: 1px; align-self: stretch; margin: 6px 6px 8px; background: var(--linie); }
 /* Observațiile clasei, chiar pe filă: câte un semn (!, ?, ✓) pentru fiecare; la trecerea mouse-ului
    se vede textul. „+” (sus, în colț, la trecerea mouse-ului peste filă) ori clic dreapta pe filă: una nouă. */
