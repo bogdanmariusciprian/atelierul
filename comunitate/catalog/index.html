@@ -373,6 +373,8 @@ td.c.sel { box-shadow: inset 0 0 0 2px var(--sel); z-index: 1; }
 td.c-txt { text-align: left; font-size: 13px; color: #3d4046; }
 td.c-txt .txt { display: block; padding: 0 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
 td.c .val { font-weight: 600; }
+/* Nota finală scrisă de mână: un gri slab pe toată celula (cerut pe 5 dec. 2026). */
+td.c.de-mana { background: #f1f1f3; }
 td.c.n-rosu { background: var(--rosu-fin); }
 td.c .val { color: var(--cerneala); }
 td.c.n-rosu .val { color: var(--rosu); }
@@ -428,6 +430,7 @@ tr.rand-sel td.c.n-rosu { background: #f9dfe4; }
 tr.rand-sel .nume button { font-weight: 600; color: var(--accent-tare); }
 td.c.col-sel, .grila tfoot td.col-sel { background: var(--rand); }
 td.c.col-sel.n-rosu { background: #f9dfe4; }
+tr.rand-sel td.c.de-mana, td.c.col-sel.de-mana { background: #e9e6f0; }
 th.ev.col-sel { background: #ece5fd; }
 th.ev.col-sel .ev-t { color: var(--accent-tare); }
 .grila tfoot td, .grila tfoot th {
@@ -1926,6 +1929,7 @@ function celula(cl, ev, el, r, c) {
       cls.push(clsNota(deTrecut(f)));
       if (n.cat === "nuse") cls.push("nuse");
       if (n.cat === "trecuta") cls.push("trecuta");
+      if (n.fin != null) cls.push("de-mana");
       if (n.fin != null) tip.push(b != null ? `Notă evaluare ${fmt(b)}, nota finală ${fmt(f)} (scrisă de tine)` : `Nota finală ${fmt(f)}`);
       else tip.push(textSocoteala(n, ev) ? `${textSocoteala(n, ev)} = ${fmt(f)}` : `Nota ${fmt(f)}`);
       if (ev.max && n.p != null) tip.push(`${fmt(n.p)} din ${fmt(ev.max)} puncte`);
@@ -1962,7 +1966,7 @@ function panouAjutor() {
       <li><b>Puncte în plus ori în minus</b>: la toată clasa, din panoul evaluării (clic pe titlul coloanei); doar unui elev, din chenarul notei lui. Nota finală le adună singură.</li>
       <li><b>Observații la clasă</b>: „+” din colțul filei (se vede la trecerea mouse-ului) ori clic dreapta pe filă. Alegi semnul (!, ? ori ✓) și scrii textul; semnul stă pe filă, iar textul se vede când treci cu mouse-ul peste el. Clic pe semn: îl schimbi ori îl ștergi.</li>
       <li><b>Bulina de observații</b> (colțul de jos al notei) se vede doar cât ții mouse-ul pe notă. Un clic pe ea și rămâne la vedere; încă un clic o ascunde iar.</li>
-      <li><b>În tabel</b> vezi doar nota de trecut în catalog (nota finală, rotunjită). Ce ai scris, nota finală și observațiile le vezi în panou.</li>
+      <li><b>În tabel</b> vezi doar nota de trecut în catalog (nota finală, rotunjită). Ce ai scris, nota finală și observațiile le vezi în panou. Celulele cu fundal gri au nota finală scrisă de mână.</li>
       <li><b>Lucrări punctate</b>: scrii punctajul maxim la evaluare (de exemplu 30), apoi punctele; nota iese puncte × 10 / maxim.</li>
       <li><b>Catalogul</b>: <kbd>Spațiu</kbd> ori dublu clic pe o notă o marchează „trecută” (în cerc verde); dublu clic dreapta, „nu se trece” (tăiată). Încă o dată, revine cum era. În Panou vezi tot ce mai ai de trecut, cu nota rotunjită.</li>
       <li><b>Ascultări, activitate</b>: la o coloană cu felul „Mai multe note”, fiecare elev poate avea oricâte note, fiecare cu data și observațiile ei. În tabel scrii nota și apeși <kbd>Enter</kbd>; data și observațiile le schimbi în panou. Dublu clic (stânga ori dreapta) schimbă doar nota pe care dai clic. O coloană doar cu text: felul „Observații”.</li>
