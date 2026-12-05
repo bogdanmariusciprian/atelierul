@@ -208,12 +208,12 @@ table.grila { border-collapse: separate; border-spacing: 0; min-width: 100%; }
 .grila th, .grila td { border-bottom: 1px solid var(--linie); border-right: 1px solid var(--linie); padding: 0; background: #fff; }
 .grila thead th {
   position: sticky; top: 0; z-index: 3;
-  background: var(--suprafata-2); vertical-align: bottom; text-align: left;
+  background: var(--suprafata-2); vertical-align: middle; text-align: center;
   border-bottom-color: var(--linie-tare);
 }
 .grila .nr {
   position: sticky; left: 0; z-index: 2;
-  width: 40px; min-width: 40px; text-align: right; padding: 0 8px; color: var(--sters-2); font-size: 12px;
+  width: 40px; min-width: 40px; text-align: center; padding: 0 8px; color: var(--sters-2); font-size: 12px;
 }
 .grila .nume {
   position: sticky; left: 40px; z-index: 2;
@@ -221,7 +221,7 @@ table.grila { border-collapse: separate; border-spacing: 0; min-width: 100%; }
   border-right-color: var(--linie-tare);
 }
 .grila thead .nr, .grila thead .nume { z-index: 4; }
-.grila thead .nume { padding: 8px 12px; color: var(--sters); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.grila thead .nume { padding: 8px 12px; text-align: center; color: var(--sters); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
 .grila .nume button {
   display: block; width: 100%; height: 36px; padding: 0 12px;
   border: 0; background: none; text-align: left;
@@ -236,12 +236,12 @@ th.ev { min-width: 92px; max-width: 150px; }
 th.ev.notite { min-width: 170px; max-width: 240px; }
 .ev-b {
   display: flex; flex-direction: column; gap: 1px; width: 100%;
-  padding: 8px 10px 7px; border: 0; background: none; text-align: left;
+  padding: 8px 10px 7px; border: 0; background: none; text-align: center; align-items: center;
 }
 .ev-b:hover .ev-t { color: var(--accent-tare); }
 .ev-t { font-weight: 600; font-size: 13px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ev-d { color: var(--sters); font-size: 11.5px; white-space: nowrap; }
-.ev-cat { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 11px; color: var(--sters); white-space: nowrap; }
+.ev-cat { display: flex; align-self: stretch; align-items: center; justify-content: center; gap: 5px; margin-top: 4px; font-size: 11px; color: var(--sters); white-space: nowrap; }
 .ev-cat .bara-p { flex: 1; height: 4px; min-width: 24px; border-radius: 3px; background: #ece9e2; overflow: hidden; display: flex; }
 .ev-cat .bara-p i { display: block; height: 100%; }
 .ev-cat .bara-p .t { background: var(--cat); }
@@ -1401,7 +1401,9 @@ function celula(cl, ev, el, r, c) {
   if (n?.lam) { tip.push(`De lămurit: ${n.lam}`); mk += '<i class="mk mk-lam"></i>'; }
   if (sel) cls.push("sel");
   if (c === S.ui.sel.c) cls.push("col-sel");
-  return `<td class="${cls.join(" ")}" data-r="${r}" data-c="${c}" tabindex="${sel ? 0 : -1}" role="gridcell" aria-selected="${sel}"${tip.length ? ` title="${esc(tip.join("\n"))}"` : ""}>${continut}${mk}</td>`;
+  /* O notă cu observații arată la trecerea mouse-ului doar observațiile (cerut pe 5 dec. 2026). */
+  const titlu = n?.obs ? n.obs : tip.join("\n");
+  return `<td class="${cls.join(" ")}" data-r="${r}" data-c="${c}" tabindex="${sel ? 0 : -1}" role="gridcell" aria-selected="${sel}"${titlu ? ` title="${esc(titlu)}"` : ""}>${continut}${mk}</td>`;
 }
 
 /* ---------- panoul din dreapta ---------- */
