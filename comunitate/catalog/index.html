@@ -202,7 +202,7 @@ svg.ic { width: 16px; height: 16px; flex: none; }
   border: 1px solid var(--linie); border-radius: 9px; background: #fff; box-shadow: var(--umbra);
   font-size: 13px; line-height: 1.4; color: var(--cerneala); white-space: pre-wrap; overflow-wrap: break-word; pointer-events: none;
 }
-.indiciu-semn b { display: block; font-size: 11.5px; letter-spacing: .03em; text-transform: uppercase; margin-bottom: 2px; }
+.indiciu-semn .ind-cap { display: block; font-size: 11.5px; letter-spacing: .03em; text-transform: uppercase; margin-bottom: 2px; }
 .indiciu-semn small { display: block; margin-top: 5px; color: var(--sters-2); font-size: 11.5px; white-space: normal; }
 #meniuSemn { width: 300px; padding: 10px; }
 #meniuSemn .meniu-cap { margin: 0 2px 8px; }
@@ -213,11 +213,11 @@ svg.ic { width: 16px; height: 16px; flex: none; }
 }
 #meniuSemn .semn-feluri button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-fin); color: var(--accent-tare); font-weight: 600; }
 #meniuSemn .semn-feluri i { font-style: normal; }
-#meniuSemn textarea {
+#meniuSemn :is(textarea, camp-bogat) {
   display: block; width: 100%; min-height: 64px; padding: 7px 9px; resize: vertical;
   border: 1px solid var(--linie); border-radius: 8px; font: inherit; font-size: 13.5px; line-height: 1.4;
 }
-#meniuSemn textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+#meniuSemn :is(textarea, camp-bogat):focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 #meniuSemn .semn-jos { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 #meniuSemn .semn-jos .ajutor-sec { margin: 0; flex: 1; line-height: 1.6; }
 #meniuSemn .semn-jos button { width: auto; }
@@ -475,12 +475,12 @@ th.ev.col-sel .ev-t { color: var(--accent-tare); }
 .p-sec h3 { margin: 0 0 9px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--sters); font-weight: 600; }
 .camp { display: grid; gap: 4px; margin-bottom: 10px; }
 .camp > span { font-size: 12.5px; color: var(--sters); }
-.camp input, .camp select, .camp textarea, .rand-camp input, .rand-camp select {
+.camp input, .camp select, .camp textarea, .camp camp-bogat, .rand-camp input, .rand-camp select {
   width: 100%; min-height: 34px; padding: 6px 10px;
   border: 1px solid var(--linie-tare); border-radius: 8px; background: #fff;
 }
-.camp textarea { min-height: 70px; resize: vertical; line-height: 1.45; }
-.camp input:focus, .camp select:focus, .camp textarea:focus, .rand-camp input:focus, .rand-camp select:focus { outline: 2px solid var(--accent-fin); border-color: var(--accent); }
+.camp textarea, .camp camp-bogat:not([data-un-rand]) { min-height: 70px; resize: vertical; line-height: 1.45; }
+.camp input:focus, .camp select:focus, .camp textarea:focus, .camp camp-bogat:focus, .rand-camp input:focus, .rand-camp select:focus { outline: 2px solid var(--accent-fin); border-color: var(--accent); }
 .camp input[aria-invalid="true"] { border-color: var(--rosu); outline-color: var(--rosu-fin); }
 .camp .ajutor { font-size: 12px; color: var(--sters-2); }
 .rand-camp { display: flex; gap: 6px; align-items: center; }
@@ -519,16 +519,26 @@ th.ev.col-sel .ev-t { color: var(--accent-tare); }
   display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1fr) 26px; gap: 6px; align-items: center;
   padding: 8px; border: 1px solid var(--linie); border-radius: 9px; background: var(--suprafata-2);
 }
-.nota-m input, .nota-m select {
+.nota-m input, .nota-m select, .nota-m camp-bogat {
   min-width: 0; width: 100%; height: 30px; padding: 0 8px;
   border: 1px solid var(--linie); border-radius: 7px; background: #fff; font: inherit; font-size: 13px; color: var(--cerneala);
 }
-.nota-m input:focus-visible, .nota-m select:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+.nota-m input:focus-visible, .nota-m select:focus-visible, .nota-m camp-bogat:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 .nota-m .m-v { padding: 0 4px; text-align: center; font-weight: 700; font-size: 15px; }
 .nota-m input[type="date"] { padding: 0 3px 0 6px; font-size: 12px; }
 .nota-m input[type="date"]::-webkit-calendar-picker-indicator { margin-left: 2px; padding: 0; }
 .nota-m .m-v.n-rosu { color: var(--rosu); }
 .nota-m .m-obs { grid-column: 1 / -1; }
+.nota-m camp-bogat { height: auto; min-height: 30px; padding: 4px 8px; line-height: 20px; }
+/* Câmpurile cu formatare (Ctrl+B, Ctrl+I, Ctrl+U): arată ca un <textarea> ori, cu data-un-rand, ca un <input>. */
+camp-bogat { display: block; box-sizing: border-box; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; text-align: left; }
+camp-bogat:not([data-un-rand]) { overflow: auto; }
+camp-bogat:empty::before { content: attr(placeholder); color: #9a9ca3; pointer-events: none; }
+/* Notele formatate de tine (Ctrl+B, Ctrl+I, Ctrl+U pe o notă): doar pentru ochii tăi, în raport nu apar. */
+td.c .val.st-b, .mare-nota .cifra.st-b, .nota-m .m-v.st-b, td.c .editor.st-b, #panou input.st-b { font-weight: 900; }
+td.c .txt.st-b, td.c-txt .editor.st-b { font-weight: 700; }
+td.c .val.st-i, td.c .txt.st-i, .mare-nota .cifra.st-i, .nota-m .m-v.st-i, td.c .editor.st-i, #panou input.st-i { font-style: italic; }
+td.c .val.st-u .cif, td.c .txt.st-u, .mare-nota .cifra.st-u, .nota-m .m-v.st-u, td.c .editor.st-u, #panou input.st-u { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .nota-m [aria-invalid="true"] { border-color: var(--rosu); }
 .nota-m select.c-trecuta { color: var(--cat); font-weight: 600; }
 .nota-m select.c-verificat { color: var(--verif); font-weight: 600; }
@@ -562,7 +572,7 @@ th.ev.col-sel .ev-t { color: var(--accent-tare); }
 .creion { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid transparent; border-radius: 7px; background: none; color: var(--sters); }
 .creion:hover { border-color: var(--linie-tare); background: #fff; color: var(--accent-tare); }
 .creion:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.rez-obs textarea { display: block; width: 100%; min-height: 70px; padding: 6px 10px; border: 1px solid var(--accent); border-radius: 8px; background: #fff; resize: vertical; line-height: 1.45; outline: 2px solid var(--accent-fin); }
+.rez-obs :is(textarea, camp-bogat) { display: block; width: 100%; min-height: 70px; padding: 6px 10px; border: 1px solid var(--accent); border-radius: 8px; background: #fff; resize: vertical; line-height: 1.45; outline: 2px solid var(--accent-fin); }
 .rez-obs .ajutor { display: block; margin-top: 5px; font-size: 12px; color: var(--sters-2); }
 .rez-obs .ajutor kbd { font-size: 10.5px; }
 .mare-nota .cifra { font-size: 44px; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
@@ -1015,6 +1025,174 @@ const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 const id = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 const r2 = (x) => Math.round(x * 100 + Number.EPSILON * 100) / 100;
+/* ---------- formatarea ta: Ctrl+B, Ctrl+I, Ctrl+U (cerută pe 5 dec. 2026) ----------
+   Doar ca să-ți sară în ochi ce citești; în raport nu ajunge. Textul rămâne neatins în câmpul lui
+   (obs, nume, titlu, text), iar formatarea stă alături, în ob.fmt[câmp], ca text cu <b>, <i>, <u>.
+   Dacă textul se schimbă pe altă cale (de exemplu i se pune ceva în față, la observații), formatarea
+   se potrivește pe bucata rămasă la fel; dacă nu se mai potrivește deloc, textul apare simplu.
+   La note (cifra din tabel), formatarea e a toată nota: n.stil (ori it.stil) = "b", "iu", "biu"… */
+const TASTE_FMT = { KeyB: "b", KeyI: "i", KeyU: "u" };
+const COMENZI_FMT = { b: "bold", i: "italic", u: "underline" };
+const ETICHETE_FMT = { b: "strong", i: "em", u: "u" };
+/* Lipește bucățile vecine cu aceeași formatare și le scoate pe cele goale. */
+function lipeste(b) {
+  const r = [];
+  for (const [t, f] of b) {
+    if (!t) continue;
+    const u = r[r.length - 1];
+    if (u && u[1] === f) u[0] += t; else r.push([t, f]);
+  }
+  return r;
+}
+/* „<b>7</b> ascultare” → [["7", "b"], [" ascultare", ""]]. */
+function bucatiDinFmt(m) {
+  const r = [];
+  const pe = { b: 0, i: 0, u: 0 };
+  const re = /<(\/?)([biu])>|&(amp|lt|gt);|([^<&]+)|([<&])/g;
+  let x;
+  while ((x = re.exec(m))) {
+    if (x[2]) { pe[x[2]] = Math.max(0, pe[x[2]] + (x[1] ? -1 : 1)); continue; }
+    r.push([x[3] ? { amp: "&", lt: "<", gt: ">" }[x[3]] : x[4] ?? x[5], [..."biu"].filter((k) => pe[k]).join("")]);
+  }
+  return lipeste(r);
+}
+/* Înapoi: formatarea ca text; "" dacă nimic nu e formatat. */
+function fmtDinBucati(b) {
+  b = lipeste(b);
+  if (!b.some(([, f]) => f)) return "";
+  const e = (t) => t.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  return b.map(([t, f]) => [...f].map((k) => `<${k}>`).join("") + e(t) + [...f].reverse().map((k) => `</${k}>`).join("")).join("");
+}
+/* Din bucăți, doar ce e între două poziții ale textului. */
+function taieBucati(b, de, la) {
+  const r = [];
+  let p = 0;
+  for (const [t, f] of b) {
+    const a = Math.max(de, p), z = Math.min(la, p + t.length);
+    if (z > a) r.push([t.slice(a - p, z - p), f]);
+    p += t.length;
+  }
+  return r;
+}
+/* Textul de acum, pe bucăți, cu formatarea pusă pe el (vezi mai sus). */
+function bucati(text, m) {
+  text = String(text ?? "");
+  if (!m) return [[text, ""]];
+  const b = bucatiDinFmt(m);
+  const s = b.map((x) => x[0]).join("");
+  if (s === text) return b;
+  const i = s ? text.indexOf(s) : -1;
+  if (i >= 0) return lipeste([[text.slice(0, i), ""], ...b, [text.slice(i + s.length), ""]]);
+  const j = text ? s.indexOf(text) : -1;
+  if (j >= 0) return taieBucati(b, j, j + text.length);
+  return [[text, ""]];
+}
+/* Formatarea potrivită pe text (de pus la ob.fmt). */
+const fmtPentru = (text, m) => (m ? fmtDinBucati(bucati(text, m)) : "");
+function puneFmt(ob, k, m) {
+  if (m) (ob.fmt ||= {})[k] = m;
+  else if (ob.fmt) { delete ob.fmt[k]; if (!Object.keys(ob.fmt).length) delete ob.fmt; }
+}
+/* Textul unui câmp, cu formatarea lui, gata de pus în pagină (text: dacă vrei altul, de pildă tăiat de spații). */
+function fmtCamp(ob, k, text = ob?.[k]) {
+  return bucati(text, ob?.fmt?.[k]).map(([t, f]) => {
+    const tg = [...f].map((x) => ETICHETE_FMT[x]);
+    return tg.map((x) => `<${x}>`).join("") + esc(t) + tg.reverse().map((x) => `</${x}>`).join("");
+  }).join("");
+}
+/* Un câmp cu formatare, de pus în panou: atr sunt atributele lui (data-k, aria-label, placeholder…). */
+const campBogat = (atr, text, m) => `<camp-bogat ${atr} data-fmt="${esc(m || "")}">${esc(text ?? "")}</camp-bogat>`;
+/* Formatarea unei note întregi. */
+const clsStil = (x) => [...(x?.stil || "")].map((k) => ` st-${k}`).join("");
+function puneStil(x, s) { if (s) x.stil = s; else delete x.stil; }
+const comutaLitera = (s, k) => [..."biu"].filter((c) => (c === k) !== (s || "").includes(c)).join("");
+/* Ce formatare vine de la un element din câmp: <b>, <i>, <u> (ori stilul lor scris în el). */
+function stilDin(el, f) {
+  const s = new Set(f);
+  const n = el.nodeName, st = el.style || {};
+  const g = String(st.fontWeight || "");
+  if (n === "B" || n === "STRONG" || /^(bold|bolder|[6-9]00)$/.test(g)) s.add("b");
+  if (/^(normal|lighter|[1-5]00)$/.test(g)) s.delete("b");
+  if (n === "I" || n === "EM" || st.fontStyle === "italic") s.add("i");
+  if (st.fontStyle === "normal") s.delete("i");
+  if (n === "U" || /underline/.test(st.textDecorationLine || st.textDecoration || "")) s.add("u");
+  return [..."biu"].filter((k) => s.has(k)).join("");
+}
+/* Câmpul de text cu formatare: ca un <textarea> (ori, cu data-un-rand, ca un <input>), dar în el
+   Ctrl+B, Ctrl+I și Ctrl+U îngroașă, înclină ori subliniază ce ai selectat (încă o dată: înapoi).
+   .value dă textul simplu, ca până acum; .fmt, formatarea (ori "", dacă nu e nimic formatat). */
+class CampBogat extends HTMLElement {
+  connectedCallback() {
+    if (this._pornit) return;
+    this._pornit = true;
+    const text = this.textContent;
+    const m = this.getAttribute("data-fmt") || "";
+    this.removeAttribute("data-fmt");
+    this.contentEditable = "true";
+    this.setAttribute("role", "textbox");
+    if (!this.hasAttribute("data-un-rand")) this.setAttribute("aria-multiline", "true");
+    if (this.hasAttribute("placeholder")) this.setAttribute("aria-placeholder", this.getAttribute("placeholder"));
+    this.seteaza(text, m);
+    for (const t of ["keydown", "paste", "input"]) this.addEventListener(t, this);
+    /* Clic pe eticheta câmpului: cursorul în câmp, ca la un <textarea>. */
+    this.closest("label")?.addEventListener("click", (e) => { if (!this.contains(e.target)) { this.focus(); this.laSfarsit(); } });
+  }
+  handleEvent(e) {
+    if (e.type === "keydown") {
+      const k = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && TASTE_FMT[e.code];
+      if (k) {
+        e.preventDefault();
+        document.execCommand("styleWithCSS", false, false);
+        document.execCommand(COMENZI_FMT[k]);
+      } else if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) {
+        e.preventDefault();
+        if (!this.hasAttribute("data-un-rand")) document.execCommand("insertLineBreak");
+      }
+    } else if (e.type === "paste") {
+      /* Ce lipești intră ca text simplu (fără culorile și fonturile de unde vine). */
+      e.preventDefault();
+      let t = e.clipboardData?.getData("text/plain") || "";
+      if (this.hasAttribute("data-un-rand")) t = t.replace(/\s*[\r\n]+\s*/g, " ");
+      document.execCommand("insertText", false, t.replace(/\r\n?/g, "\n"));
+    } else if (e.type === "input" && !this.value && this.innerHTML) {
+      this.innerHTML = "";
+    }
+  }
+  /* Bucățile din câmp: [[text, "biu"], …]. Ultimul <br> e doar ca să se vadă un rând gol la sfârșit. */
+  get bucati() {
+    const r = [];
+    let ultimBr = false;
+    const mers = (nod, f) => {
+      for (const c of nod.childNodes) {
+        if (c.nodeType === 3) { if (c.data) { r.push([c.data.replace(/ /g, " "), f]); ultimBr = false; } }
+        else if (c.nodeName === "BR") { r.push(["\n", f]); ultimBr = true; }
+        else if (c.nodeType === 1) {
+          if (/^(DIV|P|LI|H\d)$/.test(c.nodeName) && r.length && !r[r.length - 1][0].endsWith("\n")) r.push(["\n", ""]);
+          mers(c, stilDin(c, f));
+        }
+      }
+    };
+    mers(this, "");
+    if (ultimBr) r.pop();
+    return lipeste(r);
+  }
+  get value() { return this.bucati.map((x) => x[0]).join(""); }
+  set value(t) { this.seteaza(t, ""); }
+  get fmt() { return fmtDinBucati(this.bucati); }
+  seteaza(text, m = "") {
+    text = String(text ?? "");
+    let h = bucati(text, m).map(([t, f]) => [...f].map((k) => `<${k}>`).join("") + esc(t).replace(/\n/g, "<br>") + [...f].reverse().map((k) => `</${k}>`).join("")).join("");
+    if (text.endsWith("\n")) h += "<br>";
+    this.innerHTML = h;
+  }
+  select() { getSelection().selectAllChildren(this); }
+  laSfarsit() {
+    const s = getSelection();
+    s.selectAllChildren(this);
+    s.collapseToEnd();
+  }
+}
+customElements.define("camp-bogat", CampBogat);
 const azi = () => new Date().toISOString().slice(0, 10);
 const nr = (s) => {
   if (s == null) return null;
@@ -1343,6 +1521,13 @@ function descarcaCopie() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
+/* Formatarea (ob.fmt, ob.stil) doar unde are rost și doar cu ce trebuie. */
+function curataFmt(ob, chei, cuStil = false) {
+  if (!ob) return;
+  if (ob.fmt && typeof ob.fmt === "object") for (const k of Object.keys(ob.fmt)) if (!chei.includes(k) || typeof ob.fmt[k] !== "string" || !ob.fmt[k]) delete ob.fmt[k];
+  if (!ob.fmt || typeof ob.fmt !== "object" || !Object.keys(ob.fmt).length) delete ob.fmt;
+  if (!cuStil || typeof ob.stil !== "string" || !/^b?i?u?$/.test(ob.stil) || !ob.stil) delete ob.stil;
+}
 function normalizeaza(d) {
   d.setari ||= { motive: MOTIVE_IMPLICITE.map((m) => ({ ...m })) };
   d.setari.motive ||= MOTIVE_IMPLICITE.map((m) => ({ ...m }));
@@ -1355,6 +1540,8 @@ function normalizeaza(d) {
       el.stare ||= "activ"; el.obs ||= "";
       if (Array.isArray(el.semne)) el.semne = el.semne.filter((x) => x?.id && typeof x.text === "string" && x.text.trim()).map((x) => ({ ...x, fel: x.fel in SEMNE ? x.fel : "atentie" }));
       if (!el.semne?.length) delete el.semne;
+      curataFmt(el, ["nume", "obs"]);
+      for (const x of el.semne || []) curataFmt(x, ["text"]);
     }
     const latBuna = (x) => Number.isFinite(x) && x >= 40 && x <= 800;
     if (!latBuna(cl.latNume)) delete cl.latNume;
@@ -1362,14 +1549,18 @@ function normalizeaza(d) {
     if (Array.isArray(cl.ordine)) cl.ordine = cl.ordine.filter((x) => typeof x === "string");
     if (Array.isArray(cl.semne)) cl.semne = cl.semne.filter((x) => x?.id && typeof x.text === "string" && x.text.trim()).map((x) => ({ ...x, fel: x.fel in SEMNE ? x.fel : "atentie" }));
     if (!cl.semne?.length) delete cl.semne;
+    curataFmt(cl, ["nume"]);
+    for (const x of cl.semne || []) curataFmt(x, ["text"]);
+    for (const x of cl.notite) curataFmt(x, ["text"]);
     if (Array.isArray(cl.fixati)) cl.fixati = cl.fixati.filter((x) => typeof x === "string" && (cl.elevi || []).some((e) => e.id === x));
     if (!cl.fixati?.length) delete cl.fixati;
     if (!cl.ordine?.length) delete cl.ordine;
     for (const ev of cl.evaluari) { if (!latBuna(ev.lat)) delete ev.lat; if (ev.rup !== "rand") delete ev.rup; }
-    for (const ev of cl.evaluari) { ev.creat ||= 0; ev.obs ||= ""; ev.titlu ||= ""; ev.tip ||= "evaluare"; ev.max ??= null; ev.data ??= null; ev.et = (ev.et || []).filter((k) => k in ETICHETE); ev.aj ||= []; }
+    for (const ev of cl.evaluari) { ev.creat ||= 0; ev.obs ||= ""; ev.titlu ||= ""; ev.tip ||= "evaluare"; ev.max ??= null; ev.data ??= null; ev.et = (ev.et || []).filter((k) => k in ETICHETE); ev.aj ||= []; curataFmt(ev, ["titlu", "obs"]); }
     for (const m of Object.values(cl.note)) for (const n of Object.values(m)) {
       n.cat ||= "netrecuta"; n.obs ||= "";
       if (n.obsFix !== true) delete n.obsFix;
+      curataFmt(n, ["obs", "txt"], true);
       n.puncte = (n.puncte || []).filter((a) => typeof a?.d === "number" && a.d !== 0);
       for (const k of ["v", "p", "fin", "st", "txt", "lam"]) n[k] ??= null;
       /* „Note refăcute” s-a scos pe 5 dec. 2026 (refacerea se scrie acum cu nota finală, „4 → 7”).
@@ -1425,6 +1616,7 @@ function normalizeaza(d) {
       ev.aj = [];
       for (const n of Object.values(cl.note[ev.id] || {})) {
         n.lista = (n.lista || []).filter((it) => nr(it?.v) != null).map((it) => ({ ...it, id: it.id || id(), v: nr(it.v), data: it.data || null, obs: it.obs || "", cat: it.cat in CATALOG ? it.cat : "netrecuta" }));
+        for (const it of n.lista) curataFmt(it, ["obs"], true);
       }
     }
   }
@@ -1515,7 +1707,7 @@ function randeazaClase() {
   const file = S.date.clase.map((cl) => {
     const st = statClasa(cl);
     const semne = (cl.semne || []).map((x) => `<button class="semn semn-${x.fel}" type="button" data-semn="${cl.id}|${x.id}" aria-label="${esc(SEMNE[x.fel].n)}: ${esc(x.text)}">${SEMNE[x.fel].s}</button>`).join("");
-    return `<span class="fila-loc"><button class="fila${S.ui.vedere === "clasa" && cl.id === S.ui.clasaId ? " activ" : ""}" type="button" data-clasa="${cl.id}">${esc(cl.nume)}<span class="num">${st.elevi}</span>${st.lam ? '<span class="punct" title="Are note de lămurit"></span>' : ""}</button>${semne ? `<span class="semne-cl">${semne}</span>` : ""}<button class="semn-nou" type="button" data-semn-nou="${cl.id}" aria-label="Adaugă o observație la clasa ${esc(cl.nume)}" title="Adaugă o observație la clasă (ori clic dreapta pe filă)"></button></span>`;
+    return `<span class="fila-loc"><button class="fila${S.ui.vedere === "clasa" && cl.id === S.ui.clasaId ? " activ" : ""}" type="button" data-clasa="${cl.id}">${fmtCamp(cl, "nume")}<span class="num">${st.elevi}</span>${st.lam ? '<span class="punct" title="Are note de lămurit"></span>' : ""}</button>${semne ? `<span class="semne-cl">${semne}</span>` : ""}<button class="semn-nou" type="button" data-semn-nou="${cl.id}" aria-label="Adaugă o observație la clasa ${esc(cl.nume)}" title="Adaugă o observație la clasă (ori clic dreapta pe filă)"></button></span>`;
   }).join("");
   nav.innerHTML = `<button class="fila${S.ui.vedere === "panou" ? " activ" : ""}" type="button" data-vedere="panou">Panou</button><span class="sep"></span>${file}<button class="fila fila--adauga" type="button" data-act="clasa-noua">+ Clasă</button>`;
 }
@@ -1558,7 +1750,7 @@ function randeazaGrila() {
       const fix = (cl.fixati || []).includes(el.id);
       return `<tr class="${r === sel.r ? "rand-sel " : ""}${fix ? "fixat " : ""}${el.stare === "transferat" ? "transferat" : ""}" data-r="${r}">
         <td class="nr"><button type="button" class="fix-rand" data-fix="${el.id}" aria-pressed="${fix}" aria-label="${r + 1}. ${fix ? "Lasă rândul" : "Ține evidențiat rândul"} lui ${esc(el.nume)}" title="${fix ? "Rândul rămâne evidențiat. Clic ca să-l lași." : "Clic: rândul rămâne evidențiat, ca să nu-l pierzi din vedere"}">${r + 1}</button></td>
-        <th class="nume" scope="row">${semneElev(cl, el, `<button type="button" data-elev="${el.id}" title="${esc(el.nume)}${el.obs ? "\n\n" + esc(el.obs) : ""}">${esc(el.nume)}${el.stare === "transferat" ? '<span class="eticheta">transferat</span>' : ""}</button>`)}</th>
+        <th class="nume" scope="row">${semneElev(cl, el, `<button type="button" data-elev="${el.id}" title="${esc(el.nume)}${el.obs ? "\n\n" + esc(el.obs) : ""}">${fmtCamp(el, "nume")}${el.stare === "transferat" ? '<span class="eticheta">transferat</span>' : ""}</button>`)}</th>
         ${cel}
         ${celulaMedie(cl, el)}
         <td class="gol-dr"></td></tr>`;
@@ -1571,7 +1763,7 @@ function randeazaGrila() {
     </table></div>
     <div class="indicii">Scrie nota și apasă <kbd>Enter</kbd> (treci la următorul elev) · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> observații și nota finală, în panou · <kbd>Tab</kbd> la dreapta · <kbd>Spațiu</kbd> ori dublu clic: trecută în catalog · dublu clic dreapta: nu se trece · <kbd>Del</kbd> șterge · <kbd>Ctrl</kbd>+<kbd>Z</kbd> anulează</div>`;
   }
-  $("#scena").innerHTML = `<div class="unelte"><h1>${esc(cl.nume)}</h1><span class="info">${info}</span>
+  $("#scena").innerHTML = `<div class="unelte"><h1>${fmtCamp(cl, "nume")}</h1><span class="info">${info}</span>
       <div class="dreapta"><button class="mini" type="button" data-act="ev-noua">+ Evaluare</button><button class="mini" type="button" data-act="elevi-noi">+ Elevi</button><button class="mini" type="button" data-act="panou-clasa">Despre clasă</button></div></div>${corp}`;
   const cutie = $("#scena .cutie");
   if (scroll && cutie) { cutie.scrollLeft = scroll[0]; cutie.scrollTop = scroll[1]; }
@@ -1895,7 +2087,7 @@ function capEvaluare(cl, ev, c) {
   } else cat = `<span class="ev-cat">fără note</span>`;
   const d = [fmtData(dataEv(ev)), ev.max ? `din ${fmt(ev.max)} p` : "", ev.tip === "multe" ? "mai multe note" : ev.tip !== "evaluare" && ev.tip !== "notite" ? TIPURI[ev.tip]?.toLowerCase() : ""].filter(Boolean).join(" · ");
   const et = etichete(ev).map((k) => ETICHETE[k]).join(", ");
-  return `<th class="ev${ev.tip === "notite" ? " notite" : ""}${et ? " cu-et" : ""}${c === S.ui.sel.c ? " col-sel" : ""}" scope="col" data-c="${c}"><button class="ev-b" type="button" data-ev="${ev.id}" title="${esc(ev.titlu)}${et ? "\nEtichete: " + et : ""}${ev.obs ? "\n\n" + esc(ev.obs) : ""}\n\nClic: panoul evaluării · trage: muți coloana">${benziEtichete(ev)}<span class="ev-t">${esc(ev.titlu)}</span><span class="ev-d">${esc(d) || "&nbsp;"}</span>${cat}</button>${manerColoana(c, ev.titlu)}</th>`;
+  return `<th class="ev${ev.tip === "notite" ? " notite" : ""}${et ? " cu-et" : ""}${c === S.ui.sel.c ? " col-sel" : ""}" scope="col" data-c="${c}"><button class="ev-b" type="button" data-ev="${ev.id}" title="${esc(ev.titlu)}${et ? "\nEtichete: " + et : ""}${ev.obs ? "\n\n" + esc(ev.obs) : ""}\n\nClic: panoul evaluării · trage: muți coloana">${benziEtichete(ev)}<span class="ev-t">${fmtCamp(ev, "titlu")}</span><span class="ev-d">${esc(d) || "&nbsp;"}</span>${cat}</button>${manerColoana(c, ev.titlu)}</th>`;
 }
 function subsolEvaluare(cl, ev, c) {
   const cs = c === S.ui.sel.c ? ' class="col-sel"' : "";
@@ -1933,7 +2125,7 @@ function celula(cl, ev, el, r, c) {
   const tip = [];
   if (ev.tip === "notite") {
     cls.push("c-txt");
-    continut = `<span class="txt">${esc(n?.txt || "")}</span>`;
+    continut = `<span class="txt${clsStil(n)}">${fmtCamp(n, "txt", n?.txt || "")}</span>`;
     if (n?.txt) tip.push(n.txt);
   } else if (ev.tip === "multe") {
     /* Notele una lângă alta, în ordinea datelor, fiecare cu semnul ei de catalog (cerc, tăietură). */
@@ -1941,7 +2133,7 @@ function celula(cl, ev, el, r, c) {
     if (l.length) {
       continut = `<span class="cel multe">${l.map((it) => {
         const c = deTrecut(finala(it, ev));
-        return `<span class="val ${it.cat === "nuse" ? "" : clsNota(c)}${it.cat === "trecuta" ? " trecuta" : it.cat === "nuse" ? " nuse" : ""}" data-gid="${it.id}"><span class="cif">${c}</span></span>`;
+        return `<span class="val ${it.cat === "nuse" ? "" : clsNota(c)}${it.cat === "trecuta" ? " trecuta" : it.cat === "nuse" ? " nuse" : ""}${clsStil(it)}" data-gid="${it.id}"><span class="cif">${c}</span></span>`;
       }).join(" ")}</span>`;
       for (const it of l) tip.push([deTrecut(finala(it, ev)), it.data ? fmtData(it.data) : "", CATALOG[it.cat], it.obs].filter(Boolean).join(" · "));
       if (l.some((it) => it.cat === "verificat")) mk += '<i class="mk mk-verif"></i>';
@@ -1953,7 +2145,7 @@ function celula(cl, ev, el, r, c) {
       /* În tabel stă doar nota de trecut în catalog: nota finală, rotunjită (6,75 → 7).
          Nota scrisă, nota finală și observațiile se văd în panou. */
       const b = baza(n, ev);
-      continut = `<span class="cel"><span class="val"><span class="cif">${deTrecut(f)}</span></span></span>`;
+      continut = `<span class="cel"><span class="val${clsStil(n)}"><span class="cif">${deTrecut(f)}</span></span></span>`;
       /* Nota care nu se trece în catalog nu mai e roșie, nici sub 5: nu contează (cerut pe 5 dec. 2026). */
       if (n.cat === "nuse") cls.push("nuse");
       else cls.push(clsNota(deTrecut(f)));
@@ -2002,6 +2194,7 @@ function panouAjutor() {
       <li><b>Ascultări, activitate</b>: la o coloană cu felul „Mai multe note”, fiecare elev poate avea oricâte note, fiecare cu data și observațiile ei. În tabel scrii nota și apeși <kbd>Enter</kbd>; data și observațiile le schimbi în panou. Dublu clic (stânga ori dreapta) schimbă doar nota pe care dai clic. O coloană doar cu text: felul „Observații”.</li>
       <li><b>Ordinea coloanelor</b>: trage de capul unei coloane și las-o unde vrei; celelalte îi fac loc pe loc. Din meniul coloanei (clic pe marginea dreaptă a capului): „La stânga”, „La dreapta” ori „Toate coloanele după dată”.</li>
       <li><b>Lățimea coloanelor</b>: trage de marginea dreaptă a capului de coloană. La sfârșit (ori la un clic pe margine) alegi dacă textul se taie ori trece pe mai multe rânduri.</li>
+      <li><b>Formatare, doar pentru tine</b>: <kbd>Ctrl</kbd>+<kbd>B</kbd> îngroașă, <kbd>Ctrl</kbd>+<kbd>I</kbd> înclină, <kbd>Ctrl</kbd>+<kbd>U</kbd> subliniază (încă o dată: înapoi). În observații, nume, titluri și notițe, ce ai selectat; pe o notă din tabel (ori cât o scrii), toată nota. În raport nu apare.</li>
       <li><b>Greșeli?</b> <kbd>Ctrl</kbd>+<kbd>Z</kbd> anulează orice, oricât de în urmă.</li>
     </ul></div>`;
 }
@@ -2033,10 +2226,10 @@ function rezumatNota(n, ev) {
 }
 function obsDeCitit(n) {
   const obs = n?.obs?.trim();
-  return `<div class="rez-obs-cap"><span>Observații</span><button type="button" class="creion" data-act="obs-scrie" aria-label="Scrie observațiile" title="Scrie observațiile (din tabel: Ctrl+Enter)">${CREION}</button></div>${obs ? `<p>${esc(obs)}</p>` : '<p class="gol">Nicio observație.</p>'}`;
+  return `<div class="rez-obs-cap"><span>Observații</span><button type="button" class="creion" data-act="obs-scrie" aria-label="Scrie observațiile" title="Scrie observațiile (din tabel: Ctrl+Enter)">${CREION}</button></div>${obs ? `<p>${fmtCamp(n, "obs", obs)}</p>` : '<p class="gol">Nicio observație.</p>'}`;
 }
 function obsDeScris(n) {
-  return `<div class="rez-obs-cap"><span>Observații</span></div><textarea data-k="obs" rows="3" aria-label="Observații" placeholder="De exemplu: -1 ortografie, -1 lizibilitate">${esc(n?.obs || "")}</textarea><span class="ajutor"><kbd>Esc</kbd> înapoi în tabel · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> la nota finală</span>`;
+  return `<div class="rez-obs-cap"><span>Observații</span></div>${campBogat('data-k="obs" aria-label="Observații" placeholder="De exemplu: -1 ortografie, -1 lizibilitate"', n?.obs, n?.fmt?.obs)}<span class="ajutor"><kbd>Esc</kbd> înapoi în tabel · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> la nota finală</span>`;
 }
 /* Creionul (ori Ctrl+Enter din tabel): observațiile se deschid de scris, cu cursorul la sfârșit. */
 function deschideObs() {
@@ -2046,9 +2239,9 @@ function deschideObs() {
   const el = cl && elevi(cl)[S.ui.sel.r];
   if (!box || !ev || !el) return;
   box.innerHTML = obsDeScris(nota(cl, ev.id, el.id));
-  const t = box.querySelector("textarea");
+  const t = box.querySelector("camp-bogat");
   t.focus();
-  t.setSelectionRange(t.value.length, t.value.length);
+  t.laSfarsit();
 }
 /* Creionul de la „Nota finală” (ori Ctrl+Enter din observații): câmpul se deschide chiar în chenar. */
 function deschideFin() {
@@ -2095,7 +2288,7 @@ function socoteala(n, ev) {
 function cifraNota(n, ev) {
   if (n?.st === "absent") return '<span class="cifra goala">abs</span>';
   const f = n ? finala(n, ev) : null;
-  return f == null ? '<span class="cifra goala">–</span>' : `<span class="cifra ${clsNota(deTrecut(f))}">${deTrecut(f)}</span>`;
+  return f == null ? '<span class="cifra goala">–</span>' : `<span class="cifra ${clsNota(deTrecut(f))}${clsStil(n)}">${deTrecut(f)}</span>`;
 }
 /* Rândurile socotelii. Punctele clasei sunt doar de citit aici (se schimbă din panoul evaluării);
    cele ale elevului au ×. Când nota finală e scrisă de mână, rândurile apar tăiate: nu se mai adună. */
@@ -2174,11 +2367,11 @@ function catNota(n, ev) {
 }
 function panouNota(cl, ev, el) {
   const n = nota(cl, ev.id, el.id);
-  const cap = `<div class="p-cap"><div class="sus">${esc(TIPURI[ev.tip] || "Evaluare")}${dataEv(ev) ? " · " + fmtData(ev.data) : ""}</div><h2>${esc(el.nume)}</h2><p>${esc(ev.titlu)}</p></div>`;
+  const cap = `<div class="p-cap"><div class="sus">${esc(TIPURI[ev.tip] || "Evaluare")}${dataEv(ev) ? " · " + fmtData(ev.data) : ""}</div><h2>${fmtCamp(el, "nume")}</h2><p>${fmtCamp(ev, "titlu")}</p></div>`;
   if (ev.tip === "notite") {
-    return `${cap}<div class="p-sec"><label class="camp"><span>Text</span><textarea data-k="txt" rows="4">${esc(n?.txt || "")}</textarea></label>
+    return `${cap}<div class="p-sec"><label class="camp"><span>Text</span>${campBogat('data-k="txt" aria-label="Text"', n?.txt, n?.fmt?.txt)}</label>
       ${n?.lam ? cutieLam(n) : ""}
-      <label class="camp"><span>Observații</span><textarea data-k="obs">${esc(n?.obs || "")}</textarea></label></div>`;
+      <label class="camp"><span>Observații</span>${campBogat('data-k="obs" aria-label="Observații"', n?.obs, n?.fmt?.obs)}</label></div>`;
   }
   if (ev.tip === "multe") return panouMulte(n, cap);
   return `${cap}
@@ -2193,11 +2386,11 @@ function panouMulte(n, cap) {
   const l = [...(n?.lista || [])].sort(dupaData);
   const optCat = (ales) => Object.entries(CATALOG).map(([k, v]) => `<option value="${k}"${ales === k ? " selected" : ""}>${v}</option>`).join("");
   const rand = (it) => `<div class="nota-m" data-gid="${it.id}">
-      <input class="m-v ${clsNota(deTrecut(it.v))}" data-gk="v" value="${fmt(it.v)}" inputmode="decimal" autocomplete="off" aria-label="Nota">
+      <input class="m-v ${clsNota(deTrecut(it.v))}${clsStil(it)}" data-gk="v" value="${fmt(it.v)}" inputmode="decimal" autocomplete="off" aria-label="Nota">
       <input type="date" data-gk="data" value="${esc(it.data || "")}" aria-label="Data notei ${fmt(it.v)}">
       <select class="c-${it.cat}" data-gk="cat" aria-label="Nota ${fmt(it.v)} în catalog">${optCat(it.cat)}</select>
       <button type="button" class="x" data-act="m-sterge" data-id="${it.id}" aria-label="Șterge nota ${fmt(it.v)}" title="Șterge nota">×</button>
-      <input class="m-obs" data-gk="obs" value="${esc(it.obs || "")}" placeholder="Observații la această notă" autocomplete="off" aria-label="Observații la nota ${fmt(it.v)}">
+      ${campBogat(`class="m-obs" data-gk="obs" data-un-rand placeholder="Observații la această notă" aria-label="Observații la nota ${fmt(it.v)}"`, it.obs, it.fmt?.obs)}
     </div>`;
   return `${cap}
     <div class="p-sec"><h3>Notele${l.length ? ` (${l.length})` : ""}</h3>
@@ -2206,13 +2399,13 @@ function panouMulte(n, cap) {
         <span class="m-titlu" id="mTitlu">Adaugă o notă nouă</span>
         <label class="m-camp"><span>Nota</span><input class="m-v" id="mV" inputmode="decimal" autocomplete="off"></label>
         <label class="m-camp"><span>Data</span><input type="date" id="mData" value="${azi()}"></label>
-        <label class="m-camp m-obs"><span>Observații doar la această notă</span><input id="mObs" placeholder="de exemplu: ascultare, Eminescu" autocomplete="off"></label>
+        <label class="m-camp m-obs"><span>Observații doar la această notă</span>${campBogat('id="mObs" data-un-rand placeholder="de exemplu: ascultare, Eminescu" aria-label="Observații doar la această notă"', "", "")}</label>
         <button class="btn btn--plin m-buton" type="button" data-act="m-adauga">Adaugă nota</button>
       </div>
       <p class="ajutor-sec">Mai repede, din tabel: scrii nota și apeși <kbd>Enter</kbd>; se adaugă cu data de azi. Dublu clic pe o notă din tabel: trecută în catalog; dublu clic dreapta: nu se trece. <kbd>Spațiu</kbd>: toate notele elevului deodată.</p>
     </div>
     ${n?.lam ? cutieLam(n) : ""}
-    ${n?.obs ? `<div class="p-sec"><label class="camp"><span>Observații (de la nota de dinainte)</span><textarea data-k="obs">${esc(n.obs)}</textarea></label></div>` : ""}
+    ${n?.obs ? `<div class="p-sec"><label class="camp"><span>Observații (de la nota de dinainte)</span>${campBogat('data-k="obs" aria-label="Observații (de la nota de dinainte)"', n.obs, n.fmt?.obs)}</label></div>` : ""}
     <div class="p-sec"><button class="btn btn--pericol" type="button" data-act="nota-sterge"${notaEGoala(n) ? " disabled" : ""}>Șterge toate notele</button></div>`;
 }
 function cutieLam(n) {
@@ -2223,16 +2416,16 @@ function panouEvaluare(cl, ev) {
   const max = Math.max(1, ...s.hist);
   const hist = s.hist.slice(1).map((k, i) => `<div title="Nota ${i + 1}: ${k}"><i class="${i + 1 < 5 ? "sub5" : ""}" style="height:${(k / max) * 100}%"></i><span>${i + 1}</span></div>`).join("");
   const activi = cl.elevi.filter((e) => e.stare !== "transferat").length;
-  return `<div data-pev="${ev.id}"><div class="p-cap"><div class="sus">Evaluare</div><h2>${esc(ev.titlu)}</h2><p>${esc(cl.nume)}${dataEv(ev) ? " · " + fmtData(ev.data) : ""}</p></div>
+  return `<div data-pev="${ev.id}"><div class="p-cap"><div class="sus">Evaluare</div><h2>${fmtCamp(ev, "titlu")}</h2><p>${fmtCamp(cl, "nume")}${dataEv(ev) ? " · " + fmtData(ev.data) : ""}</p></div>
     <div class="p-sec">
-      <label class="camp"><span>Titlu</span><input data-ek="titlu" value="${esc(ev.titlu)}" autocomplete="off"></label>
+      <label class="camp"><span>Titlu</span>${campBogat('data-ek="titlu" data-un-rand aria-label="Titlu"', ev.titlu, ev.fmt?.titlu)}</label>
       <div class="doua-campuri">
         ${ev.tip === "multe" ? "" : `<label class="camp"><span>Data</span><input type="date" data-ek="data" value="${esc(ev.data || "")}"></label>`}
         <label class="camp"><span>Fel</span><select data-ek="tip">${Object.entries(TIPURI).map(([k, v]) => `<option value="${k}"${ev.tip === k ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
       </div>
       <div class="camp"><span id="etTitlu">Etichete</span><div class="seg" role="group" aria-labelledby="etTitlu">${Object.entries(ETICHETE).map(([k, v]) => `<button type="button" class="e-${k}" data-act="ev-et" data-v="${k}" aria-pressed="${etichete(ev).includes(k)}"><i class="bz bz-${k}"></i>${v}</button>`).join("")}</div></div>
       ${ev.tip !== "notite" && ev.tip !== "multe" ? `<label class="camp"><span>Punctaj maxim</span><input data-ek="max" inputmode="decimal" value="${ev.max ? fmt(ev.max) : ""}" placeholder="gol: scrii direct nota" autocomplete="off"><span class="ajutor">Dacă îl scrii, la elevi treci punctele, iar nota iese puncte × 10 / maxim.</span></label>` : ""}
-      <label class="camp"><span>Observații</span><textarea data-ek="obs" placeholder="De exemplu: +1 punct la toți, au avut 8 întrebări în loc de 9">${esc(ev.obs || "")}</textarea></label>
+      <label class="camp"><span>Observații</span>${campBogat('data-ek="obs" aria-label="Observații" placeholder="De exemplu: +1 punct la toți, au avut 8 întrebări în loc de 9"', ev.obs, ev.fmt?.obs)}</label>
     </div>
     ${ev.tip !== "notite" ? `<div class="p-sec"><h3>Notele</h3>
       <div class="cifre"><div><b>${s.puse}${ev.tip === "multe" ? "" : `<span style="font-size:13px;color:var(--sters)"> / ${activi}</span>`}</b><span>note puse</span></div><div><b>${s.media != null ? fmt(s.media) : "–"}</b><span>media</span></div></div>
@@ -2253,9 +2446,9 @@ function panouElev(cl, el) {
   const m = mediaElev(cl, el);
   const lista = evaluari(cl).map((ev) => {
     const n = nota(cl, ev.id, el.id);
-    if (ev.tip === "notite") return n?.txt ? `<li><span>${esc(ev.titlu)}</span><span>${esc(n.txt)}</span></li>` : "";
+    if (ev.tip === "notite") return n?.txt ? `<li><span>${fmtCamp(ev, "titlu")}</span><span>${fmtCamp(n, "txt")}</span></li>` : "";
     if (ev.tip === "multe") {
-      return [...(n?.lista || [])].sort(dupaData).map((it) => `<li${it.obs ? ' class="cu-obs"' : ""}><button type="button" data-salt-ev="${ev.id}">${esc(ev.titlu)}${it.data ? ` · ${fmtData(it.data)}` : ""}</button><b>${deTrecut(finala(it, ev))}${it.cat === "trecuta" ? " ✓" : ""}</b>${it.obs ? `<span class="obs-mica">${esc(it.obs)}</span>` : ""}</li>`).join("");
+      return [...(n?.lista || [])].sort(dupaData).map((it) => `<li${it.obs ? ' class="cu-obs"' : ""}><button type="button" data-salt-ev="${ev.id}">${fmtCamp(ev, "titlu")}${it.data ? ` · ${fmtData(it.data)}` : ""}</button><b>${deTrecut(finala(it, ev))}${it.cat === "trecuta" ? " ✓" : ""}</b>${it.obs ? `<span class="obs-mica">${fmtCamp(it, "obs")}</span>` : ""}</li>`).join("");
     }
     const f = finala(n, ev);
     /* Nota din catalog, îngroșată; înainte, mai șters, de unde vine („6,75 → 5”). */
@@ -2267,26 +2460,26 @@ function panouElev(cl, el) {
       const pasi = [b != null && r2(b) !== c ? fmt(b) : null, f !== c && f !== r2(b) ? fmt(f) : null].filter(Boolean);
       dr = `${pasi.length ? `<span class="pasi">${pasi.join(" → ")} → </span>` : ""}${c}${n.cat === "trecuta" ? " ✓" : ""}`;
     }
-    const sub = [(n?.puncte || []).map(textPunct).join(", "), n?.obs].filter(Boolean).join(" · ");
-    return `<li${sub ? ' class="cu-obs"' : ""}><button type="button" data-salt-ev="${ev.id}">${esc(ev.titlu)}${ev.data ? ` · ${fmtData(ev.data)}` : ""}</button><b>${dr}</b>${sub ? `<span class="obs-mica">${esc(sub)}</span>` : ""}</li>`;
+    const sub = [esc((n?.puncte || []).map(textPunct).join(", ")), n?.obs ? fmtCamp(n, "obs") : ""].filter(Boolean).join(" · ");
+    return `<li${sub ? ' class="cu-obs"' : ""}><button type="button" data-salt-ev="${ev.id}">${fmtCamp(ev, "titlu")}${ev.data ? ` · ${fmtData(ev.data)}` : ""}</button><b>${dr}</b>${sub ? `<span class="obs-mica">${sub}</span>` : ""}</li>`;
   }).join("");
-  return `<div class="p-cap"><div class="sus">Elev · ${esc(cl.nume)}</div><h2>${esc(el.nume)}</h2><p>${m.m != null ? `Media ${fmt(m.m)} din ${plural(m.n, "notă", "note")}` : "Nicio notă încă"}</p></div>
+  return `<div class="p-cap"><div class="sus">Elev · ${fmtCamp(cl, "nume")}</div><h2>${fmtCamp(el, "nume")}</h2><p>${m.m != null ? `Media ${fmt(m.m)} din ${plural(m.n, "notă", "note")}` : "Nicio notă încă"}</p></div>
     <div class="p-sec">
-      <label class="camp"><span>Numele</span><input data-elk="nume" value="${esc(el.nume)}" autocomplete="off"></label>
+      <label class="camp"><span>Numele</span>${campBogat('data-elk="nume" data-un-rand aria-label="Numele"', el.nume, el.fmt?.nume)}</label>
       ${seg("el-st", { activ: "În clasă", transferat: "Transferat" }, el.stare || "activ")}
     </div>
-    <div class="p-sec"><label class="camp"><span>Observații despre elev</span><textarea data-elk="obs" placeholder="CES, scutit, ce ați stabilit împreună…">${esc(el.obs || "")}</textarea></label></div>
+    <div class="p-sec"><label class="camp"><span>Observații despre elev</span>${campBogat('data-elk="obs" aria-label="Observații despre elev" placeholder="CES, scutit, ce ați stabilit împreună…"', el.obs, el.fmt?.obs)}</label></div>
     <div class="p-sec"><h3>Notele</h3><ul class="lista-mica">${lista || "<li><span>Nicio evaluare încă</span></li>"}</ul></div>
     <div class="p-sec"><button class="btn btn--plin" type="button" data-act="raport">Raport PDF…</button><p class="ajutor-sec">Situația școlară a elevului: alegi ce apare în ea și cum arată, apoi o salvezi ca PDF.</p></div>
     <div class="p-sec"><button class="btn btn--pericol" type="button" data-act="elev-sterge">Șterge elevul</button></div>`;
 }
 function panouClasa(cl) {
   const st = statClasa(cl);
-  const notite = cl.notite.slice().reverse().map((nt) => `<div class="notita">${esc(nt.text)}<small>${nt.data ? fmtData(nt.data) : ""}</small><button type="button" data-act="notita-sterge" data-id="${nt.id}" aria-label="Șterge notița">×</button></div>`).join("");
-  return `<div class="p-cap"><div class="sus">Clasa</div><h2>${esc(cl.nume)}</h2><p>${plural(st.elevi, "elev", "elevi")} · ${plural(st.ev, "evaluare", "evaluări")}</p></div>
-    <div class="p-sec"><label class="camp"><span>Numele clasei</span><input data-ck="nume" value="${esc(cl.nume)}" autocomplete="off"></label></div>
+  const notite = cl.notite.slice().reverse().map((nt) => `<div class="notita">${fmtCamp(nt, "text")}<small>${nt.data ? fmtData(nt.data) : ""}</small><button type="button" data-act="notita-sterge" data-id="${nt.id}" aria-label="Șterge notița">×</button></div>`).join("");
+  return `<div class="p-cap"><div class="sus">Clasa</div><h2>${fmtCamp(cl, "nume")}</h2><p>${plural(st.elevi, "elev", "elevi")} · ${plural(st.ev, "evaluare", "evaluări")}</p></div>
+    <div class="p-sec"><label class="camp"><span>Numele clasei</span>${campBogat('data-ck="nume" data-un-rand aria-label="Numele clasei"', cl.nume, cl.fmt?.nume)}</label></div>
     <div class="p-sec"><h3>Notițe despre clasă</h3>
-      <label class="camp"><textarea id="notitaNoua" placeholder="De exemplu: le-am dat șansa să-și mărească notele pe Classroom"></textarea></label>
+      <label class="camp">${campBogat('id="notitaNoua" aria-label="Notiță nouă" placeholder="De exemplu: le-am dat șansa să-și mărească notele pe Classroom"', "", "")}</label>
       <button class="mini" type="button" data-act="notita-adauga" style="margin-bottom:10px">Adaugă notița</button>
       ${notite}
     </div>
@@ -2310,7 +2503,7 @@ function randeazaPanouGeneral() {
     const tot = Math.max(1, st.puse - st.nuse);
     const alerte = [st.lam ? `${plural(st.lam, "notă", "note")} de lămurit` : "", st.faraNote && st.ev ? `${plural(st.faraNote, "elev", "elevi")} fără nicio notă` : ""].filter(Boolean);
     return `<button class="card" type="button" data-clasa="${cl.id}">
-      <div class="cap"><b>${esc(cl.nume)}</b><span class="med">${st.media != null ? `media <b>${fmt(st.media)}</b>` : ""}</span></div>
+      <div class="cap"><b>${fmtCamp(cl, "nume")}</b><span class="med">${st.media != null ? `media <b>${fmt(st.media)}</b>` : ""}</span></div>
       <div class="sub">${plural(st.elevi, "elev", "elevi")} · ${plural(st.ev, "evaluare", "evaluări")} · ${plural(st.puse, "notă", "note")}</div>
       <div class="progres" title="Trecute în catalog"><i class="t" style="width:${(st.trecuta / tot) * 100}%"></i><i class="v" style="width:${(st.verificat / tot) * 100}%"></i></div>
       <div class="leg"><span><i style="background:var(--cat)"></i>${st.trecuta} trecute</span>${st.verificat ? `<span><i style="background:var(--verif)"></i>${st.verificat} de verificat</span>` : ""}<span><i style="background:#ece9e2"></i>${st.netrecuta} de trecut</span></div>
@@ -2379,7 +2572,7 @@ function selecteaza(r, c, { panou = "nota" } = {}) {
   $$(`#scena td.c[data-c="${S.ui.sel.c}"], #scena tfoot td[data-c="${S.ui.sel.c}"]`).forEach((x) => x.classList.add("col-sel"));
   randeazaPanou();
 }
-function pornesteEditarea(textInitial) {
+function pornesteEditarea(textInitial, stilInitial = null) {
   const cl = clasa();
   const td = celulaSel();
   if (!cl || !td) return;
@@ -2387,8 +2580,10 @@ function pornesteEditarea(textInitial) {
   const el = elevi(cl)[S.ui.sel.r];
   const n = nota(cl, ev.id, el.id);
   S.ui.editeaza = true;
+  /* Formatarea notei (Ctrl+B, Ctrl+I, Ctrl+U cât scrii): se pune odată cu nota. La „Mai multe note”, a notei noi. */
+  let stil = stilInitial ?? (ev.tip === "multe" ? "" : n?.stil || "");
   const inp = document.createElement("input");
-  inp.className = "editor";
+  inp.className = "editor" + clsStil({ stil });
   inp.setAttribute("aria-label", `${ev.titlu}, ${el.nume}`);
   inp.autocomplete = "off";
   inp.spellcheck = false;
@@ -2407,14 +2602,16 @@ function pornesteEditarea(textInitial) {
     const val = inp.value;
     inp.remove();
     /* Ce nu e notă nu se scrie: rămâi în celulă, cu textul tău, ca să-l poți îndrepta. */
-    if (salveazaValoarea && scrieInCelula(cl, ev, el, val) === "gresit") { focusSel(); pornesteEditarea(val); return; }
+    if (salveazaValoarea && scrieInCelula(cl, ev, el, val, { stil }) === "gresit") { focusSel(); pornesteEditarea(val, stil); return; }
     if (mutare) muta(...mutare);
     else { if (!salveazaValoarea) randeazaPanou(); focusSel(); }
   };
   /* Panoul din dreapta arată pe loc ce iese din ce scrii. */
   inp.addEventListener("input", () => arataInPanou(cl, ev, el, inp.value));
   inp.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); termina(true); laObservatii(); }
+    const kf = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && TASTE_FMT[e.code];
+    if (kf) { e.preventDefault(); stil = comutaLitera(stil, kf); inp.className = "editor" + clsStil({ stil }); }
+    else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); termina(true); laObservatii(); }
     else if (e.key === "Enter") { e.preventDefault(); termina(true, [e.shiftKey ? -1 : 1, 0]); }
     else if (e.key === "Tab") { e.preventDefault(); termina(true, [0, e.shiftKey ? -1 : 1]); }
     else if (e.key === "Escape") { e.preventDefault(); termina(false); }
@@ -2428,7 +2625,7 @@ function pornesteEditarea(textInitial) {
     S.ui.editeaza = false;
     const val = inp.value;
     inp.remove();
-    const schimbat = scrieInCelula(cl, ev, el, val, { randare: false });
+    const schimbat = scrieInCelula(cl, ev, el, val, { randare: false, stil });
     const spre = e.relatedTarget;
     if (schimbat !== true) {
       /* Panoul arăta ce scriai; dacă nu s-a scris, îl readuc la nota din celulă. */
@@ -2505,12 +2702,17 @@ function scrisLaObs(t, ev, c) {
   if (ev.max) return c?.p != null ? `${fmt(c.p)} din ${fmt(ev.max)} p.` : "";
   return /\d[.,]\d/.test(t) ? t : "";
 }
-function scrieInCelula(cl, ev, el, text, { randare = true } = {}) {
+function scrieInCelula(cl, ev, el, text, { randare = true, stil = null } = {}) {
   const vechi = nota(cl, ev.id, el.id);
   const t = text.trim();
-  if (t === scrisScurt(vechi, ev)) return false;
+  if (t === scrisScurt(vechi, ev)) {
+    /* Același text, dar altă formatare (Ctrl+B, Ctrl+I, Ctrl+U cât scriai). */
+    if (stil == null || !vechi || !t || ev.tip === "multe" || (vechi.stil || "") === stil) return false;
+    fa("formatarea", () => puneStil(vechi, stil), { randare });
+    return true;
+  }
   if (ev.tip === "notite") {
-    fa("text", () => { const n = asiguraNota(cl, ev.id, el.id); n.txt = t || null; curataNota(cl, ev.id, el.id); }, { randare });
+    fa("text", () => { const n = asiguraNota(cl, ev.id, el.id); n.txt = t || null; if (stil != null) puneStil(n, stil); curataNota(cl, ev.id, el.id); }, { randare });
     return true;
   }
   /* „Mai multe note”: ce scrii se adaugă ca notă nouă, cu data de azi (textul de după ea, la observațiile ei). */
@@ -2519,12 +2721,12 @@ function scrieInCelula(cl, ev, el, text, { randare = true } = {}) {
     const c = citesteScris(t, ev);
     const v = c && !c.afara && !c.st ? c.fin ?? c.v : null;
     if (v == null) { toast(`„${t}”: scrie o notă între 1 și 10 (după ea, dacă vrei, o observație).`); return "gresit"; }
-    fa("notă", () => { const n = asiguraNota(cl, ev.id, el.id); (n.lista ||= []).push({ id: id(), v, data: azi(), obs: c.obs ? t.replace(/^\d+(?:[.,]\d+)?\s+/, "") : scrisLaObs(t, ev, c), cat: "netrecuta" }); }, { randare });
+    fa("notă", () => { const n = asiguraNota(cl, ev.id, el.id); (n.lista ||= []).push({ id: id(), v, data: azi(), obs: c.obs ? t.replace(/^\d+(?:[.,]\d+)?\s+/, "") : scrisLaObs(t, ev, c), cat: "netrecuta", ...(stil ? { stil } : {}) }); }, { randare });
     return true;
   }
   if (!t) {
     if (!vechi) return false;
-    fa(`Am șters nota lui ${el.nume}.`, () => { const n = asiguraNota(cl, ev.id, el.id); n.v = n.p = n.fin = null; n.st = null; n.puncte = []; curataNota(cl, ev.id, el.id); }, { toastAnulare: true, randare });
+    fa(`Am șters nota lui ${el.nume}.`, () => { const n = asiguraNota(cl, ev.id, el.id); n.v = n.p = n.fin = null; n.st = null; n.puncte = []; delete n.stil; curataNota(cl, ev.id, el.id); }, { toastAnulare: true, randare });
     return true;
   }
   const citita = citesteScris(t, ev);
@@ -2538,6 +2740,7 @@ function scrieInCelula(cl, ev, el, text, { randare = true } = {}) {
   fa("notă", () => {
     const n = asiguraNota(cl, ev.id, el.id);
     n.v = citita.v; n.p = citita.p; n.fin = citita.fin; n.st = citita.st; n.lam = null;
+    if (stil != null) puneStil(n, stil);
     n.obs = adaugaLaObs(n.obs, citita.obs || scrisLaObs(t, ev, citita));
     if (inCatalogInainte != null && deTrecut(finala(n, ev)) !== inCatalogInainte) {
       n.cat = "verificat";
@@ -2580,9 +2783,11 @@ function schimbaFelul(cl, ev, nou) {
   if (nou === "multe") {
     for (const n of Object.values(note)) {
       const f = finala(n, ev);
-      const it = f != null ? { id: id(), v: f, data: ev.data || azi(), obs: n.obs || "", cat: n.cat || "netrecuta" } : null;
+      const it = f != null ? { id: id(), v: f, data: ev.data || azi(), obs: n.obs || "", cat: n.cat || "netrecuta", ...(n.stil ? { stil: n.stil } : {}), ...(n.fmt?.obs ? { fmt: { obs: n.fmt.obs } } : {}) } : null;
+      if (it) puneFmt(n, "obs", "");
       Object.assign(n, { lista: it ? [it] : [], v: null, p: null, fin: null, st: null, puncte: [], txt: null, obs: it ? "" : adaugaLaObs(n.obs, n.txt) });
       delete n.catInainte;
+      delete n.stil;
     }
     ev.max = null;
     ev.aj = [];
@@ -2594,7 +2799,11 @@ function schimbaFelul(cl, ev, nou) {
     }
     for (const n of Object.values(note)) {
       const it = n.lista?.[0];
-      if (it) { n.v = it.v; n.cat = it.cat; n.obs = adaugaLaObs(n.obs, it.obs); }
+      if (it) {
+        if (it.fmt?.obs && !n.fmt?.obs) puneFmt(n, "obs", it.fmt.obs);
+        n.v = it.v; n.cat = it.cat; n.obs = adaugaLaObs(n.obs, it.obs);
+        puneStil(n, it.stil || "");
+      }
       delete n.lista;
     }
   }
@@ -3308,9 +3517,12 @@ function actiune(act, btn) {
       return;
     }
     case "notita-adauga": {
-      const t = $("#notitaNoua").value.trim();
+      const c = $("#notitaNoua");
+      const t = c.value.trim();
       if (!t) return;
-      fa("notiță", () => cl.notite.push({ id: id(), text: t, data: azi() }));
+      const nt = { id: id(), text: t, data: azi() };
+      puneFmt(nt, "text", fmtPentru(t, c.fmt));
+      fa("notiță", () => cl.notite.push(nt));
       return;
     }
     case "notita-sterge": fa("Am șters notița.", () => { cl.notite = cl.notite.filter((n) => n.id !== btn.dataset.id); }, { toastAnulare: true }); return;
@@ -3408,7 +3620,10 @@ function actiune(act, btn) {
     case "m-adauga": {
       const v = nr($("#mV").value);
       if (v == null || v < 1 || v > 10) { toast("Scrie nota, între 1 și 10."); $("#mV").focus(); return; }
-      const nou = { id: id(), v, data: $("#mData").value || azi(), obs: $("#mObs").value.trim(), cat: "netrecuta" };
+      const mo = $("#mObs");
+      const nou = { id: id(), v, data: $("#mData").value || azi(), obs: mo.value.trim(), cat: "netrecuta" };
+      puneFmt(nou, "obs", fmtPentru(nou.obs, mo.fmt));
+      puneStil(nou, [..."biu"].filter((k) => $("#mV").classList.contains(`st-${k}`)).join(""));
       fa("notă", () => { const n = asiguraNota(cl, ev.id, el.id); (n.lista ||= []).push(nou); });
       $("#mV")?.focus();
       return;
@@ -3575,7 +3790,7 @@ document.addEventListener("input", (e) => {
       }
     } else if (gk === "data") it.data = t.value || null;
     else if (gk === "cat") { it.cat = t.value; delete it.catInainte; t.className = `c-${it.cat}`; }
-    else it.obs = t.value;
+    else { it.obs = t.value; puneFmt(it, "obs", fmtPentru(it.obs, t.fmt)); }
     reimprospateazaCelula(S.ui.sel.r, S.ui.sel.c);
     salveazaCurand();
     return;
@@ -3604,7 +3819,9 @@ document.addEventListener("input", (e) => {
       if (S.inCatalogLaFocus != null) n.cat = deTrecut(finala(n, ev)) !== S.inCatalogLaFocus ? "verificat" : "trecuta";
       actualizeazaPanouNota(n, ev);
     } else {
-      asiguraNota(cl, ev.id, el.id)[k] = t.value;
+      const n = asiguraNota(cl, ev.id, el.id);
+      n[k] = t.value;
+      puneFmt(n, k, fmtPentru(n[k], t.fmt));
     }
     curataNota(cl, ev.id, el.id);
     reimprospateazaCelula(S.ui.sel.r, S.ui.sel.c);
@@ -3633,10 +3850,11 @@ document.addEventListener("input", (e) => {
       S.ui.sel.c = evaluari(cl).findIndex((x) => x.id === ev.id);
     } else {
       ev[ek] = t.value;
+      puneFmt(ev, ek, fmtPentru(ev[ek], t.fmt));
     }
   }
-  if (elk) el[elk] = elk === "nume" ? t.value.replace(/\s+/g, " ") : t.value;
-  if (ck) { cl.nume = t.value.trim() || "Clasă"; randeazaClase(); }
+  if (elk) { el[elk] = elk === "nume" ? t.value.replace(/\s+/g, " ") : t.value; puneFmt(el, elk, fmtPentru(el[elk], t.fmt)); }
+  if (ck) { cl.nume = t.value.trim() || "Clasă"; puneFmt(cl, "nume", fmtPentru(cl.nume, t.fmt)); randeazaClase(); }
   clearTimeout(tGrila);
   tGrila = setTimeout(() => { randeazaGrila(); }, 120);
   salveazaCurand();
@@ -3645,7 +3863,11 @@ document.addEventListener("input", (e) => {
 document.addEventListener("keydown", (e) => {
   const tinta = e.target;
   if (tinta.closest?.("#raport")) return;
-  const inCamp = tinta.matches("input, textarea, select") && !tinta.classList.contains("editor");
+  /* Ctrl+B, Ctrl+I, Ctrl+U: în câmpurile de text le face câmpul; aici, pe o notă (cerut pe 5 dec. 2026).
+     Altundeva nu fac nimic (nici ce face browserul cu ele, de pildă Ctrl+U, codul paginii). */
+  const kf = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && TASTE_FMT[e.code];
+  if (kf) { if (!e.defaultPrevented) { e.preventDefault(); formateazaNota(tinta, kf); } return; }
+  const inCamp = tinta.matches("input, textarea, select, camp-bogat") && !tinta.classList.contains("editor");
   if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "z" && !inCamp) {
     e.preventDefault();
     if (e.shiftKey) refa(); else anuleaza();
@@ -3685,7 +3907,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (tinta.closest(".nota-m")) {
     if (e.key === "Escape") { e.preventDefault(); inapoiLaTabel(0); }
-    else if (e.key === "Enter" && tinta.closest(".nota-m.noua") && tinta.matches("input")) { e.preventDefault(); actiune("m-adauga"); }
+    else if (e.key === "Enter" && tinta.closest(".nota-m.noua") && tinta.matches("input, camp-bogat")) { e.preventDefault(); actiune("m-adauga"); }
     return;
   }
   if (tinta.closest("#pAdauga")) {
@@ -3708,6 +3930,35 @@ document.addEventListener("keydown", (e) => {
   else if (k === "End") { e.preventDefault(); selecteaza(S.ui.sel.r, 999); focusSel(); }
   else if (k.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); pornesteEditarea(k); }
 });
+/* Ctrl+B, Ctrl+I, Ctrl+U pe o notă: în tabel (toate notele din celulă), în nota de la evaluare ori
+   în nota finală din panou, într-o notă din „Mai multe note” ori în nota nouă de acolo. */
+function formateazaNota(t, k) {
+  const cl = clasa();
+  const ev = cl && evaluari(cl)[S.ui.sel.c];
+  const el = cl && elevi(cl)[S.ui.sel.r];
+  if (!ev || !el || S.ui.vedere !== "clasa") return;
+  if (t.matches("td.c")) {
+    const l = noteLa(cl, ev, el);
+    if (!l.length) return;
+    const pune = !l.every((x) => (x.stil || "").includes(k));
+    fa("formatarea", () => { for (const x of l) puneStil(x, [..."biu"].filter((c) => (c === k ? pune : (x.stil || "").includes(c))).join("")); });
+    focusSel();
+    return;
+  }
+  if (t.id === "mV") { t.classList.toggle(`st-${k}`); return; }
+  const x = t.matches('#panou [data-gk="v"]') ? notaDinLista(t) : t.matches('#panou [data-k="baza"], #panou [data-k="fin"]') ? nota(cl, ev.id, el.id) : null;
+  if (!x) return;
+  /* Pe loc, fără să redesenez panoul (ca să rămâi în câmp). */
+  S.undo.push(S.instantaneuInAsteptare || instantaneu());
+  S.instantaneuInAsteptare = null;
+  if (S.undo.length > 80) S.undo.shift();
+  S.redo = [];
+  puneStil(x, comutaLitera(x.stil, k));
+  t.classList.toggle(`st-${k}`, (x.stil || "").includes(k));
+  if (!t.matches("[data-gk]")) actualizeazaPanouNota(x, ev);
+  reimprospateazaCelula(S.ui.sel.r, S.ui.sel.c);
+  salveazaCurand();
+}
 /* ---------- observațiile clasei, pe filă ---------- */
 const clasaDupaId = (id) => S.date?.clase.find((x) => x.id === id);
 function actiuneSemn(b) {
@@ -3743,7 +3994,7 @@ function deschideSemn(ancora, clId, sId, elId = null) {
   m.setAttribute("aria-label", el ? "Observație despre elev" : "Observație la clasă");
   m.innerHTML = `<p class="meniu-cap">${x ? "Observația" : "Observație nouă"} ${el ? `despre ${esc(el.nume)}` : `la clasa ${esc(cl.nume)}`}</p>
     <div class="semn-feluri" role="group" aria-label="${el ? "Semnul de lângă nume" : "Semnul de pe filă"}">${Object.entries(SEMNE).map(([k, v]) => `<button type="button" data-semn-fel="${k}" aria-pressed="${S.ui.semn.fel === k}"><span class="semn semn-${k}" aria-hidden="true">${v.s}</span>${v.n}</button>`).join("")}</div>
-    <textarea id="semnText" rows="3" aria-label="Textul observației" placeholder="De exemplu: lucrarea de la U2 se reface">${esc(x?.text || "")}</textarea>
+    ${campBogat('id="semnText" aria-label="Textul observației" placeholder="De exemplu: lucrarea de la U2 se reface"', x?.text, x?.fmt?.text)}
     <div class="semn-jos">${x ? '<button type="button" class="mini" data-semn-act="sterge">Șterge</button>' : ""}<span class="ajutor-sec">Clic în afară păstrează<br><kbd>Esc</kbd> renunță</span><button type="button" class="btn btn--plin" data-semn-act="pastreaza">${x ? "Păstrează" : "Adaugă"}</button></div>`;
   ascundeIndiciu();
   if (!m.matches(":popover-open")) m.showPopover();
@@ -3753,7 +4004,7 @@ function deschideSemn(ancora, clId, sId, elId = null) {
   m.style.left = `${Math.round(Math.max(8, Math.min(r.left - 10, vw - m.offsetWidth - 8)))}px`;
   const t = $("#semnText");
   t.focus();
-  t.setSelectionRange(t.value.length, t.value.length);
+  t.laSfarsit();
 }
 /* Din „Păstrează” ori, cu dinAfara, când fereastra se închide cu un clic în afara ei (cerut pe 5 dec.
    2026). Esc ori „Șterge” o închid fără să păstreze (u.gata). Neschimbată, nu se mai scrie. */
@@ -3764,16 +4015,19 @@ function pastreazaSemn({ dinAfara = false } = {}) {
   const t = $("#semnText");
   if (!ob || !t || u.gata) return;
   const text = t.value.trim();
+  const f = fmtPentru(text, t.fmt);
   if (!text) { if (dinAfara) return; toast("Scrie observația."); t.focus(); return; }
   u.gata = true;
   if (!dinAfara) $("#meniuSemn").hidePopover();
   const vechi = u.id && (ob.semne || []).find((s) => s.id === u.id);
-  if (vechi && vechi.text === text && vechi.fel === u.fel) return;
+  if (vechi && vechi.text === text && vechi.fel === u.fel && (vechi.fmt?.text || "") === f) return;
   fa(u.elev ? "observația elevului" : "observația clasei", () => {
     ob.semne ||= [];
     const x = u.id && ob.semne.find((s) => s.id === u.id);
-    if (x) { x.text = text; x.fel = u.fel; }
-    else ob.semne.push({ id: id(), fel: u.fel, text, data: azi() });
+    const y = x || { id: id(), data: azi() };
+    if (!x) ob.semne.push(y);
+    y.text = text; y.fel = u.fel;
+    puneFmt(y, "text", f);
   });
 }
 $("#meniuSemn").addEventListener("keydown", (e) => { if (e.key === "Escape" && S.ui.semn) S.ui.semn.gata = true; });
@@ -3786,7 +4040,7 @@ function arataIndiciu(b) {
   const x = (ob?.semne || []).find((y) => y.id === s);
   const ind = $("#indiciuSemn");
   if (!x || $("#meniuSemn").matches(":popover-open")) return;
-  ind.innerHTML = `<b style="color:${getComputedStyle(b).color}">${SEMNE[x.fel].s} ${esc(SEMNE[x.fel].n)}</b>${esc(x.text)}${x.data ? `<small>${fmtData(x.data)}</small>` : ""}`;
+  ind.innerHTML = `<b class="ind-cap" style="color:${getComputedStyle(b).color}">${SEMNE[x.fel].s} ${esc(SEMNE[x.fel].n)}</b>${fmtCamp(x, "text")}${x.data ? `<small>${fmtData(x.data)}</small>` : ""}`;
   ind.hidden = false;
   const r = b.getBoundingClientRect();
   const vw = document.documentElement.clientWidth;
