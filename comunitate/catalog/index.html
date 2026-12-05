@@ -453,6 +453,16 @@ td.c.nuse .val::after, td.c .val.nuse::after {
 td.c:hover .mk-obs { opacity: .55; }
 .mk-obs.fix, td.c:hover .mk-obs.fix, td.c .mk-obs:hover { opacity: 1; }
 td.c .mk-obs:hover::after { background: var(--accent); transform: scale(1.5); }
+/* Bulina din colțul de jos al capului de coloană (cerut pe 5 dec. 2026): un clic arată la vedere
+   bulinele tuturor notelor cu observații din coloană; încă un clic le ascunde iar. Goală: nu sunt
+   toate la vedere; plină: sunt. Stă la stânga mânerului de lățime. */
+th.ev.cu-bul .ev-b { padding-bottom: 13px; }
+.ev-bul { position: absolute; right: 9px; bottom: 0; z-index: 2; width: 15px; height: 15px; padding: 0; border: 0; background: none; cursor: pointer; }
+.ev-bul::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 6px; height: 6px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--sters-2); transition: transform .12s ease; }
+.ev-bul.fix::after { background: var(--sters-2); }
+.ev-bul:hover::after { border-color: var(--accent); transform: scale(1.4); }
+.ev-bul.fix:hover::after { background: var(--accent); }
+.ev-bul:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
 td.c .editor {
   position: absolute; inset: -1px; z-index: 5;
   width: calc(100% + 2px); height: calc(100% + 2px);
@@ -789,7 +799,7 @@ dialog.vedere-copie[open] { display: flex; flex-direction: column; }
 .vc-ecran iframe { position: absolute; top: 0; left: 0; border: 0; width: calc(100% / var(--z)); height: calc(100% / var(--z)); transform: scale(var(--z)); transform-origin: 0 0; }
 @media (max-width: 700px) { dialog.vedere-copie { --z: 1; } .vc-aj { display: none; } }
 /* Pagina din fereastra „Vezi”: fără butoanele care schimbă ceva. */
-body.vezi :is(#bImport, #bCopie, #bFisier, #bSetari, #inapoi, .fila--adauga, .semn-nou, .redim, .indicii, [data-bifa-tot], [data-act]:not([data-act^="panou-"], [aria-pressed])) { display: none !important; }
+body.vezi :is(#bImport, #bCopie, #bFisier, #bSetari, #inapoi, .fila--adauga, .semn-nou, .redim, .ev-bul, .indicii, [data-bifa-tot], [data-act]:not([data-act^="panou-"], [aria-pressed])) { display: none !important; }
 body.vezi #panou [aria-pressed] { pointer-events: none; }
 body.vezi :is(#panou, #scena) :is(input, select, textarea, camp-bogat, label, [data-bifa], .fix-rand) { pointer-events: none; }
 body.vezi #panou camp-bogat { cursor: default; }
@@ -2319,7 +2329,10 @@ function capEvaluare(cl, ev, c) {
      butonul capului (title="" ca să nu apară peste ele și eticheta lui), iar clicul lor e prins înainte. */
   const semne = (ev.semne || []).map((x) => `<span class="semn semn-${x.fel}" data-semn="${cl.id}|${x.id}||${ev.id}" title="">${SEMNE[x.fel].s}</span>`).join("");
   const textSemne = (ev.semne || []).map((x) => `\n${SEMNE[x.fel].n}: ${x.text}`).join("");
-  return `<th class="ev${ev.tip === "notite" ? " notite" : ""}${et ? " cu-et" : ""}${c === S.ui.sel.c ? " col-sel" : ""}" scope="col" data-c="${c}"><button class="ev-b" type="button" data-ev="${ev.id}" title="${esc(ev.titlu)}${et ? "\nEtichete: " + et : ""}${textSemne ? "\n" + esc(textSemne) : ""}\n\nClic: panoul evaluării · trage: muți coloana · clic dreapta: observație cu semn">${benziEtichete(ev)}<span class="ev-t">${fmtCamp(ev, "titlu")}</span><span class="ev-d">${semne ? `<span class="semne-ev">${semne}</span>` : ""}${esc(d) || "&nbsp;"}</span>${cat}</button>${manerColoana(c, ev.titlu)}</th>`;
+  const cuObs = noteCuObs(cl, ev);
+  const toateFix = cuObs.length && cuObs.every((n) => n.obsFix);
+  const bul = !cuObs.length ? "" : `<button class="ev-bul${toateFix ? " fix" : ""}" type="button" data-bul-ev="${ev.id}" aria-pressed="${!!toateFix}" title="${toateFix ? "Bulinele de observații din coloană sunt la vedere. Clic: se ascund iar (le vezi la trecerea mouse-ului)" : `Clic: arată bulinele de observații la toate notele din coloană (${cuObs.length})`}" aria-label="${toateFix ? "Ascunde" : "Arată"} bulinele de observații din coloana „${esc(ev.titlu)}”"></button>`;
+  return `<th class="ev${ev.tip === "notite" ? " notite" : ""}${et ? " cu-et" : ""}${bul ? " cu-bul" : ""}${c === S.ui.sel.c ? " col-sel" : ""}" scope="col" data-c="${c}"><button class="ev-b" type="button" data-ev="${ev.id}" title="${esc(ev.titlu)}${et ? "\nEtichete: " + et : ""}${textSemne ? "\n" + esc(textSemne) : ""}\n\nClic: panoul evaluării · trage: muți coloana · clic dreapta: observație cu semn">${benziEtichete(ev)}<span class="ev-t">${fmtCamp(ev, "titlu")}</span><span class="ev-d">${semne ? `<span class="semne-ev">${semne}</span>` : ""}${esc(d) || "&nbsp;"}</span>${cat}</button>${bul}${manerColoana(c, ev.titlu)}</th>`;
 }
 function subsolEvaluare(cl, ev, c) {
   const cs = c === S.ui.sel.c ? ' class="col-sel"' : "";
@@ -2421,7 +2434,7 @@ function panouAjutor() {
       <li><b>Observații la clasă</b>: „+” din colțul filei (se vede la trecerea mouse-ului) ori clic dreapta pe filă. Alegi semnul (!, ? ori ✓) și scrii textul (Enter face rând nou; se păstrează cu „Păstrează” ori cu un clic în afara ferestrei, iar Esc renunță); semnul stă pe filă, iar textul se vede când treci cu mouse-ul peste el. Clic pe semn: îl schimbi ori îl ștergi.</li>
       <li><b>Observații la evaluare</b>: clic dreapta pe capul coloanei. La fel, cu semnul ei (!, ? ori ✓), care stă în capul coloanei, înaintea datei; textul îl vezi la trecerea mouse-ului, iar un clic pe semn o deschide, ca s-o schimbi ori s-o ștergi. Cele cu „!” (Atenție) și „?” (Întrebare) apar și pe fila clasei, cu textul lor, până le ștergi din coloană; bifele rămân doar în coloană.</li>
       <li><b>Rânduri evidențiate</b>: clic pe numărul de ordine al elevului și rândul lui rămâne colorat, ca să nu-l pierzi din vedere, oricâți elevi alegi. Încă un clic îl lasă. Dublu clic pe număr: o observație despre elev, cu semnul ei (!, ? ori bifă), care stă lângă nume; la trecerea mouse-ului peste semn îi vezi textul, iar un clic pe el o deschide, ca s-o schimbi ori s-o ștergi.</li>
-      <li><b>Bulina de observații</b> (colțul de jos al notei) se vede doar cât ții mouse-ul pe notă. Un clic pe ea și rămâne la vedere; încă un clic o ascunde iar.</li>
+      <li><b>Bulina de observații</b> (colțul de jos al notei) se vede doar cât ții mouse-ul pe notă. Un clic pe ea și rămâne la vedere; încă un clic o ascunde iar. Bulina din colțul de jos al capului de coloană face asta deodată, la toate notele cu observații din coloană.</li>
       <li><b>În tabel</b> vezi doar nota de trecut în catalog (nota finală, rotunjită). Ce ai scris, nota finală și observațiile le vezi în panou. Celulele cu fundal gri au nota finală scrisă de mână.</li>
       <li><b>Lucrări punctate</b>: scrii punctajul maxim la evaluare (de exemplu 30), apoi punctele; nota iese puncte × 10 / maxim.</li>
       <li><b>Catalogul</b>: <kbd>Spațiu</kbd> ori dublu clic pe o notă o marchează „trecută” (în cerc verde); dublu clic dreapta, „nu se trece” (tăiată). Încă o dată, revine cum era. În Panou vezi tot ce mai ai de trecut, cu nota rotunjită.</li>
@@ -4121,6 +4134,8 @@ document.addEventListener("click", (e) => {
   if (!t.closest(".cauta")) $("#rezultate").hidden = true;
   const bs = t.closest("[data-semn], [data-semn-nou], [data-semn-fel], [data-semn-act]");
   if (bs) { actiuneSemn(bs); return; }
+  const bbe = t.closest("[data-bul-ev]");
+  if (bbe) { comutaBulineColoana(bbe.dataset.bulEv); return; }
   const bo = t.closest("td.c .mk-obs");
   if (bo) { if (e.detail < 2) comutaBulina(bo.closest("td.c")); return; }
   const bf = t.closest("[data-fix]");
@@ -4670,6 +4685,24 @@ function comutaFixat(elId) {
   b.setAttribute("aria-pressed", String(on));
   b.setAttribute("aria-label", `${nrc}. ${on ? "Lasă rândul" : "Ține evidențiat rândul"} lui ${nume}`);
   b.title = on ? "Rândul rămâne evidențiat. Clic ca să-l lași." : "Clic: rândul rămâne evidențiat, ca să nu-l pierzi din vedere";
+}
+/* Notele cu observații dintr-o coloană (cele care au bulină în colț). */
+const noteCuObs = (cl, ev) => elevi(cl).map((el) => nota(cl, ev.id, el.id)).filter((n) => n && [n.obs, ...(ev.tip === "multe" ? (n.lista || []).map((it) => it.obs) : [])].some((x) => x?.trim()));
+/* Bulina din capul coloanei: toate bulinele coloanei la vedere ori, dacă sunt deja, ascunse iar. */
+function comutaBulineColoana(evId) {
+  const cl = clasa();
+  const c = cl ? evaluari(cl).findIndex((x) => x.id === evId) : -1;
+  if (c < 0) return;
+  const ev = evaluari(cl)[c];
+  const l = noteCuObs(cl, ev);
+  if (!l.length) return;
+  const toate = l.every((n) => n.obsFix);
+  fa(toate ? "bulinele coloanei, ascunse" : "bulinele coloanei, la vedere", () => { for (const n of l) { if (toate) delete n.obsFix; else n.obsFix = true; } }, { randare: false });
+  elevi(cl).forEach((el, r) => { const td = $(`#scena td.c[data-r="${r}"][data-c="${c}"]`); if (td) td.outerHTML = celula(cl, ev, el, r, c); });
+  const th = $(`#scena thead th.ev[data-c="${c}"]`);
+  if (th) th.outerHTML = capEvaluare(cl, ev, c);
+  umpleLatimea();
+  $(`#scena thead th.ev[data-c="${c}"] .ev-bul`)?.focus({ preventScroll: true });
 }
 function comutaBulina(td) {
   const r = Number(td.dataset.r), c = Number(td.dataset.c);
