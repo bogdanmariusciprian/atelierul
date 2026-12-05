@@ -784,6 +784,8 @@ table.rezumat thead th { color: var(--sters); font-weight: 600; font-size: 12px;
 .r-culori label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .r-culori input[type="color"] { width: 30px; height: 26px; padding: 0 2px; border: 1px solid var(--linie-tare); border-radius: 6px; background: #fff; cursor: pointer; }
 .r-previz { height: 100vh; overflow: auto; padding: 28px 24px 48px; }
+/* Toată clasa: foile una sub alta, câte una de fiecare elev. */
+.foi { display: grid; gap: 28px; width: max-content; margin: 0 auto; }
 
 /* foaia: aceeași pe ecran și la tipărit */
 .foaie {
@@ -846,6 +848,7 @@ table.rezumat thead th { color: var(--sters); font-weight: 600; font-size: 12px;
   body:has(#tipar:not(:empty)) > :not(#tipar) { display: none !important; }
   #tipar:not(:empty) { display: block; }
   #tipar .foaie { width: auto; min-height: 0; padding: 0; margin: 0; box-shadow: none; zoom: 1; }
+  #tipar .foaie + .foaie { break-before: page; }
   #tipar .r-gol { display: none; }
 }
 
@@ -2483,7 +2486,7 @@ function panouElev(cl, el) {
     </div>
     <div class="p-sec"><label class="camp"><span>Observații despre elev</span>${campBogat('data-elk="obs" aria-label="Observații despre elev" placeholder="CES, scutit, ce ați stabilit împreună…"', el.obs, el.fmt?.obs)}</label></div>
     <div class="p-sec"><h3>Notele</h3><ul class="lista-mica">${lista || "<li><span>Nicio evaluare încă</span></li>"}</ul></div>
-    <div class="p-sec"><button class="btn btn--plin" type="button" data-act="raport">Raport PDF…</button><p class="ajutor-sec">Situația școlară a elevului: alegi ce apare în ea și cum arată, apoi o salvezi ca PDF.</p></div>
+    <div class="p-sec"><button class="btn btn--plin" type="button" data-act="raport">Raport PDF…</button><p class="ajutor-sec">Situația școlară a elevului: alegi ce apare în ea și cum arată, apoi o salvezi ca PDF. Tot de acolo, și pentru toată clasa: un singur PDF, câte un elev pe pagină.</p></div>
     <div class="p-sec"><button class="btn btn--pericol" type="button" data-act="elev-sterge">Șterge elevul</button></div>`;
 }
 function panouClasa(cl) {
@@ -2498,6 +2501,7 @@ function panouClasa(cl) {
     </div>
     <div class="p-sec"><div class="butoane-col">
       <button class="btn" type="button" data-act="elevi-noi">Adaugă elevi</button>
+      <button class="btn" type="button" data-act="raport-clasa">Rapoarte PDF pentru toată clasa…</button>
       <button class="btn" type="button" data-act="alfabetic">Pune elevii în ordine alfabetică</button>
       <button class="btn btn--pericol" type="button" data-act="clasa-sterge">Șterge clasa</button>
     </div></div>`;
@@ -2971,21 +2975,24 @@ function cfgRaport(v) {
   c.versiune = 5;
   return c;
 }
+/* Elevii raportului: cel ales ori, pentru toată clasa, toți cei din clasă (fără transferați), în ordinea din tabel. */
+const eleviRaport = (R) => (R.toti ? elevi(R.cl).filter((e) => e.stare !== "transferat") : [R.el]);
 function ctxRaport() {
   const cl = S.raport && S.date.clase.find((x) => x.id === S.raport.clId);
   const el = cl?.elevi.find((x) => x.id === S.raport.elId);
   if (!cl || !el) return null;
   if (S.date.setari.raport?.versiune !== 5) S.date.setari.raport = cfgRaport(S.date.setari.raport);
-  return { cl, el, c: S.date.setari.raport, ev: S.raport.ev, data: S.raport.data };
+  return { cl, el, c: S.date.setari.raport, ev: S.raport.ev, data: S.raport.data, toti: !!S.raport.toti };
 }
-function deschideRaport(cl, el) {
+/* toti: rapoartele tuturor elevilor clasei, într-un singur PDF, câte unul pe pagină (cerut pe 5 dec. 2026). */
+function deschideRaport(cl, el, { toti = false } = {}) {
   if (!cl || !el) return;
   S.date.setari.raport = cfgRaport(S.date.setari.raport);
   /* Implicit: toate evaluările cu note (fără notițe). */
-  S.raport = { clId: cl.id, elId: el.id, data: azi(), ev: new Set(evaluari(cl).filter((ev) => ev.tip !== "notite").map((ev) => ev.id)), titluVechi: null };
+  S.raport = { clId: cl.id, elId: el.id, data: azi(), ev: new Set(evaluari(cl).filter((ev) => ev.tip !== "notite").map((ev) => ev.id)), titluVechi: null, toti };
   const d = $("#raport");
   d.innerHTML = `<div class="r-opt">
-      <div class="r-opt-cap"><div class="sus">Situația școlară · ${esc(cl.nume)}</div><h2 id="raportTitlu">${esc(el.nume)}</h2></div>
+      <div class="r-opt-cap"><div class="sus">Situația școlară · ${esc(cl.nume)}</div><h2 id="raportTitlu"></h2></div>
       <div class="r-opt-corp" id="rOptCorp"></div>
       <div class="r-opt-subsol">
         <p class="ajutor">Se deschide fereastra de tipărire: la „Destinație” alege <b>Salvează ca PDF</b>. Ca să nu apară pe margini adresa și data, debifează „Anteturi și subsoluri”.</p>
@@ -3006,6 +3013,11 @@ const cssText = (t) => `"${String(t).replace(/[\\"]/g, "\\$&").replace(/[\r\n]+/
 function stilPagina(R) {
   const c = R.c;
   const scris = `font: 8.5pt ${FONTURI_RAPORT[c.font]}; color: #777;`;
+  /* Toată clasa: fiecare foaie are pagina ei (e0, e1…), cu numele elevului jos; fără „Pagina 1 din 30”. */
+  if (R.toti) {
+    const baza = `@page { size: A4 ${c.orientare === "peisaj" ? "landscape" : "portrait"}; margin: ${MARGINI_RAPORT[c.margini]}mm; }`;
+    return baza + (c.pagini ? eleviRaport(R).map((el, i) => ` @page e${i} { @bottom-left { content: ${cssText(`${el.nume} · ${R.cl.nume}`)}; ${scris} } }`).join("") : "");
+  }
   const jos = c.pagini ? `@bottom-left { content: ${cssText(`${R.el.nume} · ${R.cl.nume}`)}; ${scris} } @bottom-right { content: "Pagina " counter(page) " din " counter(pages); ${scris} }` : "";
   return `@page { size: A4 ${c.orientare === "peisaj" ? "landscape" : "portrait"}; margin: ${MARGINI_RAPORT[c.margini]}mm; ${jos} }`;
 }
@@ -3013,9 +3025,17 @@ function randeazaFoaie() {
   const R = ctxRaport();
   const f = $("#rFoaie");
   if (!R || !f) return;
-  f.className = claseFoaie(R.c);
-  f.setAttribute("style", stilFoaie(R.c));
-  f.innerHTML = htmlRaport(R);
+  const l = eleviRaport(R);
+  $("#raportTitlu").textContent = R.toti ? `Toată clasa (${plural(l.length, "elev", "elevi")})` : R.el.nume;
+  if (R.toti) {
+    f.className = "foi";
+    f.removeAttribute("style");
+    f.innerHTML = l.map((el) => `<div class="${claseFoaie(R.c)}" style="${stilFoaie(R.c)}">${htmlRaport({ ...R, el })}</div>`).join("") || '<p class="r-gol">Clasa nu are elevi.</p>';
+  } else {
+    f.className = claseFoaie(R.c);
+    f.setAttribute("style", stilFoaie(R.c));
+    f.innerHTML = htmlRaport(R);
+  }
   potrivesteFoaia();
 }
 /* Foaia încape în lățimea ferestrei (o micșorez, nu o tai). */
@@ -3039,14 +3059,22 @@ const randuriR = (...l) => `<div class="r-aspect">${l.map(([e, ctl]) => `<span>$
 function optiuniRaportHtml() {
   const R = ctxRaport();
   const c = R.c;
+  const toti = eleviRaport({ ...R, toti: true });
   const evs = evaluari(R.cl).filter((ev) => ev.tip !== "notite").map((ev) => {
+    if (R.toti) {
+      const k = toti.filter((e) => noteLa(R.cl, ev, e).some((n) => finala(n, ev) != null)).length;
+      return `<label><input type="checkbox" data-rev="${ev.id}"${R.ev.has(ev.id) ? " checked" : ""}><span>${esc(ev.titlu)} <small>${dataEv(ev) ? fmtData(ev.data) : ""}</small></span><b title="Elevi cu notă la ea">${k}/${toti.length}</b></label>`;
+    }
     const nt = nota(R.cl, ev.id, R.el.id);
     const f = finala(nt, ev);
     const cat = ev.tip === "multe" ? noteLa(R.cl, ev, R.el).sort(dupaData).map((n) => deTrecut(finala(n, ev))).join(", ") || "–" : nt?.st === "absent" ? "abs" : f != null ? String(deTrecut(f)) : "–";
     return `<label><input type="checkbox" data-rev="${ev.id}"${R.ev.has(ev.id) ? " checked" : ""}><span>${esc(ev.titlu)} <small>${dataEv(ev) ? fmtData(ev.data) : ""}</small></span><b>${cat}</b></label>`;
   }).join("");
   const alta = CULORI_RAPORT.some(([h]) => h === c.culoare) ? "" : c.culoare;
-  return `<div class="r-grup"><h3>Ce apare</h3>
+  return `<div class="r-grup"><h3>Pentru cine</h3>
+      <div class="seg" role="group" aria-label="Pentru cine"><button type="button" data-ra="pentru-elev" aria-pressed="${!R.toti}">Doar ${esc(R.el.nume)}</button><button type="button" data-ra="pentru-toti" aria-pressed="${R.toti}">Toată clasa (${toti.length})</button></div>
+      ${R.toti ? '<p class="nota-mica" style="margin-top:6px">Un singur PDF, cu fiecare elev pe pagina lui, în ordinea din tabel (fără cei transferați). Evaluările bifate și alegerile de mai jos sunt aceleași pentru toți.</p>' : ""}</div>
+    <div class="r-grup"><h3>Ce apare</h3>
       ${campR("titlu", "Titlul", c.titlu, "SITUAȚIA ȘCOLARĂ")}
       ${randuriR(["Începe cu", segR("formula", { Elevul: "Elevul", Eleva: "Eleva", "Elevul(a)": "Elevul(a)" }, c.formula)], ["Media", segR("media", { zecimale: "Cu zecimale", rotunjita: "Rotunjită", nimic: "Fără" }, c.media)])}
       <div class="doua-campuri"><label class="camp"><span>Perioada: de la</span><input type="date" data-rc="deLa" value="${esc(c.deLa)}"></label><label class="camp"><span>până la</span><input type="date" data-rc="panaLa" value="${esc(c.panaLa)}"></label></div>
@@ -3128,7 +3156,9 @@ $("#raport").addEventListener("click", (e) => {
     case "inchide": inchideRaport(); return;
     case "ev-toate": S.raport.ev = new Set(evaluari(R.cl).map((ev) => ev.id)); break;
     case "ev-niciuna": S.raport.ev = new Set(); break;
-    case "ev-note": S.raport.ev = new Set(evaluari(R.cl).filter((ev) => ev.tip !== "notite" && noteLa(R.cl, ev, R.el).some((n) => finala(n, ev) != null)).map((ev) => ev.id)); break;
+    case "ev-note": S.raport.ev = new Set(evaluari(R.cl).filter((ev) => ev.tip !== "notite" && eleviRaport(R).some((e) => noteLa(R.cl, ev, e).some((n) => finala(n, ev) != null))).map((ev) => ev.id)); break;
+    case "pentru-elev": S.raport.toti = false; break;
+    case "pentru-toti": S.raport.toti = true; break;
     case "aspect": {
       /* Totul ca la început, în afară de școală, disciplină, profesor și dată. */
       const pastrez = Object.fromEntries(SUS_RAPORT.map((k) => [k, R.c[k]]));
@@ -3148,7 +3178,7 @@ function inchideRaport() {
   if (!S.raport) return;
   S.raport = null;
   d.innerHTML = "";
-  $('#panou [data-act="raport"]')?.focus();
+  $('#panou [data-act="raport"], #panou [data-act="raport-clasa"]')?.focus();
 }
 $("#raport").addEventListener("keydown", (e) => {
   if (e.key === "Escape") { e.preventDefault(); inchideRaport(); }
@@ -3159,12 +3189,14 @@ $("#raport").addEventListener("close", inchideRaport);
 function pregatesteTipar() {
   const R = ctxRaport();
   if (!R) return;
-  $("#tipar").innerHTML = `<div class="${claseFoaie(R.c)}" style="${stilFoaie(R.c)}">${htmlRaport(R)}</div>`;
+  $("#tipar").innerHTML = eleviRaport(R).map((el, i) => `<div class="${claseFoaie(R.c)}" style="${stilFoaie(R.c)}${R.toti ? `;page:e${i}` : ""}">${htmlRaport({ ...R, el })}</div>`).join("");
   $("#stilPagina").textContent = stilPagina(R);
   S.raport.titluVechi ??= document.title;
-  document.title = `Situația școlară ${R.el.nume} - ${R.cl.nume}`;
+  document.title = R.toti ? `Situația școlară - ${R.cl.nume}` : `Situația școlară ${R.el.nume} - ${R.cl.nume}`;
 }
 function tiparesteRaport() {
+  const R = ctxRaport();
+  if (R?.toti && !eleviRaport(R).length) { toast("Clasa nu are elevi."); return; }
   pregatesteTipar();
   window.print();
 }
@@ -3650,6 +3682,12 @@ function actiune(act, btn) {
       return;
     }
     case "raport": deschideRaport(cl, el); return;
+    case "raport-clasa": {
+      const primul = els.find((e) => e.stare !== "transferat") || els[0];
+      if (!primul) { toast("Clasa nu are încă elevi."); return; }
+      deschideRaport(cl, primul, { toti: true });
+      return;
+    }
   }
 }
 
