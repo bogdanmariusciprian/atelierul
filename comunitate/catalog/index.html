@@ -1105,6 +1105,8 @@ const MOTIVE_IMPLICITE = [
   /* Cerute pe 5 dec. 2026: aceeași greșeală a profesorului poate da ori lua un punct. */
   { cod: "eprofplus", nume: "eroare profesor", semn: 1 },
   { cod: "eprofminus", nume: "eroare profesor", semn: -1 },
+  /* Cerut pe 5 dec. 2026, scris exact așa. */
+  { cod: "reex", nume: "reExaminare", semn: 1 },
 ];
 
 /* ---------- starea ---------- */
@@ -1683,6 +1685,11 @@ function normalizeaza(d) {
   if (!d.setari.eroareProfesor) {
     for (const m of MOTIVE_IMPLICITE.filter((x) => x.cod.startsWith("eprof"))) if (!d.setari.motive.some((x) => x.cod === m.cod)) d.setari.motive.push({ ...m });
     d.setari.eroareProfesor = 1;
+  }
+  /* La fel „reExaminare” (pus pe 5 dec. 2026). */
+  if (!d.setari.reExaminare) {
+    if (!d.setari.motive.some((x) => x.cod === "reex")) d.setari.motive.push({ ...MOTIVE_IMPLICITE.find((x) => x.cod === "reex") });
+    d.setari.reExaminare = 1;
   }
   delete d.setari.scurtaturi;
   d.clase ||= [];
