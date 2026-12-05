@@ -525,6 +525,19 @@ th.ev.col-sel .ev-t { color: var(--accent-tare); }
 .doua-campuri .camp input, .doua-campuri .camp select { padding: 6px 8px; }
 .rand-camp input { width: 76px; flex: none; }
 .rand-camp select { flex: 1; }
+/* Lista motivelor, pe grupe: chenar punctat roșiatic la cele cu minus, verzui la cele cu plus (5 dec. 2026). */
+@supports (appearance: base-select) {
+  select.sel-motive, select.sel-motive::picker(select) { appearance: base-select; }
+  select.sel-motive { display: flex; align-items: center; gap: 6px; }
+  select.sel-motive::picker-icon { color: var(--sters); }
+  select.sel-motive::picker(select) { padding: 4px; border: 1px solid var(--linie-tare); border-radius: 10px; background: #fff; box-shadow: var(--umbra); }
+  select.sel-motive option { padding: 3px 10px; border-radius: 6px; font-size: 13.5px; }
+  select.sel-motive option:hover, select.sel-motive option:focus-visible { background: var(--accent-fin); outline: none; }
+  select.sel-motive option:checked { font-weight: 600; }
+  select.sel-motive optgroup { margin: 3px 0; padding: 2px; border: 2px dotted; border-radius: 9px; }
+  select.sel-motive optgroup.mot-minus { border-color: #d98080; }
+  select.sel-motive optgroup.mot-plus { border-color: #5db384; }
+}
 .rezumat-nota { border: 1px solid var(--linie-tare); border-radius: var(--raza); background: var(--suprafata-2); padding: 14px 16px; margin: 2px 0 4px; }
 .mare-nota { display: flex; align-items: center; gap: 12px; }
 .mare-nota .unde { display: grid; gap: 1px; font-size: 13px; color: var(--sters); line-height: 1.35; }
@@ -2438,11 +2451,17 @@ function randeazaPanou() {
 function seg(act, valori, curent, clsPref = "") {
   return `<div class="seg" role="group">${Object.entries(valori).map(([k, v]) => `<button type="button" class="${clsPref ? clsPref + k : ""}" data-act="${act}" data-v="${k}" aria-pressed="${curent === k}">${esc(v)}</button>`).join("")}</div>`;
 }
+/* Motivele, pe grupe (cerut pe 5 dec. 2026): întâi cele cu minus, apoi cele cu plus (la punctele unui
+   singur elev, la urmă „reExaminare”). Unde browserul are lista nouă („appearance: base-select”), fiecare
+   grupă are un chenar punctat, fără titlu: roșiatic la minus, verzui la plus. Altfel rămâne doar ordinea. */
+const LISTA_NOUA = !!globalThis.CSS?.supports?.("appearance", "base-select");
 function optiuniMotive(ales = "") {
   const l = S.date.setari.motive;
   /* Două motive cu același nume („eroare profesor”) se deosebesc în listă prin semn. */
   const et = (m) => (l.filter((x) => x.nume === m.nume).length > 1 ? `${m.nume} (${m.semn < 0 ? "−1" : "+1"})` : m.nume);
-  return `<option value="">fără motiv</option>` + l.map((m) => `<option value="${esc(m.cod)}"${m.cod === ales ? " selected" : ""}>${esc(et(m))}</option>`).join("");
+  const opt = (m) => `<option value="${esc(m.cod)}"${m.cod === ales ? " selected" : ""}>${esc(et(m))}</option>`;
+  const grupa = (cls, eticheta, g) => (!g.length ? "" : LISTA_NOUA ? `<optgroup class="${cls}" aria-label="${eticheta}">${g.map(opt).join("")}</optgroup>` : g.map(opt).join(""));
+  return `<option value="">fără motiv</option>` + grupa("mot-minus", "Cu minus", l.filter((m) => m.semn < 0)) + grupa("mot-plus", "Cu plus", l.filter((m) => !(m.semn < 0)));
 }
 /* Chenarul-rezumat din capul panoului: sus nota din catalog și de unde vine (#pMare),
    dedesubt observațiile (#pObs), de citit; creionul le deschide de scris, chiar în chenar. */
@@ -2593,7 +2612,7 @@ function randPunctNou(n) {
   const semn = motiv(m)?.semn ?? -1;
   /* „reExaminare” nu e un punct: e o notă nouă, cu punctele ei. Se pune o dată; apoi punctele merg la ea. */
   const reex = n?.reex ? "" : `<option value="reex">reExaminare</option>`;
-  return `<div class="pct-nou"><div class="rand-camp"><select id="pctMot" aria-label="Motivul">${optiuniMotive(m)}${reex}</select><input id="pctVal" value="${semn < 0 ? "-1" : "+1"}" inputmode="decimal" autocomplete="off" aria-label="Cât (de exemplu -1 ori +0,5)"><button class="mini" type="button" data-act="pct-adauga">Adaugă</button></div><span class="ajutor"><kbd>Enter</kbd> adaugă · <kbd>Esc</kbd> renunță</span></div>`;
+  return `<div class="pct-nou"><div class="rand-camp"><select id="pctMot" class="sel-motive" aria-label="Motivul">${optiuniMotive(m)}${reex}</select><input id="pctVal" value="${semn < 0 ? "-1" : "+1"}" inputmode="decimal" autocomplete="off" aria-label="Cât (de exemplu -1 ori +0,5)"><button class="mini" type="button" data-act="pct-adauga">Adaugă</button></div><span class="ajutor"><kbd>Enter</kbd> adaugă · <kbd>Esc</kbd> renunță</span></div>`;
 }
 function notaSel() {
   const cl = clasa();
@@ -2727,7 +2746,7 @@ function panouEvaluare(cl, ev) {
     </div>
     ${ev.tip === "multe" ? "" : `<div class="p-sec"><h3>La toată clasa</h3>
       ${ev.aj?.length ? `<div class="cipuri">${ev.aj.map((a, i) => `<span class="cip ${a.d < 0 ? "minus" : "plus"}">${fmtSemn(a.d)}${a.m ? " " + esc(numeMotiv(a.m)) : ""}<button type="button" data-act="ev-aj-sterge" data-i="${i}" aria-label="Scoate ${fmtSemn(a.d)} de la toată clasa" title="Scoate de la toată clasa">×</button></span>`).join("")}</div>` : ""}
-      <div class="rand-camp"><input id="totiVal" value="+1" aria-label="Cât" inputmode="decimal"><select id="totiMot" aria-label="Motiv">${optiuniMotive("p")}</select><button class="mini" type="button" data-act="ev-toti">Adaugă la toată clasa</button></div>
+      <div class="rand-camp"><input id="totiVal" value="+1" aria-label="Cât" inputmode="decimal"><select id="totiMot" class="sel-motive" aria-label="Motiv">${optiuniMotive("p")}</select><button class="mini" type="button" data-act="ev-toti">Adaugă la toată clasa</button></div>
       <p class="ajutor-sec">Se adaugă doar la elevii care au notă la această evaluare, nu și la absenți. Cine scrie mai târziu îl primește și el. Puncte doar pentru un elev: dă clic pe nota lui.</p>
     </div>`}` : ""}
     <div class="p-sec"><button class="btn btn--pericol" type="button" data-act="ev-sterge">Șterge evaluarea</button></div></div>`;
