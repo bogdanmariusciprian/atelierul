@@ -298,7 +298,6 @@ td.c.nuse .val::after {
   transform: translate(-50%, -50%) rotate(-62deg); pointer-events: none;
 }
 .mk { position: absolute; pointer-events: none; }
-.mk-cat { top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--cat); }
 .mk-verif { top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; border: 2px solid var(--verif); }
 .mk-lam { top: 0; left: 0; width: 0; height: 0; border-top: 9px solid var(--lam); border-right: 9px solid transparent; }
 .mk-obs { bottom: 5px; right: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--sters-2); }
@@ -1403,7 +1402,7 @@ function celula(cl, ev, el, r, c) {
       if (ev.max && n.p != null) tip.push(`${fmt(n.p)} din ${fmt(ev.max)} puncte`);
       if (f !== deTrecut(f)) tip.push(`În catalog: ${deTrecut(f)}`);
       tip.push(CATALOG[n.cat]);
-      if (n.cat === "trecuta") mk += '<i class="mk mk-cat"></i>';
+      /* Trecută în catalog: o arată cercul din jurul notei, fără bulina din colț. */
       if (n.cat === "verificat") mk += '<i class="mk mk-verif"></i>';
     } else if (n.obs) {
       /* Fără notă, doar cu observații („FB”, „x”): celula rămâne goală, cu semnul de observații. */
