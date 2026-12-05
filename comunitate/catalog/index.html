@@ -768,14 +768,15 @@ table.rezumat thead th { color: var(--sters); font-weight: 600; font-size: 12px;
 .foaie .o-tabel { width: 100%; border-collapse: collapse; }
 .foaie .o-tabel th, .foaie .o-tabel td { border: .3mm solid #777; padding: 1.6mm 2.5mm; }
 .foaie .o-tabel th { font-size: .85em; font-weight: 700; background: color-mix(in srgb, var(--r-acc) 8%, #fff); text-align: center; vertical-align: middle !important; }
-.foaie .o-tabel th.o-obs-cap { width: 30%; }
+/* Fără coloanele scoase pe 5 dec. 2026, observațiile primesc locul rămas. */
+.foaie .o-tabel th.o-obs-cap { width: 42%; }
 .foaie .o-tabel tr, .foaie .o-tabel tbody { break-inside: avoid; }
 .foaie .o-tabel.cu-det { font-size: .93em; }
 .foaie .o-tabel.cu-det th { font-size: .82em; }
 .foaie .o-tabel td { vertical-align: middle; }
 .foaie .o-tabel .o-mic { font-size: .85em; color: #666; }
 .foaie .o-tabel.cu-det td.r-cen { white-space: nowrap; }
-.foaie .o-tabel .o-pl-rand { font-style: normal; }
+.foaie .o-tabel .o-pl-rand, .foaie .o-tabel .o-fin-obs { font-style: normal; }
 .foaie .o-tabel .o-pl-rand s { color: #888; }
 .foaie .o-tabel .o-punct { display: block; }
 .foaie .o-tabel .o-punct + .o-punct { margin-top: .6mm; }
@@ -2604,18 +2605,21 @@ function randuriRaport(R) {
     if (!R.ev.has(ev.id) || ev.tip === "notite") continue;
     /* „Mai multe note”: câte un rând la fiecare notă, cu data ei. */
     if (ev.tip === "multe") {
-      for (const n of noteLa(R.cl, ev, R.el)) {
+      const note = noteLa(R.cl, ev, R.el);
+      for (const n of note) {
         const f = finala(n, ev);
         const data = n.data || ev.data;
         if (f != null && inPerioada(data)) r.push({ ev, n, f, cat: deTrecut(f), conteaza: n.cat !== "nuse", data });
       }
+      if (!note.some((n) => finala(n, ev) != null) && inPerioada(ev.data)) r.push({ ev, n: null, gol: true, data: ev.data });
       continue;
     }
     if (!inPerioada(ev.data)) continue;
     const n = nota(R.cl, ev.id, R.el.id);
     if (n?.st === "absent") { if (absenti) r.push({ ev, n, abs: true, data: ev.data }); continue; }
     const f = finala(n, ev);
-    if (f == null) continue;
+    /* Evaluarea bifată la care elevul n-are notă apare și ea, „nesusținută” (cerut pe 5 dec. 2026). */
+    if (f == null) { r.push({ ev, n, gol: true, data: ev.data }); continue; }
     r.push({ ev, n, f, cat: deTrecut(f), conteaza: n.cat !== "nuse", data: ev.data });
   }
   /* În ordinea datelor: notele din „Mai multe note” își găsesc locul printre evaluări. */
@@ -2634,11 +2638,10 @@ function htmlRaport(R) {
   /* „a obținut până la 5 decembrie 2026, la disciplina…”: data raportului, ori perioada aleasă. */
   const pana = c.panaLa || (c.dataRaport ? R.data : "");
   const perioada = c.deLa && pana ? ` de la ${dataLunga(c.deLa)} până la ${dataLunga(pana)},` : c.deLa ? ` începând cu ${dataLunga(c.deLa)},` : pana ? ` până la ${dataLunga(pana)},` : "";
-  const notaHtml = (x) => (x.cat != null ? `<b class="${rosuR(R, x.cat).trim()}">${x.cat}</b>${c.litere ? ` (${NOTE_LITERE[x.cat]})` : ""}` : '<span class="r-abs">absent</span>');
+  const notaHtml = (x) => (x.cat != null ? `<b class="${rosuR(R, x.cat).trim()}">${x.cat}</b>${c.litere ? ` (${NOTE_LITERE[x.cat]})` : ""}` : `<span class="r-abs">${x.abs ? "absent" : x.n?.st === "copiat" ? "copiat" : "nesusținută"}</span>`);
   const med = c.media === "nimic" || media == null ? "" : c.media === "rotunjita" ? `${deTrecut(media)}${c.litere ? ` (${NOTE_LITERE[deTrecut(media)]})` : ""}` : fmt2(media);
-  /* Ce e în spatele notei: nota finală și observațiile, iar la observații și plusurile și minusurile.
-     Coloanele „Nota la evaluare” și „Plusuri și minusuri” s-au scos pe 5 dec. 2026: tot ce schimbă
-     nota (zecimalele, punctele, plusurile și minusurile) se vede la observații. */
+  /* Ce e în spatele notei stă tot la observații: plusurile și minusurile, nota finală, ce ai scris.
+     Coloanele „Nota la evaluare”, „Plusuri și minusuri” și „Nota finală” s-au scos pe 5 dec. 2026. */
   const D = { ...(c.detalii ? c.det : {}) };
   const det = (x) => {
     const n = x.n, o = {};
@@ -2647,29 +2650,27 @@ function htmlRaport(R) {
     const pl = [...(D.clasa ? (x.ev.aj || []).map((a) => `<span class="o-punct"><span class="o-nr">${esc(textPunct(a))}</span> <span class="o-mic">(toată clasa)</span></span>`) : []), ...(n.puncte || []).map((a) => `<span class="o-punct"><span class="o-nr">${esc(textPunct(a))}</span></span>`)];
     /* Nota finală scrisă de mână: punctele apar tăiate, ca în panou (nu se mai socotesc). */
     if (D.puncte && pl.length) o.puncte = n.fin != null ? `<s>${pl.join("")}</s>` : pl.join("");
-    if (D.finala) o.finala = fmt(x.f);
+    /* Nota finală, cu zecimale: doar când nu e aceeași cu nota din catalog și n-ai scris-o deja tu. */
+    const fin = D.finala && x.f !== x.cat && !(D.obs && (n.obs || "").includes(fmt(x.f))) ? `nota finală: ${fmt(x.f)}` : "";
     /* La observații: întâi că nota nu se trece în catalog, apoi plusurile și minusurile, pe un rând,
-       apoi ce ai scris (cerut pe 5 dec. 2026). */
-    const obs = [D.obs && !x.conteaza && "nu se trece în catalog", o.puncte && `<span class="o-pl-rand">${o.puncte}</span>`, D.obs && n.obs?.trim() && esc(n.obs.trim())].filter(Boolean);
+       apoi nota finală, apoi ce ai scris (cerut pe 5 dec. 2026). */
+    const obs = [D.obs && !x.conteaza && "nu se trece în catalog", o.puncte && `<span class="o-pl-rand">${o.puncte}</span>`, fin && `<span class="o-fin-obs">${fin}</span>`, D.obs && n.obs?.trim() && esc(n.obs.trim())].filter(Boolean);
     if (obs.length) o.obs = obs.join("<br>");
     return o;
   };
   const col = c.detalii && c.asezare === "coloane";
   const cap = (k, t, cls = "") => (col && D[k] ? `<th${cls ? ` class="${cls}"` : ""}>${t}</th>` : "");
-  const cel = (o, k, cls = "") => (col && D[k] ? `<td${cls ? ` class="${cls}"` : ""}>${o[k] || ""}</td>` : "");
-  D.obsCol = D.obs || D.puncte;
+  D.obsCol = D.obs || D.puncte || D.finala;
   const randEv = (x, i) => {
     const o = det(x);
-    /* Sub notă: sub dată și evaluare, un rând mic, „nota finală: 7,50” (când plusurile au schimbat-o),
-       apoi observațiile, cu plusurile și minusurile; numărul și nota țin cât amândouă rândurile. */
-    const sus = !c.detalii || col ? [] : [o.finala && o.puncte && `nota finală: ${o.finala}`].filter(Boolean);
-    const sub = !c.detalii || col ? false : sus.length > 0 || !!o.obs;
+    /* Sub notă: sub dată și evaluare, observațiile; numărul și nota țin cât amândouă rândurile. */
+    const sub = !c.detalii || col ? false : !!o.obs;
     const rs = sub ? ' rowspan="2"' : "";
-    const rand = `<tr>${c.numerotare ? `<td class="r-cen"${rs}>${i + 1}</td>` : ""}${c.data ? `<td class="r-zi">${dataPuncte(x.data)}</td>` : ""}<td>${esc(x.ev.titlu)}</td>${cel(o, "finala", "r-cen")}<td class="r-cen"${rs}>${notaHtml(x)}</td>${col && D.obsCol ? `<td class="o-obs">${o.obs || ""}</td>` : ""}</tr>`;
+    const rand = `<tr>${c.numerotare ? `<td class="r-cen"${rs}>${i + 1}</td>` : ""}${c.data ? `<td class="r-zi">${dataPuncte(x.data)}</td>` : ""}<td>${esc(x.ev.titlu)}</td><td class="r-cen"${rs}>${notaHtml(x)}</td>${col && D.obsCol ? `<td class="o-obs">${o.obs || ""}</td>` : ""}</tr>`;
     if (!sub) return `<tbody>${rand}</tbody>`;
-    return `<tbody class="o-cu-det">${rand}<tr class="o-det"><td colspan="${c.data ? 2 : 1}">${sus.length ? `<div>${sus.join(" · ")}</div>` : ""}${o.obs ? `<div class="o-obs">Observații: ${o.obs}</div>` : ""}</td></tr></tbody>`;
+    return `<tbody class="o-cu-det">${rand}<tr class="o-det"><td colspan="${c.data ? 2 : 1}">${o.obs ? `<div class="o-obs">Observații: ${o.obs}</div>` : ""}</td></tr></tbody>`;
   };
-  const tabel = rows.length ? `<table class="o-tabel${c.detalii ? " cu-det" : ""}"><thead><tr>${c.numerotare ? '<th class="r-cen">Nr. crt.</th>' : ""}${c.data ? "<th>Data</th>" : ""}<th>Evaluarea</th>${cap("finala", "Nota finală", "r-cen")}<th class="r-cen">${c.detalii && D.finala ? "Nota în catalog" : "Nota"}</th>${cap("obsCol", "Observații", "o-obs-cap")}</tr></thead>${rows.map(randEv).join("")}</table>` : '<p class="r-gol">Nicio notă în perioada și la evaluările alese.</p>';
+  const tabel = rows.length ? `<table class="o-tabel${c.detalii ? " cu-det" : ""}"><thead><tr>${c.numerotare ? '<th class="r-cen">Nr. crt.</th>' : ""}${c.data ? "<th>Data</th>" : ""}<th>Evaluarea</th><th class="r-cen">${c.detalii && D.finala ? "Nota în catalog" : "Nota"}</th>${cap("obsCol", "Observații", "o-obs-cap")}</tr></thead>${rows.map(randEv).join("")}</table>` : '<p class="r-gol">Nicio notă în perioada și la evaluările alese.</p>';
   const semn = [["Profesor", c.profesor], c.director && ["Director", ""]].filter(Boolean);
   return `<div class="o-cap"><div>${c.scoala.trim() ? `<b>${esc(c.scoala)}</b>` : "Unitatea de învățământ: …………………………"}</div></div>
     <h1 class="o-titlu">${esc(c.titlu.trim() || "SITUAȚIA ȘCOLARĂ")}</h1>
@@ -2791,7 +2792,7 @@ function optiuniRaportHtml() {
       ${c.detalii ? `<div class="r-sub">${randuriR(["Așezare", segR("asezare", { coloane: "În coloane", sub: "Sub fiecare notă" }, c.asezare)])}${bifeUnaR(
         bifaR("det.puncte", "Plusurile și minusurile elevului (la observații)", c.det.puncte),
         bifaR("det.clasa", "Și cele date la toată clasa", c.det.clasa),
-        bifaR("det.finala", "Nota finală, cu zecimale", c.det.finala),
+        bifaR("det.finala", "Nota finală, cu zecimale (la observații)", c.det.finala),
         bifaR("det.obs", "Observațiile la notă", c.det.obs),
       )}<p class="nota-mica">Când nota finală e scrisă de mână, plusurile și minusurile apar tăiate, ca în panou: nu se mai socotesc.</p></div>` : ""}</div>
     <div class="r-grup"><h3>Evaluările</h3>${evs ? `<div class="r-evaluari">${evs}</div>` : "<p>Clasa nu are încă evaluări.</p>"}
