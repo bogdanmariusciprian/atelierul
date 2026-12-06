@@ -574,6 +574,10 @@ th.ev.col-sel .ev-t { color: var(--accent-tare); }
 .p-cap { margin-bottom: 14px; }
 .p-cap .sus { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--sters-2); font-weight: 600; }
 .p-cap h2 { margin: 2px 0 0; font-size: 18px; letter-spacing: -.01em; line-height: 1.3; }
+/* Numele elevului, sus în panoul notei: se scrie pe loc, ca în lista numelor (cerut pe 6 dec. 2026). */
+.p-cap h2 camp-bogat { margin: 0 0 0 -6px; padding: 1px 5px; border: 1px solid transparent; border-radius: 6px; }
+.p-cap h2 camp-bogat:hover { border-color: var(--linie); background: #fff; }
+.p-cap h2 camp-bogat:focus { outline: 2px solid var(--accent-fin); border-color: var(--accent); background: #fff; }
 .p-cap p { margin: 2px 0 0; color: var(--sters); font-size: 13px; }
 .p-sec { padding: 14px 0; border-top: 1px solid var(--linie); }
 .p-sec:first-of-type { border-top: 0; padding-top: 4px; }
@@ -2528,7 +2532,7 @@ function panouAjutor() {
       <li><b>Lățimea coloanelor</b>: trage de marginea dreaptă a capului de coloană. La sfârșit (ori la un clic pe margine) alegi dacă textul se taie ori trece pe mai multe rânduri.</li>
       <li><b>Formatare, doar pentru tine</b>: <kbd>Ctrl</kbd>+<kbd>B</kbd> îngroașă, <kbd>Ctrl</kbd>+<kbd>I</kbd> înclină, <kbd>Ctrl</kbd>+<kbd>U</kbd> subliniază (încă o dată: înapoi). În observații, nume, titluri și notițe, ce ai selectat; pe o notă din tabel (ori cât o scrii), toată nota. În raport nu apare.</li>
       <li><b>TSU (evaluare cu subiect unic)</b>: la „+ Evaluare”, alegi felul „Evaluare cu subiect unic (TSU)”; primește singură numele TSU1, TSU2. Coloanele TSU stau mereu la capăt, lângă „Media”, iar notele lor sunt mai mari, îngroșate și înclinate. Intră în medie ca orice notă.</li>
-      <li><b>Numele elevilor</b>: clic pe capul coloanei „Elev”. În dreapta îi ai pe toți, de scris pe loc (<kbd>Enter</kbd> trece la următorul). Când schimbi un nume, tabelul se pune în ordine alfabetică, după regulile limbii române (a, ă, â … s, ș, t, ț): întâi numele de familie, apoi prenumele. Lângă fiecare nume alegi băiat ori fată, ca în raport să scrie „Elevul” ori „Eleva” (încă un clic îl lasă neales, și atunci scrie „Elevul(a)”). „Gata” păstrează pe loc și te duce înapoi în tabel.</li>
+      <li><b>Numele elevilor</b>: clic pe capul coloanei „Elev”. În dreapta îi ai pe toți, de scris pe loc (<kbd>Enter</kbd> trece la următorul). Când schimbi un nume, tabelul se pune în ordine alfabetică, după regulile limbii române (a, ă, â … s, ș, t, ț): întâi numele de familie, apoi prenumele. Lângă fiecare nume alegi băiat ori fată, ca în raport să scrie „Elevul” ori „Eleva” (încă un clic îl lasă neales, și atunci scrie „Elevul(a)”). „Gata” păstrează pe loc și te duce înapoi în tabel. Numele îl poți schimba și din panoul unei note: clic pe numele de sus, scrii, apoi <kbd>Enter</kbd> te duce înapoi la notă.</li>
       <li><b>ReExaminare</b>: în panoul notei, la „+ Puncte doar pentru acest elev”, alegi „reExaminare” și scrii nota nouă. Ea ia locul notei de la evaluare (ce era înainte apare tăiat, nu se mai adună), iar punctele puse de acum încolo („+ Puncte la reExaminare”) se adaugă ori se scad din ea. Creionul o schimbă, × o scoate, cu punctele ei.</li>
       <li><b>Statisticile mediilor</b>: clic pe capul coloanei „Media”. În dreapta vezi media clasei, mediana, cea mai mare și cea mai mică medie, câți elevi au fiecare medie, cine e sub 5 și media fiecărei evaluări; un clic pe un nume ori pe o evaluare te duce la ea.</li>
       <li><b>Copie de siguranță</b>: butonul de sus păstrează în baza site-ului catalogul așa cum e în clipa aceea; dacă vrei, scrii și o notă despre ea. Copiile le găsești în Fișier → Copii de siguranță, de unde le readuci (se poate anula) ori le descarci.</li>
@@ -2783,7 +2787,7 @@ function catNota(n, ev) {
 }
 function panouNota(cl, ev, el) {
   const n = nota(cl, ev.id, el.id);
-  const cap = `<div class="p-cap"><div class="sus">${esc(TIPURI[ev.tip] || "Evaluare")}${dataEv(ev) ? " · " + fmtData(ev.data) : ""}</div><h2>${fmtCamp(el, "nume")}</h2><p>${fmtCamp(ev, "titlu")}</p></div>`;
+  const cap = `<div class="p-cap"><div class="sus">${esc(TIPURI[ev.tip] || "Evaluare")}${dataEv(ev) ? " · " + fmtData(ev.data) : ""}</div><h2>${campBogat(`data-nk="${el.id}" data-un-rand aria-label="Numele elevului" title="Clic: schimbi numele elevului"`, el.nume, el.fmt?.nume)}</h2><p>${fmtCamp(ev, "titlu")}</p></div>`;
   if (ev.tip === "notite") {
     return `${cap}<div class="p-sec"><label class="camp"><span>Text</span>${campBogat('data-k="txt" aria-label="Text"', n?.txt, n?.fmt?.txt)}</label>
       ${n?.lam ? cutieLam(n) : ""}
@@ -4575,7 +4579,8 @@ document.addEventListener("keydown", (e) => {
       e.preventDefault();
       const l = $$("#panou [data-nk]");
       const urm = l[l.indexOf(tinta) + (e.shiftKey ? -1 : 1)];
-      if (urm) { urm.focus(); urm.laSfarsit(); } else tinta.blur();
+      /* Din panoul notei (un singur nume), Enter te duce înapoi în tabel, la notă. */
+      if (urm) { urm.focus(); urm.laSfarsit(); } else if (!tinta.closest(".lista-nume")) focusSel(); else tinta.blur();
     }
     return;
   }
