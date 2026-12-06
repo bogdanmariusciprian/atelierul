@@ -526,6 +526,9 @@ th.ev.cu-bul .ev-b { padding-bottom: 13px; }
 .ev-bul:hover::after { border-color: var(--accent); transform: scale(1.4); }
 .ev-bul.fix:hover::after { background: var(--accent); }
 .ev-bul:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
+/* Tras cu mouse-ul peste note nu mai înnegrește numele elevilor: se aleg notele. */
+#scena td.c { user-select: none; -webkit-user-select: none; }
+#scena td.c .editor { user-select: text; -webkit-user-select: text; }
 td.c .editor {
   position: absolute; inset: -1px; z-index: 5;
   width: calc(100% + 2px); height: calc(100% + 2px);
@@ -2525,7 +2528,7 @@ function panouAjutor() {
       <li><b>O clasă = o filă.</b> Elevii pe rânduri, lucrările pe coloane.</li>
       <li><b>Notele le scrii direct în grilă</b>, de sus în jos: nota, apoi <kbd>Enter</kbd>.</li>
       <li><b>Observațiile și nota finală</b> le scrii în panoul din dreapta, la elevul pe care stai (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> te duce acolo; din observații, încă un <kbd>Ctrl</kbd>+<kbd>Enter</kbd> te duce la nota de la evaluare).</li>
-      <li><b>Aceeași observație la mai multe note</b>: în aceeași coloană, <kbd>Ctrl</kbd>+clic pe fiecare notă (ori <kbd>Shift</kbd>+clic, ori <kbd>Shift</kbd>+săgeată, pentru toate până acolo). În dreapta scrii observația o dată și apeși „Adaugă”: se pune la sfârșitul observațiilor fiecăreia, iar ce era scris rămâne. Se poate anula cu <kbd>Ctrl</kbd>+<kbd>Z</kbd>; <kbd>Esc</kbd> renunță la alegere.</li>
+      <li><b>Aceeași observație la mai multe note</b>: în aceeași coloană, <kbd>Ctrl</kbd>+clic pe fiecare notă; ca să le iei pe toate dintre două note, tragi cu mouse-ul de la una la alta (ori <kbd>Shift</kbd>+clic, ori <kbd>Shift</kbd>+săgeată). În dreapta scrii observația o dată și apeși „Adaugă”: se pune la sfârșitul observațiilor fiecăreia, iar ce era scris rămâne. Se poate anula cu <kbd>Ctrl</kbd>+<kbd>Z</kbd>; <kbd>Esc</kbd> renunță la alegere.</li>
       <li><b>Puncte în plus ori în minus</b>: la toată clasa, din panoul evaluării (clic pe titlul coloanei); doar unui elev, din chenarul notei lui. Nota finală le adună singură.</li>
       <li><b>Observații la clasă</b>: „+” din colțul filei (se vede la trecerea mouse-ului) ori clic dreapta pe filă. Alegi semnul (!, ? ori ✓) și scrii textul (Enter face rând nou; se păstrează cu „Păstrează” ori cu un clic în afara ferestrei, iar Esc renunță); semnul stă pe filă, iar textul se vede când treci cu mouse-ul peste el. Clic pe semn: îl schimbi ori îl ștergi.</li>
       <li><b>Observații la evaluare</b>: clic dreapta pe capul coloanei. La fel, cu semnul ei (!, ? ori ✓), care stă în capul coloanei, înaintea datei; textul îl vezi la trecerea mouse-ului, iar un clic pe semn o deschide, ca s-o schimbi ori s-o ștergi. Cele cu „!” (Atenție) și „?” (Întrebare) apar și pe fila clasei, cu textul lor, până le ștergi din coloană; bifele rămân doar în coloană.</li>
@@ -3104,7 +3107,7 @@ function panouObsComuna(cl) {
       <label class="camp"><span>Observația</span>${campBogat('id="obsComuna" data-un-rand aria-label="Observația comună" aria-describedby="obsComunaEroare" placeholder="De exemplu: a predat cu întârziere"', d?.text || "", d?.fmt || "")}</label>
       <span class="obs-comuna-eroare" id="obsComunaEroare" role="alert"></span>
       <button class="btn btn--plin" type="button" data-act="obs-comuna" style="margin-top:10px">Adaugă la ${plural(k, "notă", "note")}</button>
-      <span class="ajutor"><kbd>Enter</kbd> adaugă · <kbd>Ctrl</kbd>+clic: încă o notă ori scoți una · <kbd>Shift</kbd>+clic: toate până acolo · <kbd>Esc</kbd> în tabel: renunți</span>
+      <span class="ajutor"><kbd>Enter</kbd> adaugă · <kbd>Ctrl</kbd>+clic: încă o notă ori scoți una · tras cu mouse-ul ori <kbd>Shift</kbd>+clic: toate până acolo · <kbd>Esc</kbd> în tabel: renunți</span>
     </div>
     <div class="p-sec"><h3>Elevii aleși</h3><ul class="lista-mica">${els.map((el) => `<li><span>${fmtCamp(el, "nume")}</span></li>`).join("")}</ul></div>`;
 }
@@ -4984,6 +4987,36 @@ function notaDinCelula(td, e) {
 }
 document.addEventListener("mousedown", (e) => {
   if (e.shiftKey && e.target.closest?.("#scena td.c")) e.preventDefault();
+});
+/* Tragi cu mouse-ul în sus ori în jos, pe aceeași coloană: notele de la cea de unde ai pornit până la
+   cea de sub mouse sunt alese, ca la Shift+clic (cerut pe 6 dec. 2026). */
+let alegereTrasa = null;
+document.addEventListener("pointerdown", (e) => {
+  const td = e.target.closest?.("#scena td.c");
+  alegereTrasa = null;
+  if (!td || e.button !== 0 || e.pointerType !== "mouse" || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  if (td.querySelector(".editor") || e.target.closest(".mk-obs")) return;
+  const r = Number(td.dataset.r);
+  alegereTrasa = { r0: r, r, c: Number(td.dataset.c), pornita: false };
+});
+document.addEventListener("pointermove", (e) => {
+  const a = alegereTrasa;
+  if (!a) return;
+  if (!(e.buttons & 1)) { alegereTrasa = null; return; }
+  const td = document.elementFromPoint(e.clientX, e.clientY)?.closest?.("#scena td.c");
+  if (!td || Number(td.dataset.c) !== a.c) return;
+  const r = Number(td.dataset.r);
+  if (r === a.r) return;
+  a.r = r;
+  if (!a.pornita) { a.pornita = true; selecteaza(a.r0, a.c); }
+  alegeMulti(r, a.c, true);
+});
+document.addEventListener("pointerup", () => {
+  const a = alegereTrasa;
+  alegereTrasa = null;
+  if (!a?.pornita) return;
+  faraClicPana = performance.now() + 400;   // clicul de la ridicare nu mai alege o singură notă
+  focusSel();
 });
 document.addEventListener("dblclick", (e) => {
   const bf = e.target.closest("[data-fix]");
