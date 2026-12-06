@@ -443,6 +443,15 @@ td.media { font-weight: 600; color: var(--cerneala); font-size: 13.5px; }
 .grila thead th.nume.ales { background: #ece5fd; color: var(--accent-tare); }
 /* Mânerul lățimii stă doar la marginea dreaptă (regula butoanelor din coloana „Elev” îl lățea pe tot capul). */
 .grila thead th.nume button.redim { width: 10px; height: 100%; padding: 0; }
+/* Ce scrie deja, în comun, la notele alese: se schimbă ori se șterge de aici, la toate deodată. */
+.obs-comune { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.obs-comune li { display: flex; align-items: center; gap: 6px; }
+.obs-comune camp-bogat { flex: 1; min-width: 0; min-height: 34px; padding: 6px 10px; border: 1px solid var(--linie-tare); border-radius: 8px; background: #fff; }
+.obs-comune camp-bogat:focus { outline: 2px solid var(--accent-fin); border-color: var(--accent); }
+.obs-comune .cate { flex: none; font-size: 12px; color: var(--sters); white-space: nowrap; }
+.obs-comune .x { flex: none; width: 24px; height: 24px; border: 0; border-radius: 50%; background: none; color: var(--sters); font-size: 16px; line-height: 1; cursor: pointer; }
+.obs-comune .x:hover { background: var(--rosu-fin); color: var(--rosu); }
+.obs-comune + .ajutor { display: block; margin-top: 6px; }
 .lista-nume { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
 .lista-nume li { display: flex; align-items: center; gap: 6px; }
 .lista-nume camp-bogat { flex: 1; min-width: 0; }
@@ -2528,7 +2537,7 @@ function panouAjutor() {
       <li><b>O clasă = o filă.</b> Elevii pe rânduri, lucrările pe coloane.</li>
       <li><b>Notele le scrii direct în grilă</b>, de sus în jos: nota, apoi <kbd>Enter</kbd>.</li>
       <li><b>Observațiile și nota finală</b> le scrii în panoul din dreapta, la elevul pe care stai (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> te duce acolo; din observații, încă un <kbd>Ctrl</kbd>+<kbd>Enter</kbd> te duce la nota de la evaluare).</li>
-      <li><b>Aceeași observație la mai multe note</b>: în aceeași coloană, <kbd>Ctrl</kbd>+clic pe fiecare notă; ca să le iei pe toate dintre două note, tragi cu mouse-ul de la una la alta (ori <kbd>Shift</kbd>+clic, ori <kbd>Shift</kbd>+săgeată). În dreapta scrii observația o dată și apeși „Adaugă”: se pune la sfârșitul observațiilor fiecăreia, iar ce era scris rămâne. Se poate anula cu <kbd>Ctrl</kbd>+<kbd>Z</kbd>; <kbd>Esc</kbd> renunță la alegere.</li>
+      <li><b>Aceeași observație la mai multe note</b>: în aceeași coloană, <kbd>Ctrl</kbd>+clic pe fiecare notă; ca să le iei pe toate dintre două note, tragi cu mouse-ul de la una la alta (ori <kbd>Shift</kbd>+clic, ori <kbd>Shift</kbd>+săgeată). În dreapta scrii observația o dată și apeși „Adaugă”: se pune la sfârșitul observațiilor fiecăreia, iar ce era scris rămâne. Se poate anula cu <kbd>Ctrl</kbd>+<kbd>Z</kbd>; <kbd>Esc</kbd> renunță la alegere. Când alegi din nou acele note, sus în panou vezi ce scrie deja, în comun, la ele: o schimbi scriind peste ea și apăsând <kbd>Enter</kbd>, ori o ștergi cu ×, la toate deodată. Merge și dacă alegi doar o parte dintre ele: se schimbă doar la cele alese.</li>
       <li><b>Puncte în plus ori în minus</b>: la toată clasa, din panoul evaluării (clic pe titlul coloanei); doar unui elev, din chenarul notei lui. Nota finală le adună singură.</li>
       <li><b>Observații la clasă</b>: „+” din colțul filei (se vede la trecerea mouse-ului) ori clic dreapta pe filă. Alegi semnul (!, ? ori ✓) și scrii textul (Enter face rând nou; se păstrează cu „Păstrează” ori cu un clic în afara ferestrei, iar Esc renunță); semnul stă pe filă, iar textul se vede când treci cu mouse-ul peste el. Clic pe semn: îl schimbi ori îl ștergi.</li>
       <li><b>Observații la evaluare</b>: clic dreapta pe capul coloanei. La fel, cu semnul ei (!, ? ori ✓), care stă în capul coloanei, înaintea datei; textul îl vezi la trecerea mouse-ului, iar un clic pe semn o deschide, ca s-o schimbi ori s-o ștergi. Cele cu „!” (Atenție) și „?” (Întrebare) apar și pe fila clasei, cu textul lor, până le ștergi din coloană; bifele rămân doar în coloană.</li>
@@ -3102,15 +3111,109 @@ function panouObsComuna(cl) {
   const k = els.length;
   const cuObs = els.filter((el) => noteLa(cl, ev, el).some((n) => n.obs?.trim()) || nota(cl, ev.id, el.id)?.obs?.trim()).length;
   const d = S.ui.obsComuna;
+  const comune = obsInComun(cl, ev, m.ids);
   return `<div class="p-cap"><div class="sus">Observație comună · ${fmtCamp(ev, "titlu")}</div><h2>${plural(k, "notă aleasă", "note alese")}</h2><p>Observația se adaugă la sfârșitul observațiilor fiecăreia${cuObs ? `; ce e scris deja (la ${plural(cuObs, "notă", "note")}) rămâne` : ""}.${ev.tip === "multe" ? " La „Mai multe note”, se adaugă la cea mai nouă notă din celulă." : ""}</p></div>
+    ${comune.length ? `<div class="p-sec"><h3>Ce scrie deja la ele</h3><ul class="obs-comune">${comune.map((x) => `<li>${campBogat(`data-oc="${esc(x.t)}" data-oc-fmt="${esc(x.fmt)}" data-un-rand aria-label="Observație comună, de schimbat la toate notele care o au"`, x.t, x.fmt)}<span class="cate">${x.cate === k ? "la toate" : `la ${x.cate} din ${k}`}</span><button class="x" type="button" data-act="obs-comuna-sterge" data-oc="${esc(x.t)}" aria-label="Șterge observația de la toate notele care o au" title="Șterge observația de la ${x.cate === k ? "toate notele alese" : x.cate === 1 ? "nota aleasă care o are" : `cele ${x.cate} note alese care o au`}">×</button></li>`).join("")}</ul><span class="ajutor">O schimbi scriind peste ea și apăsând <kbd>Enter</kbd>; × o șterge. Se schimbă la toate notele alese care o au.</span></div>` : ""}
     <div class="p-sec">
-      <label class="camp"><span>Observația</span>${campBogat('id="obsComuna" data-un-rand aria-label="Observația comună" aria-describedby="obsComunaEroare" placeholder="De exemplu: a predat cu întârziere"', d?.text || "", d?.fmt || "")}</label>
+      <label class="camp"><span>${comune.length ? "Încă o observație" : "Observația"}</span>${campBogat('id="obsComuna" data-un-rand aria-label="Observația comună" aria-describedby="obsComunaEroare" placeholder="De exemplu: a predat cu întârziere"', d?.text || "", d?.fmt || "")}</label>
       <span class="obs-comuna-eroare" id="obsComunaEroare" role="alert"></span>
       <button class="btn btn--plin" type="button" data-act="obs-comuna" style="margin-top:10px">Adaugă la ${plural(k, "notă", "note")}</button>
       <span class="ajutor"><kbd>Enter</kbd> adaugă · <kbd>Ctrl</kbd>+clic: încă o notă ori scoți una · tras cu mouse-ul ori <kbd>Shift</kbd>+clic: toate până acolo · <kbd>Esc</kbd> în tabel: renunți</span>
     </div>
     <div class="p-sec"><h3>Elevii aleși</h3><ul class="lista-mica">${els.map((el) => `<li><span>${fmtCamp(el, "nume")}</span></li>`).join("")}</ul></div>`;
 }
+/* Observațiile unei note, pe bucăți: ce e între „; ” ori după un punct (., !, ?) urmat de spațiu.
+   de/la: unde stă bucata în text, fără despărțitor. */
+function segmenteObs(text) {
+  text = String(text || "");
+  const r = [];
+  const pune = (de, la) => {
+    while (de < la && /\s/.test(text[de])) de++;
+    while (la > de && /[\s;]/.test(text[la - 1])) la--;
+    if (la > de) r.push({ t: text.slice(de, la), de, la });
+  };
+  const re = /(?<=[.!?;])\s+/g;
+  let p = 0, x;
+  while ((x = re.exec(text))) { pune(p, x.index); p = x.index + x[0].length; }
+  pune(p, text.length);
+  return r;
+}
+/* Pentru fiecare elev ales, notele lui din coloană (la „Mai multe note”, toate din celulă). */
+const tinteMulti = (cl, ev, ids) => ids.map((elId) => { const el = cl.elevi.find((x) => x.id === elId); return el ? noteLa(cl, ev, el) : []; });
+/* Observațiile comune pe care le au notele alese: ce scrie la cel puțin două note din coloană (nu neapărat
+   dintre cele alese: poți alege și mai puține decât le-au primit). Bucata, cu formatarea ei, și la câți
+   dintre elevii aleși e (cate). */
+function obsInComun(cl, ev, ids) {
+  const numara = (lista) => {
+    const m = new Map();
+    for (const tinte of lista) {
+      const vazute = new Set();
+      for (const n of tinte) for (const sg of segmenteObs(n.obs)) {
+        if (vazute.has(sg.t)) continue;
+        vazute.add(sg.t);
+        const x = m.get(sg.t) || { t: sg.t, fmt: fmtDinBucati(taieBucati(bucati(n.obs, n.fmt?.obs), sg.de, sg.la)), cate: 0 };
+        x.cate++;
+        m.set(sg.t, x);
+      }
+    }
+    return m;
+  };
+  const inColoana = numara(tinteMulti(cl, ev, cl.elevi.map((el) => el.id)));
+  return [...numara(tinteMulti(cl, ev, ids)).values()].filter((x) => x.cate >= 2 || inColoana.get(x.t)?.cate >= 2);
+}
+/* Schimbă observația comună „vechi” cu text (cu formatarea fmtNou) la notele alese care o au; cu text gol,
+   o șterge, cu tot cu despărțitorul ei. Restul observațiilor rămâne neatins, cu formatarea lui. */
+function schimbaObsComuna(cl, ev, ids, vechi, text, fmtNou) {
+  text = text.replace(/\s+/g, " ").trim();
+  let atinse = 0;
+  fa("observație comună", () => {
+    for (const tinte of tinteMulti(cl, ev, ids)) {
+      let aici = false;
+      for (const n of tinte) {
+        const segs = segmenteObs(n.obs);
+        const i = segs.findIndex((x) => x.t === vechi);
+        if (i < 0) continue;
+        aici = true;
+        const obs = n.obs, b = bucati(obs, n.fmt?.obs);
+        let { de, la } = segs[i];
+        if (!text) {
+          if (segs[i + 1]) la = segs[i + 1].de;
+          else if (segs[i - 1]) de = segs[i - 1].la;
+          else { de = 0; la = obs.length; }
+        }
+        let rez = lipeste([...taieBucati(b, 0, de), ...(text ? bucati(text, fmtNou) : []), ...taieBucati(b, la, obs.length)]);
+        const tot = rez.map((x) => x[0]).join("");
+        const a = tot.length - tot.trimStart().length, z = tot.replace(/[\s;]+$/, "").length;
+        rez = taieBucati(rez, a, Math.max(a, z));
+        n.obs = rez.map((x) => x[0]).join("");
+        puneFmt(n, "obs", fmtDinBucati(rez));
+      }
+      if (aici) atinse++;
+    }
+  }, { randare: false });
+  dupaSchimbare();
+  toast(text ? `Am schimbat observația la ${plural(atinse, "notă", "note")}.` : `Am șters observația de la ${plural(atinse, "notă", "note")}.`, { anuleaza: true });
+}
+/* Ce ai scris peste o observație comună se păstrează (la Enter ori când ieși din ea), dacă s-a schimbat. */
+function pastreazaObsComuna(t) {
+  if (t._gata) return false;
+  t._gata = true;
+  const cl = clasa(), m = S.ui.multi;
+  const ev = cl && m && evaluari(cl).find((x) => x.id === m.ev);
+  if (!ev) return false;
+  const vechi = t.dataset.oc;
+  const text = t.value.replace(/\s+/g, " ").trim();
+  const fmt = fmtPentru(text, t.fmt);
+  if (text === vechi && fmt === fmtPentru(vechi, t.dataset.ocFmt || "")) return false;
+  const ids = [...m.ids];
+  const fa2 = () => schimbaObsComuna(cl, ev, ids, vechi, text, fmt);
+  if (apasat) document.addEventListener("pointerup", () => setTimeout(fa2), { once: true, capture: true });
+  else fa2();
+  return true;
+}
+document.addEventListener("focusout", (e) => {
+  if (e.target.matches?.("#panou [data-oc]") && e.target.isConnected) pastreazaObsComuna(e.target);
+});
 /* Pune textul la sfârșitul observațiilor, cu formatarea lui; ce era scris rămâne, cu formatarea sa. */
 function lipesteObs(ob, text, fmtNou) {
   const vechi = (ob.obs || "").trimEnd();
@@ -4226,6 +4329,12 @@ function actiune(act, btn) {
     }
     case "obs-scrie": deschideObs(); return;
     case "obs-comuna": adaugaObsComuna(); return;
+    case "obs-comuna-sterge": {
+      const m = S.ui.multi;
+      const ev = m && evaluari(cl).find((x) => x.id === m.ev);
+      if (ev) { schimbaObsComuna(cl, ev, [...m.ids], btn.dataset.oc, "", ""); focusSel(); }
+      return;
+    }
     case "fin-scrie": deschideFin(); return;
     case "baza-scrie": deschideBaza(); return;
     case "reex-scrie": deschideReex(); return;
@@ -4732,6 +4841,11 @@ document.addEventListener("keydown", (e) => {
   if (tinta.closest("#pAdauga")) {
     if (e.key === "Escape") { e.preventDefault(); inchidePunct(); }
     else if (e.key === "Enter" && tinta.matches("input, select")) { e.preventDefault(); actiune("pct-adauga"); }
+    return;
+  }
+  if (tinta.matches?.("#panou [data-oc]")) {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); pastreazaObsComuna(tinta); focusSel(); }
+    else if (e.key === "Escape") { e.preventDefault(); tinta._gata = true; randeazaPanou(); focusSel(); }
     return;
   }
   if (tinta.id === "obsComuna") {
