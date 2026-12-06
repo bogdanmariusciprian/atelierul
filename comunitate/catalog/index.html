@@ -462,6 +462,10 @@ td.c {
 }
 td.c:focus { outline: none; }
 td.c.sel { box-shadow: inset 0 0 0 2px var(--sel); z-index: 1; }
+/* Mai multe note din aceeași coloană, alese cu Ctrl+clic ori Shift+clic, pentru o observație comună (cerut pe 6 dec. 2026). */
+td.c.multi { background-image: linear-gradient(rgba(124, 92, 255, .17), rgba(124, 92, 255, .17)); box-shadow: inset 0 0 0 1.5px var(--accent); }
+td.c.multi.sel { box-shadow: inset 0 0 0 2px var(--sel); }
+.obs-comuna-eroare { display: block; margin-top: 4px; color: var(--rosu); font-size: 12.5px; }
 td.c-txt { text-align: left; font-size: 13px; color: #3d4046; }
 td.c-txt .txt { display: block; padding: 0 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
 td.c .val { font-weight: 600; }
@@ -2507,6 +2511,7 @@ function celula(cl, ev, el, r, c) {
   if (n?.lam) { tip.push(`De lămurit: ${n.lam}`); mk += '<i class="mk mk-lam"></i>'; }
   if (sel) cls.push("sel");
   if (c === S.ui.sel.c) cls.push("col-sel");
+  if (S.ui.multi?.ev === ev.id && S.ui.multi.ids.includes(el.id)) cls.push("multi");
   /* O notă cu observații arată la trecerea mouse-ului doar observațiile (cerut pe 5 dec. 2026). */
   const titlu = n?.obs ? n.obs : tip.join("\n");
   return `<td class="${cls.join(" ")}" data-r="${r}" data-c="${c}" tabindex="${sel ? 0 : -1}" role="gridcell" aria-selected="${sel}"${titlu ? ` title="${esc(titlu)}"` : ""}>${continut}${mk}</td>`;
@@ -2518,7 +2523,8 @@ function panouAjutor() {
     <ul>
       <li><b>O clasă = o filă.</b> Elevii pe rânduri, lucrările pe coloane.</li>
       <li><b>Notele le scrii direct în grilă</b>, de sus în jos: nota, apoi <kbd>Enter</kbd>.</li>
-      <li><b>Observațiile și nota finală</b> le scrii în panoul din dreapta, la elevul pe care stai (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> te duce acolo).</li>
+      <li><b>Observațiile și nota finală</b> le scrii în panoul din dreapta, la elevul pe care stai (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> te duce acolo; din observații, încă un <kbd>Ctrl</kbd>+<kbd>Enter</kbd> te duce la nota de la evaluare).</li>
+      <li><b>Aceeași observație la mai multe note</b>: în aceeași coloană, <kbd>Ctrl</kbd>+clic pe fiecare notă (ori <kbd>Shift</kbd>+clic, ori <kbd>Shift</kbd>+săgeată, pentru toate până acolo). În dreapta scrii observația o dată și apeși „Adaugă”: se pune la sfârșitul observațiilor fiecăreia, iar ce era scris rămâne. Se poate anula cu <kbd>Ctrl</kbd>+<kbd>Z</kbd>; <kbd>Esc</kbd> renunță la alegere.</li>
       <li><b>Puncte în plus ori în minus</b>: la toată clasa, din panoul evaluării (clic pe titlul coloanei); doar unui elev, din chenarul notei lui. Nota finală le adună singură.</li>
       <li><b>Observații la clasă</b>: „+” din colțul filei (se vede la trecerea mouse-ului) ori clic dreapta pe filă. Alegi semnul (!, ? ori ✓) și scrii textul (Enter face rând nou; se păstrează cu „Păstrează” ori cu un clic în afara ferestrei, iar Esc renunță); semnul stă pe filă, iar textul se vede când treci cu mouse-ul peste el. Clic pe semn: îl schimbi ori îl ștergi.</li>
       <li><b>Observații la evaluare</b>: clic dreapta pe capul coloanei. La fel, cu semnul ei (!, ? ori ✓), care stă în capul coloanei, înaintea datei; textul îl vezi la trecerea mouse-ului, iar un clic pe semn o deschide, ca s-o schimbi ori s-o ștergi. Cele cu „!” (Atenție) și „?” (Întrebare) apar și pe fila clasei, cu textul lor, până le ștergi din coloană; bifele rămân doar în coloană.</li>
@@ -2555,6 +2561,7 @@ function randeazaPanou() {
   else if (fel === "elevi-noi") p.innerHTML = panouEleviNoi(cl);
   else if (fel === "evaluare" && evs[S.ui.sel.c]) p.innerHTML = panouEvaluare(cl, evs[S.ui.sel.c]);
   else if (fel === "elev" && els[S.ui.sel.r]) p.innerHTML = panouElev(cl, els[S.ui.sel.r]);
+  else if (fel === "obs-comuna" && S.ui.multi?.ids.length > 1 && evs.some((x) => x.id === S.ui.multi.ev)) p.innerHTML = panouObsComuna(cl);
   else if (evs[S.ui.sel.c] && els[S.ui.sel.r]) p.innerHTML = panouNota(cl, evs[S.ui.sel.c], els[S.ui.sel.r]);
   else p.innerHTML = panouAjutor();
 }
@@ -2584,7 +2591,7 @@ function obsDeCitit(n) {
   return `<div class="rez-obs-cap"><span>Observații</span><button type="button" class="creion" data-act="obs-scrie" aria-label="Scrie observațiile" title="Scrie observațiile (din tabel: Ctrl+Enter)">${CREION}</button></div>${obs ? `<p>${fmtCamp(n, "obs", obs)}</p>` : '<p class="gol">Nicio observație.</p>'}`;
 }
 function obsDeScris(n) {
-  return `<div class="rez-obs-cap"><span>Observații</span></div>${campBogat('data-k="obs" aria-label="Observații" placeholder="De exemplu: -1 ortografie, -1 lizibilitate"', n?.obs, n?.fmt?.obs)}<span class="ajutor"><kbd>Esc</kbd> înapoi în tabel · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> la nota finală</span>`;
+  return `<div class="rez-obs-cap"><span>Observații</span></div>${campBogat('data-k="obs" aria-label="Observații" placeholder="De exemplu: -1 ortografie, -1 lizibilitate"', n?.obs, n?.fmt?.obs)}<span class="ajutor"><kbd>Esc</kbd> înapoi în tabel · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> la nota de la evaluare</span>`;
 }
 /* Creionul (ori Ctrl+Enter din tabel): observațiile se deschid de scris, cu cursorul la sfârșit. */
 function deschideObs() {
@@ -3027,9 +3034,10 @@ function focusSel() {
   td.focus({ preventScroll: true });
   td.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
-function selecteaza(r, c, { panou = "nota" } = {}) {
+function selecteaza(r, c, { panou = "nota", pastreazaMulti = false } = {}) {
   const cl = clasa();
   if (!cl) return;
+  if (!pastreazaMulti) S.ui.multi = null;
   const evs = evaluari(cl);
   const els = elevi(cl);
   S.ui.sel.r = Math.max(0, Math.min(r, els.length - 1));
@@ -3044,7 +3052,102 @@ function selecteaza(r, c, { panou = "nota" } = {}) {
   /* Coloana evaluării se evidențiază și ea, de sus până jos, ca rândul elevului. */
   $$("#scena thead th.ev")[S.ui.sel.c]?.classList.add("col-sel");
   $$(`#scena td.c[data-c="${S.ui.sel.c}"], #scena tfoot td[data-c="${S.ui.sel.c}"]`).forEach((x) => x.classList.add("col-sel"));
+  marcheazaMulti();
   randeazaPanou();
+}
+/* ---------- mai multe note din aceeași coloană: o observație comună (cerut pe 6 dec. 2026) ----------
+   Ctrl+clic adaugă ori scoate o notă; Shift+clic (ori Shift+săgeată) le ia pe toate până acolo.
+   S.ui.multi = { ev, ids, ancora }: coloana, elevii aleși (după id, ca să nu se încurce la reordonare). */
+function marcheazaMulti() {
+  $$("#scena td.c.multi").forEach((td) => td.classList.remove("multi"));
+  const m = S.ui.multi, cl = clasa();
+  if (!m || !cl) return;
+  const c = evaluari(cl).findIndex((x) => x.id === m.ev);
+  const els = elevi(cl);
+  for (const id of m.ids) $(`#scena td.c[data-r="${els.findIndex((x) => x.id === id)}"][data-c="${c}"]`)?.classList.add("multi");
+}
+function alegeMulti(r, c, interval) {
+  const cl = clasa();
+  const ev = cl && evaluari(cl)[c];
+  const els = cl ? elevi(cl) : [];
+  const el = els[r];
+  if (!ev || !el || c !== S.ui.sel.c || !els[S.ui.sel.r]) return false;
+  const acum = els[S.ui.sel.r].id;
+  const m = S.ui.multi?.ev === ev.id ? S.ui.multi : { ev: ev.id, ids: [acum], ancora: acum };
+  if (interval) {
+    const a = Math.max(0, els.findIndex((x) => x.id === m.ancora));
+    const [i, j] = a < r ? [a, r] : [r, a];
+    m.ids = els.slice(i, j + 1).map((x) => x.id);
+  } else {
+    m.ids = m.ids.includes(el.id) ? m.ids.filter((x) => x !== el.id) : [...m.ids, el.id];
+    m.ancora = el.id;
+  }
+  if (m.ids.length < 2) {
+    const ramas = m.ids[0] ? els.findIndex((x) => x.id === m.ids[0]) : r;
+    selecteaza(ramas, c);
+    return true;
+  }
+  S.ui.multi = m;
+  selecteaza(r, c, { panou: "obs-comuna", pastreazaMulti: true });
+  return true;
+}
+function panouObsComuna(cl) {
+  const m = S.ui.multi;
+  const ev = evaluari(cl).find((x) => x.id === m.ev);
+  const els = elevi(cl).filter((el) => m.ids.includes(el.id));
+  const k = els.length;
+  const cuObs = els.filter((el) => noteLa(cl, ev, el).some((n) => n.obs?.trim()) || nota(cl, ev.id, el.id)?.obs?.trim()).length;
+  const d = S.ui.obsComuna;
+  return `<div class="p-cap"><div class="sus">Observație comună · ${fmtCamp(ev, "titlu")}</div><h2>${plural(k, "notă aleasă", "note alese")}</h2><p>Observația se adaugă la sfârșitul observațiilor fiecăreia${cuObs ? `; ce e scris deja (la ${plural(cuObs, "notă", "note")}) rămâne` : ""}.${ev.tip === "multe" ? " La „Mai multe note”, se adaugă la cea mai nouă notă din celulă." : ""}</p></div>
+    <div class="p-sec">
+      <label class="camp"><span>Observația</span>${campBogat('id="obsComuna" data-un-rand aria-label="Observația comună" aria-describedby="obsComunaEroare" placeholder="De exemplu: a predat cu întârziere"', d?.text || "", d?.fmt || "")}</label>
+      <span class="obs-comuna-eroare" id="obsComunaEroare" role="alert"></span>
+      <button class="btn btn--plin" type="button" data-act="obs-comuna" style="margin-top:10px">Adaugă la ${plural(k, "notă", "note")}</button>
+      <span class="ajutor"><kbd>Enter</kbd> adaugă · <kbd>Ctrl</kbd>+clic: încă o notă ori scoți una · <kbd>Shift</kbd>+clic: toate până acolo · <kbd>Esc</kbd> în tabel: renunți</span>
+    </div>
+    <div class="p-sec"><h3>Elevii aleși</h3><ul class="lista-mica">${els.map((el) => `<li><span>${fmtCamp(el, "nume")}</span></li>`).join("")}</ul></div>`;
+}
+/* Pune textul la sfârșitul observațiilor, cu formatarea lui; ce era scris rămâne, cu formatarea sa. */
+function lipesteObs(ob, text, fmtNou) {
+  const vechi = (ob.obs || "").trimEnd();
+  if (vechi.includes(text)) return false;
+  const sep = !vechi ? "" : /[.;!?]$/.test(vechi) ? " " : "; ";
+  const b = [...(vechi ? bucati(vechi, ob.fmt?.obs) : []), [sep, ""], ...bucati(text, fmtNou)];
+  ob.obs = vechi + sep + text;
+  puneFmt(ob, "obs", fmtDinBucati(b));
+  return true;
+}
+function adaugaObsComuna() {
+  const cl = clasa();
+  const m = S.ui.multi;
+  const ev = cl && m && evaluari(cl).find((x) => x.id === m.ev);
+  if (!ev) return;
+  const camp = $("#obsComuna");
+  const text = (camp?.value ?? S.ui.obsComuna?.text ?? "").replace(/\s+/g, " ").trim();
+  if (!text) {
+    const er = $("#obsComunaEroare");
+    if (er) er.textContent = "Scrie întâi observația.";
+    camp?.setAttribute("aria-invalid", "true");
+    camp?.focus();
+    return;
+  }
+  const fmtNou = camp ? fmtPentru(text, camp.fmt) : S.ui.obsComuna?.fmt || "";
+  let puse = 0;
+  const k = m.ids.length;
+  fa("observație comună", () => {
+    for (const elId of m.ids) {
+      let tinta = asiguraNota(cl, ev.id, elId);
+      if (ev.tip === "multe" && tinta.lista?.length) tinta = [...tinta.lista].sort(dupaData).at(-1);
+      if (lipesteObs(tinta, text, fmtNou)) puse++;
+    }
+  }, { randare: false });
+  S.ui.obsComuna = null;
+  const c = evaluari(cl).indexOf(ev);
+  const r = elevi(cl).findIndex((x) => x.id === m.ids[m.ids.length - 1]);
+  selecteaza(Math.max(0, r), c);
+  dupaSchimbare();
+  focusSel();
+  toast(`Am adăugat observația la ${plural(puse, "notă", "note")}${puse < k ? ` (la ${plural(k - puse, "notă", "note")} era deja)` : ""}.`, { anuleaza: true });
 }
 function pornesteEditarea(textInitial, stilInitial = null) {
   const cl = clasa();
@@ -4094,6 +4197,7 @@ function actiune(act, btn) {
       return;
     }
     case "obs-scrie": deschideObs(); return;
+    case "obs-comuna": adaugaObsComuna(); return;
     case "fin-scrie": deschideFin(); return;
     case "baza-scrie": deschideBaza(); return;
     case "reex-scrie": deschideReex(); return;
@@ -4239,7 +4343,9 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   if (b.matches("td.c")) {
     if (b.querySelector(".editor")) return;
-    selecteaza(Number(b.dataset.r), Number(b.dataset.c));
+    const r = Number(b.dataset.r), c = Number(b.dataset.c);
+    if ((e.ctrlKey || e.metaKey || e.shiftKey) && alegeMulti(r, c, e.shiftKey)) { focusSel(); return; }
+    selecteaza(r, c);
     focusSel();
     return;
   }
@@ -4396,6 +4502,13 @@ let tGrila = null;
 document.addEventListener("input", (e) => {
   const t = e.target;
   if (t.id === "cauta") { cauta(t.value); return; }
+  if (t.id === "obsComuna") {
+    S.ui.obsComuna = { text: t.value, fmt: fmtPentru(t.value, t.fmt) };
+    t.removeAttribute("aria-invalid");
+    const er = $("#obsComunaEroare");
+    if (er) er.textContent = "";
+    return;
+  }
   if (!t.closest("#panou")) return;
   const cl = clasa();
   if (!cl) return;
@@ -4563,7 +4676,8 @@ document.addEventListener("keydown", (e) => {
       inapoiLaTabel(1);
     } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
-      deschideFin();
+      /* Din observații, la „Notă evaluare” (cerut pe 6 dec. 2026); unde nu e, la nota finală. */
+      if (tinta.dataset.k === "obs" && $("#pBaza")) deschideBaza(); else deschideFin();
     }
     return;
   }
@@ -4589,8 +4703,20 @@ document.addEventListener("keydown", (e) => {
     else if (e.key === "Enter" && tinta.matches("input, select")) { e.preventDefault(); actiune("pct-adauga"); }
     return;
   }
+  if (tinta.id === "obsComuna") {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); adaugaObsComuna(); }
+    else if (e.key === "Escape") { e.preventDefault(); focusSel(); }
+    return;
+  }
   if (!tinta.matches("td.c") || S.ui.editeaza) return;
   const k = e.key;
+  if ((k === "ArrowDown" || k === "ArrowUp") && e.shiftKey && !e.ctrlKey && !e.metaKey) {
+    e.preventDefault();
+    const r = S.ui.sel.r + (k === "ArrowDown" ? 1 : -1);
+    if (r >= 0 && r < elevi(clasa()).length) { alegeMulti(r, S.ui.sel.c, true); focusSel(); }
+    return;
+  }
+  if (k === "Escape" && S.ui.multi) { e.preventDefault(); selecteaza(S.ui.sel.r, S.ui.sel.c); focusSel(); return; }
   if (k === "ArrowDown") { e.preventDefault(); muta(1, 0); }
   else if (k === "ArrowUp") { e.preventDefault(); muta(-1, 0); }
   else if (k === "ArrowRight") { e.preventDefault(); muta(0, 1); }
@@ -4828,6 +4954,9 @@ function notaDinCelula(td, e) {
   const d = (b) => { const r = b.getBoundingClientRect(); return Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)); };
   return v.reduce((a, b) => (d(b) < d(a) ? b : a)).dataset.gid;
 }
+document.addEventListener("mousedown", (e) => {
+  if (e.shiftKey && e.target.closest?.("#scena td.c")) e.preventDefault();
+});
 document.addEventListener("dblclick", (e) => {
   const bf = e.target.closest("[data-fix]");
   if (bf) { clearTimeout(S.ui.ceasFix); deschideSemn(bf, clasa()?.id, null, bf.dataset.fix); return; }
