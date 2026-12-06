@@ -115,6 +115,8 @@ svg.ic { width: 16px; height: 16px; flex: none; }
 .btn--plin:hover { background: var(--accent-tare); color: #fff; }
 .btn--ic { width: 34px; padding: 0; justify-content: center; }
 .btn--pericol:hover { border-color: var(--rosu); color: var(--rosu); }
+.btn--sterge { background: var(--rosu); border-color: var(--rosu); color: #fff; }
+.btn--sterge:hover { filter: brightness(.92); }
 .btn[disabled] { opacity: .5; cursor: default; }
 .mini {
   display: inline-flex; align-items: center; gap: 4px;
@@ -182,7 +184,6 @@ svg.ic { width: 16px; height: 16px; flex: none; }
 .fila.activ { color: var(--accent-tare); }
 .fila .num { font-weight: 500; color: var(--sters-2); font-size: 12px; margin-left: 4px; }
 .fila .punct { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--lam); margin-left: 5px; vertical-align: 2px; }
-.fila--adauga { color: var(--sters-2); font-weight: 500; }
 /* Fila de acum se vede mai bine (cerut pe 5 dec. 2026): e cu 15% mai mare (fila și textul ei; semnele rămân cât erau),
    iar celelalte sunt puțin stinse (opacitate cu 15% mai mică); la trecerea mouse-ului se aprind iar. */
 .fila.activ { zoom: 1.15; }
@@ -865,7 +866,7 @@ dialog.vedere-copie[open] { display: flex; flex-direction: column; }
 .vc-ecran iframe { position: absolute; top: 0; left: 0; border: 0; width: calc(100% / var(--z)); height: calc(100% / var(--z)); transform: scale(var(--z)); transform-origin: 0 0; }
 @media (max-width: 700px) { dialog.vedere-copie { --z: 1; } .vc-aj { display: none; } }
 /* Pagina din fereastra „Vezi”: fără butoanele care schimbă ceva. */
-body.vezi :is(#bImport, #bCopie, #bFisier, #bSetari, #inapoi, .fila--adauga, .semn-nou, .redim, .ev-bul, .indicii, [data-bifa-tot], [data-act]:not([data-act^="panou-"], [aria-pressed])) { display: none !important; }
+body.vezi :is(#bImport, #bCopie, #bFisier, #bSetari, #inapoi, .semn-nou, .redim, .ev-bul, .indicii, [data-bifa-tot], [data-act]:not([data-act^="panou-"], [aria-pressed])) { display: none !important; }
 body.vezi #panou [aria-pressed] { pointer-events: none; }
 body.vezi :is(#panou, #scena) :is(input, select, textarea, camp-bogat, label, [data-bifa], .fix-rand) { pointer-events: none; }
 body.vezi #panou camp-bogat { cursor: default; }
@@ -2024,7 +2025,7 @@ function randeazaClase() {
       + evaluari(cl).flatMap((ev) => (ev.semne || []).filter((x) => x.fel !== "bifa").map((x) => `<button class="semn semn-${x.fel}" type="button" data-semn="${cl.id}|${x.id}||${ev.id}" aria-label="${esc(SEMNE[x.fel].n)}, la „${esc(ev.titlu)}”: ${esc(x.text)}">${SEMNE[x.fel].s}</button>`)).join("");
     return `<span class="fila-loc"><button class="fila${S.ui.vedere === "clasa" && cl.id === S.ui.clasaId ? " activ" : ""}" type="button" data-clasa="${cl.id}"><span class="fila-eti">${fmtCamp(cl, "nume")}<span class="num">${st.elevi}</span>${st.lam ? '<span class="punct" title="Are note de lămurit"></span>' : ""}</span></button>${semne ? `<span class="semne-cl">${semne}</span>` : ""}<button class="semn-nou" type="button" data-semn-nou="${cl.id}" aria-label="Adaugă o observație la clasa ${esc(cl.nume)}" title="Adaugă o observație la clasă (ori clic dreapta pe filă)"></button></span>`;
   }).join("");
-  nav.innerHTML = `<button class="fila${S.ui.vedere === "panou" ? " activ" : ""}" type="button" data-vedere="panou"><span class="fila-eti">Panou</span></button><span class="sep"></span>${file}<button class="fila fila--adauga" type="button" data-act="clasa-noua">+ Clasă</button>`;
+  nav.innerHTML = `<button class="fila${S.ui.vedere === "panou" ? " activ" : ""}" type="button" data-vedere="panou"><span class="fila-eti">Panou</span></button><span class="sep"></span>${file}`;
   const cheie = S.ui.vedere === "panou" ? "panou" : S.ui.vedere === "clasa" ? S.ui.clasaId : null;
   if (filaDeAcum !== undefined && cheie !== filaDeAcum) {
     const loc = (k) => k === "panou" ? $('[data-vedere="panou"]', nav) : k ? $(`[data-clasa="${k}"]`, nav)?.closest(".fila-loc") : null;
@@ -4059,10 +4060,34 @@ function sariLa(clId, evId, elId, panou = "nota") {
 }
 
 /* ---------- dialoguri mici ---------- */
+/* „Șterge elevul”: întâi o fereastră de confirmare, cu „Renunță” ales de la început; după ștergere,
+   toastul cu „Anulează” rămâne, ca până acum. */
+function confirmaStergereElev(cl, el) {
+  const d = $("#dialog");
+  const note = Object.values(cl.note).filter((x) => x?.[el.id] && !notaEGoala(x[el.id])).length;
+  d.innerHTML = `<div class="d-cap"><h2 id="dialogTitlu">Ștergi elevul?</h2></div><div class="d-corp">
+      <p><b>${fmtCamp(el, "nume")}</b> iese din clasa ${fmtCamp(cl, "nume")}${note ? `, cu tot cu ${note === 1 ? "nota pe care o are" : `cele ${plural(note, "notă", "note")} pe care le are`}` : ""}.</p>
+      <p style="color:var(--sters);font-size:13px">Imediat după, poți anula cu „Anulează” ori cu <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</p>
+    </div><div class="d-subsol"><button class="btn" type="button" data-dialog="inchide">Renunță</button><button class="btn btn--sterge" type="button" data-dialog="elev-sterge" data-el="${el.id}">Șterge elevul</button></div>`;
+  d.onchange = null;
+  if (!d.open) d.showModal();
+  $('[data-dialog="inchide"]', d).focus();
+}
+function stergeElev(elId) {
+  const cl = clasa();
+  const el = cl?.elevi.find((x) => x.id === elId);
+  if (!el) return;
+  fa(`Am șters elevul ${el.nume}.`, () => { cl.elevi = cl.elevi.filter((x) => x.id !== el.id); for (const k of Object.keys(cl.note)) delete cl.note[k][el.id]; }, { toastAnulare: true });
+  S.ui.panou = "nota";
+  randeaza();
+}
 function deschideSetari() {
   const d = $("#dialog");
   const motive = S.date ? S.date.setari.motive.map((m, i) => `<div class="rand-camp" data-mi="${i}"><input value="${esc(m.nume)}" data-mk="nume" aria-label="Numele motivului"><input class="cod" value="${esc(m.cod)}" data-mk="cod" aria-label="Prescurtarea"><select data-mk="semn" aria-label="De obicei"><option value="-1"${m.semn < 0 ? " selected" : ""}>scade</option><option value="1"${m.semn > 0 ? " selected" : ""}>adaugă</option></select><button class="mini" type="button" data-dialog="motiv-sterge" data-i="${i}" aria-label="Șterge motivul">×</button></div>`).join("") : "";
   d.innerHTML = `<div class="d-cap"><h2 id="dialogTitlu">Setări</h2></div><div class="d-corp">
+      <h3 style="font-size:13px;margin:0 0 4px">Clase</h3>
+      <p style="color:var(--sters);font-size:13px">O clasă nouă primește o filă a ei, sus; îi scrii numele, apoi elevii.</p>
+      <button class="mini" type="button" data-dialog="clasa-noua" style="margin-bottom:14px">+ Clasă nouă</button>
       ${S.date ? `<label class="camp"><span>Anul școlar</span><input id="setAn" value="${esc(S.date.an)}" autocomplete="off"></label>
       <h3 style="font-size:13px;margin:16px 0 4px">Motive pentru puncte date ori scăzute</h3>
       <p style="color:var(--sters);font-size:13px">Le alegi când dai puncte la toată clasa (în panoul evaluării) ori doar unui elev (în chenarul notei lui). Semnul e cel pus de obicei.</p>
@@ -4288,7 +4313,7 @@ function actiune(act, btn) {
       toast(`Am scos ${fmtSemn(a.d)}${a.m ? " " + numeMotiv(a.m) : ""} de la toată clasa.${verif ? ` ${plural(verif, "notă trecută", "note trecute")} în catalog ies acum altfel: sunt de verificat.` : ""}`, { anuleaza: true });
       return;
     }
-    case "elev-sterge": fa(`Am șters elevul ${el.nume}.`, () => { cl.elevi = cl.elevi.filter((x) => x.id !== el.id); for (const k of Object.keys(cl.note)) delete cl.note[k][el.id]; }, { toastAnulare: true }); S.ui.panou = "nota"; randeaza(); return;
+    case "elev-sterge": confirmaStergereElev(cl, el); return;
     case "el-st": fa("stare", () => { el.stare = btn.dataset.v; }); return;
     case "cat": fa("catalog", () => { const n = asiguraNota(cl, ev.id, el.id); n.cat = btn.dataset.v; delete n.catInainte; curataNota(cl, ev.id, el.id); }); return;
     case "lamurit": fa("lămurit", () => { const n = nota(cl, ev.id, el.id); n.lam = null; curataNota(cl, ev.id, el.id); }); return;
@@ -4395,6 +4420,9 @@ document.addEventListener("click", (e) => {
     const a = b.dataset.dialog;
     if (a === "inchide") d.close();
     else if (a === "importa") aplicaImportul(d);
+    else if (a === "clasa-noua") { d.close(); actiune("clasa-noua", b); }
+    /* Confirmarea de la „Șterge elevul” (cerut pe 6 dec. 2026); după ștergere rămâne și „Anulează”. */
+    else if (a === "elev-sterge") { d.close(); stergeElev(b.dataset.el); }
     else if (a === "motiv-nou") { fa("motiv", () => S.date.setari.motive.push({ cod: "nou", nume: "motiv nou", semn: -1 })); deschideSetari(); }
     else if (a === "motiv-sterge") { fa("motiv", () => S.date.setari.motive.splice(Number(b.dataset.i), 1)); deschideSetari(); }
     else if (a === "copie") {
