@@ -438,7 +438,9 @@ th.ev.notite { min-width: 170px; max-width: 240px; }
 }
 .ev-b:hover .ev-t { color: var(--accent-tare); }
 .ev-t { font-weight: 600; font-size: 13px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.ev-d { color: var(--sters); font-size: 11.5px; white-space: nowrap; }
+/* Marginea goală (anulată de marginea negativă) lasă loc cercului de la trecerea mouse-ului peste un semn:
+   când coloana are lățime aleasă, rândul datei taie ce iese din el (ca să pună „…”). */
+.ev-d { color: var(--sters); font-size: 11.5px; white-space: nowrap; padding: 7px; margin: -7px; }
 .ev-cat { display: flex; align-self: stretch; align-items: center; justify-content: center; gap: 5px; margin-top: 4px; font-size: 11px; color: var(--sters); white-space: nowrap; }
 .ev-cat .bara-p { flex: 1; height: 4px; min-width: 24px; border-radius: 3px; background: #ece9e2; overflow: hidden; display: flex; }
 .ev-cat .bara-p i { display: block; height: 100%; }
@@ -2564,6 +2566,7 @@ function cssColoane(cl, evs, tr = null) {
       r.push(`${th}, ${td} { width: ${lat}px; min-width: ${lat}px; max-width: ${lat}px; }`,
         `${th} .ev-b { width: ${lat - 1}px; overflow: hidden; }`,
         `${th} .ev-d, ${th} .ev-cat { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }`,
+        `${th} .ev-d { max-width: calc(100% + 14px); }`,
         `${td} .cel, ${td} .txt { max-width: ${lat - 1}px; }`);
     }
     if (ev.rup === "rand") {
