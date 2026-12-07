@@ -759,6 +759,20 @@ td.c .val.st-u .cif, td.c .txt.st-u, .mare-nota .cifra.st-u, .nota-m .m-v.st-u, 
 .adauga-pct { margin: 4px 0 2px; border: 1px dashed var(--linie-tare); background: none; border-radius: 7px; padding: 3px 10px; font-size: 12.5px; color: var(--sters); }
 .adauga-pct:hover { border-color: var(--accent); color: var(--accent-tare); background: #fff; }
 .pct-nou { margin: 6px 0 4px; }
+/* Motivele folosite des, ca butoane, sub socoteala notei: un clic și s-au pus (7 dec. 2026). */
+.motive-des { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 7px; }
+.motive-des > span { font-size: 11.5px; color: var(--sters-2); margin-right: 2px; }
+.motive-des .mini { min-height: 24px; padding: 1px 8px; font-size: 12px; }
+/* La capătul coloanei: ce s-a strâns, după ultimul Enter (7 dec. 2026). */
+.rezumat-col {
+  position: fixed; z-index: 70; max-width: 340px; padding: 9px 12px;
+  border: 1px solid var(--linie); border-radius: 9px; background: #fff; box-shadow: var(--umbra);
+  font-size: 13px; line-height: 1.45;
+}
+.rezumat-col > b, .rezumat-col > span, .rezumat-col > small { display: block; }
+.rezumat-col > small { margin-top: 5px; color: var(--sters-2); font-size: 11.5px; }
+.rezumat-col button { padding: 0; border: 0; background: none; font: inherit; color: var(--accent-tare); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.rezumat-col button:hover { color: var(--accent); }
 .pct-nou .rand-camp input { width: 64px; }
 .pct-nou .ajutor { display: block; margin-top: 4px; font-size: 11.5px; color: var(--sters-2); }
 .pct-nou .ajutor kbd { font-size: 10px; }
@@ -1156,6 +1170,7 @@ body.inchis .lucru { grid-template-columns: minmax(0, 1fr); }
 <div class="meniu" id="meniuColoana" popover aria-label="Coloana"></div>
 <div class="meniu" id="meniuSemn" popover aria-label="Observație la clasă"></div>
 <div class="indiciu-semn" id="indiciuSemn" role="tooltip" hidden></div>
+<div class="rezumat-col" id="rezumatCol" role="status" hidden></div>
 <div class="meniu meniu-copie" id="meniuCopie" popover aria-label="Copie de siguranță">
   <p class="meniu-cap">Păstrez în baza site-ului catalogul așa cum e acum.</p>
   <label class="camp"><span>Notă (dacă vrei)</span><input id="copieNota" maxlength="300" autocomplete="off" placeholder="De exemplu: înainte să schimb notele la 9B"></label>
@@ -1220,6 +1235,8 @@ const CHEIE_DES = "atelier.evaluari.des";     // „1”: rânduri dese în tabe
 document.body.classList.toggle("des", localStorage.getItem(CHEIE_DES) === "1");
 /* Eticheta de la trecerea mouse-ului peste o notă: cronometrul, celula și când s-a ascuns ultima oară. */
 const IND_NOTA = { t: 0, td: null, bulina: false, cald: 0 };
+/* Cât e > 0, toasturile nu se arată (la lipitul unei coloane, unde spun la sfârșit ce s-a întâmplat). */
+let TACUT = 0;
 const SHEETJS = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
 const LUNI = ["ian.", "feb.", "mar.", "apr.", "mai", "iun.", "iul.", "aug.", "sept.", "oct.", "nov.", "dec."];
 const TIPURI = {
@@ -2171,6 +2188,7 @@ function lumineaza(ce) {
   }
 }
 function toast(text, { anuleaza: cuAnulare = false, ms = 6500 } = {}) {
+  if (TACUT) return;
   const t = document.createElement("div");
   t.className = "toast";
   t.innerHTML = `<span>${esc(text)}</span>${cuAnulare ? '<button type="button">Anulează</button>' : ""}`;
@@ -2249,6 +2267,7 @@ function randeazaInceput() {
 }
 
 function randeazaGrila() {
+  ascundeRezumat();
   const cl = clasa();
   if (!cl) { S.ui.vedere = "panou"; return randeaza(); }
   const evs = evaluari(cl);
@@ -2764,6 +2783,10 @@ function panouAjutor() {
       <li><b>TSU (evaluare cu subiect unic)</b>: la „+ Evaluare”, alegi felul „Evaluare cu subiect unic (TSU)”; primește singură numele TSU1, TSU2. Coloanele TSU stau mereu la capăt, lângă „Media”, iar notele lor sunt mai mari, îngroșate și înclinate. Intră în medie ca orice notă.</li>
       <li><b>Numele elevilor</b>: clic pe capul coloanei „Elev”. În dreapta îi ai pe toți, de scris pe loc (<kbd>Enter</kbd> trece la următorul). Când schimbi un nume, tabelul se pune în ordine alfabetică, după regulile limbii române (a, ă, â … s, ș, t, ț): întâi numele de familie, apoi prenumele. Lângă fiecare nume alegi băiat ori fată, ca în raport să scrie „Elevul” ori „Eleva” (încă un clic îl lasă neales, și atunci scrie „Elevul(a)”). „Gata” păstrează pe loc și te duce înapoi în tabel. Numele îl poți schimba și din panoul unei note: clic pe numele de sus, scrii, apoi <kbd>Enter</kbd> te duce înapoi la notă.</li>
       <li><b>ReExaminare</b>: în panoul notei, la „+ Puncte doar pentru acest elev”, alegi „reExaminare” și scrii nota nouă. Ea ia locul notei de la evaluare (ce era înainte apare tăiat, nu se mai adună), iar punctele puse de acum încolo („+ Puncte la reExaminare”) se adaugă ori se scad din ea. Creionul o schimbă, × o scoate, cu punctele ei.</li>
+      <li><b>Lipești din Excel</b>: copiezi o coloană de note, stai pe nota primului elev și apeși <kbd>Ctrl</kbd>+<kbd>V</kbd>: se pun în jos, câte una pe elev. Dacă ai copiat și numele, fiecare notă își caută elevul după nume. Un singur <kbd>Ctrl</kbd>+<kbd>Z</kbd> anulează tot.</li>
+      <li><b>Copiezi în Excel ori în Word</b>: alegi notele (<kbd>Ctrl</kbd>+clic ori tras cu mouse-ul) și apeși <kbd>Ctrl</kbd>+<kbd>C</kbd>; toată coloana: clic pe capul ei, apoi <kbd>Ctrl</kbd>+<kbd>C</kbd> (ori „Copiază notele”, în panoul evaluării). Se lipesc ca tabel: numele și nota din catalog.</li>
+      <li><b>Evaluare nouă</b>: „+ Evaluare”, scrii titlul și apeși <kbd>Enter</kbd>: ești pe primul elev, gata de scris notele. După ultimul elev, <kbd>Enter</kbd> îți arată ce s-a strâns: câte note, media și cine n-are notă (clic pe nume: sari la el). Când scrii peste o notă, jos scrie ce era, cu „Anulează”.</li>
+      <li><b>Motivele folosite des</b> apar ca butoane sub socoteala notei („−1 ortografie”): un clic și s-au pus. Iar rândul „+ Puncte” rămâne deschis după <kbd>Enter</kbd>, pentru încă un motiv.</li>
       <li><b>Coloana „Media”</b> stă lipită în dreapta, oricât derulezi; dedesubt, media clasei. Media sub 5 e pe roșu, cu un punct roșu lângă numele elevului; în capul coloanei scrie câți sunt („3 sub 5”), iar un clic acolo le alege notele din coloana pe care stai. Cine are mai puține note decât trebuie (3, la început; îl schimbi în Setări ori, doar pentru o clasă, în „Despre clasă”) are numărul notelor în portocaliu, iar fila clasei arată câți sunt.</li>
       <li><b>Rânduri dese</b>: „Des”, sus, lângă „+ Evaluare”, strânge rândurile, ca să încapă toată clasa pe ecran; „Aerisit” le lărgește iar. Se ține minte pe calculator.</li>
       <li><b>Ce scrie la o notă</b>: ții mouse-ul pe ea o clipă și vezi observațiile, cu formatarea lor, socoteala notei și starea în catalog (la notele cu observații, puncte ori rotunjire; la „Mai multe note”, toate notele, cu datele lor).</li>
@@ -2909,6 +2932,7 @@ function socoteala(n, ev) {
     <div id="pRanduri"${n?.fin != null || n?.reex ? ' class="nu-conteaza"' : ""} data-cheie="${esc(cheieRanduri(n, ev))}">${randuriSocoteala(n, ev)}</div>
     <div id="pReex"${n?.fin != null ? ' class="nu-conteaza"' : ""} data-cheie="${esc(cheieReex(n))}">${blocReex(n)}</div>
     <div id="pAdauga">${butonPunct(n)}</div>
+    ${motiveDes(n, ev)}
   </div>`;
 }
 function cifraNota(n, ev) {
@@ -2926,6 +2950,26 @@ function randuriSocoteala(n, ev) {
 }
 /* Cheia rândurilor: le redesenez doar dacă s-a schimbat ceva în ele (ca să nu se piardă un clic pe ×). */
 const cheieRanduri = (n, ev) => JSON.stringify([baza(n, ev), n?.p, ev.max, ev.aj, n?.puncte, n?.fin != null]);
+/* Motivele pe care le pui cel mai des unui singur elev („−1 ortografie”), cu tot cu cât, ca butoane;
+   lista se face singură, din notele tuturor claselor. Un clic: s-a pus (7 dec. 2026). */
+function motiveDes(n, ev) {
+  if (ev.tip === "notite" || ev.tip === "multe" || n?.st === "absent") return "";
+  const k = new Map();
+  for (const c of S.date.clase) for (const o of Object.values(c.note)) for (const x of Object.values(o)) {
+    for (const a of [...(x.puncte || []), ...(x.reex?.puncte || [])]) {
+      if (!a.m || !motiv(a.m) || !a.d) continue;
+      const ch = `${a.d}|${a.m}`;
+      k.set(ch, (k.get(ch) || 0) + 1);
+    }
+  }
+  const top = [...k].sort((a, b) => b[1] - a[1]).slice(0, 4);
+  if (!top.length) return "";
+  return `<div class="motive-des" id="pDes"><span>Folosite des:</span>${top.map(([ch]) => {
+    const [d, m] = ch.split("|");
+    const tx = textPunct({ d: Number(d), m });
+    return `<button type="button" class="mini" data-act="pct-rapid" data-d="${esc(d)}" data-m="${esc(m)}" title="Pune ${esc(tx)} doar acestui elev">${esc(tx)}</button>`;
+  }).join("")}</div>`;
+}
 function butonPunct(n) {
   return `<button type="button" class="adauga-pct" data-act="pct-deschide">${n?.reex ? "+ Puncte la reExaminare" : "+ Puncte doar pentru acest elev"}</button>`;
 }
@@ -3084,6 +3128,7 @@ function panouEvaluare(cl, ev) {
       <div class="cifre"><div><b>${s.puse}${ev.tip === "multe" ? "" : `<span style="font-size:13px;color:var(--sters)"> / ${activi}</span>`}</b><span>note puse</span></div><div><b>${s.media != null ? fmt(s.media) : "–"}</b><span>media</span></div></div>
       ${s.toate > s.puse ? `<p class="ajutor-sec">Fără ${[s.nuse && plural(s.nuse, "notă care nu se trece", "note care nu se trec"), s.toate - s.puse - s.nuse && plural(s.toate - s.puse - s.nuse, "notă a unui elev transferat", "note ale elevilor transferați")].filter(Boolean).join(" și ")}: ca la media elevului, nu intră în medie.</p>` : ""}
       ${s.puse ? `<div class="histograma" aria-label="Câte note de fiecare">${hist}</div>` : ""}
+      ${s.toate ? `<button class="mini" type="button" data-act="ev-copiaza" style="margin-top:10px">Copiază notele, cu numele elevilor</button><p class="ajutor-sec">Le lipești în Excel ori în Word, ca tabel. Ori: clic pe capul coloanei, apoi <kbd>Ctrl</kbd>+<kbd>C</kbd>.</p>` : ""}
     </div>
     <div class="p-sec"><h3>În catalog</h3>
       <div class="cifre"><div><b>${s.trecuta}</b><span>trecute</span></div><div><b>${s.netrecuta + s.verificat}</b><span>de trecut${s.verificat ? ` (${s.verificat} de verificat)` : ""}</span></div></div>
@@ -3531,7 +3576,10 @@ function pornesteEditarea(textInitial, stilInitial = null) {
     inp.remove();
     /* Ce nu e notă nu se scrie: rămâi în celulă, cu textul tău, ca să-l poți îndrepta. */
     if (salveazaValoarea && scrieInCelula(cl, ev, el, val, { stil }) === "gresit") { focusSel(); pornesteEditarea(val, stil); return; }
+    /* Enter pe ultimul elev din clasă: ce s-a strâns la lucrare (7 dec. 2026). */
+    const laCapat = mutare?.[0] === 1 && salveazaValoarea && elevi(cl).slice(r + 1).every((x) => x.stare === "transferat");
     if (mutare) muta(...mutare);
+    if (laCapat) arataRezumatColoana(c);
     else { if (!salveazaValoarea) randeazaPanou(); focusSel(); }
   };
   /* Panoul din dreapta arată pe loc ce iese din ce scrii. */
@@ -3683,20 +3731,223 @@ function scrieInCelula(cl, ev, el, text, { randare = true, stil = null } = {}) {
   }
   /* Dacă nota era deja în catalog și se schimbă ce scrii acolo, catalogul trebuie îndreptat. */
   const inCatalogInainte = vechi?.cat === "trecuta" ? deTrecut(finala(vechi, ev)) : null;
+  /* Ce era scris înainte: când scrii peste o notă, toastul o spune, cu „Anulează” (7 dec. 2026). */
+  const scrisInainte = vechi && (finala(vechi, ev) != null || vechi.st) ? scrisScurt(vechi, ev) : "";
+  let verif = false;
   fa("notă", () => {
     const n = asiguraNota(cl, ev.id, el.id);
     n.v = citita.v; n.p = citita.p; n.fin = citita.fin; n.st = citita.st; n.lam = null;
     if (stil != null) puneStil(n, stil);
     n.obs = adaugaLaObs(n.obs, citita.obs || scrisLaObs(t, ev, citita));
-    if (inCatalogInainte != null && deTrecut(finala(n, ev)) !== inCatalogInainte) {
-      n.cat = "verificat";
-      toast(`În catalog era ${inCatalogInainte}: am pus nota la „de verificat”.`);
-    }
+    if (inCatalogInainte != null && deTrecut(finala(n, ev)) !== inCatalogInainte) { n.cat = "verificat"; verif = true; }
   }, { randare });
   /* Cu reexaminare, nota de la evaluare nu se mai socotește: o spun, ca să nu pară că n-a mers. */
   if (nota(cl, ev.id, el.id)?.reex) toast(`Am schimbat nota de la evaluare, dar ${el.nume} are reexaminare: în catalog rămâne nota ei (o schimbi din panou).`);
+  else if (scrisInainte || verif) toast([scrisInainte ? `Am pus ${t} în locul lui ${scrisInainte} la ${el.nume}.` : "", verif ? `În catalog era ${inCatalogInainte}: am pus nota la „de verificat”.` : ""].filter(Boolean).join(" "), { anuleaza: !!scrisInainte });
   return true;
 }
+/* „Evaluare U1: 22 de note din 25 · media 7,45 · fără notă: … · absenți: …”, sub subsolul coloanei.
+   Clic pe un nume: sari la el. Orice tastă, un clic în altă parte ori derularea îl închid. */
+function arataRezumatColoana(c) {
+  const cl = clasa();
+  const ev = cl && evaluari(cl)[c];
+  const box = $("#rezumatCol");
+  if (!ev || !box || ev.tip === "notite") return;
+  const els = elevi(cl).filter((x) => x.stare !== "transferat");
+  const s = statEvaluare(cl, ev);
+  const abs = els.filter((el) => nota(cl, ev.id, el.id)?.st === "absent");
+  const fara = els.filter((el) => !abs.includes(el) && !noteLa(cl, ev, el).some((n) => finala(n, ev) != null));
+  const cuNota = els.length - fara.length - abs.length;
+  const nume = (l) => l.slice(0, 8).map((el) => `<button type="button" data-rez-el="${el.id}">${fmtCamp(el, "nume")}</button>`).join(", ") + (l.length > 8 ? ` și încă ${l.length - 8}` : "");
+  box.innerHTML = `<b>${fmtCamp(ev, "titlu")}: ${ev.tip === "multe" ? `${plural(s.puse, "notă", "note")}, la ${plural(cuNota, "elev", "elevi")} din ${els.length}` : `${plural(cuNota, "notă", "note")} din ${els.length}`}</b>${s.media != null ? `<span>media ${fmt(s.media)}</span>` : ""}<span>${fara.length ? `fără notă: ${nume(fara)}` : "toți elevii au notă"}</span>${abs.length ? `<span>absenți: ${nume(abs)}</span>` : ""}<small>Clic pe un nume: sari la el. Orice tastă închide.</small>`;
+  box.dataset.c = c;
+  box.hidden = false;
+  box._la = performance.now();
+  const tinta = $(`#scena tfoot td[data-c="${c}"]`) || celulaSel();
+  const r = tinta.getBoundingClientRect();
+  const vw = document.documentElement.clientWidth;
+  /* Sub subsolul coloanei (peste rândul cu indicii), ca să nu acopere notele; dacă nu încape, deasupra. */
+  const vh = document.documentElement.clientHeight;
+  box.style.top = `${Math.round(r.bottom + 6 + box.offsetHeight <= vh - 8 ? r.bottom + 6 : Math.max(8, r.top - box.offsetHeight - 6))}px`;
+  box.style.left = `${Math.round(Math.max(8, Math.min(r.left + r.width / 2 - box.offsetWidth / 2, vw - box.offsetWidth - 8)))}px`;
+}
+function ascundeRezumat() { const b = $("#rezumatCol"); if (b && !b.hidden) b.hidden = true; }
+document.addEventListener("keydown", (e) => { if (!e.target.closest?.("#rezumatCol")) ascundeRezumat(); }, true);
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest?.("#rezumatCol")) ascundeRezumat(); }, true);
+/* Derularea de după Enter (tabelul aduce la vedere nota aleasă) nu-l închide; cea făcută de tine, da. */
+document.addEventListener("scroll", () => { if (performance.now() - ($("#rezumatCol")._la || 0) > 500) ascundeRezumat(); }, true);
+$("#rezumatCol").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-rez-el]");
+  if (!b) return;
+  const r = elevi(clasa()).findIndex((x) => x.id === b.dataset.rezEl);
+  const c = Number($("#rezumatCol").dataset.c);
+  ascundeRezumat();
+  if (r < 0) return;
+  selecteaza(r, c);
+  celulaSel()?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  focusSel();
+});
+
+/* ---------- copiat și lipit, ca în Excel (7 dec. 2026) ----------
+   Ctrl+C pe notele alese dintr-o coloană (ori pe capul ei: toată coloana) pune în clipboard un tabel:
+   numele elevului și nota din catalog; în Excel ori în Word se lipește ca tabel. Pe o singură notă,
+   doar nota. Ctrl+V pe o notă pune în jos, câte una pe elev, ce ai copiat dintr-o coloană; dacă ai
+   copiat și numele, fiecare notă își caută elevul după nume. Totul se anulează dintr-un Ctrl+Z. */
+function valoareDeCopiat(cl, ev, el) {
+  const n = nota(cl, ev.id, el.id);
+  if (!n) return "";
+  if (ev.tip === "notite") return n.txt || "";
+  if (ev.tip === "multe") return [...(n.lista || [])].sort(dupaData).map((it) => deTrecut(finala(it, ev))).filter((x) => x != null).join(" ");
+  if (n.st === "absent") return "abs";
+  const f = finala(n, ev);
+  return f != null ? String(deTrecut(f)) : "";
+}
+function tabelDeCopiat(cl, ev, els) {
+  const randuri = els.map((el) => [el.nume, valoareDeCopiat(cl, ev, el)]);
+  const text = [["Elev", ev.titlu], ...randuri].map((r) => r.map((x) => String(x).replace(/[\t\r\n]+/g, " ")).join("\t")).join("\r\n");
+  const td = (x, th) => `<${th ? "th" : "td"} style="border:1px solid #999;padding:2px 8px;${th ? "" : "text-align:" + (/^\d/.test(x) ? "center" : "left")}">${esc(x)}</${th ? "th" : "td"}>`;
+  const html = `<table style="border-collapse:collapse"><tr>${td("Elev", true)}${td(ev.titlu, true)}</tr>${randuri.map((r) => `<tr>${td(r[0])}${td(r[1])}</tr>`).join("")}</table>`;
+  return { text, html, k: randuri.filter((r) => r[1] !== "").length };
+}
+function ceSeCopiaza(capC = null) {
+  const cl = clasa();
+  if (!cl) return null;
+  const evs = evaluari(cl), els = elevi(cl);
+  if (capC != null) {
+    const ev = evs[capC];
+    return ev ? { ev, els: els.filter((x) => x.stare !== "transferat") } : null;
+  }
+  const m = S.ui.multi;
+  if (m?.ids.length > 1) {
+    const ev = evs.find((x) => x.id === m.ev);
+    return ev ? { ev, els: els.filter((x) => m.ids.includes(x.id)) } : null;
+  }
+  const ev = evs[S.ui.sel.c], el = els[S.ui.sel.r];
+  return ev && el ? { ev, els: [el], una: true } : null;
+}
+document.addEventListener("copy", (e) => {
+  if (S.ui.vedere !== "clasa" || S.ui.editeaza) return;
+  const sel = window.getSelection();
+  if (sel && !sel.isCollapsed && String(sel).trim()) return;
+  const a = document.activeElement;
+  const cap = a?.closest?.("#scena thead th.ev");
+  if (!cap && !a?.matches?.("#scena td.c") && !(a === document.body && celulaSel())) return;
+  const ce = ceSeCopiaza(cap ? Number(cap.dataset.c) : null);
+  if (!ce) return;
+  e.preventDefault();
+  const cl = clasa();
+  if (ce.una) {
+    e.clipboardData.setData("text/plain", valoareDeCopiat(cl, ce.ev, ce.els[0]));
+    toast("Am copiat nota.", { ms: 2500 });
+    return;
+  }
+  const d = tabelDeCopiat(cl, ce.ev, ce.els);
+  e.clipboardData.setData("text/plain", d.text);
+  e.clipboardData.setData("text/html", d.html);
+  toast(`Am copiat ${plural(ce.els.length, "rând", "rânduri")} de la „${ce.ev.titlu}”, cu numele elevilor${d.k < ce.els.length ? ` (${plural(d.k, "notă", "note")})` : ""}. Le lipești în Excel ori în Word, ca tabel.`);
+});
+/* „Copiază notele” din panoul evaluării: toată coloana, prin clipboard-ul browserului. */
+async function copiazaColoana(c) {
+  const ce = ceSeCopiaza(c);
+  if (!ce) return;
+  const d = tabelDeCopiat(clasa(), ce.ev, ce.els);
+  try {
+    if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ "text/plain": new Blob([d.text], { type: "text/plain" }), "text/html": new Blob([d.html], { type: "text/html" }) })]);
+    else await navigator.clipboard.writeText(d.text);
+    toast(`Am copiat notele de la „${ce.ev.titlu}”, cu numele elevilor. Le lipești în Excel ori în Word, ca tabel.`);
+  } catch (err) {
+    console.warn("copiat:", err);
+    toast("Nu am putut copia. Dă clic pe capul coloanei și apasă Ctrl+C.");
+  }
+}
+/* Numele, fără diacritice, litere mari ori semne: „Popescu Ana-Maria” → „popescu ana maria”. */
+const numeSimplu = (s) => String(s).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+function gasesteElev(els, nume) {
+  const x = numeSimplu(nume);
+  if (!x || !/[a-z]{2}/.test(x)) return null;
+  const exact = els.find((e) => numeSimplu(e.nume) === x);
+  if (exact) return exact;
+  /* Aceleași nume, în altă ordine, ori cu un prenume în plus ori în minus: doar dacă e unul singur. */
+  const tx = x.split(" ");
+  const l = els.filter((e) => { const te = numeSimplu(e.nume).split(" "); return tx.every((w) => te.includes(w)) || te.every((w) => tx.includes(w)); });
+  return l.length === 1 ? l[0] : null;
+}
+function lipesteInColoana(text) {
+  const cl = clasa();
+  const els = elevi(cl);
+  const c = S.ui.sel.c;
+  const ev = evaluari(cl)[c];
+  if (!ev) return;
+  const linii = text.replace(/\r\n?/g, "\n").replace(/\n+$/, "").split("\n").map((l) => l.split("\t").map((x) => x.trim()));
+  const eNota = (v) => ev.tip === "notite" ? !!v : /\d/.test(v) || /^abs\.?$/i.test(v);
+  /* Cu nume: pe rândurile cu mai multe celule, una e numele unui elev din clasă. */
+  const cuMaiMulte = linii.filter((l) => l.filter(Boolean).length > 1);
+  const potriviri = cuMaiMulte.filter((l) => l.some((x) => gasesteElev(els, x)));
+  const tinte = [];
+  const negasiti = [];
+  let preaMulte = 0;
+  if (potriviri.length && potriviri.length * 2 >= cuMaiMulte.length) {
+    for (const l of linii) {
+      const i = l.findIndex((x) => gasesteElev(els, x));
+      const restul = l.filter((x, j) => j !== (i < 0 ? l.findIndex((y) => /\p{L}{2}/u.test(y) && !/^abs\.?$/i.test(y)) : i) && x);
+      const v = i < 0 ? restul.at(-1) || "" : l.slice(i + 1).find(Boolean) || restul.at(-1) || "";
+      if (i < 0) { const n = l.find((y) => /\p{L}{2}/u.test(y) && !/^abs\.?$/i.test(y)); if (n && eNota(v)) negasiti.push(n); continue; }
+      if (v) tinte.push([gasesteElev(els, l[i]), v]);
+    }
+  } else {
+    const valori = linii.map((l) => l.filter(Boolean).at(-1) || "");
+    /* Primul rând, dacă nu e o notă („Nota”, „U1”), e capul coloanei copiate: nu se pune. */
+    if (valori.length > 1 && !eNota(valori[0]) && ev.tip !== "notite") valori.shift();
+    valori.forEach((v, i) => {
+      const el = els[S.ui.sel.r + i];
+      if (!el) { if (v) preaMulte++; return; }
+      if (v) tinte.push([el, v]);
+    });
+  }
+  if (!tinte.length) {
+    toast(negasiti.length ? `Nu am găsit în clasă elevii din ce ai lipit (${negasiti.slice(0, 3).join(", ")}${negasiti.length > 3 ? "…" : ""}).` : "Nu e nimic de lipit aici.");
+    return;
+  }
+  const inainte = instantaneu();
+  const undoVechi = S.undo.slice();
+  let puse = 0, inlocuite = 0;
+  const gresite = [], celule = [];
+  TACUT++;
+  try {
+    for (const [el, v] of tinte) {
+      const vechi = nota(cl, ev.id, el.id);
+      const avea = ev.tip === "notite" ? !!vechi?.txt : ev.tip !== "multe" && !!vechi && (finala(vechi, ev) != null || !!vechi.st);
+      const r = scrieInCelula(cl, ev, el, v, { randare: false });
+      if (r === true) { puse++; if (avea) inlocuite++; celule.push({ cl: cl.id, ev: ev.id, el: el.id }); }
+      else if (r === "gresit") gresite.push(v);
+    }
+  } finally { TACUT--; }
+  if (!puse) {
+    S.undo = undoVechi;
+    toast(gresite.length ? `Ce ai lipit nu sunt note: ${gresite.slice(0, 3).join(", ")}${gresite.length > 3 ? "…" : ""}.` : "Notele lipite erau deja acolo.");
+    return;
+  }
+  S.undo = [...undoVechi, inainte];
+  if (S.undo.length > 80) S.undo.shift();
+  S.redo = [];
+  dupaSchimbare();
+  lumineaza({ celule });
+  const [unu, multe] = ev.tip === "notite" ? ["text", "texte"] : ["notă", "note"];
+  toast([`Am lipit ${plural(puse, unu, multe)} la „${ev.titlu}”${inlocuite ? ` (${inlocuite === 1 ? "una era deja: am înlocuit-o" : `${inlocuite} erau deja: le-am înlocuit`})` : ""}.`,
+    negasiti.length ? `Nu am găsit în clasă: ${negasiti.slice(0, 3).join(", ")}${negasiti.length > 3 ? ` și încă ${negasiti.length - 3}` : ""}.` : "",
+    gresite.length ? `Nu sunt note: ${gresite.slice(0, 3).join(", ")}${gresite.length > 3 ? "…" : ""}.` : "",
+    preaMulte ? `${plural(preaMulte, "valoare n-a", "valori n-au")} mai avut loc, după ultimul elev.` : ""].filter(Boolean).join(" "), { anuleaza: true, ms: 9000 });
+}
+document.addEventListener("paste", (e) => {
+  if (S.ui.vedere !== "clasa" || S.ui.editeaza || VEZI) return;
+  const a = document.activeElement;
+  if (!a?.matches?.("#scena td.c") && !(a === document.body && celulaSel())) return;
+  const text = e.clipboardData?.getData("text/plain") || "";
+  if (!text.trim()) return;
+  e.preventDefault();
+  lipesteInColoana(text);
+});
+
 function muta(dr, dc) {
   const cl = clasa();
   if (!cl) return;
@@ -4600,10 +4851,13 @@ function actiune(act, btn) {
       S.ui.sel.c = evaluari(cl).findIndex((x) => x.id === e.id);
       S.ui.panou = "evaluare";
       randeaza();
+      /* Coloana nouă la vedere, oricât de în dreapta ar fi (7 dec. 2026). */
+      $(`#scena thead th.ev[data-c="${S.ui.sel.c}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
       const inp = $('#panou [data-ek="titlu"]');
       inp?.focus(); inp?.select();
       return;
     }
+    case "ev-copiaza": copiazaColoana(S.ui.sel.c); return;
     case "ev-et": {
       const k = btn.dataset.v;
       const opusa = { trecut: "netrecut", netrecut: "trecut" }[k];
@@ -4678,7 +4932,23 @@ function actiune(act, btn) {
       const n = nota(cl, ev.id, el.id);
       if (verif) toast(`Era trecută în catalog cu altă notă; acum iese ${deTrecut(finala(n, ev))}: e de verificat.`, { anuleaza: true });
       else if (n.fin != null) toast(`Am pus ${textPunct({ d, m })}, dar nota finală e scrisă de tine, așa că nu se adună.`, { anuleaza: true });
-      $('#panou [data-act="pct-deschide"]')?.focus();
+      /* Rândul rămâne deschis, pentru al doilea motiv (7 dec. 2026); Esc îl închide. */
+      deschidePunct();
+      return;
+    }
+    /* Un motiv folosit des, dintr-un clic: același lucru ca „+ Puncte”, motivul și cât, apoi „Adaugă”. */
+    case "pct-rapid": {
+      const d = Number(btn.dataset.d), m = btn.dataset.m;
+      if (!d || !ev || !el) return;
+      S.ui.ultimMotiv = m;
+      let verif = false;
+      fa("", () => {
+        const n = asiguraNota(cl, ev.id, el.id);
+        verif = schimbaPuncteElev(n, ev, () => (n.reex ? n.reex.puncte : n.puncte).push({ d, m }));
+      });
+      const n = nota(cl, ev.id, el.id);
+      toast(`Am pus ${textPunct({ d, m })} lui ${el.nume}.${verif ? ` Era trecută în catalog cu altă notă; acum iese ${deTrecut(finala(n, ev))}: e de verificat.` : ""}${n.fin != null ? " Nota finală e scrisă de tine, așa că nu se adună." : ""}`, { anuleaza: true });
+      $(`#panou [data-act="pct-rapid"][data-d="${CSS.escape(String(d))}"][data-m="${CSS.escape(m)}"]`)?.focus();
       return;
     }
     case "pct-sterge": {
@@ -5105,6 +5375,22 @@ document.addEventListener("keydown", (e) => {
       opt[i]?.classList.remove("activ");
       opt[(i + (e.key === "ArrowDown" ? 1 : -1) + opt.length) % opt.length]?.classList.add("activ");
     }
+    return;
+  }
+  /* Titlul evaluării: Enter te duce la primul elev din coloana ei, gata de scris nota; Esc, înapoi în
+     tabel (7 dec. 2026). Titlul se păstrează la ieșirea din câmp, ca până acum. */
+  if (tinta.matches?.('#panou [data-ek="titlu"]')) {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      const c = S.ui.sel.c;
+      tinta.blur();
+      /* Grila se redesenează acum (cu titlul nou), nu peste o clipă, ca să nu-ți ia cursorul de pe notă. */
+      clearTimeout(tGrila);
+      randeazaGrila();
+      selecteaza(0, c);
+      celulaSel()?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      focusSel();
+    } else if (e.key === "Escape") { e.preventDefault(); tinta.blur(); focusSel(); }
     return;
   }
   if (tinta.matches('#panou [data-k="reex"]')) {
