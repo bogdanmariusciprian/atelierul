@@ -95,7 +95,21 @@ svg.ic { width: 16px; height: 16px; flex: none; }
 .stare-salvare {
   margin-left: auto; display: flex; align-items: center; gap: 7px;
   color: var(--sters); font-size: 12.5px; white-space: nowrap;
+  border: 0; background: none; padding: 5px 9px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 12.5px;
 }
+.stare-salvare:hover { background: var(--suprafata-2); color: var(--text, #222); }
+.stare-salvare .varsta { color: var(--sters-2); }
+@keyframes pulseaza { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.6); opacity: .55; } }
+.stare-salvare.salvez .bulina { animation: pulseaza 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .stare-salvare.salvez .bulina { animation: none; } }
+.meniu-salvare { width: 320px; padding: 12px 14px; }
+.meniu-salvare .meniu-cap { margin: 0 0 8px; white-space: normal; max-width: none; }
+.ms-rand { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--linie); font-size: 13px; }
+.ms-rand span { color: var(--sters); }
+.ms-rand b { font-weight: 600; text-align: right; }
+.ms-eroare { margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; background: #fdecec; color: var(--rosu); font-size: 12.5px; line-height: 1.4; }
+.ms-butoane { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.meniu .ms-butoane button { width: auto; padding: 5px 12px; border: 1px solid var(--linie-tare); border-radius: 8px; font-size: 12.5px; font-weight: 600; }
 .stare-salvare .bulina { width: 8px; height: 8px; border-radius: 50%; background: var(--nuse); }
 .stare-salvare.ok .bulina { background: var(--cat); }
 .stare-salvare.salvez .bulina { background: var(--verif); }
@@ -316,6 +330,11 @@ svg.ic { width: 16px; height: 16px; flex: none; }
   background: #fff8eb; border-bottom: 1px solid #f3dfb8; color: #6b4a0c;
 }
 .aviz .btn { height: 30px; }
+.aviz .btn--ic { width: 30px; padding: 0; justify-content: center; }
+table.tabel-comp { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.tabel-comp th, table.tabel-comp td { padding: 6px 8px; border-bottom: 1px solid var(--linie); vertical-align: middle; }
+table.tabel-comp th { text-align: center; color: var(--sters); font-size: 12px; font-weight: 600; }
+table.tabel-comp td.num { text-align: center; }
 
 /* ---------- zona de lucru ---------- */
 .lucru {
@@ -868,6 +887,7 @@ td.c .val.st-u .cif, td.c .txt.st-u, .mare-nota .cifra.st-u, .nota-m .m-v.st-u, 
 .lista-mica li.cu-obs { flex-wrap: wrap; row-gap: 2px; }
 .lista-mica .butoane-copie { display: flex; gap: 14px; flex: none; }
 .lista-mica .butoane-copie button { color: var(--accent-tare); font-weight: 600; }
+.lista-mica .et-auto { display: inline-block; padding: 0 6px; border-radius: 99px; background: var(--accent-fin); color: var(--accent-tare); font-size: 11px; font-weight: 600; }
 /* Copiile din bază: rândul nu iese din fereastră; textul lung trece pe rândul următor, butoanele rămân la vedere. */
 .lista-mica { grid-template-columns: minmax(0, 1fr); }
 #copiiCont li { align-items: center; }
@@ -1205,7 +1225,7 @@ body.inchis .lucru { grid-template-columns: minmax(0, 1fr); }
     <input id="cauta" type="search" placeholder="Caută un elev" autocomplete="off" aria-label="Caută un elev" aria-controls="rezultate">
     <div class="rezultate" id="rezultate" role="listbox" hidden></div>
   </div>
-  <div class="stare-salvare" id="stareSalvare" role="status"><span class="bulina"></span><span class="text">…</span></div>
+  <button class="stare-salvare" id="stareSalvare" type="button" popovertarget="meniuSalvare" title="Unde sunt notele: în acest browser, în cont, copia de siguranță"><span class="bulina" aria-hidden="true"></span><span class="text" role="status">…</span><span class="varsta" aria-hidden="true"></span></button>
   <div class="actiuni">
     <button class="btn" id="bImport" type="button">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
@@ -1234,6 +1254,7 @@ body.inchis .lucru { grid-template-columns: minmax(0, 1fr); }
   <button type="button" class="pastreaza" data-act-copie="fa">Păstrează copia</button>
   <span class="ajutor"><kbd>Enter</kbd> păstrează · <kbd>Esc</kbd> renunță</span>
 </div>
+<div class="meniu meniu-salvare" id="meniuSalvare" popover aria-label="Salvarea"></div>
 <div class="meniu" id="meniuFisier" popover>
   <button type="button" data-meniu="deschide"><span><b>Deschide un fișier de note</b><small>Un .json salvat de catalog (de exemplu, cel din Google Drive). Ia locul notelor de acum; se poate anula.</small></span></button>
   <hr>
@@ -1366,7 +1387,7 @@ const S = {
   redo: [],
   instantaneuInAsteptare: null,
   deschis: false,
-  salvare: { t: null, stare: "local", text: "", inAsteptare: false },
+  salvare: { t: null, stare: "local", text: "", inAsteptare: false, aiciLa: 0, contLa: 0, motiv: "" },
 };
 
 /* ---------- unelte mici ---------- */
@@ -1848,12 +1869,106 @@ const LISTE_SETARI = new Set(["motive"]);
 const faraGoluri = (k, v) => (v === null || v === "" || (Array.isArray(v) && !v.length && !LISTE_SETARI.has(k)) ? undefined : v);
 const deScris = (spatii) => JSON.stringify(S.date, faraGoluri, spatii);
 function instantaneu() { return deScris(); }
-function seteazaStareSalvare(stare, text) {
+/* Starea salvării, cu vârsta ei („Salvat în cont · acum 3 s”), care îmbătrânește singură (7 dec. 2026).
+   „Salvat în cont” poartă ora variantei din cont pe care o știe browserul (cheia versiunii). motiv: de ce
+   n-a mers, pentru panoul care se deschide la clic. */
+function seteazaStareSalvare(stare, text, motiv = "") {
   S.salvare.stare = stare;
+  S.salvare.text = text;
+  if (stare === "eroare") S.salvare.motiv = motiv || S.salvare.motiv;
+  else S.salvare.motiv = "";
+  if (stare === "ok" && /^Salvat în cont/.test(text)) {
+    let v = 0;
+    try { v = Date.parse(localStorage.getItem(CHEIE_VERSIUNE) || "") || 0; } catch { /* nimic */ }
+    S.salvare.contLa = Math.min(Date.now(), v || Date.now());
+  }
   const el = $("#stareSalvare");
   el.className = "stare-salvare " + stare;
   $(".text", el).textContent = text;
+  arataVarstaSalvarii();
+  if ($("#meniuSalvare").matches?.(":popover-open")) umpleMeniuSalvare();
 }
+/* „chiar acum”, „acum 12 s”, „acum 5 min”, „azi la 10:42”, „ieri la 18:20”, „5 dec. la 9:03”. */
+function cateva(t) {
+  const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+  if (s < 5) return "chiar acum";
+  if (s < 60) return `acum ${s} s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `acum ${m} min`;
+  const o = new Date(t), p = (x) => String(x).padStart(2, "0");
+  const ieri = new Date(Date.now() - 864e5);
+  const zi = o.toDateString() === new Date().toDateString() ? "azi" : o.toDateString() === ieri.toDateString() ? "ieri" : `${o.getDate()} ${LUNI[o.getMonth()]}`;
+  return `${zi} la ${o.getHours()}:${p(o.getMinutes())}`;
+}
+/* „azi, la 10:42”, „ieri”, „acum 9 zile” (pentru copii). */
+function zileDe(iso) {
+  const o = new Date(iso);
+  if (isNaN(o)) return "";
+  const zi = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const n = Math.round((zi(new Date()) - zi(o)) / 864e5);
+  if (n <= 0) return `azi, la ${o.getHours()}:${String(o.getMinutes()).padStart(2, "0")}`;
+  if (n === 1) return "ieri";
+  return `acum ${plural(n, "zi", "zile")}`;
+}
+function varstaSalvarii() {
+  const s = S.salvare;
+  const t = s.stare === "ok" && /^Salvat în cont/.test(s.text) ? s.contLa : s.stare === "local" && /^(Salvat|Probă: doar)/.test(s.text) ? s.aiciLa : 0;
+  return t ? cateva(t) : "";
+}
+function arataVarstaSalvarii() {
+  const x = $("#stareSalvare .varsta");
+  if (!x) return;
+  const v = varstaSalvarii();
+  const txt = v ? `· ${v}` : "";
+  if (x.textContent !== txt) x.textContent = txt;
+}
+setInterval(arataVarstaSalvarii, 1000);
+/* Panoul de la clic pe starea salvării: unde sunt notele, ultima copie de siguranță, ce n-a mers. */
+function umpleMeniuSalvare() {
+  const m = $("#meniuSalvare"), s = S.salvare;
+  const rand = (et, val, id = "") => `<div class="ms-rand"><span>${et}</span><b${id ? ` id="${id}"` : ""}>${val}</b></div>`;
+  const netrimis = Cont.netrimis();
+  const aici = VEZI ? "doar de văzut" : s.aiciLa ? `salvat ${cateva(s.aiciLa)}` : S.date ? "nimic schimbat încă" : "nimic încă";
+  const cont = PROBA ? "nu, e o probă" : VEZI ? "–" : !Cont.pornit ? (navigator.onLine ? "fără legătură cu contul" : "fără internet") : s.stare === "salvez" ? "se trimite…" : netrimis ? "încă netrimis" : s.contLa ? `salvat ${cateva(s.contLa)}` : "–";
+  const reincerc = !PROBA && !VEZI && (s.stare === "eroare" || netrimis || !Cont.pornit);
+  m.innerHTML = `<p class="meniu-cap">Unde sunt notele tale</p>
+    ${rand("În acest browser", aici)}${rand("În cont", cont)}
+    ${VEZI ? "" : rand("Ultima copie de siguranță", Cont.copiiDinCont ? "se caută…" : PROBA ? "–" : "doar în acest browser", "msCopie")}
+    ${s.stare === "eroare" ? `<p class="ms-eroare"><b>${esc(s.text)}.</b>${s.motiv ? ` ${esc(s.motiv)}` : ""}</p>` : ""}
+    ${VEZI || PROBA ? "" : `<div class="ms-butoane"><button type="button" data-ms="copie">Fă o copie acum</button>${reincerc ? '<button type="button" data-ms="reincearca">Încearcă acum</button>' : ""}</div>`}`;
+  if (Cont.copiiDinCont) {
+    Cont.copiiDinCont().then((l) => {
+      const x = $("#msCopie");
+      if (!x) return;
+      const ult = l[0];
+      x.textContent = ult ? `${zileDe(ult.facut)}${ult.automata ? " (automată)" : ""}` : "niciuna încă";
+      x.title = ult ? `${cand(ult.facut)} · ${ult.motiv}` : "";
+    }, () => { const x = $("#msCopie"); if (x) x.textContent = "nu am putut afla"; });
+  }
+}
+$("#meniuSalvare").addEventListener("beforetoggle", (e) => {
+  if (e.newState !== "open") return;
+  const r = $("#stareSalvare").getBoundingClientRect();
+  const m = $("#meniuSalvare");
+  m.style.top = `${r.bottom + 6}px`;
+  m.style.right = `${Math.max(8, document.documentElement.clientWidth - r.right)}px`;
+  umpleMeniuSalvare();
+});
+$("#meniuSalvare").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-ms]");
+  if (!b) return;
+  if (b.dataset.ms === "copie") {
+    b.disabled = true;
+    await facCopie("");
+    umpleMeniuSalvare();
+  } else if (b.dataset.ms === "reincearca") {
+    salveazaAcum();
+    if (Cont.reincearca) Cont.reincearca();
+    else if (Cont.legaContul) await Cont.legaContul();
+    umpleMeniuSalvare();
+  }
+});
+window.addEventListener("offline", () => { if (S.deschis && !PROBA && !VEZI) seteazaStareSalvare("local", "Salvat aici; ajunge în cont când revine internetul"); });
 function salveazaCurand() {
   if (VEZI) return;
   clearTimeout(S.salvare.t);
@@ -1867,6 +1982,7 @@ async function salveaza() {
   S.salvare.inAsteptare = false;
   S.date.salvatLa = new Date().toISOString();
   const inBrowser = scrieInBrowser(deScris());
+  if (inBrowser) S.salvare.aiciLa = Date.now();
   if (!PROBA) { try { localStorage.setItem(CHEIE_NETRIMIS, "1"); } catch { /* nimic */ } }
   if (!inBrowser) seteazaStareSalvare("eroare", "Browserul nu mai are loc");
   else if (PROBA) seteazaStareSalvare("local", "Probă: doar în acest browser");
@@ -2115,6 +2231,7 @@ function copiaDeVazut() {
 }
 function arataAviz() {
   const av = $("#aviz");
+  if (S.conflict && S.deschis) { avizConflict(S.conflict.text, S.conflict.json); return; }
   if (VEZI && S.deschis) {
     const v = copiaDeVazut();
     av.innerHTML = `<span><b>${esc(v?.titlu || "Copie de siguranță")}</b>${v?.nota ? ` · ${esc(v.nota)}` : ""}. Aici doar te uiți: nimic nu se poate schimba.</span>`;
@@ -2906,6 +3023,9 @@ function panouAjutor() {
       <li><b>TSU (evaluare cu subiect unic)</b>: la „+ Evaluare”, alegi felul „Evaluare cu subiect unic (TSU)”; primește singură numele TSU1, TSU2. Coloanele TSU stau mereu la capăt, lângă „Media”, iar notele lor sunt mai mari, îngroșate și înclinate. Intră în medie ca orice notă.</li>
       <li><b>Numele elevilor</b>: clic pe capul coloanei „Elev”. În dreapta îi ai pe toți, de scris pe loc (<kbd>Enter</kbd> trece la următorul). Când schimbi un nume, tabelul se pune în ordine alfabetică, după regulile limbii române (a, ă, â … s, ș, t, ț): întâi numele de familie, apoi prenumele. Lângă fiecare nume alegi băiat ori fată, ca în raport să scrie „Elevul” ori „Eleva” (încă un clic îl lasă neales, și atunci scrie „Elevul(a)”). „Gata” păstrează pe loc și te duce înapoi în tabel. Numele îl poți schimba și din panoul unei note: clic pe numele de sus, scrii, apoi <kbd>Enter</kbd> te duce înapoi la notă.</li>
       <li><b>ReExaminare</b>: în panoul notei, la „+ Puncte doar pentru acest elev”, alegi „reExaminare” și scrii nota nouă. Ea ia locul notei de la evaluare (ce era înainte apare tăiat, nu se mai adună), iar punctele puse de acum încolo („+ Puncte la reExaminare”) se adaugă ori se scad din ea. Creionul o schimbă, × o scoate, cu punctele ei.</li>
+      <li><b>Salvarea</b>: sus scrie unde e salvat și de când („Salvat în cont · acum 3 s”); cât se trimite, punctul pulsează. Un clic acolo arată ce e în acest browser și ce e în cont, când s-a făcut ultima copie de siguranță („Fă o copie acum”) și, dacă n-a mers, de ce, cu „Încearcă acum”.</li>
+      <li><b>Copii automate</b>: baza site-ului face singură o copie în fiecare zi în care lucrezi (cum era catalogul înainte de prima schimbare) și una înainte de o schimbare mare. În Fișier → Copii de siguranță le alegi cu „Făcute de mine” ori „Automate”.</li>
+      <li><b>Pe două calculatoare</b>: ce scrii pe unul apare pe celălalt în câteva clipe, cu nota schimbată luminată. Dacă s-a scris deodată pe amândouă, sus rămâne un aviz cu „Vezi cealaltă” și „Compară” (notele care diferă, cu „Pune-o pe aceea”).</li>
       <li><b>Trec în catalog, pe ecran mare</b>: din Panou, din panoul evaluării ori din „Despre clasă”. Un elev odată, cu numele și nota mari; <kbd>Spațiu</kbd> o face trecută și merge mai departe, <kbd>←</kbd> înapoi, <kbd>→</kbd> sare peste, <kbd>Esc</kbd> închide. Pe evaluări ori pe elevi (cu toate notele lui), o evaluare, o clasă ori tot.</li>
       <li><b>Raport pentru câțiva elevi</b>: în lista numelor (clic pe capul „Elev”) bifezi elevii ori alegi „Media sub 5”, apoi „Raport PDF pentru N elevi”: un singur PDF, câte o pagină pe elev. Merge și cu notele alese în tabel („Raport PDF pentru cei N elevi”). În fereastra raportului, ◀ ▶ trec la alt elev, cu aceleași alegeri.</li>
       <li><b>Ce notă îi trebuie</b>: în panoul elevului, sub note, ce notă îi trebuie la următoarea ca media să ajungă la 5, 7 ori 9.</li>
@@ -5126,7 +5246,8 @@ function deschideCopii() {
   const inCont = !!Cont.copiiDinCont;
   d.innerHTML = `<div class="d-cap"><h2 id="dialogTitlu">Copii de siguranță</h2></div><div class="d-corp">
       ${inCont ? `<h3>În baza site-ului</h3>
-      <p>Cele făcute cu butonul „Copie de siguranță”, de sus, cu nota scrisă atunci. Stau în baza site-ului, în contul tău, nu în browser: le vezi de pe orice dispozitiv. Cu „Vezi” deschizi una doar ca să te uiți, fără să schimbi ceva; dacă o readuci, o poți anula cu <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</p>
+      <p>Cele făcute cu butonul „Copie de siguranță”, de sus, cu nota scrisă atunci, și cele automate: baza site-ului face singură una pe zi (cum era catalogul înainte de prima schimbare a zilei) și încă una înainte de o schimbare mare, când dispare o clasă ori se pierd dintr-odată multe note. Tot automat ajunge aici și varianta lăsată deoparte când s-a lucrat deodată pe două dispozitive. Stau în contul tău, nu în browser: le vezi de pe orice dispozitiv. Cu „Vezi” deschizi una doar ca să te uiți, fără să schimbi ceva; dacă o readuci, o poți anula cu <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</p>
+      <div class="seg" role="group" aria-label="Care copii" id="copiiFiltru" style="margin-bottom:8px">${[["toate", "Toate"], ["mana", "Făcute de mine"], ["auto", "Automate"]].map(([v, x]) => `<button type="button" data-dialog="copii-filtru" data-v="${v}" aria-pressed="${(S.ui.copiiFiltru || "toate") === v}">${x}</button>`).join("")}</div>
       <ul class="lista-mica" id="copiiCont"><li><span>Se aduc din cont…</span></li></ul>
       <h3>Și în acest browser</h3>` : ""}
       <p>În fiecare zi în care lucrezi, păstrez în acest browser cum arătau datele la începutul zilei. Tot aici pun și varianta lăsată deoparte când s-a lucrat deodată aici și pe alt dispozitiv${inCont ? ", și copiile făcute cu butonul când nu era legătură cu contul" : ", și copiile făcute cu butonul"}.${inCont ? "" : " Dacă readuci una, o poți anula cu <kbd>Ctrl</kbd>+<kbd>Z</kbd>."}</p>
@@ -5137,11 +5258,19 @@ function deschideCopii() {
   d._copii = copii;
   if (inCont) {
     const pune = (html) => { const u = $("#copiiCont"); if (u && d.open) u.innerHTML = html; };
-    Cont.copiiDinCont().then((l) => pune(l.length
-      ? l.map((x) => `<li><span title="${esc(x.motiv)}">${cand(x.facut)} · ${esc(x.motiv)}</span><span class="butoane-copie"><button type="button" data-dialog="vezi-cont" data-id="${x.id}" data-cand="${esc(cand(x.facut))}" data-nota="${esc(x.motiv)}" title="Deschide copia, doar ca să te uiți">Vezi</button><button type="button" data-dialog="copie-cont" data-id="${x.id}" data-cand="${esc(cand(x.facut))}">Readu</button><button type="button" data-dialog="copie-cont-descarca" data-id="${x.id}">Descarcă</button></span></li>`).join("")
-      : "<li><span>Încă nu e nicio copie în cont. O faci cu butonul „Copie de siguranță”, de sus.</span></li>"),
+    Cont.copiiDinCont().then((l) => { d._copiiCont = l; pune(randuriCopiiCont(l)); },
     (e) => { console.warn("copiile din cont:", e); pune("<li><span>Nu am putut aduce copiile din cont. Mai încearcă puțin mai târziu.</span></li>"); });
   }
+}
+/* Lista copiilor din cont, după filtrul „Toate / Făcute de mine / Automate”. */
+function randuriCopiiCont(toate) {
+  const f = S.ui.copiiFiltru || "toate";
+  const l = toate.filter((x) => f === "toate" || (f === "auto") === !!x.automata);
+  return l.length
+      ? l.map((x) => `<li><span title="${esc(x.motiv)}">${cand(x.facut)} · ${x.automata ? '<small class="et-auto">automată</small> ' : ""}${esc(x.motiv)}</span><span class="butoane-copie"><button type="button" data-dialog="vezi-cont" data-id="${x.id}" data-cand="${esc(cand(x.facut))}" data-nota="${esc(x.motiv)}" title="Deschide copia, doar ca să te uiți">Vezi</button><button type="button" data-dialog="copie-cont" data-id="${x.id}" data-cand="${esc(cand(x.facut))}">Readu</button><button type="button" data-dialog="copie-cont-descarca" data-id="${x.id}">Descarcă</button></span></li>`).join("")
+      : f === "auto" ? "<li><span>Încă nu e nicio copie automată. Prima se face la prima schimbare de azi.</span></li>"
+      : f === "mana" ? "<li><span>Încă nu ai făcut nicio copie cu butonul „Copie de siguranță”.</span></li>"
+      : "<li><span>Încă nu e nicio copie în cont. O faci cu butonul „Copie de siguranță”, de sus.</span></li>";
 }
 
 /* ---------- evenimente ---------- */
@@ -5431,6 +5560,9 @@ function actiune(act, btn) {
       return;
     }
     case "reincarca": salveazaAcum(); location.reload(); return;
+    case "conflict-vezi": if (S.conflict?.json) deschideVedere(S.conflict.json, "Varianta lăsată deoparte", S.conflict.text); return;
+    case "conflict-compara": deschideComparatia(); return;
+    case "conflict-inchide": S.conflict = null; delete $("#aviz").dataset.conflict; arataAviz(); return;
     case "raport": deschideRaport(cl, el); return;
     case "trecere": {
       const sc = btn?.dataset.scop;
@@ -5542,6 +5674,23 @@ document.addEventListener("click", (e) => {
       fa(`Am readus copia din ${fmtData(b.dataset.z.slice(0, 10))} ${b.dataset.z.slice(0, 4)}.`, () => { S.date = normalizeaza(JSON.parse(json)); }, { toastAnulare: true });
       alegeClasaImplicita(); randeaza();
       d.close();
+    }
+    else if (a === "comp-ia") {
+      const [c, e, l] = b.dataset.k.split("|");
+      const y = d._alta?.clase.find((x) => x.id === c), x = S.date.clase.find((q) => q.id === c);
+      if (!x || !y) return;
+      const el = x.elevi.find((q) => q.id === l), ev = x.evaluari.find((q) => q.id === e);
+      fa(`Am pus nota lui ${el?.nume || "elevului"} la „${ev?.titlu || ""}” din cealaltă variantă.`, () => {
+        const n = y.note[e]?.[l];
+        if (n) (x.note[e] ||= {})[l] = structuredClone(n);
+        else if (x.note[e]) delete x.note[e][l];
+      }, { toastAnulare: true });
+      b.replaceWith(Object.assign(document.createElement("span"), { textContent: "pusă" }));
+    }
+    else if (a === "copii-filtru") {
+      S.ui.copiiFiltru = b.dataset.v;
+      $$("#copiiFiltru button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      if (d._copiiCont) $("#copiiCont").innerHTML = randuriCopiiCont(d._copiiCont);
     }
     else if (a === "vezi") {
       const json = d._copii?.[b.dataset.z];
@@ -6478,6 +6627,7 @@ function deschideCatalogul() {
   }
   randeaza();
   arataAviz();
+  S.salvare.aiciLa = Date.parse(S.date?.salvatLa || "") || 0;
   if (VEZI) seteazaStareSalvare("local", "Copie, doar de văzut");
   else if (PROBA) seteazaStareSalvare("local", S.date ? "Probă: doar în acest browser" : "Probă: nimic salvat încă");
   else seteazaStareSalvare("local", "Salvat în acest browser");
@@ -6521,16 +6671,29 @@ const Cont = {
     if ((S.date?.salvatLa || "") === salvatLa) { try { localStorage.removeItem(CHEIE_NETRIMIS); } catch { /* nimic */ } }
   },
   /* Varianta din cont ia locul celei de aici (anularea pornește de la ea). */
-  incarca(d, mesaj) {
+  incarca(d, mesaj, { dinAlt = false } = {}) {
     if (!S.deschis) return;
+    const vechi = S.date, loc = locSel();
+    const a = document.activeElement;
+    const inGrila = !a || a === document.body || a.matches?.("td.c");
     S.date = normalizeaza(d);
     S.undo = []; S.redo = [];
     alegeClasaImplicita();
+    puneLoc(loc);
+    const ce = vechi ? descrieSchimbarea(vechi, S.date) : { text: "" };
+    jurnalDinAfara?.("de pe alt dispozitiv");
     randeaza();
+    if (inGrila && S.ui.vedere === "clasa") focusSel();
+    lumineaza(ce);
     scrieInBrowser(deScris());
+    S.salvare.aiciLa = Date.now();
     try { localStorage.removeItem(CHEIE_NETRIMIS); } catch { /* nimic */ }
-    if (mesaj) toast(mesaj);
+    if (dinAlt && vechi) { if (ce.text) toast(`De pe alt dispozitiv: ${ce.text}.`); }
+    else if (mesaj) toast(mesaj);
   },
+  /* S-a lucrat deodată pe două dispozitive: avizul rămâne sus, cu „Vezi cealaltă” și „Compară”. */
+  conflict: (text, json) => avizConflict(text, json),
+  liber: () => liberDeLegat(),
   /* Ieșirea din cont: catalogul nu rămâne în browser, dacă tot ce e aici a ajuns în cont. */
   uita() {
     if (Cont.netrimis()) return false;
@@ -6553,6 +6716,65 @@ const Cont = {
    nu ai nimic deschis (nicio notă în scris, niciun câmp, nicio fereastră), ca o variantă venită de pe alt
    calculator să nu-ți schimbe tabelul sub mână. */
 const liberDeLegat = () => !S.ui.editeaza && !$("dialog[open]") && !document.activeElement?.matches?.("#panou input, #panou textarea, #panou select, #panou camp-bogat");
+let jurnalDinAfara = null;
+/* Conflictul: varianta lăsată deoparte (json) rămâne la îndemână până închizi avizul. */
+function avizConflict(text, json) {
+  S.conflict = { text, json };
+  const av = $("#aviz");
+  av.dataset.conflict = "1";
+  av.innerHTML = `<span><b>S-a lucrat deodată pe două dispozitive.</b> ${esc(text)}</span>
+    <button class="btn" type="button" data-act="conflict-vezi">Vezi cealaltă</button><button class="btn" type="button" data-act="conflict-compara">Compară</button>
+    <button class="btn btn--ic" type="button" data-act="conflict-inchide" aria-label="Închide avizul" title="Închide avizul (varianta rămâne în Copii de siguranță)">×</button>`;
+  av.hidden = false;
+}
+/* „Compară”: notele care diferă între ce e aici și varianta lăsată deoparte; „Pune-o pe aceea” o ia de acolo. */
+function deschideComparatia() {
+  const C = S.conflict;
+  if (!C?.json || !S.date) return;
+  let alta;
+  try { alta = normalizeaza(JSON.parse(C.json)); } catch { toast("Varianta cealaltă nu se poate citi."); return; }
+  const randuri = [];
+  let alte = 0;
+  const A = new Map(S.date.clase.map((c) => [c.id, c]));
+  for (const y of alta.clase) {
+    const x = A.get(y.id);
+    if (!x) { alte++; continue; }
+    for (const ev of y.evaluari) {
+      const evAici = x.evaluari.find((e) => e.id === ev.id);
+      if (!evAici) { alte++; continue; }
+      if (canon({ ...evAici }) !== canon({ ...ev })) alte++;
+      const nx = x.note[ev.id] || {}, ny = y.note[ev.id] || {};
+      for (const elId of new Set([...Object.keys(nx), ...Object.keys(ny)])) {
+        if (canon(nx[elId]) === canon(ny[elId])) continue;
+        const el = x.elevi.find((e) => e.id === elId) || y.elevi.find((e) => e.id === elId);
+        const poate = x.elevi.some((e) => e.id === elId);
+        randuri.push({ cl: x, ev: evAici, el, poate, aici: textNotaScurt(nx[elId], evAici), acolo: textNotaScurt(ny[elId], ev), k: `${x.id}|${ev.id}|${elId}` });
+      }
+    }
+    for (const el of y.elevi) { const e = x.elevi.find((q) => q.id === el.id); if (!e || canon(e) !== canon(el)) alte++; }
+  }
+  for (const x of S.date.clase) if (!alta.clase.some((c) => c.id === x.id)) alte++;
+  const d = $("#dialog");
+  d._alta = alta;
+  d.innerHTML = `<div class="d-cap"><h2 id="dialogTitlu">Compară cele două variante</h2></div><div class="d-corp">
+      <p>„Aici” e varianta care a rămas în catalog; „Cealaltă” e cea lăsată deoparte. „Pune-o pe aceea” ia nota de acolo; se poate anula cu <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</p>
+      ${randuri.length ? `<table class="tabel-comp"><thead><tr><th>Clasa</th><th>Elevul</th><th>Evaluarea</th><th>Aici</th><th>Cealaltă</th><th></th></tr></thead><tbody>${randuri.map((r) => `<tr><td class="num">${esc(r.cl.nume)}</td><td>${esc(r.el?.nume || "")}</td><td>${esc(r.ev.titlu)}</td><td class="num">${r.aici}</td><td class="num">${r.acolo}</td><td class="num">${r.poate ? `<button class="mini" type="button" data-dialog="comp-ia" data-k="${r.k}">Pune-o pe aceea</button>` : ""}</td></tr>`).join("")}</tbody></table>` : "<p><b>Notele sunt la fel în amândouă.</b></p>"}
+      ${alte ? `<p class="nota-mica" style="margin-top:10px">Mai sunt diferențe și la clase, evaluări ori elevi (${alte}); le vezi cu „Vezi cealaltă”.</p>` : ""}
+    </div><div class="d-subsol"><button class="btn" type="button" data-act="conflict-vezi">Vezi cealaltă</button><button class="btn btn--plin" type="button" data-dialog="inchide">Gata</button></div>`;
+  if (!d.open) d.showModal();
+  d.onchange = null;
+}
+/* „8”, „8 (trecută)”, „abs”, „3 note”, „–”. */
+function textNotaScurt(n, ev) {
+  if (!n) return "–";
+  if (ev.tip === "notite") return n.txt ? esc(String(n.txt).slice(0, 40)) : "–";
+  if (ev.tip === "multe") return plural((n.lista || []).length, "notă", "note");
+  if (n.st === "absent") return "abs";
+  const f = finala(n, ev);
+  if (f == null) return n.obs ? "doar observații" : "–";
+  const c = deTrecut(f);
+  return `${c}${r2(f) !== c ? ` <small class="nota-mica">(${fmt(f)})</small>` : ""}${n.cat === "trecuta" ? " ✓" : ""}`;
+}
 function avizLegatura(text, reincarca = false) {
   const av = $("#aviz");
   if (!text) { if (av.dataset.legatura) { delete av.dataset.legatura; arataAviz(); } return; }
@@ -6630,7 +6852,14 @@ window.atelierEvaluari = { importaDinBuffer, stare: () => S, citesteScris, cont:
     function faraLegatura(e) {
       const retea = !navigator.onLine || e instanceof TypeError || /fetch|network|load failed/i.test(e?.message || "");
       if (retea) C.stare("local", "Salvat aici; ajunge în cont când revine internetul");
-      else { C.stare("eroare", "Nu am putut trimite în cont"); console.warn("catalog:", e); }
+      else {
+        const m = String(e?.message || "");
+        const motiv = e?.code === "42501" || /row-level|permission/i.test(m) ? "Contul cu care ești pe site nu are voie să scrie în catalog."
+          : /jwt|expired|token/i.test(m) ? "Sesiunea din cont a expirat; intră din nou în cont pe site, apoi „Încearcă acum”."
+          : m ? `Răspunsul bazei: ${m}` : "";
+        C.stare("eroare", "Nu am putut trimite în cont", motiv);
+        console.warn("catalog:", e);
+      }
       clearTimeout(reincerc);
       reincerc = setTimeout(() => { if (C.deschis()) inCoada(() => potriveste()); }, 30000);
     }
@@ -6656,15 +6885,21 @@ window.atelierEvaluari = { importaDinBuffer, stare: () => S, citesteScris, cont:
       const dinCont = r.data;
       if (C.netrimis() && C.areDate()) {
         /* S-a lucrat și aici, și acolo: rămâne varianta salvată mai târziu. */
+        /* Varianta lăsată deoparte ajunge și în cont, printre copiile automate (#34). */
+        const deoparte = (json, cum) => { C.pastreazaCopie(json, cum); C.copieInCont(JSON.parse(json), `Varianta ${cum === "cont" ? "din cont" : "de pe acest dispozitiv"}, lăsată deoparte când s-a lucrat deodată pe două dispozitive`, true).catch((e) => console.warn("copie automată:", e)); };
         if (C.salvatLa() >= (dinCont.date?.salvatLa || "")) {
-          C.pastreazaCopie(JSON.stringify(dinCont.date), "cont");
+          const json = JSON.stringify(dinCont.date);
+          deoparte(json, "cont");
           pune(C.cheieVersiune, dinCont.actualizat);
-          return trimite("S-a lucrat și pe alt dispozitiv. Am păstrat ce e aici, fiindcă e mai nou; cealaltă variantă e în Fișier → Copii de siguranță.", adanc);
+          C.conflict("Am păstrat ce e aici, fiindcă e mai nou; cealaltă variantă e și în Fișier → Copii de siguranță.", json);
+          return trimite("", adanc);
         }
-        C.pastreazaCopie(C.json(), "aici");
-        C.incarca(dinCont.date, "S-a lucrat și pe alt dispozitiv. Am adus varianta de acolo, fiindcă e mai nouă; ce era aici e în Fișier → Copii de siguranță.");
+        const json = C.json();
+        deoparte(json, "aici");
+        C.incarca(dinCont.date, "");
+        C.conflict("Am adus varianta de pe celălalt, fiindcă e mai nouă; ce era aici e și în Fișier → Copii de siguranță.", json);
       } else {
-        C.incarca(dinCont.date, C.areDate() ? "Am adus notele schimbate pe alt dispozitiv." : "");
+        C.incarca(dinCont.date, "", { dinAlt: C.areDate() });
       }
       pune(C.cheieVersiune, dinCont.actualizat);
       C.stare("ok", "Salvat în cont");
@@ -6707,13 +6942,13 @@ window.atelierEvaluari = { importaDinBuffer, stare: () => S, citesteScris, cont:
     };
     /* Copiile de siguranță din cont (0125, 0126): le face butonul „Copie de siguranță”; le arată „Copii de siguranță”. */
     const COPII = "catalog_note_copii";
-    C.copieInCont = async (date, nota = "") => {
-      const r = await supabase.from(COPII).insert({ motiv: nota || "Făcută cu butonul „Copie de siguranță”", date }).select("id, facut").single();
+    C.copieInCont = async (date, nota = "", automata = false) => {
+      const r = await supabase.from(COPII).insert({ motiv: nota || "Făcută cu butonul „Copie de siguranță”", date, automata }).select("id, facut").single();
       if (r.error) throw r.error;
       return r.data;
     };
     C.copiiDinCont = async () => {
-      const r = await supabase.from(COPII).select("id, facut, motiv").order("id", { ascending: false }).limit(40);
+      const r = await supabase.from(COPII).select("id, facut, motiv, automata").order("id", { ascending: false }).limit(150);
       if (r.error) throw r.error;
       return r.data || [];
     };
@@ -6727,6 +6962,32 @@ window.atelierEvaluari = { importaDinBuffer, stare: () => S, citesteScris, cont:
       if (document.visibilityState === "visible" && C.deschis()) inCoada(() => potriveste());
     });
     window.addEventListener("online", () => { if (C.deschis()) inCoada(() => potriveste()); });
+    C.reincearca = () => { if (C.deschis()) inCoada(() => potriveste()); };
+
+    /* Pe loc (#32, 7 dec. 2026): baza anunță orice schimbare a catalogului (0127); dacă nu e a noastră,
+       o aduc imediat ce nu ai nimic deschis (nicio notă în scris, niciun câmp, nicio fereastră). */
+    let asteaptaLiber = null;
+    const aceeasi = (a, b) => !!a && !!b && Date.parse(a) === Date.parse(b);
+    const laSchimbareInCont = (p) => {
+      if (aceeasi(p?.new?.actualizat, ia(C.cheieVersiune))) return;
+      clearInterval(asteaptaLiber);
+      const incearca = () => {
+        if (!C.deschis()) { clearInterval(asteaptaLiber); return; }
+        if (!C.liber()) return;
+        clearInterval(asteaptaLiber);
+        inCoada(() => potriveste());
+      };
+      asteaptaLiber = setInterval(incearca, 400);
+      incearca();
+    };
+    let canal = null;
+    const asculta = () => {
+      if (canal) return;
+      canal = supabase.channel("catalog-note")
+        .on("postgres_changes", { event: "*", schema: "public", table: TABEL }, laSchimbareInCont)
+        .subscribe((st) => { if (st === "SUBSCRIBED") inCoada(() => potriveste()); });
+    };
+    const nuMaiAsculta = () => { if (canal) { supabase.removeChannel(canal); canal = null; } };
 
     const nuEProfesorul = (sesiune) => {
       C.uita();
@@ -6752,10 +7013,11 @@ window.atelierEvaluari = { importaDinBuffer, stare: () => S, citesteScris, cont:
       C.deschide();
       C.stare("salvez", "Se potrivește cu contul…");
       await inCoada(() => potriveste());
+      asculta();
     }
 
     supabase.auth.onAuthStateChange((ev) => {
-      if (ev === "SIGNED_OUT") setTimeout(() => nuEProfesorul(null), 0);
+      if (ev === "SIGNED_OUT") { nuMaiAsculta(); setTimeout(() => nuEProfesorul(null), 0); }
     });
     await verificaContul();
     return true;
