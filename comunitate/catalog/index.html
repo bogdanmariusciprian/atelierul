@@ -452,6 +452,9 @@ td.media { font-weight: 600; color: var(--cerneala); font-size: 13.5px; }
 .obs-comune .x { flex: none; width: 24px; height: 24px; border: 0; border-radius: 50%; background: none; color: var(--sters); font-size: 16px; line-height: 1; cursor: pointer; }
 .obs-comune .x:hover { background: var(--rosu-fin); color: var(--rosu); }
 .obs-comune + .ajutor { display: block; margin-top: 6px; }
+/* Notele alese: aceeași stare în catalog la toate (7 dec. 2026). */
+.cat-multi-acum { margin: 8px 0 0; font-size: 12.5px; color: var(--sters); }
+.p-sec > .lamurire { margin: -2px 0 8px; font-size: 13px; color: var(--sters); }
 .lista-nume { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
 .lista-nume li { display: flex; align-items: center; gap: 6px; }
 .lista-nume camp-bogat { flex: 1; min-width: 0; }
@@ -2537,7 +2540,7 @@ function panouAjutor() {
       <li><b>O clasă = o filă.</b> Elevii pe rânduri, lucrările pe coloane.</li>
       <li><b>Notele le scrii direct în grilă</b>, de sus în jos: nota, apoi <kbd>Enter</kbd>.</li>
       <li><b>Observațiile și nota finală</b> le scrii în panoul din dreapta, la elevul pe care stai (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> te duce acolo; din observații, încă un <kbd>Ctrl</kbd>+<kbd>Enter</kbd> te duce la nota de la evaluare).</li>
-      <li><b>Aceeași observație la mai multe note</b>: în aceeași coloană, <kbd>Ctrl</kbd>+clic pe fiecare notă; ca să le iei pe toate dintre două note, tragi cu mouse-ul de la una la alta (ori <kbd>Shift</kbd>+clic, ori <kbd>Shift</kbd>+săgeată). În dreapta scrii observația o dată și apeși „Adaugă”: se pune la sfârșitul observațiilor fiecăreia, iar ce era scris rămâne. Se poate anula cu <kbd>Ctrl</kbd>+<kbd>Z</kbd>; <kbd>Esc</kbd> renunță la alegere. Când alegi din nou acele note, sus în panou vezi ce scrie deja, în comun, la ele: o schimbi scriind peste ea și apăsând <kbd>Enter</kbd>, ori o ștergi cu ×, la toate deodată. Merge și dacă alegi doar o parte dintre ele: se schimbă doar la cele alese.</li>
+      <li><b>Aceeași observație la mai multe note</b>: în aceeași coloană, <kbd>Ctrl</kbd>+clic pe fiecare notă; ca să le iei pe toate dintre două note, tragi cu mouse-ul de la una la alta (ori <kbd>Shift</kbd>+clic, ori <kbd>Shift</kbd>+săgeată). În dreapta scrii observația o dată și apeși „Adaugă”: se pune la sfârșitul observațiilor fiecăreia, iar ce era scris rămâne. Se poate anula cu <kbd>Ctrl</kbd>+<kbd>Z</kbd>; <kbd>Esc</kbd> renunță la alegere. Când alegi din nou acele note, sus în panou vezi ce scrie deja, în comun, la ele: o schimbi scriind peste ea și apăsând <kbd>Enter</kbd>, ori o ștergi cu ×, la toate deodată. Merge și dacă alegi doar o parte dintre ele: se schimbă doar la cele alese. Tot acolo, la „În catalog”, le faci pe toate trecute, de trecut, de verificat ori „nu se trece”, dintr-un clic; <kbd>Spațiu</kbd> în tabel le trece pe toate (încă o dată, revin cum erau).</li>
       <li><b>Puncte în plus ori în minus</b>: la toată clasa, din panoul evaluării (clic pe titlul coloanei); doar unui elev, din chenarul notei lui. Nota finală le adună singură.</li>
       <li><b>Observații la clasă</b>: „+” din colțul filei (se vede la trecerea mouse-ului) ori clic dreapta pe filă. Alegi semnul (!, ? ori ✓) și scrii textul (Enter face rând nou; se păstrează cu „Păstrează” ori cu un clic în afara ferestrei, iar Esc renunță); semnul stă pe filă, iar textul se vede când treci cu mouse-ul peste el. Clic pe semn: îl schimbi ori îl ștergi.</li>
       <li><b>Observații la evaluare</b>: clic dreapta pe capul coloanei. La fel, cu semnul ei (!, ? ori ✓), care stă în capul coloanei, înaintea datei; textul îl vezi la trecerea mouse-ului, iar un clic pe semn o deschide, ca s-o schimbi ori s-o ștergi. Cele cu „!” (Atenție) și „?” (Întrebare) apar și pe fila clasei, cu textul lor, până le ștergi din coloană; bifele rămân doar în coloană.</li>
@@ -3112,15 +3115,39 @@ function panouObsComuna(cl) {
   const cuObs = els.filter((el) => noteLa(cl, ev, el).some((n) => n.obs?.trim()) || nota(cl, ev.id, el.id)?.obs?.trim()).length;
   const d = S.ui.obsComuna;
   const comune = obsInComun(cl, ev, m.ids);
-  return `<div class="p-cap"><div class="sus">Observație comună · ${fmtCamp(ev, "titlu")}</div><h2>${plural(k, "notă aleasă", "note alese")}</h2><p>Observația se adaugă la sfârșitul observațiilor fiecăreia${cuObs ? `; ce e scris deja (la ${plural(cuObs, "notă", "note")}) rămâne` : ""}.${ev.tip === "multe" ? " La „Mai multe note”, se adaugă la cea mai nouă notă din celulă." : ""}</p></div>
+  /* Starea din catalog a notelor alese: câte sunt în fiecare stare; butonul apăsat, dacă e una singură. */
+  const tinte = tinteMulti(cl, ev, m.ids).map((t) => t.filter((n) => finala(n, ev) != null));
+  const cuNota = tinte.flat();
+  const faraNota = tinte.filter((t) => !t.length).length;
+  const stari = Object.keys(CATALOG).map((st) => [st, cuNota.filter((n) => (n.cat || "netrecuta") === st).length]).filter(([, x]) => x);
+  const acum = stari.map(([st, x]) => (st === "trecuta" ? plural(x, "trecută", "trecute") : `${x} ${st === "nuse" ? (x === 1 ? "nu se trece" : "nu se trec") : CATALOG[st].toLowerCase()}`)).join(" · ");
+  return `<div class="p-cap"><div class="sus">Note alese · ${fmtCamp(ev, "titlu")}</div><h2>${plural(k, "notă aleasă", "note alese")}</h2></div>
+    ${cuNota.length ? `<div class="p-sec"><h3>În catalog</h3>${seg("cat-multi", CATALOG, stari.length === 1 ? stari[0][0] : "", "s-")}<p class="cat-multi-acum">Acum: ${acum}.${faraNota ? ` ${faraNota === 1 ? "Celula fără notă rămâne așa." : `Cele ${plural(faraNota, "celulă", "celule")} fără notă rămân așa.`}` : ""}</p><span class="ajutor">Un clic pune starea la toate notele alese.${ev.tip === "multe" ? " La „Mai multe note”, la toate notele din celulă; cele care nu se trec rămân așa, în afară de „Nu se trece”." : ""} <kbd>Spațiu</kbd> în tabel: toate trecute ori înapoi.</span></div>` : ""}
     ${comune.length ? `<div class="p-sec"><h3>Ce scrie deja la ele</h3><ul class="obs-comune">${comune.map((x) => `<li>${campBogat(`data-oc="${esc(x.t)}" data-oc-fmt="${esc(x.fmt)}" data-un-rand aria-label="Observație comună, de schimbat la toate notele care o au"`, x.t, x.fmt)}<span class="cate">${x.cate === k ? "la toate" : `la ${x.cate} din ${k}`}</span><button class="x" type="button" data-act="obs-comuna-sterge" data-oc="${esc(x.t)}" aria-label="Șterge observația de la toate notele care o au" title="Șterge observația de la ${x.cate === k ? "toate notele alese" : x.cate === 1 ? "nota aleasă care o are" : `cele ${x.cate} note alese care o au`}">×</button></li>`).join("")}</ul><span class="ajutor">O schimbi scriind peste ea și apăsând <kbd>Enter</kbd>; × o șterge. Se schimbă la toate notele alese care o au.</span></div>` : ""}
     <div class="p-sec">
+      <h3>Observație comună</h3>
+      <p class="lamurire">Se adaugă la sfârșitul observațiilor fiecăreia${cuObs ? `; ce e scris deja (la ${plural(cuObs, "notă", "note")}) rămâne` : ""}.${ev.tip === "multe" ? " La „Mai multe note”, se adaugă la cea mai nouă notă din celulă." : ""}</p>
       <label class="camp"><span>${comune.length ? "Încă o observație" : "Observația"}</span>${campBogat('id="obsComuna" data-un-rand aria-label="Observația comună" aria-describedby="obsComunaEroare" placeholder="De exemplu: a predat cu întârziere"', d?.text || "", d?.fmt || "")}</label>
       <span class="obs-comuna-eroare" id="obsComunaEroare" role="alert"></span>
       <button class="btn btn--plin" type="button" data-act="obs-comuna" style="margin-top:10px">Adaugă la ${plural(k, "notă", "note")}</button>
       <span class="ajutor"><kbd>Enter</kbd> adaugă · <kbd>Ctrl</kbd>+clic: încă o notă ori scoți una · tras cu mouse-ul ori <kbd>Shift</kbd>+clic: toate până acolo · <kbd>Esc</kbd> în tabel: renunți</span>
     </div>
     <div class="p-sec"><h3>Elevii aleși</h3><ul class="lista-mica">${els.map((el) => `<li><span>${fmtCamp(el, "nume")}</span></li>`).join("")}</ul></div>`;
+}
+/* Aceeași stare în catalog la toate notele alese (cerut pe 7 dec. 2026). Celulele goale rămân așa. La
+   „Mai multe note”, toate notele din celulă; cele care nu se trec rămân așa, doar „Nu se trece” le ia și pe ele
+   (ca la Spațiu). Ce alegi aici e hotărât: n.catInainte se uită, ca la butoanele din panoul unei note. */
+const notePentruCatalog = (cl, ev, ids, stare) => tinteMulti(cl, ev, ids).flat().filter((n) => finala(n, ev) != null && (ev.tip !== "multe" || stare === "nuse" || n.cat !== "nuse"));
+function mesajCatalog(k, stare) {
+  const unu = k === 1, cate = plural(k, "notă", "note");
+  if (stare === "trecuta") return `${cate} ${unu ? "e" : "sunt"} acum ${unu ? "trecută" : "trecute"} în catalog.`;
+  if (stare === "nuse") return `${cate} nu se mai ${unu ? "trece" : "trec"} în catalog.`;
+  return `${cate} ${unu ? "e" : "sunt"} acum ${CATALOG[stare].toLowerCase()}.`;
+}
+function catalogMulti(cl, ev, ids, stare) {
+  const l = notePentruCatalog(cl, ev, ids, stare).filter((n) => (n.cat || "netrecuta") !== stare);
+  if (!l.length) return;
+  fa(mesajCatalog(l.length, stare), () => { for (const n of l) { n.cat = stare; delete n.catInainte; } }, { toastAnulare: true });
 }
 /* Observațiile unei note, pe bucăți: ce e între „; ” ori după un punct (., !, ?) urmat de spațiu.
    de/la: unde stă bucata în text, fără despărțitor. */
@@ -3455,15 +3482,19 @@ function comutaCatalog(stare = "trecuta", gid = null) {
   const cl = clasa();
   const ev = evaluari(cl)[S.ui.sel.c];
   const el = elevi(cl)[S.ui.sel.r];
-  const l = noteLa(cl, ev, el).filter((n) => finala(n, ev) != null && (gid && ev.tip === "multe" ? n.id === gid : ev.tip !== "multe" || stare === "nuse" || n.cat !== "nuse"));
+  /* Cu mai multe note alese în coloană, Spațiu le ia pe toate (7 dec. 2026). */
+  const multi = !gid && S.ui.multi?.ev === ev.id && S.ui.multi.ids.length > 1 ? S.ui.multi.ids : null;
+  const l = multi ? notePentruCatalog(cl, ev, multi, stare) : noteLa(cl, ev, el).filter((n) => finala(n, ev) != null && (gid && ev.tip === "multe" ? n.id === gid : ev.tip !== "multe" || stare === "nuse" || n.cat !== "nuse"));
   if (!l.length) return;
-  fa("catalog", () => {
+  const inapoi = l.every((n) => n.cat === stare);
+  const eticheta = !multi ? "catalog" : inapoi ? `${plural(l.length, "notă", "note")}: înapoi cum ${l.length === 1 ? "era" : "erau"}.` : mesajCatalog(l.filter((n) => n.cat !== stare).length, stare);
+  fa(eticheta, () => {
     if (l.every((n) => n.cat === stare)) {
       for (const n of l) { n.cat = n.catInainte in CATALOG && n.catInainte !== stare ? n.catInainte : "netrecuta"; delete n.catInainte; }
     } else {
       for (const n of l) if (n.cat !== stare) { n.catInainte = n.cat; n.cat = stare; }
     }
-  });
+  }, { toastAnulare: !!multi });
   focusSel();
 }
 /* Felul coloanei. La „Mai multe note”, nota fiecărui elev trece în listă (nota finală, cu data
@@ -4329,6 +4360,13 @@ function actiune(act, btn) {
     }
     case "obs-scrie": deschideObs(); return;
     case "obs-comuna": adaugaObsComuna(); return;
+    case "cat-multi": {
+      const m = S.ui.multi;
+      const ev = m && evaluari(cl).find((x) => x.id === m.ev);
+      if (ev) catalogMulti(cl, ev, [...m.ids], btn.dataset.v);
+      $(`#panou [data-act="cat-multi"][data-v="${btn.dataset.v}"]`)?.focus();
+      return;
+    }
     case "obs-comuna-sterge": {
       const m = S.ui.multi;
       const ev = m && evaluari(cl).find((x) => x.id === m.ev);
