@@ -471,6 +471,7 @@ td.media { font-weight: 600; color: var(--cerneala); font-size: 13.5px; }
 .p-sec > .lamurire { margin: -2px 0 8px; font-size: 13px; color: var(--sters); }
 .lista-nume { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
 .lista-nume li { display: flex; align-items: center; gap: 6px; }
+.lista-nume .bifa-r { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .lista-nume camp-bogat { flex: 1; min-width: 0; }
 .lista-nume li.transferat camp-bogat { color: var(--sters-2); text-decoration: line-through; }
 /* Băiat ori fată, lângă fiecare nume: în raport scrie „Elevul” ori „Eleva” (cerut pe 5 dec. 2026). */
@@ -959,6 +960,36 @@ dialog {
   color: var(--cerneala);
 }
 dialog::backdrop { background: rgba(28, 24, 18, .35); }
+/* „Trec în catalog”: pe tot ecranul, un elev odată, cu nota mare (7 dec. 2026). */
+dialog.trecere { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; background: #faf8f4; box-shadow: none; }
+dialog.trecere[open] { display: flex; flex-direction: column; }
+.tr-sus { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 22px; border-bottom: 1px solid var(--linie); background: #fff; }
+.tr-sus h2 { margin: 0 6px 0 0; font-size: 16px; }
+.tr-x { margin-left: auto; width: 36px; height: 36px; border: 1px solid var(--linie); border-radius: 50%; background: #fff; font-size: 20px; line-height: 1; color: var(--sters); cursor: pointer; }
+.tr-x:hover { border-color: var(--accent); color: var(--accent-tare); }
+.tr-corp { flex: 1; min-height: 0; display: grid; place-items: center; padding: 24px; overflow: auto; outline: none; }
+.tr-card { min-width: min(640px, 90vw); max-width: 920px; padding: 30px 46px 26px; border: 1px solid var(--linie); border-radius: 18px; background: #fff; box-shadow: var(--umbra); text-align: center; }
+.tr-unde { font-size: 18px; color: var(--sters); }
+.tr-nume { margin-top: 8px; font-size: clamp(30px, 4.4vw, 54px); font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
+.tr-nota { margin: 14px auto 4px; font-size: clamp(110px, 16vw, 200px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.tr-nota.n-rosu, table.tr-note td.n.n-rosu { color: var(--rosu); }
+.tr-stare { font-size: 16px; color: var(--sters); }
+.tr-ok { color: #15803d; font-weight: 700; }
+.tr-verif { color: #b45309; font-weight: 700; }
+.tr-butoane { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+table.tr-note { margin: 18px auto 0; border-collapse: collapse; font-size: 19px; }
+table.tr-note th, table.tr-note td { padding: 8px 18px; border-bottom: 1px solid var(--linie); text-align: center; vertical-align: middle; }
+table.tr-note th { font-size: 12.5px; color: var(--sters); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+table.tr-note td.ev { text-align: left; }
+table.tr-note td.n { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; }
+table.tr-note td.st { font-size: 14px; }
+.tr-gata { font-size: clamp(40px, 6vw, 72px); font-weight: 800; color: #15803d; }
+.tr-gata.rest { color: inherit; }
+.tr-jos { padding: 12px 22px 14px; border-top: 1px solid var(--linie); background: #fff; }
+.tr-progres { height: 8px; border-radius: 8px; background: #ece9e2; overflow: hidden; }
+.tr-progres i { display: block; height: 100%; background: var(--cat); transition: width .2s ease; }
+.tr-jos p { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin: 8px 0 0; color: var(--sters); font-size: 13px; }
+.tr-jos kbd { font-size: 11px; }
 /* „Vezi” o copie de siguranță: tot catalogul de atunci, micșorat, doar de văzut (cerut pe 5 dec. 2026). */
 dialog.vedere-copie { --z: .8; width: min(1600px, calc(100vw - 32px)); height: calc(100vh - 32px); max-width: none; max-height: none; overflow: hidden; }
 dialog.vedere-copie[open] { display: flex; flex-direction: column; }
@@ -993,7 +1024,7 @@ table.rezumat thead th { color: var(--sters); font-weight: 600; font-size: 12px;
 .motive-tabel .rand-camp select { width: 90px; flex: none; }
 
 /* ---------- mesaje jos ---------- */
-.toasturi { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: grid; gap: 8px; z-index: 60; pointer-events: none; }
+.toasturi { position: fixed; inset: auto auto 18px 50%; transform: translateX(-50%); display: grid; gap: 8px; z-index: 60; pointer-events: none; margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; color: inherit; width: max-content; max-width: calc(100vw - 24px); }
 .toast {
   pointer-events: auto;
   display: flex; align-items: center; gap: 14px;
@@ -1015,6 +1046,12 @@ table.rezumat thead th { color: var(--sters); font-weight: 600; font-size: 12px;
 .r-opt-cap { padding: 14px 18px 10px; border-bottom: 1px solid var(--linie); }
 .r-opt-cap .sus { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--sters); font-weight: 600; }
 .r-opt-cap h2 { margin: 2px 0 0; font-size: 18px; }
+.r-titlu-rand { display: flex; align-items: center; gap: 8px; }
+.r-nav { display: inline-flex; gap: 3px; margin-left: auto; }
+.r-nav[hidden] { display: none; }
+.r-nav button { width: 28px; height: 26px; padding: 0; border: 1px solid var(--linie-tare); border-radius: 6px; background: #fff; color: var(--sters); font-size: 11px; cursor: pointer; }
+.r-nav button:hover:not([disabled]) { border-color: var(--accent); color: var(--accent-tare); }
+.r-nav button[disabled] { opacity: .4; cursor: default; }
 .r-opt-corp { flex: 1; min-height: 0; overflow: auto; padding: 2px 18px 18px; }
 .r-opt-subsol { display: grid; gap: 8px; padding: 12px 18px 14px; border-top: 1px solid var(--linie); }
 .r-opt-subsol .ajutor { font-size: 11.5px; line-height: 1.45; color: var(--sters-2); margin: 0; }
@@ -1209,9 +1246,10 @@ body.inchis .lucru { grid-template-columns: minmax(0, 1fr); }
   <section class="scena" id="scena" aria-live="off"></section>
   <aside class="panou" id="panou" aria-label="Detalii"></aside>
 </main>
-<div class="toasturi" id="toasturi" aria-live="polite"></div>
+<div class="toasturi" id="toasturi" popover="manual" aria-live="polite"></div>
 <dialog id="dialog" aria-labelledby="dialogTitlu"></dialog>
 <dialog id="raport" aria-labelledby="raportTitlu"></dialog>
+<dialog id="trecere" class="trecere" aria-labelledby="trecereTitlu"></dialog>
 <dialog id="vedereCopie" class="vedere-copie" aria-labelledby="vedereTitlu">
   <div class="vc-cap">
     <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -2226,7 +2264,10 @@ function toast(text, { anuleaza: cuAnulare = false, ms = 6500 } = {}) {
   t.className = "toast";
   t.innerHTML = `<span>${esc(text)}</span>${cuAnulare ? '<button type="button">Anulează</button>' : ""}`;
   if (cuAnulare) $("button", t).addEventListener("click", () => { t.remove(); anuleaza(); });
-  $("#toasturi").append(t);
+  const gazda = $("#toasturi");
+  gazda.append(t);
+  /* Deschis din nou, ca să stea deasupra unei ferestre deschise între timp (raportul, trecerea în catalog). */
+  try { if (gazda.matches(":popover-open")) gazda.hidePopover(); gazda.showPopover(); } catch {}
   setTimeout(() => t.remove(), ms);
   while ($("#toasturi").children.length > 3) $("#toasturi").firstElementChild.remove();
 }
@@ -2865,6 +2906,9 @@ function panouAjutor() {
       <li><b>TSU (evaluare cu subiect unic)</b>: la „+ Evaluare”, alegi felul „Evaluare cu subiect unic (TSU)”; primește singură numele TSU1, TSU2. Coloanele TSU stau mereu la capăt, lângă „Media”, iar notele lor sunt mai mari, îngroșate și înclinate. Intră în medie ca orice notă.</li>
       <li><b>Numele elevilor</b>: clic pe capul coloanei „Elev”. În dreapta îi ai pe toți, de scris pe loc (<kbd>Enter</kbd> trece la următorul). Când schimbi un nume, tabelul se pune în ordine alfabetică, după regulile limbii române (a, ă, â … s, ș, t, ț): întâi numele de familie, apoi prenumele. Lângă fiecare nume alegi băiat ori fată, ca în raport să scrie „Elevul” ori „Eleva” (încă un clic îl lasă neales, și atunci scrie „Elevul(a)”). „Gata” păstrează pe loc și te duce înapoi în tabel. Numele îl poți schimba și din panoul unei note: clic pe numele de sus, scrii, apoi <kbd>Enter</kbd> te duce înapoi la notă.</li>
       <li><b>ReExaminare</b>: în panoul notei, la „+ Puncte doar pentru acest elev”, alegi „reExaminare” și scrii nota nouă. Ea ia locul notei de la evaluare (ce era înainte apare tăiat, nu se mai adună), iar punctele puse de acum încolo („+ Puncte la reExaminare”) se adaugă ori se scad din ea. Creionul o schimbă, × o scoate, cu punctele ei.</li>
+      <li><b>Trec în catalog, pe ecran mare</b>: din Panou, din panoul evaluării ori din „Despre clasă”. Un elev odată, cu numele și nota mari; <kbd>Spațiu</kbd> o face trecută și merge mai departe, <kbd>←</kbd> înapoi, <kbd>→</kbd> sare peste, <kbd>Esc</kbd> închide. Pe evaluări ori pe elevi (cu toate notele lui), o evaluare, o clasă ori tot.</li>
+      <li><b>Raport pentru câțiva elevi</b>: în lista numelor (clic pe capul „Elev”) bifezi elevii ori alegi „Media sub 5”, apoi „Raport PDF pentru N elevi”: un singur PDF, câte o pagină pe elev. Merge și cu notele alese în tabel („Raport PDF pentru cei N elevi”). În fereastra raportului, ◀ ▶ trec la alt elev, cu aceleași alegeri.</li>
+      <li><b>Ce notă îi trebuie</b>: în panoul elevului, sub note, ce notă îi trebuie la următoarea ca media să ajungă la 5, 7 ori 9.</li>
       <li><b>Mai multe note deodată</b>: în panoul evaluării, „Notele sub 5”, „De verificat” ori „Elevii fără notă” le aleg dintr-un clic. La notele alese pui deodată o observație, starea în catalog ori puncte („Puncte la notele alese”); <kbd>Del</kbd> le șterge pe toate (cu „Anulează”).</li>
       <li><b>Arată doar</b> fără notă, sub 5, de verificat ori de trecut: din panoul evaluării ori din meniul coloanei (marginea dreaptă a capului). Ceilalți elevi se estompează, iar <kbd>Enter</kbd> și săgețile sar doar pe cei care se văd. <kbd>Esc</kbd>, în tabel, ori × din bandă scoate filtrul.</li>
       <li><b>Din elev în elev</b>: cu panoul unui elev deschis (clic pe nume), <kbd>↑</kbd> și <kbd>↓</kbd> ori săgețile de sus din panou te duc la elevul de deasupra ori de dedesubt.</li>
@@ -3218,7 +3262,7 @@ function panouEvaluare(cl, ev) {
     ${alegeInColoana(cl, ev)}
     <div class="p-sec"><h3>În catalog</h3>
       <div class="cifre"><div><b>${s.trecuta}</b><span>trecute</span></div><div><b>${s.netrecuta + s.verificat}</b><span>de trecut${s.verificat ? ` (${s.verificat} de verificat)` : ""}</span></div></div>
-      <div class="butoane-col"><button class="btn" type="button" data-act="ev-toate" data-v="trecuta"${!s.toate ? " disabled" : ""}>Am trecut toate notele în catalog</button><button class="btn" type="button" data-act="ev-toate" data-v="verificat"${!s.toate ? " disabled" : ""}>Toate: de verificat</button></div>
+      <div class="butoane-col">${s.netrecuta + s.verificat ? '<button class="btn btn--plin" type="button" data-act="trecere" data-scop="ev">Trec în catalog, pe ecran mare</button>' : ""}<button class="btn" type="button" data-act="ev-toate" data-v="trecuta"${!s.toate ? " disabled" : ""}>Am trecut toate notele în catalog</button><button class="btn" type="button" data-act="ev-toate" data-v="verificat"${!s.toate ? " disabled" : ""}>Toate: de verificat</button></div>
     </div>
     ${ev.tip === "multe" ? "" : `<div class="p-sec"><h3>La toată clasa</h3>
       ${ev.aj?.length ? `<div class="cipuri">${ev.aj.map((a, i) => `<span class="cip ${a.d < 0 ? "minus" : "plus"}">${fmtSemn(a.d)}${a.m ? " " + esc(numeMotiv(a.m)) : ""}<button type="button" data-act="ev-aj-sterge" data-i="${i}" aria-label="Scoate ${fmtSemn(a.d)} de la toată clasa" title="Scoate de la toată clasa">×</button></span>`).join("")}</div>` : ""}
@@ -3226,6 +3270,25 @@ function panouEvaluare(cl, ev) {
       <p class="ajutor-sec"><kbd>Enter</kbd> adaugă. Se adaugă doar la elevii care au notă la această evaluare, nu și la absenți. Cine scrie mai târziu îl primește și el. Puncte doar pentru un elev: dă clic pe nota lui.</p>
     </div>`}` : ""}
     <div class="p-sec"><button class="btn btn--pericol" type="button" data-act="ev-sterge">Șterge evaluarea</button></div></div>`;
+}
+/* „Pentru media 5 îi trebuie cel puțin 7 la următoarea notă” (și pentru 7 și 9, cât n-a ajuns încă).
+   Media e ca în tabel: din notele din catalog (rotunjite), fără cele care nu se trec; ajunge la 5 de la
+   4,50 în sus. Dacă nici un 10 nu ajunge, câte note de 10 îi trebuie (7 dec. 2026). */
+function ceIiTrebuie(cl, el) {
+  if (el.stare === "transferat") return "";
+  const v = evaluari(cl).flatMap((ev) => noteLa(cl, ev, el).filter((n) => conteaza(n, ev)).map((n) => deTrecut(finala(n, ev))));
+  if (!v.length) return "";
+  const s = v.reduce((a, x) => a + x, 0), n = v.length;
+  const tinte = [5, 7, 9].filter((T) => s / n < T - 0.5 - 1e-9);
+  if (!tinte.length) return "";
+  const rand = (T) => {
+    const x = Math.max(1, Math.ceil((T - 0.5) * (n + 1) - s - 1e-9));
+    if (x <= 10) return `<li><span>Pentru media ${T}</span><b>cel puțin ${x}</b></li>`;
+    let k = 2;
+    while ((s + 10 * k) / (n + k) < T - 0.5 - 1e-9 && k < 60) k++;
+    return `<li><span>Pentru media ${T}</span><b>${k} note de 10</b></li>`;
+  };
+  return `<div class="p-sec"><h3>Ce notă îi trebuie la următoarea notă</h3><ul class="lista-mica">${tinte.map(rand).join("")}</ul><p class="ajutor-sec">Ca media rotunjită (de la ,50 în sus) să ajungă acolo. Notele care nu se trec nu intră.</p></div>`;
 }
 /* În panoul evaluării: alegi dintr-un clic notele sub 5, pe cele de verificat ori elevii fără notă; ori
    arăți doar o parte dintre elevi, ceilalți estompați (7 dec. 2026). */
@@ -3272,6 +3335,7 @@ function panouElev(cl, el) {
     </div>
     <div class="p-sec"><label class="camp"><span>Observații despre elev</span>${campBogat('data-elk="obs" aria-label="Observații despre elev" placeholder="CES, scutit, ce ați stabilit împreună…"', el.obs, el.fmt?.obs)}</label></div>
     <div class="p-sec"><h3>Notele</h3><ul class="lista-mica">${lista || "<li><span>Nicio evaluare încă</span></li>"}</ul></div>
+    ${ceIiTrebuie(cl, el)}
     <div class="p-sec"><button class="btn btn--plin" type="button" data-act="raport">Raport PDF…</button><p class="ajutor-sec">Situația școlară a elevului: alegi ce apare în ea și cum arată, apoi o salvezi ca PDF. Tot de acolo, și pentru toată clasa: un singur PDF, câte un elev pe pagină.</p></div>
     <div class="p-sec"><button class="btn btn--pericol" type="button" data-act="elev-sterge">Șterge elevul</button></div>`;
 }
@@ -3289,6 +3353,7 @@ function panouClasa(cl) {
     </div>
     <div class="p-sec"><div class="butoane-col">
       <button class="btn" type="button" data-act="elevi-noi">Adaugă elevi</button>
+      ${st.netrecuta + st.verificat ? '<button class="btn" type="button" data-act="trecere" data-scop="clasa">Trec în catalog, pe ecran mare</button>' : ""}
       <button class="btn" type="button" data-act="raport-clasa">Rapoarte PDF pentru toată clasa…</button>
       <button class="btn" type="button" data-act="alfabetic">Pune elevii în ordine alfabetică</button>
       <button class="btn btn--pericol" type="button" data-act="clasa-sterge">Șterge clasa</button>
@@ -3337,11 +3402,19 @@ function panouNume(cl) {
     <div class="p-sec">
       ${els.length && !inOrdine ? `<div class="cutie-lam"><b>Acum nu sunt în ordine alfabetică.</b><button class="mini" type="button" data-act="alfabetic">Pune-i în ordine alfabetică</button></div>` : ""}
       ${els.length ? `<p class="gen-numar" id="genNumar">${textGen(els)}</p>` : ""}
-      <ol class="lista-nume">${els.map((el) => `<li${el.stare === "transferat" ? ' class="transferat"' : ""}>${campBogat(`data-nk="${el.id}" data-un-rand aria-label="Numele elevului"`, el.nume, el.fmt?.nume)}${el.stare === "transferat" ? '<span class="eticheta">transferat</span>' : ""}<span class="gen" role="group" aria-label="Băiat ori fată"><button type="button" data-gen="b" data-gen-el="${el.id}" aria-pressed="${el.gen === "b"}">băiat</button><button type="button" data-gen="f" data-gen-el="${el.id}" aria-pressed="${el.gen === "f"}">fată</button></span></li>`).join("")}</ol>
+      <ol class="lista-nume">${els.map((el) => `<li${el.stare === "transferat" ? ' class="transferat"' : ""}><input type="checkbox" class="bifa-r" data-alege-r="${el.id}" aria-label="Pentru raport: ${esc(el.nume)}" title="Pentru raportul PDF"${(S.ui.alesiR || []).includes(el.id) ? " checked" : ""}>${campBogat(`data-nk="${el.id}" data-un-rand aria-label="Numele elevului"`, el.nume, el.fmt?.nume)}${el.stare === "transferat" ? '<span class="eticheta">transferat</span>' : ""}<span class="gen" role="group" aria-label="Băiat ori fată"><button type="button" data-gen="b" data-gen-el="${el.id}" aria-pressed="${el.gen === "b"}">băiat</button><button type="button" data-gen="f" data-gen-el="${el.id}" aria-pressed="${el.gen === "f"}">fată</button></span></li>`).join("")}</ol>
       <span class="ajutor"><kbd>Enter</kbd> numele următor · <kbd>Shift</kbd>+<kbd>Enter</kbd> cel de deasupra · <kbd>Esc</kbd> înapoi în tabel</span>
     </div>
-    <div class="p-sec"><div class="rand-camp"><button class="btn btn--plin" type="button" data-act="nume-gata">Gata</button><button class="btn" type="button" data-act="elevi-noi">Adaugă elevi</button></div></div>`;
+    <div class="p-sec"><div class="rand-camp"><button class="btn btn--plin" type="button" data-act="nume-gata">Gata</button><button class="btn" type="button" data-act="elevi-noi">Adaugă elevi</button></div></div>
+    ${els.length ? `<div class="p-sec"><h3>Raport PDF pentru câțiva elevi</h3>
+      <p class="lamurire">Bifează elevii (căsuța din stânga numelui) ori alege-i dintr-un clic. Un singur PDF, câte o pagină pe elev.</p>
+      <div class="alege-col"><button class="mini" type="button" data-act="alesi-sub5">Media sub 5</button><button class="mini" type="button" data-act="alesi-toti">Toți</button><button class="mini" type="button" data-act="alesi-nimeni">Niciunul</button></div>
+      <button class="btn btn--plin" type="button" data-act="raport-alesi" id="btnRaportAlesi" style="margin-top:10px"${nrAlesi(cl) ? "" : " disabled"}>${textRaportAlesi(cl)}</button>
+    </div>` : ""}`;
 }
+/* Elevii bifați pentru raport (doar pe ecran, nu se salvează): câți sunt în clasă și ce scrie pe buton. */
+const nrAlesi = (cl) => (S.ui.alesiR || []).filter((id) => cl.elevi.some((x) => x.id === id)).length;
+const textRaportAlesi = (cl) => (nrAlesi(cl) ? `Raport PDF pentru ${plural(nrAlesi(cl), "elev", "elevi")}` : "Raport PDF pentru elevii bifați");
 /* „12 băieți, 14 fete; la 2 elevi nu e ales încă” */
 function textGen(els) {
   const b = els.filter((e) => e.gen === "b").length, f = els.filter((e) => e.gen === "f").length, n = els.length - b - f;
@@ -3400,11 +3473,169 @@ function randeazaPanouGeneral() {
       <div class="carduri">${carduri}</div>
       <div class="doua-col">
         <section class="bloc"><h2>De trecut în catalog</h2><p>Deschide catalogul și bifează pe rând ce ai trecut. Nota din dreapta e cea rotunjită, de scris în catalog.</p>
+          ${deTrecutHtml ? '<button class="btn btn--plin" type="button" data-act="trecere" data-scop="toate" style="margin:4px 0 12px">Trec în catalog, pe ecran mare</button>' : ""}
           ${deTrecutHtml || '<div class="gata-tot">Totul e trecut în catalog.</div>'}</section>
         ${lamHtml ? `<section class="bloc"><h2>De lămurit</h2><p>Note care, la import, aveau text pe care nu l-am putut înțelege sigur. Apasă pe una ca s-o vezi în grilă.</p>${lamHtml}</section>` : ""}
       </div>
     </div>`;
 }
+
+/* ---------- „Trec în catalog”, pe ecran mare (7 dec. 2026) ----------
+   Pe tot ecranul, un elev odată: numele mare, clasa, evaluarea, data și nota rotunjită, mare.
+   Spațiu (ori Enter): trecută și mai departe; ←: înapoi; →: sari peste; Esc: închide. Pe evaluări
+   (notă cu notă) ori pe elevi (elev cu elev, cu toate notele lui de trecut); o evaluare, o clasă ori tot.
+   S.trecere = { scop0, scop: { clId, evId }, mod: "ev"|"elev", items, i }; fiecare item ține doar id-uri. */
+function noteDeTrecut(scop, mod) {
+  const clase = scop.clId ? S.date.clase.filter((c) => c.id === scop.clId) : S.date.clase;
+  const items = [];
+  for (const cl of clase) {
+    const evs = evaluari(cl).filter((ev) => ev.tip !== "notite" && (!scop.evId || ev.id === scop.evId));
+    const deTrecutLa = (ev, el) => noteLa(cl, ev, el).filter((n) => finala(n, ev) != null && (n.cat === "netrecuta" || n.cat === "verificat"))
+      .map((n) => ({ ev: ev.id, gid: ev.tip === "multe" ? n.id : null }));
+    if (mod === "elev") {
+      for (const el of elevi(cl)) { const note = evs.flatMap((ev) => deTrecutLa(ev, el)); if (note.length) items.push({ cl: cl.id, el: el.id, note }); }
+    } else {
+      for (const ev of evs) for (const el of elevi(cl)) for (const nt of deTrecutLa(ev, el)) items.push({ cl: cl.id, el: el.id, note: [nt] });
+    }
+  }
+  return items;
+}
+function notaTrecere(it, nt) {
+  const cl = S.date.clase.find((c) => c.id === it.cl);
+  const ev = cl?.evaluari.find((e) => e.id === nt.ev);
+  const n = ev && nota(cl, ev.id, it.el);
+  return { cl, ev, n: nt.gid ? n?.lista?.find((x) => x.id === nt.gid) : n };
+}
+const itemTrecut = (it) => it.note.every((nt) => { const { ev, n } = notaTrecere(it, nt); return !n || finala(n, ev) == null || n.cat === "trecuta" || n.cat === "nuse"; });
+const cuvTrecere = (mod, k) => (mod === "elev" ? plural(k, "elev", "elevi") : plural(k, "notă", "note"));
+function deschideTrecere(scop) {
+  const mod = S.ui.modTrecere || "ev";
+  const items = noteDeTrecut(scop, mod);
+  if (!items.length) { toast("Aici nu e nimic de trecut în catalog."); return; }
+  S.trecere = { scop0: scop, scop, mod, items, i: 0, deUnde: document.activeElement, facute: [], refacute: [] };
+  const d = $("#trecere");
+  d.innerHTML = `<div class="tr-sus" id="trSus"></div><div class="tr-corp" id="trCorp" tabindex="-1"></div><div class="tr-jos" id="trJos"></div>`;
+  d.showModal();
+  randeazaTrecere();
+  $("#trCorp").focus();
+}
+function randeazaTrecere() {
+  const T = S.trecere;
+  const d = $("#trecere");
+  if (!T || !d.open) return;
+  const s0 = T.scop0;
+  const cl0 = s0.clId && S.date.clase.find((c) => c.id === s0.clId);
+  const ev0 = cl0 && s0.evId && cl0.evaluari.find((e) => e.id === s0.evId);
+  const scopuri = [ev0 && ["ev", `„${fmtCamp(ev0, "titlu")}”`], cl0 && ["clasa", `Clasa ${fmtCamp(cl0, "nume")}`], ["toate", "Toate clasele"]].filter(Boolean);
+  const scopAcum = T.scop.evId ? "ev" : T.scop.clId ? "clasa" : "toate";
+  $("#trSus").innerHTML = `<h2 id="trecereTitlu">Trec în catalog</h2>
+    <div class="seg" role="group" aria-label="Cum">${[["ev", "Pe evaluări"], ["elev", "Pe elevi"]].map(([v, x]) => `<button type="button" data-tr="mod" data-v="${v}" aria-pressed="${T.mod === v}">${x}</button>`).join("")}</div>
+    ${scopuri.length > 1 ? `<div class="seg" role="group" aria-label="Ce treci">${scopuri.map(([v, x]) => `<button type="button" data-tr="scop" data-v="${v}" aria-pressed="${scopAcum === v}">${x}</button>`).join("")}</div>` : ""}
+    <button class="tr-x" type="button" data-tr="inchide" aria-label="Închide (Esc)" title="Închide (Esc)">×</button>`;
+  const total = T.items.length;
+  const facute = T.items.filter(itemTrecut).length;
+  const it = T.items[T.i];
+  let card;
+  if (!it) {
+    const raman = total - facute;
+    card = `<div class="tr-card"><div class="tr-gata${raman ? " rest" : ""}">${raman ? "Ai ajuns la capăt" : "Gata!"}</div><p class="tr-stare">${raman ? `${raman === 1 ? "A rămas" : "Au rămas"} ${cuvTrecere(T.mod, raman)} peste care ai sărit.` : `Ai trecut în catalog tot ce era aici: ${cuvTrecere(T.mod, total)}.`}</p>
+      <div class="tr-butoane"><button class="btn" type="button" data-tr="inapoi"${total ? "" : " disabled"}>← Înapoi</button>${raman ? '<button class="btn" type="button" data-tr="ramase">La cele rămase</button>' : ""}<button class="btn btn--plin" type="button" data-tr="inchide">Închide</button></div></div>`;
+  } else {
+    const cl = S.date.clase.find((c) => c.id === it.cl);
+    const el = cl?.elevi.find((e) => e.id === it.el);
+    const stare = (n) => n?.cat === "trecuta" ? '<span class="tr-ok">✓ trecută</span>' : n?.cat === "verificat" ? '<span class="tr-verif">de verificat</span>' : n?.cat === "nuse" ? "nu se trece" : "de trecut";
+    if (T.mod === "elev") {
+      const randuri = it.note.map((nt) => {
+        const { ev, n } = notaTrecere(it, nt);
+        if (!n || finala(n, ev) == null) return "";
+        const c = deTrecut(finala(n, ev));
+        const dt = nt.gid ? n.data : dataEv(ev);
+        return `<tr><td class="ev">${fmtCamp(ev, "titlu")}</td><td>${dt ? fmtData(dt) : ""}</td><td class="n${c < 5 ? " n-rosu" : ""}">${c}</td><td class="st">${stare(n)}</td></tr>`;
+      }).join("");
+      card = `<div class="tr-card"><div class="tr-unde">${fmtCamp(cl, "nume")}</div><div class="tr-nume">${fmtCamp(el, "nume")}</div>
+        <table class="tr-note"><thead><tr><th>Evaluarea</th><th>Data</th><th>Nota</th><th>În catalog</th></tr></thead><tbody>${randuri}</tbody></table>`;
+    } else {
+      const { ev, n } = notaTrecere(it, it.note[0]);
+      const f = n ? finala(n, ev) : null;
+      const c = f != null ? deTrecut(f) : "–";
+      const dt = it.note[0].gid ? n?.data : ev && dataEv(ev);
+      card = `<div class="tr-card"><div class="tr-unde">${fmtCamp(cl, "nume")} · ${ev ? fmtCamp(ev, "titlu") : ""}${dt ? ` · ${fmtData(dt)}` : ""}</div><div class="tr-nume">${fmtCamp(el, "nume")}</div>
+        <div class="tr-nota${f != null && c < 5 ? " n-rosu" : ""}">${c}</div><div class="tr-stare">${n ? stare(n) : "nota nu mai e"}${f != null && r2(f) !== c ? ` · din ${fmt(f)}` : ""}</div>`;
+    }
+    card += `<div class="tr-butoane"><button class="btn" type="button" data-tr="inapoi"${T.i === 0 ? " disabled" : ""}>← Înapoi</button><button class="btn btn--plin" type="button" data-tr="da">${itemTrecut(it) ? "Mai departe" : "Trecută, mai departe"} <kbd>Spațiu</kbd></button><button class="btn" type="button" data-tr="sari">Sari peste →</button></div></div>`;
+  }
+  $("#trCorp").innerHTML = card;
+  $("#trJos").innerHTML = `<div class="tr-progres" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${facute}" aria-label="Trecute în catalog"><i style="width:${total ? (facute / total) * 100 : 100}%"></i></div>
+    <p><span>${T.mod === "elev" ? `${facute} din ${cuvTrecere("elev", total)} cu notele trecute` : `${facute} din ${cuvTrecere("ev", total)} trecute`} · ${it ? `acum ${T.i + 1} din ${total}` : "la capăt"}</span><span><kbd>Spațiu</kbd> trecută și mai departe · <kbd>←</kbd> înapoi · <kbd>→</kbd> sari peste · <kbd>Ctrl</kbd>+<kbd>Z</kbd> anulează · <kbd>Esc</kbd> închide</span></p>`;
+}
+function trecereDa() {
+  const T = S.trecere;
+  const it = T?.items[T.i];
+  if (!it) return;
+  const de = it.note.map((nt) => notaTrecere(it, nt)).filter(({ ev, n }) => n && finala(n, ev) != null && (n.cat === "netrecuta" || n.cat === "verificat"));
+  if (de.length) { fa("catalog", () => { for (const { n } of de) { n.catInainte = n.cat; n.cat = "trecuta"; } }); T.facute.push(T.i); T.refacute = []; }
+  T.i++;
+  randeazaTrecere();
+}
+function treceLa(scop, mod) {
+  const T = S.trecere;
+  T.scop = scop; T.mod = mod;
+  S.ui.modTrecere = mod;
+  T.items = noteDeTrecut(scop, mod);
+  T.i = 0;
+  T.facute = []; T.refacute = [];
+  randeazaTrecere();
+}
+$("#trecere").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tr]");
+  const T = S.trecere;
+  if (!b || !T) return;
+  const s0 = T.scop0;
+  switch (b.dataset.tr) {
+    case "da": trecereDa(); break;
+    case "inapoi": T.i = Math.max(0, T.i - 1); randeazaTrecere(); break;
+    case "sari": T.i = Math.min(T.items.length, T.i + 1); randeazaTrecere(); break;
+    case "ramase": { const i = T.items.findIndex((x) => !itemTrecut(x)); T.i = i < 0 ? 0 : i; randeazaTrecere(); break; }
+    case "mod": treceLa(T.scop, b.dataset.v); break;
+    case "scop": treceLa(b.dataset.v === "ev" ? { clId: s0.clId, evId: s0.evId } : b.dataset.v === "clasa" ? { clId: s0.clId } : {}, T.mod); break;
+    case "inchide": $("#trecere").close(); return;
+  }
+  $("#trCorp")?.focus();
+});
+$("#trecere").addEventListener("keydown", (e) => {
+  const T = S.trecere;
+  if (!T) return;
+  const k = e.key;
+  if (k === "Enter" && e.target.matches("button")) return;
+  if (k === " " || k === "Enter") { e.preventDefault(); e.stopPropagation(); trecereDa(); $("#trCorp")?.focus(); }
+  else if (k === "ArrowLeft") { e.preventDefault(); e.stopPropagation(); T.i = Math.max(0, T.i - 1); randeazaTrecere(); $("#trCorp")?.focus(); }
+  else if (k === "ArrowRight") { e.preventDefault(); e.stopPropagation(); T.i = Math.min(T.items.length, T.i + 1); randeazaTrecere(); $("#trCorp")?.focus(); }
+  else if ((e.ctrlKey || e.metaKey) && !e.altKey && (k.toLowerCase() === "z" || k.toLowerCase() === "y")) {
+    e.preventDefault(); e.stopPropagation();
+    if (k.toLowerCase() === "z" && !e.shiftKey) {
+      if (!T.facute.length) { toast("Aici n-ai trecut încă nimic de anulat."); return; }
+      anuleaza();
+      T.i = T.facute.pop();
+      T.refacute.push(T.i);
+    } else {
+      if (!T.refacute.length) return;
+      refa();
+      T.facute.push(T.refacute.pop());
+      T.i = T.facute.at(-1) + 1;
+    }
+    randeazaTrecere(); $("#trCorp")?.focus();
+  }
+});
+$("#trecere").addEventListener("close", () => {
+  const T = S.trecere;
+  S.trecere = null;
+  $("#trecere").innerHTML = "";
+  randeaza();
+  /* Înapoi pe butonul de unde ai pornit (după randare e altul, cu același loc). */
+  const sc = T?.deUnde?.dataset?.scop;
+  const b = sc && $(`[data-act="trecere"][data-scop="${sc}"]`);
+  if (b) b.focus(); else if (S.ui.vedere === "clasa") focusSel();
+});
 
 /* ---------- grila: selecție, tastatură, editare ---------- */
 function celulaSel() { return $(`#scena td.c[data-r="${S.ui.sel.r}"][data-c="${S.ui.sel.c}"]`); }
@@ -3507,7 +3738,8 @@ function panouObsComuna(cl) {
       <button class="btn btn--plin" type="button" data-act="obs-comuna" style="margin-top:10px">Adaugă la ${plural(k, "notă", "note")}</button>
       <span class="ajutor"><kbd>Enter</kbd> adaugă · <kbd>Ctrl</kbd>+clic: încă o notă ori scoți una · tras cu mouse-ul ori <kbd>Shift</kbd>+clic: toate până acolo · <kbd>Del</kbd> în tabel: le ștergi · <kbd>Ctrl</kbd>+<kbd>C</kbd>: le copiezi · <kbd>Esc</kbd> în tabel: renunți</span>
     </div>
-    <div class="p-sec"><h3>Elevii aleși</h3><ul class="lista-mica">${els.map((el) => `<li><span>${fmtCamp(el, "nume")}</span></li>`).join("")}</ul></div>`;
+    <div class="p-sec"><h3>Elevii aleși</h3><ul class="lista-mica">${els.map((el) => `<li><span>${fmtCamp(el, "nume")}</span></li>`).join("")}</ul>
+      <button class="mini" type="button" data-act="raport-multi" style="margin-top:8px">Raport PDF pentru ${k === 1 ? "el" : `cei ${plural(k, "elev", "elevi")}`}</button></div>`;
 }
 /* Aceeași stare în catalog la toate notele alese (cerut pe 7 dec. 2026). Celulele goale rămân așa. La
    „Mai multe note”, toate notele din celulă; cele care nu se trec rămân așa, doar „Nu se trece” le ia și pe ele
@@ -4310,23 +4542,26 @@ function cfgRaport(v) {
   return c;
 }
 /* Elevii raportului: cel ales ori, pentru toată clasa, toți cei din clasă (fără transferați), în ordinea din tabel. */
-const eleviRaport = (R) => (R.toti ? elevi(R.cl).filter((e) => e.stare !== "transferat") : [R.el]);
+const eleviRaport = (R) => (R.peAlesi ? elevi(R.cl).filter((e) => R.alesi.includes(e.id)) : R.toti ? elevi(R.cl).filter((e) => e.stare !== "transferat") : [R.el]);
+/* Mai mulți elevi într-un singur PDF (toată clasa ori elevii aleși), câte unul pe pagină. */
+const maiMulti = (R) => !!(R.toti || R.peAlesi);
 function ctxRaport() {
   const cl = S.raport && S.date.clase.find((x) => x.id === S.raport.clId);
   const el = cl?.elevi.find((x) => x.id === S.raport.elId);
   if (!cl || !el) return null;
   if (S.date.setari.raport?.versiune !== 5) S.date.setari.raport = cfgRaport(S.date.setari.raport);
-  return { cl, el, c: S.date.setari.raport, ev: S.raport.ev, data: S.raport.data, toti: !!S.raport.toti };
+  const alesi = (S.raport.alesi || []).filter((id) => cl.elevi.some((x) => x.id === id));
+  return { cl, el, c: S.date.setari.raport, ev: S.raport.ev, data: S.raport.data, toti: !!S.raport.toti, alesi, peAlesi: !!S.raport.peAlesi && alesi.length > 0 };
 }
 /* toti: rapoartele tuturor elevilor clasei, într-un singur PDF, câte unul pe pagină (cerut pe 5 dec. 2026). */
-function deschideRaport(cl, el, { toti = false } = {}) {
+function deschideRaport(cl, el, { toti = false, alesi = null } = {}) {
   if (!cl || !el) return;
   S.date.setari.raport = cfgRaport(S.date.setari.raport);
   /* Implicit: toate evaluările cu note (fără notițe). */
-  S.raport = { clId: cl.id, elId: el.id, data: azi(), ev: new Set(evaluari(cl).filter((ev) => ev.tip !== "notite").map((ev) => ev.id)), titluVechi: null, toti };
+  S.raport = { clId: cl.id, elId: el.id, data: azi(), ev: new Set(evaluari(cl).filter((ev) => ev.tip !== "notite").map((ev) => ev.id)), titluVechi: null, toti, alesi: alesi || [], peAlesi: !!alesi?.length };
   const d = $("#raport");
   d.innerHTML = `<div class="r-opt">
-      <div class="r-opt-cap"><div class="sus">Situația școlară · ${esc(cl.nume)}</div><h2 id="raportTitlu"></h2></div>
+      <div class="r-opt-cap"><div class="sus">Situația școlară · ${esc(cl.nume)}</div><div class="r-titlu-rand"><h2 id="raportTitlu"></h2><span class="r-nav" id="raportNav" role="group" aria-label="Alt elev"><button type="button" data-ra="elev-pas" data-d="-1" aria-label="Elevul de dinainte" title="Elevul de dinainte, cu aceleași alegeri">◀</button><button type="button" data-ra="elev-pas" data-d="1" aria-label="Elevul următor" title="Elevul următor, cu aceleași alegeri">▶</button></span></div></div>
       <div class="r-opt-corp" id="rOptCorp"></div>
       <div class="r-opt-subsol">
         <p class="ajutor">Se deschide fereastra de tipărire: la „Destinație” alege <b>Salvează ca PDF</b>. Ca să nu apară pe margini adresa și data, debifează „Anteturi și subsoluri”.</p>
@@ -4347,8 +4582,8 @@ const cssText = (t) => `"${String(t).replace(/[\\"]/g, "\\$&").replace(/[\r\n]+/
 function stilPagina(R) {
   const c = R.c;
   const scris = `font: 8.5pt ${FONTURI_RAPORT[c.font]}; color: #777;`;
-  /* Toată clasa: fiecare foaie are pagina ei (e0, e1…), cu numele elevului jos; fără „Pagina 1 din 30”. */
-  if (R.toti) {
+  /* Toată clasa (ori elevii aleși): fiecare foaie are pagina ei (e0, e1…), cu numele elevului jos; fără „Pagina 1 din 30”. */
+  if (maiMulti(R)) {
     const baza = `@page { size: A4 ${c.orientare === "peisaj" ? "landscape" : "portrait"}; margin: ${MARGINI_RAPORT[c.margini]}mm; }`;
     return baza + (c.pagini ? eleviRaport(R).map((el, i) => ` @page e${i} { @bottom-left { content: ${cssText(`${el.nume} · ${R.cl.nume}`)}; ${scris} } }`).join("") : "");
   }
@@ -4360,8 +4595,16 @@ function randeazaFoaie() {
   const f = $("#rFoaie");
   if (!R || !f) return;
   const l = eleviRaport(R);
-  $("#raportTitlu").textContent = R.toti ? `Toată clasa (${plural(l.length, "elev", "elevi")})` : R.el.nume;
-  if (R.toti) {
+  $("#raportTitlu").textContent = R.peAlesi ? plural(l.length, "elev ales", "elevi aleși") : R.toti ? `Toată clasa (${plural(l.length, "elev", "elevi")})` : R.el.nume;
+  /* ◀ ▶ lângă nume: alt elev, cu aceleași alegeri (doar când raportul e pentru un singur elev). */
+  const nav = $("#raportNav");
+  if (nav) {
+    nav.hidden = maiMulti(R);
+    const toti = elevi(R.cl), i = toti.findIndex((x) => x.id === R.el.id);
+    nav.children[0].disabled = i <= 0;
+    nav.children[1].disabled = i >= toti.length - 1;
+  }
+  if (maiMulti(R)) {
     f.className = "foi";
     f.removeAttribute("style");
     f.innerHTML = l.map((el) => `<div class="${claseFoaie(R.c)}" style="${stilFoaie(R.c)}">${htmlRaport({ ...R, el })}</div>`).join("") || '<p class="r-gol">Clasa nu are elevi.</p>';
@@ -4393,11 +4636,12 @@ const randuriR = (...l) => `<div class="r-aspect">${l.map(([e, ctl]) => `<span>$
 function optiuniRaportHtml() {
   const R = ctxRaport();
   const c = R.c;
-  const toti = eleviRaport({ ...R, toti: true });
+  const toti = eleviRaport({ ...R, toti: true, peAlesi: false });
+  const lui = eleviRaport(R);
   const evs = evaluari(R.cl).filter((ev) => ev.tip !== "notite").map((ev) => {
-    if (R.toti) {
-      const k = toti.filter((e) => noteLa(R.cl, ev, e).some((n) => finala(n, ev) != null)).length;
-      return `<label><input type="checkbox" data-rev="${ev.id}"${R.ev.has(ev.id) ? " checked" : ""}><span>${esc(ev.titlu)} <small>${dataEv(ev) ? fmtData(ev.data) : ""}</small></span><b title="Elevi cu notă la ea">${k}/${toti.length}</b></label>`;
+    if (maiMulti(R)) {
+      const k = lui.filter((e) => noteLa(R.cl, ev, e).some((n) => finala(n, ev) != null)).length;
+      return `<label><input type="checkbox" data-rev="${ev.id}"${R.ev.has(ev.id) ? " checked" : ""}><span>${esc(ev.titlu)} <small>${dataEv(ev) ? fmtData(ev.data) : ""}</small></span><b title="Elevi cu notă la ea">${k}/${lui.length}</b></label>`;
     }
     const nt = nota(R.cl, ev.id, R.el.id);
     const f = finala(nt, ev);
@@ -4406,15 +4650,15 @@ function optiuniRaportHtml() {
   }).join("");
   const alta = CULORI_RAPORT.some(([h]) => h === c.culoare) ? "" : c.culoare;
   return `<div class="r-grup"><h3>Pentru cine</h3>
-      <div class="seg" role="group" aria-label="Pentru cine"><button type="button" data-ra="pentru-elev" aria-pressed="${!R.toti}">Doar ${esc(R.el.nume)}</button><button type="button" data-ra="pentru-toti" aria-pressed="${R.toti}">Toată clasa (${toti.length})</button></div>
-      ${R.toti ? '<p class="nota-mica" style="margin-top:6px">Un singur PDF, cu fiecare elev pe pagina lui, în ordinea din tabel (fără cei transferați). Evaluările bifate și alegerile de mai jos sunt aceleași pentru toți.</p>' : ""}</div>
+      <div class="seg" role="group" aria-label="Pentru cine"><button type="button" data-ra="pentru-elev" aria-pressed="${!maiMulti(R)}">Doar ${esc(R.el.nume)}</button>${R.alesi.length ? `<button type="button" data-ra="pentru-alesi" aria-pressed="${R.peAlesi}">Elevii aleși (${R.alesi.length})</button>` : ""}<button type="button" data-ra="pentru-toti" aria-pressed="${R.toti && !R.peAlesi}">Toată clasa (${toti.length})</button></div>
+      ${R.peAlesi ? '<p class="nota-mica" style="margin-top:6px">Un singur PDF, cu fiecare elev ales pe pagina lui, în ordinea din tabel. Evaluările bifate și alegerile de mai jos sunt aceleași pentru toți.</p>' : R.toti ? '<p class="nota-mica" style="margin-top:6px">Un singur PDF, cu fiecare elev pe pagina lui, în ordinea din tabel (fără cei transferați). Evaluările bifate și alegerile de mai jos sunt aceleași pentru toți.</p>' : ""}</div>
     <div class="r-grup"><h3>Ce apare</h3>
       ${campR("titlu", "Titlul", c.titlu, "SITUAȚIA ȘCOLARĂ")}
-      ${randuriR(["Începe cu", R.toti ? `<span class="nota-mica">„Elevul” ori „Eleva”, după fiecare</span>` : `<div class="seg" role="group" aria-label="Începe cu"><button type="button" data-ra="gen" data-v="b" aria-pressed="${R.el.gen === "b"}">Elevul</button><button type="button" data-ra="gen" data-v="f" aria-pressed="${R.el.gen === "f"}">Eleva</button></div>`], ["Media", segR("media", { zecimale: "Cu zecimale", rotunjita: "Rotunjită", nimic: "Fără" }, c.media)])}
+      ${randuriR(["Începe cu", maiMulti(R) ? `<span class="nota-mica">„Elevul” ori „Eleva”, după fiecare</span>` : `<div class="seg" role="group" aria-label="Începe cu"><button type="button" data-ra="gen" data-v="b" aria-pressed="${R.el.gen === "b"}">Elevul</button><button type="button" data-ra="gen" data-v="f" aria-pressed="${R.el.gen === "f"}">Eleva</button></div>`], ["Media", segR("media", { zecimale: "Cu zecimale", rotunjita: "Rotunjită", nimic: "Fără" }, c.media)])}
       ${(() => {
         const n = eleviRaport(R).filter((e) => !e.gen).length;
         if (!n) return "";
-        return `<p class="nota-mica">${R.toti ? `La ${plural(n, "elev", "elevi")} nu e ales băiat ori fată, așa că scrie „Elevul(a)”.` : "Încă nu e ales băiat ori fată, așa că scrie „Elevul(a)”."} Se alege ${R.toti ? "la clic pe capul coloanei „Elev”, lângă fiecare nume" : "aici ori la clic pe capul coloanei „Elev”"}, și se ține minte la elev.</p>`;
+        return `<p class="nota-mica">${maiMulti(R) ? `La ${plural(n, "elev", "elevi")} nu e ales băiat ori fată, așa că scrie „Elevul(a)”.` : "Încă nu e ales băiat ori fată, așa că scrie „Elevul(a)”."} Se alege ${R.toti ? "la clic pe capul coloanei „Elev”, lângă fiecare nume" : "aici ori la clic pe capul coloanei „Elev”"}, și se ține minte la elev.</p>`;
       })()}
       <div class="doua-campuri"><label class="camp"><span>Perioada: de la</span><input type="date" data-rc="deLa" value="${esc(c.deLa)}"></label><label class="camp"><span>până la</span><input type="date" data-rc="panaLa" value="${esc(c.panaLa)}"></label></div>
       <p class="nota-mica">Goală, în text scrie „până la” data raportului și intră toate evaluările bifate. Cu ea, doar cele dintre cele două date.</p>
@@ -4496,10 +4740,18 @@ $("#raport").addEventListener("click", (e) => {
     case "ev-toate": S.raport.ev = new Set(evaluari(R.cl).map((ev) => ev.id)); break;
     case "ev-niciuna": S.raport.ev = new Set(); break;
     case "ev-note": S.raport.ev = new Set(evaluari(R.cl).filter((ev) => ev.tip !== "notite" && eleviRaport(R).some((e) => noteLa(R.cl, ev, e).some((n) => finala(n, ev) != null))).map((ev) => ev.id)); break;
-    case "pentru-elev": S.raport.toti = false; break;
+    case "pentru-elev": S.raport.toti = false; S.raport.peAlesi = false; break;
+    case "pentru-alesi": S.raport.toti = false; S.raport.peAlesi = true; break;
+    case "elev-pas": {
+      const toti = elevi(R.cl), i = toti.findIndex((x) => x.id === R.el.id);
+      const alt = toti[i + Number(d.d)];
+      if (!alt) return;
+      S.raport.elId = alt.id;
+      break;
+    }
     /* Elevul ori Eleva: se ține minte la elev, ca băiat ori fată (ca în lista numelor). */
     case "gen": fa("băiat ori fată", () => { R.el.gen = d.v; }, { randare: false }); break;
-    case "pentru-toti": S.raport.toti = true; break;
+    case "pentru-toti": S.raport.toti = true; S.raport.peAlesi = false; break;
     case "aspect": {
       /* Totul ca la început, în afară de școală, disciplină, profesor și dată. */
       const pastrez = Object.fromEntries(SUS_RAPORT.map((k) => [k, R.c[k]]));
@@ -4530,14 +4782,14 @@ $("#raport").addEventListener("close", inchideRaport);
 function pregatesteTipar() {
   const R = ctxRaport();
   if (!R) return;
-  $("#tipar").innerHTML = eleviRaport(R).map((el, i) => `<div class="${claseFoaie(R.c)}" style="${stilFoaie(R.c)}${R.toti ? `;page:e${i}` : ""}">${htmlRaport({ ...R, el })}</div>`).join("");
+  $("#tipar").innerHTML = eleviRaport(R).map((el, i) => `<div class="${claseFoaie(R.c)}" style="${stilFoaie(R.c)}${maiMulti(R) ? `;page:e${i}` : ""}">${htmlRaport({ ...R, el })}</div>`).join("");
   $("#stilPagina").textContent = stilPagina(R);
   S.raport.titluVechi ??= document.title;
-  document.title = R.toti ? `Situația școlară - ${R.cl.nume}` : `Situația școlară ${R.el.nume} - ${R.cl.nume}`;
+  document.title = R.peAlesi ? `Situația școlară - ${R.cl.nume} (${plural(eleviRaport(R).length, "elev", "elevi")})` : R.toti ? `Situația școlară - ${R.cl.nume}` : `Situația școlară ${R.el.nume} - ${R.cl.nume}`;
 }
 function tiparesteRaport() {
   const R = ctxRaport();
-  if (R?.toti && !eleviRaport(R).length) { toast("Clasa nu are elevi."); return; }
+  if (R && maiMulti(R) && !eleviRaport(R).length) { toast(R.peAlesi ? "Nu e niciun elev ales." : "Clasa nu are elevi."); return; }
   pregatesteTipar();
   window.print();
 }
@@ -5180,6 +5432,23 @@ function actiune(act, btn) {
     }
     case "reincarca": salveazaAcum(); location.reload(); return;
     case "raport": deschideRaport(cl, el); return;
+    case "trecere": {
+      const sc = btn?.dataset.scop;
+      deschideTrecere(sc === "ev" && cl && ev ? { clId: cl.id, evId: ev.id } : sc === "clasa" && cl ? { clId: cl.id } : {});
+      return;
+    }
+    /* Raport pentru elevii bifați în lista numelor ori pentru notele alese în tabel (7 dec. 2026). */
+    case "raport-alesi":
+    case "raport-multi": {
+      const ids = act === "raport-multi" ? S.ui.multi?.ids || [] : S.ui.alesiR || [];
+      const alesi = els.filter((x) => ids.includes(x.id));
+      if (!alesi.length) { toast("Bifează întâi elevii."); return; }
+      deschideRaport(cl, alesi[0], { alesi: alesi.map((x) => x.id) });
+      return;
+    }
+    case "alesi-sub5": S.ui.alesiR = els.filter((x) => x.stare !== "transferat" && infoMedie(cl, x).sub5).map((x) => x.id); randeazaPanou(); if (!S.ui.alesiR.length) toast("Niciun elev nu are media sub 5."); $('#panou [data-act="alesi-sub5"]')?.focus(); return;
+    case "alesi-toti": S.ui.alesiR = els.filter((x) => x.stare !== "transferat").map((x) => x.id); randeazaPanou(); $('#panou [data-act="alesi-toti"]')?.focus(); return;
+    case "alesi-nimeni": S.ui.alesiR = []; randeazaPanou(); $('#panou [data-act="alesi-nimeni"]')?.focus(); return;
     case "raport-clasa": {
       const primul = els.find((e) => e.stare !== "transferat") || els[0];
       if (!primul) { toast("Clasa nu are încă elevi."); return; }
@@ -5314,6 +5583,15 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("change", (e) => {
   const t = e.target;
+  /* Bifa unui elev pentru raport, în lista numelor: doar butonul se schimbă (rămâi unde erai). */
+  if (t.dataset.alegeR) {
+    const l = new Set(S.ui.alesiR || []);
+    if (t.checked) l.add(t.dataset.alegeR); else l.delete(t.dataset.alegeR);
+    S.ui.alesiR = [...l];
+    const b = $("#btnRaportAlesi"), cl = clasa();
+    if (b && cl) { b.textContent = textRaportAlesi(cl); b.disabled = !nrAlesi(cl); }
+    return;
+  }
   if (t.dataset.bifa) {
     const [c, ev, el, it] = t.dataset.bifa.split("|");
     const cl = S.date.clase.find((x) => x.id === c);
