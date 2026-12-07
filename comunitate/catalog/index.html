@@ -887,6 +887,12 @@ td.c .val.st-u .cif, td.c .txt.st-u, .mare-nota .cifra.st-u, .nota-m .m-v.st-u, 
 .lista-mica li.cu-obs { flex-wrap: wrap; row-gap: 2px; }
 .lista-mica .butoane-copie { display: flex; gap: 14px; flex: none; }
 .lista-mica .butoane-copie button { color: var(--accent-tare); font-weight: 600; }
+.lista-mica.jurnal li { align-items: center; }
+.lista-mica.jurnal li span:first-child { white-space: normal; overflow: visible; line-height: 1.4; }
+.lista-mica.jurnal .j-ora { font-variant-numeric: tabular-nums; color: var(--sters); font-weight: 600; margin-right: 4px; }
+.lista-mica.jurnal .j-o { color: var(--sters-2); }
+.lista-mica.jurnal .j-nu { flex: none; color: var(--sters-2); font-size: 11.5px; }
+.lista-mica.jurnal li button.mini { flex: none; color: var(--accent-tare); }
 .lista-mica .et-auto { display: inline-block; padding: 0 6px; border-radius: 99px; background: var(--accent-fin); color: var(--accent-tare); font-size: 11px; font-weight: 600; }
 /* Copiile din bază: rândul nu iese din fereastră; textul lung trece pe rândul următor, butoanele rămân la vedere. */
 .lista-mica { grid-template-columns: minmax(0, 1fr); }
@@ -1259,6 +1265,7 @@ body.inchis .lucru { grid-template-columns: minmax(0, 1fr); }
   <button type="button" data-meniu="deschide"><span><b>Deschide un fișier de note</b><small>Un .json salvat de catalog (de exemplu, cel din Google Drive). Ia locul notelor de acum; se poate anula.</small></span></button>
   <hr>
   <button type="button" data-meniu="descarca"><span><b>Descarcă o copie</b><small>Un .json cu tot ce e aici, acum</small></span></button>
+  <button type="button" data-meniu="jurnal"><span><b>Jurnalul schimbărilor</b><small>Ce ai schimbat, cu ora; o schimbare de mai demult se întoarce fără să le atingă pe celelalte</small></span></button>
   <button type="button" data-meniu="copii"><span><b>Copii de siguranță</b><small>Cele din baza site-ului (făcute cu butonul „Copie de siguranță”) și cele din acest browser; le readuci ori le descarci</small></span></button>
 </div>
 <nav class="clase" id="clase" aria-label="Clase"></nav>
@@ -1983,6 +1990,7 @@ async function salveaza() {
   S.date.salvatLa = new Date().toISOString();
   const inBrowser = scrieInBrowser(deScris());
   if (inBrowser) S.salvare.aiciLa = Date.now();
+  jurnalizeaza();
   if (!PROBA) { try { localStorage.setItem(CHEIE_NETRIMIS, "1"); } catch { /* nimic */ } }
   if (!inBrowser) seteazaStareSalvare("eroare", "Browserul nu mai are loc");
   else if (PROBA) seteazaStareSalvare("local", "Probă: doar în acest browser");
@@ -2267,12 +2275,16 @@ function dupaSchimbare({ panou = true } = {}) {
 function anuleaza() {
   const inainte = S.undo.pop();
   if (!inainte) { toast("Nu mai e nimic de anulat."); return; }
+  jurnalizeaza();
+  S.jurnalOrigine = "Ctrl+Z";
   S.redo.push(instantaneu());
   intoarce(inainte, "Am anulat");
 }
 function refa() {
   const dupa = S.redo.pop();
   if (!dupa) { toast("Nu mai e nimic de refăcut."); return; }
+  jurnalizeaza();
+  S.jurnalOrigine = "refăcută";
   S.undo.push(instantaneu());
   intoarce(dupa, "Am refăcut");
 }
@@ -3023,6 +3035,7 @@ function panouAjutor() {
       <li><b>TSU (evaluare cu subiect unic)</b>: la „+ Evaluare”, alegi felul „Evaluare cu subiect unic (TSU)”; primește singură numele TSU1, TSU2. Coloanele TSU stau mereu la capăt, lângă „Media”, iar notele lor sunt mai mari, îngroșate și înclinate. Intră în medie ca orice notă.</li>
       <li><b>Numele elevilor</b>: clic pe capul coloanei „Elev”. În dreapta îi ai pe toți, de scris pe loc (<kbd>Enter</kbd> trece la următorul). Când schimbi un nume, tabelul se pune în ordine alfabetică, după regulile limbii române (a, ă, â … s, ș, t, ț): întâi numele de familie, apoi prenumele. Lângă fiecare nume alegi băiat ori fată, ca în raport să scrie „Elevul” ori „Eleva” (încă un clic îl lasă neales, și atunci scrie „Elevul(a)”). „Gata” păstrează pe loc și te duce înapoi în tabel. Numele îl poți schimba și din panoul unei note: clic pe numele de sus, scrii, apoi <kbd>Enter</kbd> te duce înapoi la notă.</li>
       <li><b>ReExaminare</b>: în panoul notei, la „+ Puncte doar pentru acest elev”, alegi „reExaminare” și scrii nota nouă. Ea ia locul notei de la evaluare (ce era înainte apare tăiat, nu se mai adună), iar punctele puse de acum încolo („+ Puncte la reExaminare”) se adaugă ori se scad din ea. Creionul o schimbă, × o scoate, cu punctele ei.</li>
+      <li><b>Jurnalul schimbărilor</b> (Fișier → Jurnalul schimbărilor): fiecare schimbare din ultimele 30 de zile, cu ora („10:42 · 9B · Radu Ilie · U1: 6 → 8”). „Anulează doar asta” o întoarce fără să le atingă pe celelalte, chiar dacă e de acum o oră.</li>
       <li><b>Salvarea</b>: sus scrie unde e salvat și de când („Salvat în cont · acum 3 s”); cât se trimite, punctul pulsează. Un clic acolo arată ce e în acest browser și ce e în cont, când s-a făcut ultima copie de siguranță („Fă o copie acum”) și, dacă n-a mers, de ce, cu „Încearcă acum”.</li>
       <li><b>Copii automate</b>: baza site-ului face singură o copie în fiecare zi în care lucrezi (cum era catalogul înainte de prima schimbare) și una înainte de o schimbare mare. În Fișier → Copii de siguranță le alegi cu „Făcute de mine” ori „Automate”.</li>
       <li><b>Pe două calculatoare</b>: ce scrii pe unul apare pe celălalt în câteva clipe, cu nota schimbată luminată. Dacă s-a scris deodată pe amândouă, sus rămâne un aviz cu „Vezi cealaltă” și „Compară” (notele care diferă, cu „Pune-o pe aceea”).</li>
@@ -5656,6 +5669,7 @@ document.addEventListener("click", (e) => {
     if (m === "deschide") deschideFisier();
     else if (m === "descarca") descarcaCopie();
     else if (m === "copii") deschideCopii();
+    else if (m === "jurnal") { salveazaAcum(); deschideJurnal(); }
     return;
   }
   if (b.dataset.dialog) {
@@ -5675,6 +5689,15 @@ document.addEventListener("click", (e) => {
       alegeClasaImplicita(); randeaza();
       d.close();
     }
+    else if (a === "jurnal-intoarce") {
+      const intr = citesteJurnal().find((x) => x.id === b.dataset.id);
+      if (!intr?.p) return;
+      const r = intoarceDinJurnal(intr);
+      if (!r.puse) toast("Locurile atinse de schimbarea asta s-au schimbat de atunci, așa că am lăsat totul cum e.");
+      salveazaAcum();
+      deschideJurnal();
+    }
+    else if (a === "jurnal-mai-multe") deschideJurnal(Number(b.dataset.n));
     else if (a === "comp-ia") {
       const [c, e, l] = b.dataset.k.split("|");
       const y = d._alta?.clase.find((x) => x.id === c), x = S.date.clase.find((q) => q.id === c);
@@ -6628,13 +6651,14 @@ function deschideCatalogul() {
   randeaza();
   arataAviz();
   S.salvare.aiciLa = Date.parse(S.date?.salvatLa || "") || 0;
+  S.hartaJ = VEZI ? null : harta(S.date);
   if (VEZI) seteazaStareSalvare("local", "Copie, doar de văzut");
   else if (PROBA) seteazaStareSalvare("local", S.date ? "Probă: doar în acest browser" : "Probă: nimic salvat încă");
   else seteazaStareSalvare("local", "Salvat în acest browser");
 }
 function inchideCatalogul(titlu, html) {
   S.deschis = false;
-  S.date = null; S.undo = []; S.redo = [];
+  S.date = null; S.undo = []; S.redo = []; S.hartaJ = null;
   for (const d of $$("dialog[open]")) d.close();
   $("#meniuFisier").hidePopover?.();
   document.body.classList.add("inchis");
@@ -6673,6 +6697,7 @@ const Cont = {
   /* Varianta din cont ia locul celei de aici (anularea pornește de la ea). */
   incarca(d, mesaj, { dinAlt = false } = {}) {
     if (!S.deschis) return;
+    jurnalDinAfara("");
     const vechi = S.date, loc = locSel();
     const a = document.activeElement;
     const inGrila = !a || a === document.body || a.matches?.("td.c");
@@ -6697,7 +6722,7 @@ const Cont = {
   /* Ieșirea din cont: catalogul nu rămâne în browser, dacă tot ce e aici a ajuns în cont. */
   uita() {
     if (Cont.netrimis()) return false;
-    try { for (const k of [CHEIE, CHEIE_COPII, CHEIE_VERSIUNE, CHEIE_CONT]) localStorage.removeItem(k); } catch { /* nimic */ }
+    try { for (const k of [CHEIE, CHEIE_COPII, CHEIE_VERSIUNE, CHEIE_CONT, CHEIE_JURNAL]) localStorage.removeItem(k); } catch { /* nimic */ }
     return true;
   },
 };
@@ -6716,7 +6741,232 @@ const Cont = {
    nu ai nimic deschis (nicio notă în scris, niciun câmp, nicio fereastră), ca o variantă venită de pe alt
    calculator să nu-ți schimbe tabelul sub mână. */
 const liberDeLegat = () => !S.ui.editeaza && !$("dialog[open]") && !document.activeElement?.matches?.("#panou input, #panou textarea, #panou select, #panou camp-bogat");
-let jurnalDinAfara = null;
+/* ---------- jurnalul schimbărilor (#35, 7 dec. 2026) ----------
+   Fiecare schimbare, cu ora, pe acest calculator, cu ce era înainte și ce a devenit, pe bucăți:
+   nota (n|clasă|evaluare|elev), evaluarea (e|…), elevul (s|…), clasa (c|…), ordinea elevilor și a
+   coloanelor (p|clasă), setările, ordinea claselor (o). „Anulează doar asta” pune la loc doar
+   bucățile care au rămas cum le-a lăsat schimbarea; ce s-a schimbat de atunci rămâne cum e.
+   Se scrie la salvare (după o clipă de liniște), deci mai multe taste dintr-un câmp fac o singură
+   intrare. Stă în acest browser, 30 de zile. */
+const CHEIE_JURNAL = CHEIE + ".jurnal";
+function harta(d) {
+  const h = new Map();
+  if (!d?.clase) return h;
+  h.set("setari", canon(d.setari));
+  h.set("o", canon(d.clase.map((c) => c.id)));
+  for (const cl of d.clase) {
+    h.set(`c|${cl.id}`, canon({ ...cl, note: 0, elevi: 0, evaluari: 0 }));
+    h.set(`p|${cl.id}`, canon({ s: cl.elevi.map((e) => e.id), e: cl.evaluari.map((e) => e.id) }));
+    for (const ev of cl.evaluari) h.set(`e|${cl.id}|${ev.id}`, canon(ev));
+    for (const el of cl.elevi) h.set(`s|${cl.id}|${el.id}`, canon(el));
+    for (const [evId, o] of Object.entries(cl.note || {})) for (const [elId, n] of Object.entries(o || {})) {
+      const j = canon(n);
+      if (j !== "null" && j !== "{}") h.set(`n|${cl.id}|${evId}|${elId}`, j);
+    }
+  }
+  return h;
+}
+function diferente(a, b) {
+  const p = [];
+  for (const [k, x] of a) { const y = b.get(k) ?? null; if (y !== x) p.push([k, x, y]); }
+  for (const [k, y] of b) if (!a.has(k)) p.push([k, null, y]);
+  return p;
+}
+function citesteJurnal() { try { return JSON.parse(localStorage.getItem(CHEIE_JURNAL) || "[]"); } catch { return []; } }
+function scrieJurnal(j) {
+  const din = Date.now() - 30 * 864e5;
+  j = j.filter((x) => Date.parse(x.la) >= din).slice(-600);
+  let s = JSON.stringify(j);
+  while (s.length > 1500000 && j.length > 1) { j = j.slice(Math.ceil(j.length / 4)); s = JSON.stringify(j); }
+  try { localStorage.setItem(CHEIE_JURNAL, s); }
+  catch { try { localStorage.setItem(CHEIE_JURNAL, JSON.stringify(j.slice(Math.ceil(j.length / 2)))); } catch { /* nimic */ } }
+}
+/* Ce s-a schimbat de la ultima intrare devine o intrare nouă. origine: „Ctrl+Z”, „de pe alt dispozitiv”… */
+function jurnalizeaza(origine) {
+  if (VEZI || !S.date) return;
+  const h = harta(S.date);
+  const vechi = S.hartaJ;
+  S.hartaJ = h;
+  const o = origine ?? S.jurnalOrigine ?? "";
+  S.jurnalOrigine = null;
+  if (!vechi) return;
+  const p = diferente(vechi, h);
+  if (!p.length) return;
+  const j = citesteJurnal();
+  j.push({ id: id(), la: new Date().toISOString(), text: descriePatch(p), o, p: JSON.stringify(p).length > 250000 ? null : p });
+  scrieJurnal(j);
+}
+const jurnalDinAfara = (origine) => jurnalizeaza(origine);
+/* „6 → 8”, „abs”, „–”, „3 note”, după felul evaluării. */
+function textNotaJ(n, ev) {
+  if (!n) return "–";
+  if (ev?.tip === "notite") return n.txt ? `„${String(n.txt).slice(0, 30)}${String(n.txt).length > 30 ? "…" : ""}”` : "–";
+  if (ev?.tip === "multe") return (n.lista || []).length ? plural(n.lista.length, "notă", "note") : "–";
+  if (n.st === "absent") return "abs";
+  const f = ev ? finala(n, ev) : null;
+  return f == null ? "–" : fmt(f);
+}
+/* „9B · Radu Ilie · U1: 6 → 8”, „9B · U1: 4 note · trecute”, „Clasa 12C: ștearsă”… */
+function descriePatch(p) {
+  const ob = (k) => { const r = p.find((x) => x[0] === k); return r ? JSON.parse(r[2] ?? r[1]) : null; };
+  const clJ = (c) => S.date.clase.find((x) => x.id === c) || ob(`c|${c}`);
+  const evJ = (c, e) => S.date.clase.find((x) => x.id === c)?.evaluari.find((x) => x.id === e) || ob(`e|${c}|${e}`);
+  const elJ = (c, l) => S.date.clase.find((x) => x.id === c)?.elevi.find((x) => x.id === l) || ob(`s|${c}|${l}`);
+  const fel = (r) => (r[1] == null ? "nou" : r[2] == null ? "dus" : "schimbat");
+  const de = (tip) => p.filter((r) => r[0].split("|")[0] === tip);
+  const val = (r) => JSON.parse(r[2] ?? r[1]);
+  const parti = [];
+  const cls = de("c"), evs = de("e"), sts = de("s"), nts = de("n"), ord = de("p");
+  const cNoi = cls.filter((r) => fel(r) === "nou"), cDusi = cls.filter((r) => fel(r) === "dus");
+  if (cNoi.length) parti.push(cNoi.length === 1 ? `Clasa ${val(cNoi[0]).nume}: adăugată` : plural(cNoi.length, "clasă adăugată", "clase adăugate"));
+  if (cDusi.length) parti.push(cDusi.length === 1 ? `Clasa ${val(cDusi[0]).nume}: ștearsă` : plural(cDusi.length, "clasă ștearsă", "clase șterse"));
+  if (parti.length) return parti.join("; ");
+  const eNoi = evs.filter((r) => fel(r) !== "schimbat");
+  if (eNoi.length) {
+    const r = eNoi[0], c = r[0].split("|")[1];
+    const cuNote = nts.length ? `, cu ${plural(nts.length, "notă", "note")}` : "";
+    return `${clJ(c)?.nume || ""} · evaluarea „${val(r).titlu}”: ${fel(r) === "nou" ? "adăugată" : "ștearsă"}${eNoi.length > 1 ? ` (și încă ${eNoi.length - 1})` : ""}${cuNote}`;
+  }
+  const sNoi = sts.filter((r) => fel(r) !== "schimbat");
+  if (sNoi.length) {
+    const r = sNoi[0], c = r[0].split("|")[1];
+    const ce = fel(r) === "nou" ? "adăugare în clasă" : "ștergere din clasă";
+    return `${clJ(c)?.nume || ""} · ${sNoi.length === 1 ? val(r).nume : plural(sNoi.length, "elev", "elevi")}: ${ce}${nts.length ? `, cu ${plural(nts.length, "notă", "note")}` : ""}`;
+  }
+  if (nts.length) {
+    const bucati = (r) => r[0].split("|");
+    const [, c, e, l] = bucati(nts[0]);
+    const ev = evJ(c, e);
+    const oClasa = nts.every((r) => bucati(r)[1] === c), oEv = oClasa && nts.every((r) => bucati(r)[2] === e);
+    const pre = oClasa ? `${clJ(c)?.nume || ""} · ` : "";
+    if (nts.length === 1) {
+      const a = nts[0][1] && JSON.parse(nts[0][1]), b = nts[0][2] && JSON.parse(nts[0][2]);
+      const ta = textNotaJ(a, ev), tb = textNotaJ(b, ev);
+      const ce = ta !== tb ? `${ta} → ${tb}` : (a?.cat || "") !== (b?.cat || "") ? `în catalog: ${(CATALOG[b?.cat] || "de trecut").toLowerCase()}` : (a?.obs || "") !== (b?.obs || "") ? "observațiile" : (a?.lam || "") !== (b?.lam || "") ? "de lămurit" : "nota";
+      parti.push(`${pre}${elJ(c, l)?.nume || "elev"} · ${ev?.titlu || ""}: ${ce}`);
+    } else {
+      const doarCat = nts.every((r) => { const a = r[1] && JSON.parse(r[1]), b = r[2] && JSON.parse(r[2]); return textNotaJ(a, ev) === textNotaJ(b, ev) && (a?.cat || "") !== (b?.cat || ""); });
+      const cat = doarCat && new Set(nts.map((r) => r[2] && JSON.parse(r[2]).cat)).size === 1 ? JSON.parse(nts[0][2]).cat : null;
+      const coada = cat ? ` · ${cat === "trecuta" ? "trecute în catalog" : CATALOG[cat]?.toLowerCase() || ""}` : "";
+      parti.push(oEv ? `${pre}${ev?.titlu || ""}: ${plural(nts.length, "notă", "note")}${coada}` : `${pre}${plural(nts.length, "notă", "note")}${coada}`);
+    }
+  }
+  for (const r of evs.filter((r) => fel(r) === "schimbat").slice(0, 1)) {
+    const c = r[0].split("|")[1], a = JSON.parse(r[1]), b = JSON.parse(r[2]);
+    const ce = a.titlu !== b.titlu ? `titlul, din „${a.titlu}”` : a.data !== b.data ? `data ${a.data ? fmtData(a.data) : "–"} → ${b.data ? fmtData(b.data) : "–"}` : a.tip !== b.tip ? "felul" : canon(a.max) !== canon(b.max) ? "punctajul maxim" : canon(a.et) !== canon(b.et) ? "etichetele" : canon(a.semne) !== canon(b.semne) ? "observațiile" : "schimbată";
+    parti.push(`${clJ(c)?.nume || ""} · evaluarea „${b.titlu}”: ${ce}`);
+  }
+  for (const r of sts.filter((r) => fel(r) === "schimbat").slice(0, 1)) {
+    const c = r[0].split("|")[1], a = JSON.parse(r[1]), b = JSON.parse(r[2]);
+    const ce = a.nume !== b.nume ? `numele, din „${a.nume}”` : a.stare !== b.stare ? (b.stare === "transferat" ? "transfer" : "revenire în clasă") : a.gen !== b.gen ? "băiat ori fată" : (a.obs || "") !== (b.obs || "") ? "observațiile" : "schimbări";
+    parti.push(`${clJ(c)?.nume || ""} · ${b.nume}: ${ce}`);
+  }
+  if (!parti.length && ord.length) {
+    const r = ord[0], c = r[0].split("|")[1], a = JSON.parse(r[1] || "{}"), b = JSON.parse(r[2] || "{}");
+    parti.push(`${clJ(c)?.nume || ""}: ${canon(a.s) !== canon(b.s) ? "ordinea elevilor" : "ordinea coloanelor"}`);
+  }
+  for (const r of cls.slice(0, 1)) {
+    if (parti.length) break;
+    const a = JSON.parse(r[1]), b = JSON.parse(r[2]);
+    parti.push(a.nume !== b.nume ? `Clasa „${a.nume}” → „${b.nume}”` : a.minNote !== b.minNote ? `Clasa ${b.nume}: numărul minim de note` : canon(a.notite) !== canon(b.notite) ? `Clasa ${b.nume}: notițele` : canon(a.ordine) !== canon(b.ordine) ? `Clasa ${b.nume}: ordinea coloanelor` : `Clasa ${b.nume}`);
+  }
+  if (!parti.length && de("setari").length) parti.push("Setările");
+  if (!parti.length && de("o").length) parti.push("Ordinea claselor");
+  return parti.length ? parti.slice(0, 2).join("; ") + (parti.length > 2 ? " și altele" : "") : "O schimbare";
+}
+/* „Anulează doar asta”: pune la loc ce era înainte, doar acolo unde a rămas cum a lăsat-o schimbarea. */
+function intoarceDinJurnal(intr) {
+  const h = harta(S.date);
+  const tip = (r) => r[0].split("|")[0];
+  let de = intr.p.filter((r) => (h.get(r[0]) ?? null) === r[2]);
+  /* O evaluare, un elev ori o clasă nu dispar dacă au primit de atunci note ori elevi care nu sunt în schimbarea asta. */
+  const chei = new Set(de.map((r) => r[0]));
+  const deScos = (r) => r[1] == null && ["e", "s", "c"].includes(tip(r));
+  de = de.filter((r) => {
+    if (!deScos(r)) return true;
+    const [t2, c, i] = r[0].split("|");
+    for (const k of h.keys()) {
+      const b = k.split("|");
+      if (b[1] !== c || chei.has(k) || b[0] === "p") continue;
+      if (t2 === "c" && b.length > 2) return false;
+      if (t2 === "e" && b[0] === "n" && b[2] === i) return false;
+      if (t2 === "s" && b[0] === "n" && b[3] === i) return false;
+    }
+    return true;
+  });
+  const sarite = intr.p.length - de.length;
+  if (!de.length) return { puse: 0, sarite };
+  const cl = (c) => S.date.clase.find((x) => x.id === c);
+  const ia = (j) => (j == null ? null : JSON.parse(j));
+  const mesaj = `Am întors: ${intr.text}.${sarite ? ` ${sarite === 1 ? "Un lucru schimbat de atunci a rămas" : `${plural(sarite, "lucru schimbat", "lucruri schimbate")} de atunci au rămas`} cum e acum.` : ""}`;
+  S.jurnalOrigine = "întoarsă din jurnal";
+  fa(mesaj, () => {
+    for (const r of de.filter((r) => tip(r) === "c" && r[1] != null)) {
+      const c = r[0].split("|")[1], x = ia(r[1]), ex = cl(c);
+      if (ex) {
+        for (const k of Object.keys(ex)) if (!["note", "elevi", "evaluari", "id"].includes(k) && !(k in x)) delete ex[k];
+        Object.assign(ex, x, { note: ex.note, elevi: ex.elevi, evaluari: ex.evaluari });
+      } else S.date.clase.push({ ...x, note: {}, elevi: [], evaluari: [] });
+    }
+    for (const r of de.filter((r) => tip(r) === "e" || tip(r) === "s")) {
+      const [t2, c, i] = r[0].split("|"), x = cl(c);
+      if (!x) continue;
+      const l = t2 === "e" ? x.evaluari : x.elevi;
+      const k = l.findIndex((o) => o.id === i), v = ia(r[1]);
+      if (v == null) {
+        if (k >= 0) l.splice(k, 1);
+        if (t2 === "e") delete x.note[i]; else for (const o of Object.values(x.note)) if (o) delete o[i];
+      } else if (k >= 0) l[k] = v;
+      else l.push(v);
+    }
+    for (const r of de.filter((r) => tip(r) === "n")) {
+      const [, c, e, l] = r[0].split("|"), x = cl(c);
+      if (!x) continue;
+      const v = ia(r[1]);
+      if (v == null) { if (x.note[e]) delete x.note[e][l]; }
+      else (x.note[e] ||= {})[l] = v;
+    }
+    const ordoneaza = (l, ids) => l.sort((a, b) => (ids.indexOf(a.id) + 1 || 1e9) - (ids.indexOf(b.id) + 1 || 1e9));
+    for (const r of de.filter((r) => tip(r) === "p")) {
+      const x = cl(r[0].split("|")[1]), o = ia(r[1]);
+      if (x && o) { ordoneaza(x.elevi, o.s || []); ordoneaza(x.evaluari, o.e || []); }
+    }
+    for (const r of de.filter((r) => tip(r) === "setari")) if (r[1]) S.date.setari = ia(r[1]);
+    for (const r of de.filter((r) => tip(r) === "c" && r[1] == null)) { const c = r[0].split("|")[1]; S.date.clase = S.date.clase.filter((x) => x.id !== c); }
+    for (const r of de.filter((r) => tip(r) === "o")) { const ids = ia(r[1]) || []; ordoneaza(S.date.clase, ids); }
+    normalizeaza(S.date);
+    if (!clasa() && S.ui.vedere === "clasa") alegeClasaImplicita();
+  }, { toastAnulare: true });
+  return { puse: de.length, sarite };
+}
+/* Fișier → Jurnalul schimbărilor: cele mai noi sus, pe zile. */
+function deschideJurnal(cate = 150) {
+  const d = $("#dialog");
+  const j = citesteJurnal().reverse();
+  const h = S.date ? harta(S.date) : new Map();
+  const zi = (iso) => { const o = new Date(iso); return `${o.getFullYear()}-${o.getMonth()}-${o.getDate()}`; };
+  const numeZi = (iso) => { const t2 = cateva(Date.parse(iso)); return /^azi|^acum|^chiar/.test(t2) ? "Azi" : /^ieri/.test(t2) ? "Ieri" : `${new Date(iso).getDate()} ${LUNI[new Date(iso).getMonth()]}`; };
+  const p2 = (x) => String(x).padStart(2, "0");
+  let html = "", ziAcum = "";
+  for (const x of j.slice(0, cate)) {
+    if (zi(x.la) !== ziAcum) { if (ziAcum) html += "</ul>"; ziAcum = zi(x.la); html += `<h3>${numeZi(x.la)}</h3><ul class="lista-mica jurnal">`; }
+    const o = new Date(x.la);
+    const poate = x.p?.some((r) => (h.get(r[0]) ?? null) === r[2]);
+    const buton = !x.p ? '<small class="j-nu">prea mare ca să se întoarcă de aici</small>' : poate ? `<button type="button" class="mini" data-dialog="jurnal-intoarce" data-id="${x.id}">Anulează doar asta</button>` : '<small class="j-nu">întoarsă ori schimbată de atunci</small>';
+    html += `<li><span><b class="j-ora">${o.getHours()}:${p2(o.getMinutes())}</b> ${esc(x.text)}${x.o ? ` <small class="j-o">· ${esc(x.o)}</small>` : ""}</span>${buton}</li>`;
+  }
+  if (ziAcum) html += "</ul>";
+  const sus = d.open ? $("#dialog .d-corp")?.scrollTop || 0 : 0;
+  d.innerHTML = `<div class="d-cap"><h2 id="dialogTitlu">Jurnalul schimbărilor</h2></div><div class="d-corp">
+      <p>Fiecare schimbare făcută în ultimele 30 de zile pe acest calculator (și cele venite de pe alt dispozitiv), cu ora. „Anulează doar asta” o întoarce fără să le atingă pe celelalte; ce s-a schimbat de atunci în același loc rămâne cum e. Se poate anula și asta, cu <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</p>
+      ${html || "<p><b>Încă nu e nicio schimbare în jurnal.</b> De acum, fiecare schimbare apare aici.</p>"}
+      ${j.length > cate ? `<button class="mini" type="button" data-dialog="jurnal-mai-multe" data-n="${cate + 150}" style="margin-top:10px">Arată mai vechi (${j.length - cate})</button>` : ""}
+    </div><div class="d-subsol"><button class="btn btn--plin" type="button" data-dialog="inchide">Gata</button></div>`;
+  if (!d.open) d.showModal();
+  d.onchange = null;
+  const corp = $("#dialog .d-corp");
+  if (corp && sus) corp.scrollTop = sus;
+}
 /* Conflictul: varianta lăsată deoparte (json) rămâne la îndemână până închizi avizul. */
 function avizConflict(text, json) {
   S.conflict = { text, json };
