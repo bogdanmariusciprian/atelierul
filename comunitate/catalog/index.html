@@ -489,6 +489,34 @@ td.media { font-weight: 600; color: var(--cerneala); font-size: 13.5px; }
 .obs-comune + .ajutor { display: block; margin-top: 6px; }
 /* Notele alese: aceeași stare în catalog la toate (7 dec. 2026). */
 .cat-multi-acum { margin: 8px 0 0; font-size: 12.5px; color: var(--sters); }
+/* Panoul notelor alese (8 dec. 2026): rezumatul de sub titlu, „Pune la toți” cu butonul mare de temă
+   nepredată, câmpul „Aceeași notă la toți”, lista elevilor cu ×. */
+.p-cap .multi-rez { margin-top: 4px; }
+.multi-rez .rosu { color: var(--rosu); font-weight: 600; }
+.btn-tn {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; min-height: 46px; padding: 8px 12px 8px 14px;
+  border: 1.5px solid #fdba74; border-radius: 10px; background: #fff7ed; color: #9a3412;
+  font-size: 15px; font-weight: 650; text-align: left; cursor: pointer;
+  box-shadow: 0 1px 2px rgba(154, 52, 18, .1);
+}
+.btn-tn:hover { background: #ffedd5; border-color: #fb923c; }
+.btn-tn:active { transform: translateY(1px); }
+.btn-tn:focus-visible { outline: 2px solid #ea580c; outline-offset: 2px; }
+.btn-tn b { flex: none; padding: 2px 10px; border-radius: 99px; background: #c2410c; color: #fff; font-size: 13px; font-weight: 600; }
+.btn-tn[disabled] { cursor: default; opacity: .6; transform: none; }
+.pune-toti .scrie-toti { margin-top: 10px; }
+.pune-toti .scrie-toti input { flex: 1; width: auto; min-width: 0; }
+.pune-toti .alege-col { margin-top: 8px; }
+.pune-toti > .ajutor, .alesi ~ .ajutor { display: block; margin-top: 8px; }
+.mini--pericol:hover { border-color: var(--rosu); color: var(--rosu); }
+.lista-mica.alesi li { align-items: center; padding: 3px 4px 3px 8px; }
+.lista-mica.alesi li span:first-child { flex: 1; }
+.lista-mica.alesi li small { color: var(--sters-2); font-size: 12px; white-space: nowrap; }
+.lista-mica.alesi .x, .cip button { flex: none; }
+.lista-mica.alesi .x { width: 22px; height: 22px; padding: 0; text-align: center; text-decoration: none; border: 0; border-radius: 50%; background: none; color: var(--sters); font-size: 15px; line-height: 1; cursor: pointer; }
+.lista-mica.alesi .x:hover { background: var(--rosu-fin); color: var(--rosu); }
+.cip small { margin-left: 5px; color: var(--sters); font-size: 11.5px; }
 .p-sec > .lamurire { margin: -2px 0 8px; font-size: 13px; color: var(--sters); }
 .lista-nume { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
 .lista-nume li { display: flex; align-items: center; gap: 6px; }
@@ -3215,7 +3243,7 @@ function panouAjutor() {
       <li><b>Bulina de observații</b> (colțul de jos al notei) se vede doar cât ții mouse-ul pe notă. Un clic pe ea și rămâne la vedere; încă un clic o ascunde iar. Bulina din colțul de jos al capului de coloană face asta deodată, la toate notele cu observații din coloană, și la cele pe care le scrii după aceea, până o oprești.</li>
       <li><b>În tabel</b> vezi doar nota de trecut în catalog (nota finală, rotunjită). Ce ai scris, nota finală și observațiile le vezi în panou. Celulele cu fundal gri au nota finală scrisă de mână.</li>
       <li><b>Lucrări punctate</b>: scrii punctajul maxim la evaluare (de exemplu 30), apoi punctele; nota iese puncte × 10 / maxim. Cine n-are ce punctaj primi ia direct o notă: scrii <b>n4</b> (ori „nota 4”), în tabel, pe carton ori în panou, la „Notă evaluare”; ce scrii după ea („n4 a lucrat oral”) trece la observații, iar în panou scrie „fără punctaj”. Dacă scrii peste puncte, „4 din 30 p.” pleacă singur din observații.</li>
-      <li><b>Temă nepredată</b>: bifezi „Temă nepredată” în panou (sub chenarul notei) ori pe cartonul din „Scriu notele, pe ecran mare”, ori scrii <b>tn</b> în celulă, și elevul ia nota 4, la orice fel de evaluare, și la cele punctate. Nu i se adună puncte (nici cele date clasei), iar în panou, în bulă și în raport scrie „temă nepredată”. Debifată, nota pleacă. Cu mai mulți elevi aleși (<kbd>Ctrl</kbd>+clic), „Temă nepredată la toți” o pune deodată. Nota (4) o schimbi în Setări; cele puse deja rămân cum sunt. Lângă ea e și bifa „Absent la evaluare”.</li>
+      <li><b>Temă nepredată</b>: bifezi „Temă nepredată” în panou (sub chenarul notei) ori pe cartonul din „Scriu notele, pe ecran mare”, ori scrii <b>tn</b> în celulă, și elevul ia nota 4, la orice fel de evaluare, și la cele punctate. Nu i se adună puncte (nici cele date clasei), iar în panou, în bulă și în raport scrie „temă nepredată”. Debifată, nota pleacă. Cu mai mulți elevi aleși (<kbd>Ctrl</kbd>+clic), butonul mare „Temă nepredată la toți”, sus în panou, o pune deodată. Nota (4) o schimbi în Setări; cele puse deja rămân cum sunt. Lângă ea e și bifa „Absent la evaluare”.</li>
       <li><b>Catalogul</b>: <kbd>Spațiu</kbd> ori dublu clic pe o notă o marchează „trecută” (în cerc verde); dublu clic dreapta, „nu se trece” (tăiată). Încă o dată, revine cum era. În Panou vezi tot ce mai ai de trecut, cu nota rotunjită.</li>
       <li><b>Ascultări, activitate</b>: la o coloană cu felul „Mai multe note”, fiecare elev poate avea oricâte note, fiecare cu data și observațiile ei. În tabel scrii nota și apeși <kbd>Enter</kbd>; data și observațiile le schimbi în panou. Dublu clic (stânga ori dreapta) schimbă doar nota pe care dai clic. O coloană doar cu text: felul „Observații”.</li>
       <li><b>Ordinea coloanelor</b>: trage de capul unei coloane și las-o unde vrei; celelalte îi fac loc pe loc. Din meniul coloanei (clic pe marginea dreaptă a capului): „La stânga”, „La dreapta” ori „Toate coloanele după dată”.</li>
@@ -3232,7 +3260,7 @@ function panouAjutor() {
       <li><b>Scriu notele, pe ecran mare</b>: din panoul evaluării, din panoul elevului ori din „Despre clasă”. Un elev odată, cu câmpurile în ordinea traseului ales: când se deschide cartonul, cursorul stă în primul pas, <kbd>Enter</kbd> te duce la următorul, iar după ultimul la elevul următor (ori la evaluarea următoare, ori iar la primul pas). <kbd>Shift</kbd>+<kbd>Enter</kbd>: pasul de dinainte (în observații, rând nou); <kbd>PageDown</kbd> / <kbd>PageUp</kbd>: cartonul următor ori cel de dinainte; <kbd>Ctrl</kbd>+<kbd>Z</kbd> anulează. Cu „Schimbă traseul…” alegi pașii (nota, observații, puncte, nota finală, în catalog, absent) și ordinea lor, peste care sari când sunt deja scriși, fără care nu treci mai departe, unde se oprește (la toți, doar unde nu e încă notă, doar la cei care se văd în tabel, fără absenți) și ce mai vezi pe carton (media, celelalte note). Poți avea câte trasee vrei; stau în catalog, deci le ai pe ambele calculatoare. La puncte merge și scris direct: „-1 orto”. La punctaj, primul <kbd>Enter</kbd> pe notă o scrie și o arată mare (rotunjită, cu socoteala ei), al doilea merge mai departe; în traseu alegi dacă vrei asta doar la punctaj, la orice notă ori niciodată.</li>
       <li><b>Raport pentru câțiva elevi</b>: în lista numelor (clic pe capul „Elev”) bifezi elevii ori alegi „Media sub 5”, apoi „Raport PDF pentru N elevi”: un singur PDF, câte o pagină pe elev. Merge și cu notele alese în tabel („Raport PDF pentru cei N elevi”). În fereastra raportului, ◀ ▶ trec la alt elev, cu aceleași alegeri.</li>
       <li><b>Ce notă îi trebuie</b>: în panoul elevului, sub note, ce notă îi trebuie la următoarea ca media să ajungă la 5, 7 ori 9.</li>
-      <li><b>Mai multe note deodată</b>: în panoul evaluării, „Notele sub 5”, „De verificat” ori „Elevii fără notă” le aleg dintr-un clic. La notele alese pui deodată o observație, starea în catalog ori puncte („Puncte la notele alese”); <kbd>Del</kbd> le șterge pe toate (cu „Anulează”).</li>
+      <li><b>Mai multe note deodată</b>: în panoul evaluării, „Notele sub 5”, „De verificat” ori „Elevii fără notă” le aleg dintr-un clic. Cu notele alese, sus în panou vezi cum stau (câte au notă, media, câte sub 5, fără notă), iar la „Pune la toți” ai butonul mare „Temă nepredată la toți”, câmpul „Aceeași notă la toți” (scrii ca în celulă: o notă, puncte, <b>n4</b>, <b>abs</b>, <b>tn</b>, și <kbd>Enter</kbd>), „Absenți toți” și, dacă e cazul, butoanele care scot „absent” ori „temă nepredată” de la toți. Mai jos pui deodată starea în catalog, puncte (cele puse deja apar deasupra, cu × care le scoate de la toate) ori o observație. La „Elevii aleși” vezi nota fiecăruia; × scoate un elev dintre cei aleși, iar „Alege altfel, din coloană” ia toată coloana, pe cei fără notă, notele sub 5, de verificat ori de trecut. „Șterge notele lor de aici” (ori <kbd>Del</kbd> în tabel) le șterge pe toate, cu „Anulează”. Totul se anulează cu <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</li>
       <li><b>Arată doar</b> fără notă, sub 5, de verificat ori de trecut: din panoul evaluării ori din meniul coloanei (marginea dreaptă a capului). Ceilalți elevi se estompează, iar <kbd>Enter</kbd> și săgețile sar doar pe cei care se văd. <kbd>Esc</kbd>, în tabel, ori × din bandă scoate filtrul.</li>
       <li><b>Din elev în elev</b>: cu panoul unui elev deschis (clic pe nume), <kbd>↑</kbd> și <kbd>↓</kbd> ori săgețile de sus din panou te duc la elevul de deasupra ori de dedesubt.</li>
       <li><b>Lipești din Excel</b>: copiezi o coloană de note, stai pe nota primului elev și apeși <kbd>Ctrl</kbd>+<kbd>V</kbd>: se pun în jos, câte una pe elev. Dacă ai copiat și numele, fiecare notă își caută elevul după nume. Un singur <kbd>Ctrl</kbd>+<kbd>Z</kbd> anulează tot.</li>
@@ -4893,15 +4921,120 @@ function nepredatMulti(cl, ev, els) {
   });
   toast(k ? `Temă nepredată (nota ${v}) la ${plural(k, "elev", "elevi")}.${peste ? ` Am înlocuit ce era scris la ${plural(peste, "elev", "elevi")}.` : ""}${verif ? ` ${plural(verif, "notă trecută", "note trecute")} în catalog: de verificat.` : ""}` : "Toți cei aleși au deja temă nepredată.", { anuleaza: k > 0 });
 }
-/* „Puncte la notele alese”: motivul și cât, o dată, pentru toate notele alese (7 dec. 2026). */
+/* „Aceeași notă la toți” (8 dec. 2026): ce scrii se pune la fiecare elev ales, ca și cum l-ai fi scris în
+   celula lui („8”, „25” la punctaj, „n4”, „7 -> 9”, „abs”, „tn”, cu o observație după notă), totul într-un
+   singur Ctrl+Z. La „Mai multe note”, fiecare primește o notă nouă, cu data de azi; la o coloană doar cu
+   text, același text. */
+function scrieMulti(cl, ev, els, text) {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (!t) { toast(ev.tip === "notite" ? "Scrie textul de pus la toți." : "Scrie nota de pus la toți (ori „abs”, „tn”)."); return false; }
+  if (ev.tip === "notite") {
+    fa("text", () => { for (const el of els) asiguraNota(cl, ev.id, el.id).txt = t; });
+    toast(`Am pus „${t}” la ${plural(els.length, "elev", "elevi")}.`, { anuleaza: true });
+    return true;
+  }
+  if (ev.tip === "multe") {
+    if (!notaNouaMulte(t, ev)) { toast(`„${t}”: scrie o notă între 1 și 10 (după ea, dacă vrei, o observație).`); return false; }
+    fa("notă", () => { for (const el of els) (asiguraNota(cl, ev.id, el.id).lista ||= []).push(notaNouaMulte(t, ev)); });
+    toast(`Am adăugat nota ${fmt(notaNouaMulte(t, ev).v)} la ${plural(els.length, "elev", "elevi")}, cu data de azi.`, { anuleaza: true });
+    return true;
+  }
+  const citita = citesteScris(t, ev);
+  if (!citita) return false;
+  if (citita.afara) { toast(mesajAfara(t, citita, ev)); return false; }
+  const de = els.filter((el) => t !== scrisScurt(nota(cl, ev.id, el.id), ev));
+  if (!de.length) { toast("Toți cei aleși au deja asta."); return false; }
+  const peste = de.filter((el) => { const n = nota(cl, ev.id, el.id); return n && (finala(n, ev) != null || n.st); }).length;
+  let verif = 0;
+  fa("notă", () => { for (const el of de) if (puneScris(cl, ev, el, t, citita)) verif++; });
+  const ce = citita.st === "absent" ? "„absent”" : ev.max || citita.st === "nepredat" ? scrisDeSpus(citita, ev) : scrisScurt(citita, ev) || t;
+  const reex = de.filter((el) => nota(cl, ev.id, el.id)?.reex).length;
+  toast(`Am pus ${ce} la ${plural(de.length, "elev", "elevi")}.${peste ? ` La ${peste} era scris altceva: s-a înlocuit.` : ""}${verif ? ` ${plural(verif, "notă trecută", "note trecute")} în catalog: de verificat.` : ""}${reex ? ` ${reex === 1 ? "Un elev are" : `${reex} elevi au`} reexaminare: în catalog rămâne nota ei.` : ""}`, { anuleaza: true });
+  return true;
+}
+/* „Absenți toți” ori scos „absent” / „temă nepredată” de la toți cei aleși care îl au (8 dec. 2026). Nota
+   temei nepredate venea din bifă: pleacă odată cu ea; notele scrise rămân (cât e absent, nu se socotesc). */
+function stareMulti(cl, ev, els, st, da) {
+  const de = els.filter((el) => (nota(cl, ev.id, el.id)?.st === st) !== da);
+  if (!de.length) return;
+  fa(st, () => {
+    for (const el of de) {
+      const n = asiguraNota(cl, ev.id, el.id);
+      if (n.st === "nepredat") n.v = null;
+      n.st = da ? st : null;
+      curataNota(cl, ev.id, el.id);
+    }
+  });
+  const cati = plural(de.length, "elev", "elevi");
+  toast(da ? `Absenți: ${cati}.` : st === "absent" ? `Nu mai sunt absenți: ${cati}.` : `Am scos „temă nepredată” (și nota ei) la ${cati}.`, { anuleaza: true });
+}
+/* Punctele personale (nu ale clasei) puse deja la notele alese, la fel scrise („−1 ortografie”), cu la câte
+   note sunt. La reexaminare, cele ale ei (ca la „Adaugă”). */
+const punctePuse = (n) => (n.reex ? n.reex.puncte : n.puncte) || [];
+function puncteComune(cl, ev, ids) {
+  const m = new Map();
+  for (const id of ids) {
+    const n = nota(cl, ev.id, id);
+    if (!n) continue;
+    const vazute = new Set();
+    for (const a of punctePuse(n)) {
+      const k = `${a.d}|${a.m || ""}`;
+      if (vazute.has(k)) continue;
+      vazute.add(k);
+      const x = m.get(k) || { d: a.d, m: a.m, cate: 0 };
+      x.cate++;
+      m.set(k, x);
+    }
+  }
+  return [...m.values()];
+}
+/* Scoate un punct („−1 ortografie”) de la toate notele alese care îl au: câte unul de fiecare. */
+function scoatePunctMulti(cl, ev, ids, d, mot) {
+  const tinte = ids.map((id) => nota(cl, ev.id, id)).filter((n) => n && punctePuse(n).some((a) => a.d === d && (a.m || "") === mot));
+  if (!tinte.length) return;
+  let verif = 0;
+  fa("", () => {
+    for (const n of tinte) if (schimbaPuncteElev(n, ev, () => { const l = punctePuse(n); l.splice(l.findIndex((a) => a.d === d && (a.m || "") === mot), 1); })) verif++;
+  });
+  toast(`Am scos ${textPunct({ d, m: mot })} de la ${plural(tinte.length, "notă", "note")}.${verif ? ` ${plural(verif, "notă trecută", "note trecute")} în catalog ies acum altfel: sunt de verificat.` : ""}`, { anuleaza: true });
+}
+/* „Puncte la notele alese”: motivul și cât, o dată, pentru toate notele alese (7 dec. 2026); deasupra, cele
+   puse deja la ele, cu × care le scoate de la toate (8 dec. 2026). */
 function puncteMulti(cl, ev, els) {
-  const cu = els.filter((el) => { const n = nota(cl, ev.id, el.id); return n && baza(n, ev) != null && n.st !== "absent"; }).length;
+  const cu = els.filter((el) => { const n = nota(cl, ev.id, el.id); return n && baza(n, ev) != null && n.st !== "absent" && n.st !== "nepredat"; }).length;
   const m = S.ui.ultimMotiv ?? S.date.setari.motive[0]?.cod ?? "";
   const semn = motiv(m)?.semn ?? -1;
+  const k = els.length;
+  const puse = puncteComune(cl, ev, els.map((el) => el.id));
   return `<div class="p-sec"><h3>Puncte la notele alese</h3>
+      ${puse.length ? `<div class="cipuri">${puse.map((a) => `<span class="cip ${a.d < 0 ? "minus" : "plus"}">${esc(textPunct(a))}<small>${a.cate === k ? "la toate" : `la ${a.cate} din ${k}`}</small><button type="button" data-act="multi-pct-sterge" data-d="${a.d}" data-m="${esc(a.m || "")}" aria-label="Scoate ${esc(textPunct(a))} de la notele alese care îl au" title="Scoate de la ${a.cate === 1 ? "nota care îl are" : `cele ${a.cate} note care îl au`}">×</button></span>`).join("")}</div>` : ""}
       <div class="rand-camp"><select id="multiMot" class="sel-motive" aria-label="Motivul">${optiuniMotive(m)}</select><input id="multiVal" value="${semn < 0 ? "-1" : "+1"}" inputmode="decimal" autocomplete="off" aria-label="Cât (de exemplu -1 ori +0,5)" style="width:64px"><button class="mini" type="button" data-act="multi-pct"${cu ? "" : " disabled"}>Adaugă la ${plural(cu, "notă", "note")}</button></div>
-      <span class="ajutor">Fiecare notă îl primește în socoteala ei, cu motivul.${cu < els.length ? ` ${els.length - cu === 1 ? "Elevul fără notă rămâne așa" : "Elevii fără notă rămân așa"}.` : ""} <kbd>Enter</kbd> adaugă.</span>
+      <span class="ajutor">Fiecare notă îl primește în socoteala ei, cu motivul.${cu < k ? ` ${k - cu === 1 ? "Elevul fără notă (ori cu temă nepredată) rămâne așa" : "Elevii fără notă (ori cu temă nepredată) rămân așa"}.` : ""} <kbd>Enter</kbd> adaugă.${puse.length ? " × scoate un punct de la toate notele alese care îl au." : ""}</span>
     </div>`;
+}
+/* Lângă numele din „Elevii aleși”: ce are la evaluarea asta („28 p · 9”, „absent”, „temă nepredată · 4”). */
+function notaPeScurt(cl, ev, el) {
+  const n = nota(cl, ev.id, el.id);
+  if (!n) return "";
+  if (ev.tip === "notite") return n.txt ? (n.txt.length > 24 ? `${n.txt.slice(0, 23)}…` : n.txt) : "";
+  if (ev.tip === "multe") return valoareDeCopiat(cl, ev, el);
+  if (n.st === "absent") return "absent";
+  const f = finala(n, ev);
+  if (f == null) return "";
+  if (n.st === "nepredat") return `temă nepredată · ${deTrecut(f)}`;
+  return ev.max && n.p != null ? `${fmt(n.p)} p · ${deTrecut(f)}` : String(deTrecut(f));
+}
+/* Sub titlul panoului: cum stau notele alese („2 cu notă · media 7,50 · 1 sub 5 · 1 fără notă”). */
+function rezumatMulti(cl, ev, els) {
+  if (ev.tip === "notite") { const cu = els.filter((el) => nota(cl, ev.id, el.id)?.txt).length; return cu ? `${cu === els.length ? "Toți au text" : `${cu} cu text · ${els.length - cu} fără`}` : "Niciunul n-are text"; }
+  const note = els.flatMap((el) => noteLa(cl, ev, el).map((n) => finala(n, ev)).filter((f) => f != null));
+  const cuNota = els.filter((el) => noteLa(cl, ev, el).some((n) => finala(n, ev) != null)).length;
+  const abs = els.filter((el) => nota(cl, ev.id, el.id)?.st === "absent").length;
+  const tn = els.filter((el) => nota(cl, ev.id, el.id)?.st === "nepredat").length;
+  const fara = els.length - cuNota - abs;
+  const sub5 = note.filter((f) => deTrecut(f) < 5).length;
+  const media = note.length ? r2(note.reduce((s, x) => s + x, 0) / note.length) : null;
+  return [cuNota ? `${cuNota} cu notă` : "", media != null && note.length > 1 ? `media ${fmt(media)}` : "", sub5 ? `<span class="rosu">${sub5} sub 5</span>` : "", tn ? `${tn} cu temă nepredată` : "", abs ? plural(abs, "absent", "absenți") : "", fara ? `${fara} fără notă` : ""].filter(Boolean).join(" · ");
 }
 function panouObsComuna(cl) {
   const m = S.ui.multi;
@@ -4917,10 +5050,25 @@ function panouObsComuna(cl) {
   const faraNota = tinte.filter((t) => !t.length).length;
   const stari = Object.keys(CATALOG).map((st) => [st, cuNota.filter((n) => (n.cat || "netrecuta") === st).length]).filter(([, x]) => x);
   const acum = stari.map(([st, x]) => (st === "trecuta" ? plural(x, "trecută", "trecute") : `${x} ${st === "nuse" ? (x === 1 ? "nu se trece" : "nu se trec") : CATALOG[st].toLowerCase()}`)).join(" · ");
-  return `<div class="p-cap"><div class="sus">Note alese · ${fmtCamp(ev, "titlu")}</div><h2>${plural(k, "notă aleasă", "note alese")}</h2></div>
+  const tn = els.filter((el) => nota(cl, ev.id, el.id)?.st === "nepredat").length;
+  const abs = els.filter((el) => nota(cl, ev.id, el.id)?.st === "absent").length;
+  const simple = ev.tip !== "multe" && ev.tip !== "notite";
+  const totiTn = simple && tn === k;
+  const cei = k === 1 ? "el" : `toți cei ${plural(k, "elev", "elevi")}`;
+  const exemplu = ev.tip === "notite" ? "un text" : ev.tip === "multe" ? "8 ori 9 răspuns oral" : ev.max ? `25 (puncte), n4, abs, tn` : "8, 7 -> 9, abs, tn";
+  /* Elevii aleși, cu × care-l scoate din selecție; dedesubt, alte alegeri din coloană (8 dec. 2026). */
+  const toti = elevi(cl).filter((x) => x.stare !== "transferat");
+  const kf = (fel) => toti.filter((el) => inFiltru(cl, el, { ev: ev.id, fel })).length;
+  const alege = (fel, text, x) => `<button class="mini" type="button" data-act="ev-alege" data-v="${fel}"${x ? "" : " disabled"}>${text} (${x})</button>`;
+  return `<div class="p-cap"><div class="sus">Note alese · ${fmtCamp(ev, "titlu")}</div><h2>${plural(k, "notă aleasă", "note alese")}</h2><p class="multi-rez">${rezumatMulti(cl, ev, els)}</p></div>
+    <div class="p-sec pune-toti"><h3>Pune la ${cei}</h3>
+      ${ev.tip !== "notite" ? `<button class="btn-tn" type="button" data-act="tn-multi"${totiTn ? " disabled" : ""}><span>${totiTn ? "Au toți temă nepredată" : `Temă nepredată la ${k === 1 ? "el" : "toți"}`}</span><b>nota ${fmt(notaNepredat())}</b></button>` : ""}
+      <div class="rand-camp scrie-toti"><input id="multiScris" autocomplete="off" spellcheck="false" placeholder="${ev.tip === "notite" ? "Același text la toți" : "Aceeași notă la toți"}" aria-label="${ev.tip === "notite" ? "Același text la toți elevii aleși" : "Aceeași notă la toți elevii aleși"}" aria-describedby="multiScrisAjutor"><button class="mini" type="button" data-act="multi-scrie">Pune la toți</button></div>
+      ${simple ? `<div class="alege-col">${abs === k ? "" : `<button class="mini" type="button" data-act="multi-st" data-st="absent" data-da="1">Absenți toți</button>`}${abs ? `<button class="mini" type="button" data-act="multi-st" data-st="absent" data-da="">Scoate „absent” (${abs})</button>` : ""}${tn ? `<button class="mini" type="button" data-act="multi-st" data-st="nepredat" data-da="">Scoate „temă nepredată” (${tn})</button>` : ""}</div>` : ""}
+      <span class="ajutor" id="multiScrisAjutor">${ev.tip === "multe" ? "Fiecare primește o notă nouă, cu data de azi (la temă nepredată, cu „temă nepredată” la observații)." : ev.tip === "notite" ? "Textul de dinainte se înlocuiește." : "Ce aveau scris (puncte ori notă) se înlocuiește."} În câmp scrii ca în celulă (de exemplu ${exemplu}); <kbd>Enter</kbd> pune. Totul se anulează dintr-un <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</span>
+    </div>
     ${cuNota.length ? `<div class="p-sec"><h3>În catalog</h3>${seg("cat-multi", CATALOG, stari.length === 1 ? stari[0][0] : "", "s-")}<p class="cat-multi-acum">Acum: ${acum}.${faraNota ? ` ${faraNota === 1 ? "Celula fără notă rămâne așa." : `Cele ${plural(faraNota, "celulă", "celule")} fără notă rămân așa.`}` : ""}</p><span class="ajutor">Un clic pune starea la toate notele alese.${ev.tip === "multe" ? " La „Mai multe note”, la toate notele din celulă; cele care nu se trec rămân așa, în afară de „Nu se trece”." : ""} <kbd>Spațiu</kbd> în tabel: toate trecute ori înapoi.</span></div>` : ""}
-    ${ev.tip !== "notite" ? `<div class="p-sec"><h3>Temă nepredată</h3><button class="mini" type="button" data-act="tn-multi">Temă nepredată la ${k === 1 ? "el" : `toți cei ${plural(k, "elev", "elevi")}`} (nota ${fmt(notaNepredat())})</button><span class="ajutor">${ev.tip === "multe" ? "Fiecare primește o notă nouă, cu data de azi și „temă nepredată” la observații." : "Ce aveau scris (puncte ori notă) se înlocuiește; se anulează cu <kbd>Ctrl</kbd>+<kbd>Z</kbd>."}</span></div>` : ""}
-    ${ev.tip !== "multe" && ev.tip !== "notite" ? puncteMulti(cl, ev, els) : ""}
+    ${simple ? puncteMulti(cl, ev, els) : ""}
     ${comune.length ? `<div class="p-sec"><h3>Ce scrie deja la ele</h3><ul class="obs-comune">${comune.map((x) => `<li>${campBogat(`data-oc="${esc(x.t)}" data-oc-fmt="${esc(x.fmt)}" data-un-rand aria-label="Observație comună, de schimbat la toate notele care o au"`, x.t, x.fmt)}<span class="cate">${x.cate === k ? "la toate" : `la ${x.cate} din ${k}`}</span><button class="x" type="button" data-act="obs-comuna-sterge" data-oc="${esc(x.t)}" aria-label="Șterge observația de la toate notele care o au" title="Șterge observația de la ${x.cate === k ? "toate notele alese" : x.cate === 1 ? "nota aleasă care o are" : `cele ${x.cate} note alese care o au`}">×</button></li>`).join("")}</ul><span class="ajutor">O schimbi scriind peste ea și apăsând <kbd>Enter</kbd>; × o șterge. Se schimbă la toate notele alese care o au.</span></div>` : ""}
     <div class="p-sec">
       <h3>Observație comună</h3>
@@ -4930,8 +5078,11 @@ function panouObsComuna(cl) {
       <button class="btn btn--plin" type="button" data-act="obs-comuna" style="margin-top:10px">Adaugă la ${plural(k, "notă", "note")}</button>
       <span class="ajutor"><kbd>Enter</kbd> adaugă · <kbd>Ctrl</kbd>+clic: încă o notă ori scoți una · tras cu mouse-ul ori <kbd>Shift</kbd>+clic: toate până acolo · <kbd>Del</kbd> în tabel: le ștergi · <kbd>Ctrl</kbd>+<kbd>C</kbd>: le copiezi · <kbd>Esc</kbd> în tabel: renunți</span>
     </div>
-    <div class="p-sec"><h3>Elevii aleși</h3><ul class="lista-mica">${els.map((el) => `<li><span>${fmtCamp(el, "nume")}</span></li>`).join("")}</ul>
-      <button class="mini" type="button" data-act="raport-multi" style="margin-top:8px">Raport PDF pentru ${k === 1 ? "el" : `cei ${plural(k, "elev", "elevi")}`}</button></div>`;
+    <div class="p-sec"><h3>Elevii aleși</h3><ul class="lista-mica alesi">${els.map((el) => { const x = notaPeScurt(cl, ev, el), f = simple ? finala(nota(cl, ev.id, el.id), ev) : null; return `<li${f != null && deTrecut(f) < 5 ? ' class="sub5"' : ""}><span>${fmtCamp(el, "nume")}</span>${x ? `<b>${esc(x)}</b>` : `<small>fără notă</small>`}<button class="x" type="button" data-act="multi-scoate" data-el="${el.id}" aria-label="Scoate-l pe ${esc(el.nume)} dintre cei aleși" title="Scoate-l dintre cei aleși">×</button></li>`; }).join("")}</ul>
+      <h3 style="margin-top:12px">Alege altfel, din coloană</h3>
+      <div class="alege-col">${alege("toti", "Toată coloana", toti.length)}${ev.tip !== "notite" ? `${alege("fara", "Fără notă", kf("fara"))}${alege("sub5", "Sub 5", kf("sub5"))}${alege("verif", "De verificat", kf("verif"))}${alege("detrecut", "De trecut", kf("detrecut"))}` : ""}</div>
+      <div class="alege-col" style="margin-top:10px"><button class="mini" type="button" data-act="raport-multi">Raport PDF pentru ${k === 1 ? "el" : `cei ${plural(k, "elev", "elevi")}`}</button><button class="mini mini--pericol" type="button" data-act="multi-sterge"${els.some((el) => nota(cl, ev.id, el.id)) ? "" : " disabled"}>Șterge notele lor de aici</button></div>
+      <span class="ajutor">× scoate un elev dintre cei aleși. Ștergerea ia tot de la ei din coloana asta (notă, puncte, observații) și se anulează cu <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</span></div>`;
 }
 /* Aceeași stare în catalog la toate notele alese (cerut pe 7 dec. 2026). Celulele goale rămân așa. La
    „Mai multe note”, toate notele din celulă; cele care nu se trec rămân așa, doar „Nu se trece” le ia și pe ele
@@ -4948,17 +5099,18 @@ function catalogMulti(cl, ev, ids, stare) {
   if (!l.length) return;
   fa(mesajCatalog(l.length, stare), () => { for (const n of l) { n.cat = stare; delete n.catInainte; } }, { toastAnulare: true });
 }
-/* Observațiile unei note, pe bucăți: ce e între „; ” ori după un punct (., !, ?) urmat de spațiu.
+/* Observațiile unei note, pe bucăți: ce e între „; ”, între „ · ” (cum le pune aplicația una lângă alta,
+   „4 din 30 p. · a lipsit”; 8 dec. 2026) ori după un punct (., !, ?) urmat de spațiu.
    de/la: unde stă bucata în text, fără despărțitor. */
 function segmenteObs(text) {
   text = String(text || "");
   const r = [];
   const pune = (de, la) => {
-    while (de < la && /\s/.test(text[de])) de++;
-    while (la > de && /[\s;]/.test(text[la - 1])) la--;
+    while (de < la && /[\s·]/.test(text[de])) de++;
+    while (la > de && /[\s;·]/.test(text[la - 1])) la--;
     if (la > de) r.push({ t: text.slice(de, la), de, la });
   };
-  const re = /(?<=[.!?;])\s+/g;
+  const re = /\s+·\s+|(?<=[.!?;])\s+/g;
   let p = 0, x;
   while ((x = re.exec(text))) { pune(p, x.index); p = x.index + x[0].length; }
   pune(p, text.length);
@@ -5009,7 +5161,7 @@ function schimbaObsComuna(cl, ev, ids, vechi, text, fmtNou) {
         }
         let rez = lipeste([...taieBucati(b, 0, de), ...(text ? bucati(text, fmtNou) : []), ...taieBucati(b, la, obs.length)]);
         const tot = rez.map((x) => x[0]).join("");
-        const a = tot.length - tot.trimStart().length, z = tot.replace(/[\s;]+$/, "").length;
+        const a = tot.length - tot.replace(/^[\s·]+/, "").length, z = tot.replace(/[\s;·]+$/, "").length;
         rez = taieBucati(rez, a, Math.max(a, z));
         n.obs = rez.map((x) => x[0]).join("");
         puneFmt(n, "obs", fmtDinBucati(rez));
@@ -5235,6 +5387,30 @@ function scrisLaObs(t, ev, c) {
   if (ev.max) return c?.p != null ? `${fmt(c.p)} din ${fmt(ev.max)} p.` : notaDirecta(c, ev) && !Number.isInteger(r2(c.v)) ? `nota ${fmt(c.v)}` : "";
   return /\d[.,]\d/.test(t) ? t : "";
 }
+/* Ce ai scris (citit deja), pus la nota unui elev; se cheamă dinăuntrul unui fa. Ce s-a trecut singur la
+   observații din nota de dinainte („23 din 30 p.”, „6,50”) pleacă odată cu ea (8 dec. 2026: rămâneau
+   amândouă, „23 din 30 p. · 28 din 30 p.”). Întoarce true dacă nota era trecută în catalog și acum iese
+   alta (a trecut la „de verificat”). */
+function puneScris(cl, ev, el, t, citita, stil = null) {
+  const vechi = nota(cl, ev.id, el.id);
+  const inCatalogInainte = vechi?.cat === "trecuta" ? deTrecut(finala(vechi, ev)) : null;
+  const obsInainte = vechi ? scrisLaObs(scrisScurt(vechi, ev), ev, vechi) : "";
+  const n = asiguraNota(cl, ev.id, el.id);
+  n.v = citita.v; n.p = citita.p; n.fin = citita.fin; n.st = citita.st; n.lam = null;
+  if (stil != null) puneStil(n, stil);
+  const nou = citita.obs || scrisLaObs(t, ev, citita);
+  n.obs = adaugaLaObs(obsInainte && obsInainte !== nou ? scoateDinObs(n.obs, obsInainte) : n.obs, nou);
+  if (inCatalogInainte != null && deTrecut(finala(n, ev)) !== inCatalogInainte) { n.cat = "verificat"; return true; }
+  return false;
+}
+const mesajAfara = (t, citita, ev) => (citita.fin === null && citita.lam?.startsWith("nota finală") ? `„${t}”: nota finală e între 1 și 10.` : citita.lam?.startsWith("punctajul") ? `Punctajul trece de maximul de ${fmt(ev.max)}.` : `„${t}”: nota e între 1 și 10.`);
+/* „Mai multe note”: nota nouă din ce ai scris („8”, „8 răspuns oral”, „tn”), cu data de azi; null dacă nu e o notă. */
+function notaNouaMulte(t, ev, stil = null) {
+  const c = citesteScris(t, ev);
+  const v = c && !c.afara && (!c.st || c.st === "nepredat") ? c.fin ?? c.v : null;
+  if (v == null) return null;
+  return { id: id(), v, data: azi(), obs: c.st === "nepredat" ? "temă nepredată" : c.obs ? t.replace(RE_NOTA_DIRECT, "").replace(/^\d+(?:[.,]\d+)?\s+/, "") : scrisLaObs(t, ev, c), cat: "netrecuta", ...(stil ? { stil } : {}) };
+}
 function scrieInCelula(cl, ev, el, text, { randare = true, stil = null } = {}) {
   const vechi = nota(cl, ev.id, el.id);
   const t = text.trim();
@@ -5251,10 +5427,9 @@ function scrieInCelula(cl, ev, el, text, { randare = true, stil = null } = {}) {
   /* „Mai multe note”: ce scrii se adaugă ca notă nouă, cu data de azi (textul de după ea, la observațiile ei). */
   if (ev.tip === "multe") {
     if (!t) return false;
-    const c = citesteScris(t, ev);
-    const v = c && !c.afara && (!c.st || c.st === "nepredat") ? c.fin ?? c.v : null;
-    if (v == null) { toast(`„${t}”: scrie o notă între 1 și 10 (după ea, dacă vrei, o observație).`); return "gresit"; }
-    fa("notă", () => { const n = asiguraNota(cl, ev.id, el.id); (n.lista ||= []).push({ id: id(), v, data: azi(), obs: c.st === "nepredat" ? "temă nepredată" : c.obs ? t.replace(RE_NOTA_DIRECT, "").replace(/^\d+(?:[.,]\d+)?\s+/, "") : scrisLaObs(t, ev, c), cat: "netrecuta", ...(stil ? { stil } : {}) }); }, { randare });
+    const item = notaNouaMulte(t, ev, stil);
+    if (!item) { toast(`„${t}”: scrie o notă între 1 și 10 (după ea, dacă vrei, o observație).`); return "gresit"; }
+    fa("notă", () => { const n = asiguraNota(cl, ev.id, el.id); (n.lista ||= []).push(item); }, { randare });
     return true;
   }
   if (!t) {
@@ -5264,26 +5439,13 @@ function scrieInCelula(cl, ev, el, text, { randare = true, stil = null } = {}) {
   }
   const citita = citesteScris(t, ev);
   if (!citita) return false;
-  if (citita.afara) {
-    toast(citita.fin === null && citita.lam?.startsWith("nota finală") ? `„${t}”: nota finală e între 1 și 10.` : citita.lam?.startsWith("punctajul") ? `Punctajul trece de maximul de ${fmt(ev.max)}.` : `„${t}”: nota e între 1 și 10.`);
-    return "gresit";
-  }
+  if (citita.afara) { toast(mesajAfara(t, citita, ev)); return "gresit"; }
   /* Dacă nota era deja în catalog și se schimbă ce scrii acolo, catalogul trebuie îndreptat. */
   const inCatalogInainte = vechi?.cat === "trecuta" ? deTrecut(finala(vechi, ev)) : null;
   /* Ce era scris înainte: când scrii peste o notă, toastul o spune, cu „Anulează” (7 dec. 2026). */
   const scrisInainte = vechi && (finala(vechi, ev) != null || vechi.st) ? scrisDeSpus(vechi, ev) : "";
-  /* Ce s-a trecut singur la observații din nota de dinainte („23 din 30 p.”, „6,50”) pleacă odată cu ea
-     (8 dec. 2026: rămâneau amândouă, „23 din 30 p. · 28 din 30 p.”). */
-  const obsInainte = vechi ? scrisLaObs(scrisScurt(vechi, ev), ev, vechi) : "";
   let verif = false;
-  fa("notă", () => {
-    const n = asiguraNota(cl, ev.id, el.id);
-    n.v = citita.v; n.p = citita.p; n.fin = citita.fin; n.st = citita.st; n.lam = null;
-    if (stil != null) puneStil(n, stil);
-    const nou = citita.obs || scrisLaObs(t, ev, citita);
-    n.obs = adaugaLaObs(obsInainte && obsInainte !== nou ? scoateDinObs(n.obs, obsInainte) : n.obs, nou);
-    if (inCatalogInainte != null && deTrecut(finala(n, ev)) !== inCatalogInainte) { n.cat = "verificat"; verif = true; }
-  }, { randare });
+  fa("notă", () => { verif = puneScris(cl, ev, el, t, citita, stil); }, { randare });
   /* Cu reexaminare, nota de la evaluare nu se mai socotește: o spun, ca să nu pară că n-a mers. */
   if (nota(cl, ev.id, el.id)?.reex) toast(`Am schimbat nota de la evaluare, dar ${el.nume} are reexaminare: în catalog rămâne nota ei (o schimbi din panou).`);
   else if (scrisInainte || verif) toast([scrisInainte ? `Am pus ${ev.max || citita.st === "nepredat" ? scrisDeSpus(nota(cl, ev.id, el.id), ev) : t} în loc de ${scrisInainte} la ${el.nume}.` : "", verif ? `În catalog era ${inCatalogInainte}: am pus nota la „de verificat”.` : ""].filter(Boolean).join(" "), { anuleaza: !!scrisInainte });
@@ -6464,12 +6626,42 @@ function actiune(act, btn) {
     case "ev-copiaza": copiazaColoana(S.ui.sel.c); return;
     case "ev-alege": {
       const fel = btn.dataset.v;
-      const ids = els.filter((x) => inFiltru(cl, x, { ev: ev.id, fel })).map((x) => x.id);
+      const ids = els.filter((x) => (fel === "toti" ? x.stare !== "transferat" : inFiltru(cl, x, { ev: ev.id, fel }))).map((x) => x.id);
       if (!ids.length) return;
       alegeNote(cl, ev, ids);
-      toast(fel === "fara" ? `Am ales ${ids.length === 1 ? "elevul" : `cei ${plural(ids.length, "elev", "elevi")}`} fără notă la „${ev.titlu}”.` : `Am ales ${ids.length === 1 ? "nota" : `cele ${plural(ids.length, "notă", "note")}`} ${fel === "sub5" ? "sub 5" : "de verificat"} de la „${ev.titlu}”.`);
+      toast(fel === "toti" ? `Am ales toată coloana „${ev.titlu}”: ${plural(ids.length, "elev", "elevi")}${els.some((x) => x.stare === "transferat") ? " (fără cei transferați)" : ""}.` : fel === "fara" ? `Am ales ${ids.length === 1 ? "elevul" : `cei ${plural(ids.length, "elev", "elevi")}`} fără notă la „${ev.titlu}”.` : `Am ales ${ids.length === 1 ? "nota" : `cele ${plural(ids.length, "notă", "note")}`} ${{ sub5: "sub 5", verif: "de verificat", detrecut: "de trecut în catalog" }[fel]} de la „${ev.titlu}”.`);
       return;
     }
+    case "multi-scrie": {
+      const m = S.ui.multi;
+      const ev2 = m && evs.find((x) => x.id === m.ev);
+      if (!ev2) return;
+      if (scrieMulti(cl, ev2, els.filter((x) => m.ids.includes(x.id)), $("#multiScris")?.value || "")) focusSel();
+      else $("#multiScris")?.focus();
+      return;
+    }
+    case "multi-st": {
+      const m = S.ui.multi;
+      const ev2 = m && evs.find((x) => x.id === m.ev);
+      if (ev2) stareMulti(cl, ev2, els.filter((x) => m.ids.includes(x.id)), btn.dataset.st, !!btn.dataset.da);
+      return;
+    }
+    case "multi-pct-sterge": {
+      const m = S.ui.multi;
+      const ev2 = m && evs.find((x) => x.id === m.ev);
+      if (ev2) scoatePunctMulti(cl, ev2, [...m.ids], Number(btn.dataset.d), btn.dataset.m || "");
+      return;
+    }
+    case "multi-scoate": {
+      const m = S.ui.multi;
+      const ev2 = m && evs.find((x) => x.id === m.ev);
+      if (!ev2) return;
+      const ramas = els.filter((x) => m.ids.includes(x.id) && x.id !== btn.dataset.el).map((x) => x.id);
+      if (!ramas.length) return;
+      alegeNote(cl, ev2, ramas);
+      return;
+    }
+    case "multi-sterge": stergeMulti(); return;
     case "ev-filtru": puneFiltru(S.ui.sel.c, btn.dataset.v); return;
     case "filtru-scoate": S.ui.filtru = null; randeazaGrila(); randeazaPanou(); focusSel(); return;
     case "elev-pas": pasElev(Number(btn.dataset.d), true); return;
@@ -6480,7 +6672,7 @@ function actiune(act, btn) {
       const d = nr($("#multiVal").value.replace(/[−–]/g, "-"));
       const mot = $("#multiMot").value;
       if (d == null || d === 0) { toast("Scrie cât, de exemplu -1 ori +0,5."); $("#multiVal").focus(); return; }
-      const tinte = els.filter((x) => m.ids.includes(x.id)).map((x) => nota(cl, ev2.id, x.id)).filter((n) => n && baza(n, ev2) != null && n.st !== "absent");
+      const tinte = els.filter((x) => m.ids.includes(x.id)).map((x) => nota(cl, ev2.id, x.id)).filter((n) => n && baza(n, ev2) != null && n.st !== "absent" && n.st !== "nepredat");
       if (!tinte.length) { toast("Notele alese n-au încă notă: punctele se pun la o notă."); return; }
       S.ui.ultimMotiv = mot;
       let verif = 0;
@@ -7177,6 +7369,11 @@ document.addEventListener("keydown", (e) => {
   }
   if (tinta.id === "obsComuna") {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); adaugaObsComuna(); }
+    else if (e.key === "Escape") { e.preventDefault(); focusSel(); }
+    return;
+  }
+  if (tinta.id === "multiScris") {
+    if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); actiune("multi-scrie"); }
     else if (e.key === "Escape") { e.preventDefault(); focusSel(); }
     return;
   }
