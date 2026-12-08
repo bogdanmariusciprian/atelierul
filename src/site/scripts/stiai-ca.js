@@ -1,11 +1,15 @@
 // =========================================================
 // „Știai că…”: un bilețel lipit în colțul bannerului de pe Acasă.
-// Trei fapte pe zi, schimbate la 6:00, 14:00 și 19:00 (ora locală);
+// Trei fapte pe zi, schimbate la 6:00, 14:00 și 19:00 (ora României);
 // între miezul nopții și 6:00 rămâne cel de la 19:00 din ziua dinainte.
+// Faptele și citatele (unul la 4 ore) vin din bază, la fel pentru toți
+// (migrările 0128 și 0129); sub fiecare, butoanele din bilete-vot.js.
+// Fără bază (rețea căzută), rămân faptele și citatele scrise în site.
 // =========================================================
 import { STIAI_CA } from "../../shared/scripts/stiai-ca-data.js";
 import { QUOTES } from "../../shared/scripts/news-data.js";
 import { localDayNumber } from "../../shared/scripts/format.js";
+import { dinCache, biletAcum, urmaresteSchimbarea, creeazaBara } from "./bilete-vot.js";
 
 const ORE = [6, 14, 19];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -39,8 +43,11 @@ export function renderStiaiCa() {
   hero.classList.add("page-hero--cu-bilet");
   hero.append(bilet);
 
+  // faptul de acum, din bază (ori ținut minte de data trecută); până vine, cel scris în site
+  let fapt = dinCache("stiai");
+  const bara = creeazaBara("stiai", (d) => { fapt = d; arata(); });
   const arata = () => {
-    const f = STIAI_CA[faptulAcum()];
+    const f = fapt || STIAI_CA[faptulAcum()];
     const sursa = f.sursa
       ? f.link
         ? `<a class="stiai__sursa" href="${esc(f.link)}" target="_blank" rel="noopener">sursa: ${esc(f.sursa)} ↗</a>`
@@ -49,12 +56,19 @@ export function renderStiaiCa() {
     bilet.innerHTML = `
       <p class="stiai__cap">Știai că…</p>
       <p class="stiai__text">${esc(f.text)}</p>
-      ${sursa ? `<div class="stiai__jos">${sursa}</div>` : ""}`;
+      ${sursa || fapt ? `<div class="stiai__jos">${sursa}</div>` : ""}`;
+    if (fapt) {
+      bilet.querySelector(".stiai__jos").append(bara.el);
+      bara.pune(fapt);
+    }
   };
   arata();
+  const vine = (d) => { fapt = d; arata(); };
+  biletAcum("stiai").then(vine).catch(() => {});
+  urmaresteSchimbarea("stiai", () => fapt, vine);
 
-  // dacă pagina stă deschisă peste ora de schimbare, bilețelul se schimbă singur
-  const programeaza = () => setTimeout(() => { arata(); programeaza(); }, panaLaUrmatoarea());
+  // fără bază: dacă pagina stă deschisă peste ora de schimbare, bilețelul se schimbă singur
+  const programeaza = () => setTimeout(() => { if (!fapt) arata(); programeaza(); }, panaLaUrmatoarea());
   programeaza();
 }
 
@@ -427,15 +441,19 @@ function pregatesteGL(gl, M, K) {
 }
 
 function renderColtulCuCitat(hero) {
-  if (!QUOTES || !QUOTES.length || hero.querySelector(".colt")) return;
-  const q = QUOTES[localDayNumber() % QUOTES.length];
+  if (hero.querySelector(".colt")) return;
+  // citatul de acum, din bază (ori ținut minte de data trecută); până vine, foaia e goală
+  const dinBaza = (d) => ({ id: d.id, text: d.text, author: d.autor || "" });
+  const dinCacheCitat = dinCache("citat");
+  let q = dinCacheCitat ? dinBaza(dinCacheCitat) : null;
   const { W, H, M, K } = COLT;
   const R = COLT.ridicat, P0 = COLT.repaus;
 
   const colt = document.createElement("div");
   colt.className = "colt";
   colt.setAttribute("role", "img");
-  colt.setAttribute("aria-label", `Citatul zilei: „${q.text}”, ${q.author}`);
+  const eticheta = () => colt.setAttribute("aria-label", q ? `Citat: „${q.text}”${q.author ? `, ${q.author}` : ""}` : "Citat");
+  eticheta();
   colt.style.cssText = `--cw:${W}px;--ch:${H}px`;
   const cv = document.createElement("canvas");
   cv.className = "colt__canvas";
@@ -534,17 +552,79 @@ function renderColtulCuCitat(hero) {
     e1 -= 1;
   }
   const e2 = e1 - 16;
-  let fontCitat = 14.5;
+  const FONT_CITAT = (f) => `italic ${f}px Georgia, "Times New Roman", serif`;
+  const FONT_AUTOR = (f) => `600 ${f}px Georgia, "Times New Roman", serif`;
+  // rândurile sunt paralele cu pliul, deci coboară spre dreapta: unul la depărtarea e de colț
+  // se termină unde ar ajunge prea aproape de marginea de jos a bannerului
+  const capat = (e) => (e * LR) / hR - 23;
+  const lat = (t, font) => { ctx.font = font; return ctx.measureText(t).width; };
+  /* Cum se așază citatul: pe un rând, cât mai mare (până la 11 px), cu autorul dedesubt;
+     dacă nu încape, pe două rânduri, cu autorul după al doilea. Autorul lung pornește
+     de la începutul rândului și, la nevoie, se scrie mai mic. */
+  let asezare = null;
   const potrivesteCitatul = () => {
-    const loc = (e1 / hR) * LR - INSET * 2;
-    fontCitat = 14.5;
-    ctx.font = `italic ${fontCitat}px Georgia, "Times New Roman", serif`;
-    while (ctx.measureText(`„${q.text}”`).width > loc && fontCitat > 10) {
-      fontCitat -= 0.5;
-      ctx.font = `italic ${fontCitat}px Georgia, "Times New Roman", serif`;
+    asezare = null;
+    if (!q) return;
+    const loc1 = capat(e1) - INSET, loc2 = capat(e2) - INSET;
+    const autor = q.author ? `— ${q.author}` : "";
+    const citat = `„${q.text}”`;
+    for (let f = 14.5; f >= 11 && !asezare; f -= 0.5) {
+      if (lat(citat, FONT_CITAT(f)) <= loc1) asezare = { f, linii: [citat] };
+    }
+    if (!asezare) {
+      // pe două rânduri: dintre rupturile care încap, cea în care rândurile sunt cât mai
+      // egal de pline (nu un cuvânt singur pe al doilea); la versuri, întâi ruptura versului
+      const cuv = citat.split(" ");
+      const vers = citat.indexOf(" / ");
+      const rupturi = cuv.slice(1).map((_, i) => [cuv.slice(0, i + 1).join(" "), cuv.slice(i + 1).join(" ")]);
+      for (let f = 13; f >= 10 && !asezare; f -= 0.5) {
+        let bun = null;
+        const incearca = ([r1, r2], vers) => {
+          const w1 = lat(r1, FONT_CITAT(f));
+          if (w1 > loc1) return;
+          const w2 = lat(r2, FONT_CITAT(f));
+          for (let fa = Math.min(11, f); fa >= 9.5; fa -= 0.5) {
+            const wa = autor ? 8 + lat(autor, FONT_AUTOR(fa)) : 0;
+            if (w2 + wa > loc2) continue;
+            const plin = Math.max(w1 / loc1, (w2 + wa) / loc2) - (vers ? 1 : 0);
+            if (!bun || plin < bun.plin) bun = { plin, f, linii: [r1, r2], autor: autor && { s: INSET + w2 + 8, f: fa } };
+            return;
+          }
+        };
+        if (vers > 0) incearca([citat.slice(0, vers), citat.slice(vers + 3)], true);
+        rupturi.forEach((r) => incearca(r, false));
+        if (bun) { delete bun.plin; asezare = bun; }
+      }
+    }
+    // tot nu încape: pe un rând, cu literă mai mică
+    for (let f = 10.5; f >= 9.5 && !asezare; f -= 0.5) {
+      if (lat(citat, FONT_CITAT(f)) <= loc1) asezare = { f, linii: [citat] };
+    }
+    if (!asezare) asezare = { f: 9.5, linii: [citat] };     // (nu se întâmplă la citatele de acum)
+    if (asezare.linii.length === 1 && autor) {
+      let s = INSET + 34, fa = 11;
+      if (s + lat(autor, FONT_AUTOR(fa)) > capat(e2)) s = INSET;
+      while (s + lat(autor, FONT_AUTOR(fa)) > capat(e2) && fa > 9.5) fa -= 0.5;
+      asezare.autor = { s, f: fa };
     }
   };
   potrivesteCitatul();
+
+  /* Butoanele de sub citat: pe foaia descoperită, chiar în colț, sub autor (aplecate ca
+     scrisul n-ar încăpea: rândurile coboară spre marginea bannerului). Se văd doar cât
+     colțul e ridicat; din tastatură, colțul se ridică singur când ajungi la ele. */
+  const voturi = creeazaBara("citat", (d) => schimbaCitatul(d));
+  const vot = voturi.el;
+  vot.classList.add("colt-vot");
+  hero.append(vot);
+  let vazut = -1;
+  const arataBara = () => {
+    const v = Math.round(strans((st.s - 0.72) / 0.2, 0, 1) * 20) / 20;
+    if (v === vazut) return;
+    vazut = v;
+    vot.style.opacity = String(v);
+    vot.classList.toggle("is-vazut", v > 0.6);
+  };
 
   /* Citatul se scrie o singură dată, pe o pânză a lui: cerneala intră puțin în fibre
      (un halou abia vizibil în jurul literelor) și se prinde neuniform (margini ușor
@@ -575,8 +655,13 @@ function renderColtulCuCitat(hero) {
       x.fillText(text, 0, 0);
       x.restore();
     };
-    scrie(`„${q.text}”`, INSET * tx, (e1 * LR) / R.b + INSET * ty, `italic ${fontCitat}px Georgia, "Times New Roman", serif`, "74 63 46");
-    scrie(`— ${q.author}`, (INSET + 34) * tx, (e2 * LR) / R.b + (INSET + 34) * ty, `600 11px Georgia, "Times New Roman", serif`, "138 117 86");
+    if (!q || !asezare) return c;
+    const { f, linii, autor } = asezare;
+    linii.forEach((t, n) => {
+      const e = n ? e2 : e1;
+      scrie(t, INSET * tx, (e * LR) / R.b + INSET * ty, FONT_CITAT(f), "74 63 46");
+    });
+    if (autor) scrie(`— ${q.author}`, autor.s * tx, (e2 * LR) / R.b + autor.s * ty, FONT_AUTOR(autor.f), "138 117 86");
     try {
       const im = x.getImageData(0, 0, c.width, c.height), d = im.data, w = c.width, sc = 1 / dpr;
       for (let yy = 0; yy < c.height; yy++) for (let xx = 0; xx < w; xx++) {
@@ -603,7 +688,7 @@ function renderColtulCuCitat(hero) {
     tw: 0, vtw: 0,             // răsucirea (vântul din lateral)
     fazaV: 0, fazaR: 0,        // fluturul la scroll iute; rafala de rezonanță
     trage: false, s0: 0, x0: 0, y0: 0, tintaTras: 0, thTras: 0, twTras: 0, // degetul (mausul apăsat)
-    tinta: 0, peste: false,
+    tinta: 0, peste: false, focus: false,
     vScroll: 0, aScroll: 0, ultimScroll: window.scrollY, tScroll: performance.now(), scrollPana: 0,
     timp: 0,
   };
@@ -656,6 +741,7 @@ function renderColtulCuCitat(hero) {
     }
     geo = { a, b, r, L, D, mx, my, ux, uy };
     deseneaza();
+    arataBara();
   };
 
   /* Umbrirea e netedă: fiecare punct al plasei are normala lui (din vecini),
@@ -1030,7 +1116,7 @@ function renderColtulCuCitat(hero) {
     // logaritmic: repede la început, apoi tot mai încet, minute întregi
     if (st.s > 0.55) { st.set += (0.22 - st.set) * Math.min(1, dt / 1.5); st.set0 = st.set; st.tLasat = acum; }
     else if (st.set0 > 0) st.set = st.set0 * Math.max(0, 1 - 0.19 * Math.log(1 + (acum - st.tLasat) / 800));
-    const T = st.trage ? st.tintaTras : st.peste ? st.tinta : st.set;
+    const T = st.trage ? st.tintaTras : st.peste ? st.tinta : st.focus ? 1 : st.set;
     // histereza: urcând, ruloul rămâne mai deschis; coborând, rămâne mai strâns
     if (Math.abs(st.vs) > 0.05) st.hy += (Math.sign(st.vs) - st.hy) * Math.min(1, dt / 0.35);
     else st.hy *= Math.exp(-dt / 2.5);
@@ -1086,7 +1172,7 @@ function renderColtulCuCitat(hero) {
     else ruleaza = false;
   };
   const porneste = () => {
-    if (linistit) { st.s = st.trage ? st.tintaTras : st.peste ? st.tinta : 0; st.th = lerp(P0.t, R.t, strans(st.s, 0, 1)); cadru(); return; }
+    if (linistit) { st.s = st.trage ? st.tintaTras : st.peste ? st.tinta : st.focus ? 1 : 0; st.th = lerp(P0.t, R.t, strans(st.s, 0, 1)); cadru(); return; }
     if (!ruleaza) { ruleaza = true; ultim = performance.now(); requestAnimationFrame(pas); }
   };
 
@@ -1149,6 +1235,35 @@ function renderColtulCuCitat(hero) {
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") porneste(); });
   porneste();
   const refa = () => { potrivesteCitatul(); strat = null; cadru(); };
+
+  // din tastatură: la butoane, colțul se ridică (ca la maus); plecând de la ele, se lasă
+  vot.addEventListener("focusin", () => {
+    if (!vot.querySelector(":focus-visible")) return;
+    st.focus = true; porneste();
+  });
+  vot.addEventListener("focusout", (e) => {
+    if (vot.contains(e.relatedTarget)) return;
+    st.focus = false; porneste();
+  });
+
+  // alt citat (din bază, după „scot” ori „următorul”, ori la ora de schimbare)
+  function schimbaCitatul(d) {
+    const nou = dinBaza(d);
+    const altul = !q || q.id !== nou.id || q.text !== nou.text;
+    q = nou;
+    voturi.pune(d);
+    if (altul) { eticheta(); refa(); }
+  }
+  if (dinCacheCitat) voturi.pune(dinCacheCitat);
+  // fără bază, după 2,5 s: citatul zilei dintre cele scrise în site
+  const rezerva = () => {
+    if (q || !QUOTES || !QUOTES.length) return;
+    q = QUOTES[localDayNumber() % QUOTES.length];
+    eticheta(); refa();
+  };
+  biletAcum("citat").then(schimbaCitatul, rezerva);
+  setTimeout(rezerva, 2500);
+  urmaresteSchimbarea("citat", () => voturi.date(), schimbaCitatul);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(refa);
   window.matchMedia("(min-width: 1100px)").addEventListener("change", () => { marime(); refa(); });
   window.addEventListener("resize", () => { if (Math.min(2, window.devicePixelRatio || 1) !== dpr) { marime(); refa(); } });

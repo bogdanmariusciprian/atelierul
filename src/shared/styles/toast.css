@@ -31,6 +31,21 @@
   -webkit-user-select: none;
 }
 .toast.is-in { opacity: 1; transform: translateY(0); }
+/* butonul din mesaj (ex.: „Anulează”) */
+.toast__action {
+  margin: -0.2rem -0.5rem -0.2rem 0.75rem;
+  padding: 0.22rem 0.8rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.toast__action:hover { background: rgba(255, 255, 255, 0.28); }
+.toast__action:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .toast--success { background: linear-gradient(135deg, #15803d, #16a34a); }
 .toast--error { background: linear-gradient(135deg, #b91c1c, #dc2626); }
 

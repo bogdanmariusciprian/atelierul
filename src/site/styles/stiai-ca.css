@@ -78,9 +78,10 @@
 
 .stiai__jos {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
-  gap: 6px;
+  gap: 2px 6px;
   margin-top: 6px;
 }
 
@@ -136,4 +137,108 @@ a.stiai__sursa:hover {
   .colt { overflow: visible; }
   .colt__canvas { display: block; }
   .colt__canvas--sus { position: absolute; left: 0; top: 0; }
+}
+
+/* =========================================================
+   Butoanele de sub bilete (bilete-vot.js): 👍 și 👎 cu numărul lor, iar la profesor
+   și ↻ (următorul). Mici și discrete, în culoarea hârtiei; apăsat, verde ori roșu.
+   ========================================================= */
+.vot {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  margin-left: auto;
+  font: 600 0.7rem/1 var(--font-body, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  color: rgb(63 53 18 / 0.5);
+  white-space: nowrap;
+}
+.vot:empty { display: none; }
+
+.vot__b {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  min-width: 22px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+.vot__b svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: fill 0.15s ease, transform 0.3s ease;
+}
+.vot__n:empty { display: none; }
+.vot__b:hover { background: rgb(63 53 18 / 0.08); }
+.vot__b--sus:hover { color: #15803d; }
+.vot__b--jos:hover { color: #be123c; }
+.vot__b--urm:hover { color: #5b3fc4; }
+.vot__b--urm:hover svg { transform: rotate(60deg); }
+.vot__b:active { transform: scale(0.88); }
+.vot__b:focus-visible {
+  outline: 2px solid #7c3aed;
+  outline-offset: 1px;
+}
+
+.vot__b--sus[aria-pressed="true"] { color: #15803d; background: rgb(21 128 61 / 0.11); }
+.vot__b--sus[aria-pressed="true"] svg { fill: rgb(21 128 61 / 0.2); }
+.vot__b--jos[aria-pressed="true"] { color: #be123c; background: rgb(190 18 60 / 0.1); }
+.vot__b--jos[aria-pressed="true"] svg { fill: rgb(190 18 60 / 0.18); }
+
+/* apăsat: iconița sare puțin */
+.vot__b.is-pop svg { animation: vot-pop 0.38s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes vot-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.38) rotate(-8deg); }
+  100% { transform: scale(1); }
+}
+
+.vot__sep {
+  width: 1px;
+  height: 12px;
+  margin: 0 2px;
+  background: currentColor;
+  opacity: 0.35;
+}
+
+.vot.is-ocupat { opacity: 0.55; pointer-events: none; }
+
+/* pe colțul bannerului: chiar în colț, pe foaia de sub el, sub autor;
+   stiai-ca.js le arată doar cât colțul e ridicat */
+.colt-vot { display: none; }
+@media (min-width: 1100px) {
+  .colt-vot {
+    display: inline-flex;
+    position: absolute;
+    left: 9px;
+    bottom: 5px;
+    margin: 0;
+    z-index: 2;
+    color: rgb(138 117 86 / 0.92);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .colt-vot .vot__b { height: 20px; min-width: 20px; padding: 0 4px; }
+  .colt-vot.is-vazut { pointer-events: auto; }
+  .colt-vot .vot__b:hover { background: rgb(120 92 40 / 0.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vot__b,
+  .vot__b svg { transition: none; }
+  .vot__b.is-pop svg { animation: none; }
 }
