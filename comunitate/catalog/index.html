@@ -1052,6 +1052,16 @@ table.tr-note td.st { font-size: 14px; }
 #scFin { width: 140px; padding: 6px 12px; font-size: 24px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
 .sc-pas camp-bogat { display: block; min-height: 58px; padding: 9px 14px; font-size: 18px; line-height: 1.45; white-space: pre-wrap; }
 .sc-aj { display: block; margin-top: 5px; font-size: 12.5px; color: var(--sters-2); }
+.sc-arat { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; margin-top: 10px; padding: 10px 16px 8px; border: 1px solid var(--accent); border-radius: 12px; background: #fff; animation: sc-arat .2s ease-out; }
+.sc-arat[hidden] { display: none; }
+.sc-arat-et { font-size: 12.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--sters); }
+.sc-arat-n { font-size: 44px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--cerneala); }
+.sc-arat-n.n-rosu { color: var(--rosu); }
+.sc-arat-d { font-size: 15px; color: var(--sters); }
+.sc-arat-urm { flex-basis: 100%; text-align: center; font-size: 12.5px; color: var(--sters-2); }
+.sc-arat-urm kbd { font-size: 11px; }
+@keyframes sc-arat { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .sc-arat { animation: none; } }
 .sc-aj kbd { font-size: 11px; }
 .sc-pct { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 #scMot { flex: 1 1 200px; min-width: 0; padding: 8px 10px; font-size: 15px; }
@@ -1085,6 +1095,9 @@ table.tr-note td.st { font-size: 14px; }
 .sc-ed-pasi .opt { grid-column: 2 / -1; display: grid; gap: 2px; font-size: 13px; color: var(--sters); }
 .sc-ed-pasi .opt label, .sc-ed .alegeri label { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
 .sc-ed-pasi .opt input, .sc-ed .alegeri input { margin: 3px 0 0; accent-color: var(--accent); }
+.sc-ed-pasi .opt label.sc-ed-vezi { display: grid; gap: 4px; margin-top: 4px; cursor: default; }
+.sc-ed-vezi kbd { font-size: 10.5px; }
+.sc-ed-vezi select { padding: 5px 8px; border: 1px solid var(--linie-tare); border-radius: 8px; background: #fff; font: inherit; font-size: 13px; color: var(--cerneala); }
 .sc-ed-mut { display: inline-flex; gap: 4px; }
 .sc-ed-mut button { width: 30px; height: 30px; border: 1px solid var(--linie); border-radius: 8px; background: #fff; font-size: 15px; line-height: 1; color: var(--cerneala); cursor: pointer; }
 .sc-ed-mut button:hover:not(:disabled), .sc-ed-mut button:focus-visible { border-color: var(--accent); color: var(--accent-tare); outline: none; }
@@ -1489,6 +1502,13 @@ const OPTIUNI_PAS = {
   fin: { sari: "Sari peste ea dacă e deja scrisă" },
   cat: { sari: "Sari peste dacă nu mai e „de trecut”" },
   abs: {},
+};
+/* Pe pasul „Nota”: când primul Enter doar scrie și arată nota, iar al doilea merge mai departe
+   (cerut pe 8 dec. 2026, pentru punctaj). Lipsa alegerii = „punctaj”. */
+const VEZI_SC = {
+  punctaj: "Doar la punctaj (nota iese din puncte)",
+  mereu: "La orice notă",
+  nu: "Niciodată: un singur Enter",
 };
 function traseeImplicite() {
   return [
@@ -1980,6 +2000,15 @@ function adaugaLaObs(obs, text) {
   if (!text || (obs || "").includes(text)) return obs || "";
   return obs ? `${text} · ${obs}` : text;
 }
+/* Scoate din observații o bucată pusă singură („23 din 30 p.”), dacă stă acolo întreagă, între „ · ”. */
+function scoateDinObs(obs, text) {
+  if (!text || !obs) return obs || "";
+  const l = obs.split(" · ");
+  const i = l.indexOf(text);
+  if (i < 0) return obs;
+  l.splice(i, 1);
+  return l.join(" · ");
+}
 
 /* ---------- salvarea ---------- */
 /* La scris se lasă afară câmpurile goale (null, "", []), ca fișierul să fie mic;
@@ -2228,7 +2257,8 @@ function normalizeaza(d) {
   if (!Array.isArray(d.setari.trasee) || !d.setari.trasee.length) d.setari.trasee = traseeImplicite();
   d.setari.trasee = d.setari.trasee.filter((t) => t?.id).map((t) => {
     const vazut = new Set();
-    const pasi = (t.pasi || []).filter((p) => p && p.k in PASI_SC && !vazut.has(p.k) && vazut.add(p.k));
+    const pasi = (t.pasi || []).filter((p) => p && p.k in PASI_SC && !vazut.has(p.k) && vazut.add(p.k))
+      .map(({ vezi, ...p }) => (p.k === "nota" && vezi in VEZI_SC && vezi !== "punctaj" ? { ...p, vezi } : p));
     return { ...t, nume: String(t.nume || "Traseu"), pasi: pasi.length ? pasi : [{ k: "nota" }], apoi: t.apoi in APOI_SC ? t.apoi : "elev", unde: t.unde in UNDE_SC ? t.unde : "toti" };
   });
   if (!d.setari.trasee.length) d.setari.trasee = traseeImplicite();
@@ -3165,7 +3195,7 @@ function panouAjutor() {
       <li><b>Copii automate</b>: baza site-ului face singură o copie în fiecare zi în care lucrezi (cum era catalogul înainte de prima schimbare) și una înainte de o schimbare mare. În Fișier → Copii de siguranță le alegi cu „Făcute de mine” ori „Automate”.</li>
       <li><b>Pe două calculatoare</b>: ce scrii pe unul apare pe celălalt în câteva clipe, cu nota schimbată luminată. Dacă s-a scris deodată pe amândouă, sus rămâne un aviz cu „Vezi cealaltă” și „Compară” (notele care diferă, cu „Pune-o pe aceea”).</li>
       <li><b>Trec în catalog, pe ecran mare</b>: din Panou, din panoul evaluării ori din „Despre clasă”. Un elev odată, cu numele și nota mari; <kbd>Spațiu</kbd> o face trecută și merge mai departe, <kbd>←</kbd> înapoi, <kbd>→</kbd> sare peste, <kbd>Esc</kbd> închide. Pe evaluări ori pe elevi (cu toate notele lui), o evaluare, o clasă ori tot.</li>
-      <li><b>Scriu notele, pe ecran mare</b>: din panoul evaluării, din panoul elevului ori din „Despre clasă”. Un elev odată, cu câmpurile în ordinea traseului ales: când se deschide cartonul, cursorul stă în primul pas, <kbd>Enter</kbd> te duce la următorul, iar după ultimul la elevul următor (ori la evaluarea următoare, ori iar la primul pas). <kbd>Shift</kbd>+<kbd>Enter</kbd>: pasul de dinainte (în observații, rând nou); <kbd>PageDown</kbd> / <kbd>PageUp</kbd>: cartonul următor ori cel de dinainte; <kbd>Ctrl</kbd>+<kbd>Z</kbd> anulează. Cu „Schimbă traseul…” alegi pașii (nota, observații, puncte, nota finală, în catalog, absent) și ordinea lor, peste care sari când sunt deja scriși, fără care nu treci mai departe, unde se oprește (la toți, doar unde nu e încă notă, doar la cei care se văd în tabel, fără absenți) și ce mai vezi pe carton (media, celelalte note). Poți avea câte trasee vrei; stau în catalog, deci le ai pe ambele calculatoare. La puncte merge și scris direct: „-1 orto”.</li>
+      <li><b>Scriu notele, pe ecran mare</b>: din panoul evaluării, din panoul elevului ori din „Despre clasă”. Un elev odată, cu câmpurile în ordinea traseului ales: când se deschide cartonul, cursorul stă în primul pas, <kbd>Enter</kbd> te duce la următorul, iar după ultimul la elevul următor (ori la evaluarea următoare, ori iar la primul pas). <kbd>Shift</kbd>+<kbd>Enter</kbd>: pasul de dinainte (în observații, rând nou); <kbd>PageDown</kbd> / <kbd>PageUp</kbd>: cartonul următor ori cel de dinainte; <kbd>Ctrl</kbd>+<kbd>Z</kbd> anulează. Cu „Schimbă traseul…” alegi pașii (nota, observații, puncte, nota finală, în catalog, absent) și ordinea lor, peste care sari când sunt deja scriși, fără care nu treci mai departe, unde se oprește (la toți, doar unde nu e încă notă, doar la cei care se văd în tabel, fără absenți) și ce mai vezi pe carton (media, celelalte note). Poți avea câte trasee vrei; stau în catalog, deci le ai pe ambele calculatoare. La puncte merge și scris direct: „-1 orto”. La punctaj, primul <kbd>Enter</kbd> pe notă o scrie și o arată mare (rotunjită, cu socoteala ei), al doilea merge mai departe; în traseu alegi dacă vrei asta doar la punctaj, la orice notă ori niciodată.</li>
       <li><b>Raport pentru câțiva elevi</b>: în lista numelor (clic pe capul „Elev”) bifezi elevii ori alegi „Media sub 5”, apoi „Raport PDF pentru N elevi”: un singur PDF, câte o pagină pe elev. Merge și cu notele alese în tabel („Raport PDF pentru cei N elevi”). În fereastra raportului, ◀ ▶ trec la alt elev, cu aceleași alegeri.</li>
       <li><b>Ce notă îi trebuie</b>: în panoul elevului, sub note, ce notă îi trebuie la următoarea ca media să ajungă la 5, 7 ori 9.</li>
       <li><b>Mai multe note deodată</b>: în panoul evaluării, „Notele sub 5”, „De verificat” ori „Elevii fără notă” le aleg dintr-un clic. La notele alese pui deodată o observație, starea în catalog ori puncte („Puncte la notele alese”); <kbd>Del</kbd> le șterge pe toate (cu „Anulează”).</li>
@@ -3916,6 +3946,8 @@ const traseul = () => S.date.setari.trasee.find((t) => t.id === S.date.setari.tr
 const modScriere = (t) => (t.apoi === "ev" ? "ev" : "elev");
 const DUPA_SC = { elev: "elevul următor", ev: "evaluarea următoare", ramai: "iar primul pas" };
 const rezumatTraseu = (t) => `${t.pasi.map((p) => PASI_SC[p.k]).join(" → ")} → ${DUPA_SC[t.apoi]}`;
+/* Primul Enter pe notă doar o scrie și o arată, al doilea merge mai departe. */
+const veziNota = (p, ev) => ev.tip !== "notite" && (p?.vezi === "mereu" || (!p?.vezi && !!ev.max));
 function seAplica(k, ev) {
   if (ev.tip === "notite") return k === "nota" || k === "obs";
   if (ev.tip === "multe") return k === "nota" || k === "obs" || k === "cat";
@@ -4062,7 +4094,8 @@ function pasHtml(p, nr, cl, ev, el) {
     case "nota": {
       const et = ev.tip === "notite" ? "Textul din coloană" : ev.tip === "multe" ? "Nota nouă" : ev.max ? `Punctele (din ${fmt(ev.max)})` : "Nota";
       const aj = ev.tip === "notite" ? "Ce apare în celula elevului." : ev.tip === "multe" ? "Se adaugă la notele lui, cu data de azi. După notă poți scrie și ce a fost („8 ascultare”)." : `„abs”: absent · „7 -> 9”: nota, apoi nota finală · ce mai scrii lângă notă („8 -1 orto”) trece la observații${ev.max ? ` · nota iese puncte × 10 / ${fmt(ev.max)}` : ""}.`;
-      return `${cap(et, "scNota")}<input id="scNota" class="sc-nota${ev.tip === "notite" ? " text" : ""}${ev.tip !== "multe" ? clsStil(n) : ""}" data-sc-k="nota" value="${esc(scrisScurt(n, ev))}" autocomplete="off" spellcheck="false" aria-describedby="scNotaAj"><span class="sc-aj" id="scNotaAj">${aj}</span>${gata}`;
+      const vezi = veziNota(p, ev) ? ` Primul <kbd>Enter</kbd> scrie și arată nota, al doilea merge mai departe.` : "";
+      return `${cap(et, "scNota")}<input id="scNota" class="sc-nota${ev.tip === "notite" ? " text" : ""}${ev.tip !== "multe" ? clsStil(n) : ""}" data-sc-k="nota" value="${esc(scrisScurt(n, ev))}" autocomplete="off" spellcheck="false" aria-describedby="scNotaAj"><div class="sc-arat" id="scNotaArat" aria-live="polite" hidden></div><span class="sc-aj" id="scNotaAj">${aj}${vezi}</span>${gata}`;
     }
     case "obs": {
       const fara = ev.tip === "multe" && !x;
@@ -4244,13 +4277,42 @@ function sincronizeazaScriere() {
   if (pl) pl.innerHTML = cipuriPunctesc(n, ev);
   randeazaJosScriere();
 }
+/* Nota tocmai scrisă, mare, sub câmp: rotunjită (cum intră în catalog), cu socoteala ei. Întoarce false
+   dacă n-are ce arăta. */
+function arataNotaScriere() {
+  const z = $("#scNotaArat");
+  const { cl, ev, el } = ctxScriere();
+  if (!z || !el) return false;
+  const n = ev.tip === "multe" ? tintaScriere(cl, ev, el) : nota(cl, ev.id, el.id);
+  const f = n ? finala(n, ev) : null;
+  let h = "";
+  if (n?.st === "absent") h = '<span class="sc-arat-n">absent</span>';
+  else if (f != null) {
+    const d = [];
+    if (ev.max && n.p != null) d.push(`${fmt(n.p)} din ${fmt(ev.max)} p`);
+    const soc = textSocoteala(n, ev);
+    if (soc) d.push(esc(soc));
+    if (n.fin != null) d.push(`nota finală scrisă de tine: ${fmt(n.fin)}`);
+    else if (r2(f) !== deTrecut(f)) d.push(`nota ${fmt(f)}`);
+    h = `<span class="sc-arat-et">Nota</span><b class="sc-arat-n ${clsNota(deTrecut(f))}">${deTrecut(f)}</b>${d.length ? `<span class="sc-arat-d">${d.join(" · ")}</span>` : ""}`;
+  }
+  if (!h) return false;
+  z.innerHTML = `${h}<span class="sc-arat-urm"><kbd>Enter</kbd> mai departe · ori scrie altceva în câmp</span>`;
+  z.hidden = false;
+  return true;
+}
 /* Enter într-un pas: întâi ce e de scris (nota, punctele), apoi pasul următor; după ultimul, ce spune traseul. */
 function enterScriere(tinta) {
   const div = tinta.closest(".sc-pas");
   const { cl, ev, el, t } = ctxScriere();
   if (!div || !el) return;
   const i = Number(div.dataset.pas), k = div.dataset.k, p = t.pasi[i];
-  if (k === "nota" && scrieNotaScriere() === "gresit") { tinta.select(); return; }
+  if (k === "nota") {
+    const r = scrieNotaScriere();
+    if (r === "gresit") { tinta.select(); return; }
+    /* Primul Enter scrie și arată nota; al doilea (nimic nou de scris) merge mai departe. */
+    if (r === true && veziNota(p, ev)) { sincronizeazaScriere(); if (arataNotaScriere()) { tinta.select(); return; } }
+  }
   if (k === "puncte") {
     if (tinta.id === "scMot") { $("#scPct")?.focus(); return; }
     if (tinta.id === "scPct" && tinta.value.trim()) { adaugaPunctScriere(); return; }
@@ -4361,7 +4423,7 @@ function editorTraseu(t) {
   const pasi = t.pasi.map((p, i) => {
     const o = OPTIUNI_PAS[p.k] || {};
     const bifa = (k) => (o[k] ? `<label><input type="checkbox" data-sc-ed="${k}"${p[k] ? " checked" : ""}><span>${o[k]}</span></label>` : "");
-    return `<li data-i="${i}"><span class="sc-nr" aria-hidden="true">${i + 1}</span><b>${PASI_SC[p.k]}</b><span class="sc-ed-mut"><button type="button" data-sc="pas-sus" aria-label="Mută „${PASI_SC[p.k]}” mai sus" title="Mai sus"${i === 0 ? " disabled" : ""}>↑</button><button type="button" data-sc="pas-jos" aria-label="Mută „${PASI_SC[p.k]}” mai jos" title="Mai jos"${i === t.pasi.length - 1 ? " disabled" : ""}>↓</button><button type="button" data-sc="pas-scoate" aria-label="Scoate pasul „${PASI_SC[p.k]}”" title="Scoate pasul"${t.pasi.length === 1 ? " disabled" : ""}>×</button></span>${o.sari || o.oblig ? `<span class="opt">${bifa("sari")}${bifa("oblig")}</span>` : ""}</li>`;
+    return `<li data-i="${i}"><span class="sc-nr" aria-hidden="true">${i + 1}</span><b>${PASI_SC[p.k]}</b><span class="sc-ed-mut"><button type="button" data-sc="pas-sus" aria-label="Mută „${PASI_SC[p.k]}” mai sus" title="Mai sus"${i === 0 ? " disabled" : ""}>↑</button><button type="button" data-sc="pas-jos" aria-label="Mută „${PASI_SC[p.k]}” mai jos" title="Mai jos"${i === t.pasi.length - 1 ? " disabled" : ""}>↓</button><button type="button" data-sc="pas-scoate" aria-label="Scoate pasul „${PASI_SC[p.k]}”" title="Scoate pasul"${t.pasi.length === 1 ? " disabled" : ""}>×</button></span>${o.sari || o.oblig ? `<span class="opt">${bifa("sari")}${bifa("oblig")}${p.k === "nota" ? `<label class="sc-ed-vezi"><span>Primul <kbd>Enter</kbd> scrie și arată nota, al doilea merge mai departe:</span><select data-sc-ed="vezi">${Object.entries(VEZI_SC).map(([v, x]) => `<option value="${v}"${(p.vezi || "punctaj") === v ? " selected" : ""}>${x}</option>`).join("")}</select></label>` : ""}</span>` : ""}</li>`;
   }).join("");
   const lipsa = Object.keys(PASI_SC).filter((k) => !t.pasi.some((p) => p.k === k));
   const radio = (nume, v, cur, et) => `<label><input type="radio" name="scEd-${nume}" value="${v}" data-sc-ed="${nume}"${cur === v ? " checked" : ""}><span>${et}</span></label>`;
@@ -4444,7 +4506,11 @@ function schimbareEditor(x) {
   const li = x.closest("li[data-i]");
   if (li) {
     const i = Number(li.dataset.i);
-    schimbaTraseul("pasul din traseu", (t) => { if (x.checked) t.pasi[i][k] = true; else delete t.pasi[i][k]; });
+    schimbaTraseul("pasul din traseu", (t) => {
+      if (x.tagName === "SELECT") { if (x.value === "punctaj") delete t.pasi[i][k]; else t.pasi[i][k] = x.value; }
+      else if (x.checked) t.pasi[i][k] = true;
+      else delete t.pasi[i][k];
+    });
   } else if (x.type === "radio") schimbaTraseul("traseul", (t) => { t[k] = x.value; });
   else schimbaTraseul("traseul", (t) => { if (x.checked) t[k] = true; else delete t[k]; });
   /* Editorul arată deja alegerea: redesenez doar cartonul și rezumatul de sus. */
@@ -4565,6 +4631,7 @@ $("#scriere").addEventListener("input", (e) => {
   const { W, cl, ev, el } = ctxScriere();
   if (!W || !el) return;
   const k = t.dataset?.scK;
+  if (t.id === "scNota") { const z = $("#scNotaArat"); if (z) z.hidden = true; return; }
   const ia = () => { if (S.instantaneuInAsteptare) { S.undo.push(S.instantaneuInAsteptare); if (S.undo.length > 80) S.undo.shift(); S.redo = []; S.instantaneuInAsteptare = null; } };
   if (t.id === "scEdNume") {
     ia();
@@ -5105,12 +5172,16 @@ function scrieInCelula(cl, ev, el, text, { randare = true, stil = null } = {}) {
   const inCatalogInainte = vechi?.cat === "trecuta" ? deTrecut(finala(vechi, ev)) : null;
   /* Ce era scris înainte: când scrii peste o notă, toastul o spune, cu „Anulează” (7 dec. 2026). */
   const scrisInainte = vechi && (finala(vechi, ev) != null || vechi.st) ? scrisScurt(vechi, ev) : "";
+  /* Ce s-a trecut singur la observații din nota de dinainte („23 din 30 p.”, „6,50”) pleacă odată cu ea
+     (8 dec. 2026: rămâneau amândouă, „23 din 30 p. · 28 din 30 p.”). */
+  const obsInainte = vechi ? scrisLaObs(scrisScurt(vechi, ev), ev, vechi) : "";
   let verif = false;
   fa("notă", () => {
     const n = asiguraNota(cl, ev.id, el.id);
     n.v = citita.v; n.p = citita.p; n.fin = citita.fin; n.st = citita.st; n.lam = null;
     if (stil != null) puneStil(n, stil);
-    n.obs = adaugaLaObs(n.obs, citita.obs || scrisLaObs(t, ev, citita));
+    const nou = citita.obs || scrisLaObs(t, ev, citita);
+    n.obs = adaugaLaObs(obsInainte && obsInainte !== nou ? scoateDinObs(n.obs, obsInainte) : n.obs, nou);
     if (inCatalogInainte != null && deTrecut(finala(n, ev)) !== inCatalogInainte) { n.cat = "verificat"; verif = true; }
   }, { randare });
   /* Cu reexaminare, nota de la evaluare nu se mai socotește: o spun, ca să nu pară că n-a mers. */
