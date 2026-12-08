@@ -145,12 +145,19 @@ export const MAX_PE_PARTE = 12;
 const ROMANE = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
 export const TEMA = 1;
 const REPER2 = 3, REPER3 = 4;
-/** Numele părților: cele ale tipului, cu „Temă” după Intro. */
+/** Numele părților, cum sunt ținute în lucrare: cele ale tipului, cu „Temă” după Intro. */
 export function partile(l) {
   const et = tipul(l.tip).etichete;
   return [et[0], "Temă", ...et.slice(1)];
 }
 const etichete = partile;
+/**
+ * În ce ordine se văd și se scriu părțile (pe foaie, în cititor, în eseu și în PDF):
+ * Intro, Reper 1, Temă, Reper 2, Reper 3, Concluzie. În lucrare, „Temă” rămâne a doua
+ * (`TEMA`), ca lucrările deja scrise și pașii trimiși de la un calculator la altul să
+ * nu se schimbe; doar arătarea o pune după Reper 1 (cerut pe 8 dec. 2026).
+ */
+export const ordinea = (cate) => [0, ...(cate > 2 ? [2, TEMA] : [TEMA]), ...Array.from({ length: Math.max(0, cate - 3) }, (_, i) => i + 3)];
 const clasaParte = (p, cate) => (p === 0 ? "intro" : p === TEMA ? "tema" : p === cate - 1 ? "concluzie" : `r${p - 1}`);
 const scris = (e) => !!String(e?.t ?? "").trim();
 
@@ -274,11 +281,12 @@ function completeaza(l, n, p, parte, jos) {
   });
 }
 /**
- * Eseul de pe treapta `n`, pe paragrafe, doar cu enunțurile scrise: Intro, Temă, Reper 1 și Concluzie
- * câte unul; Reper 2 și Reper 3 câte unul pe căsuță (pe treapta I, câte unul).
+ * Eseul de pe treapta `n`, pe paragrafe, doar cu enunțurile scrise, în ordinea părților (`ordinea`):
+ * Intro, Reper 1, Temă și Concluzie câte unul; Reper 2 și Reper 3 câte unul pe căsuță (pe treapta I, câte unul).
  */
 export function paragrafele(l, n) {
-  return foaia(l, n).flatMap((parte, p) => {
+  const f = foaia(l, n);
+  return ordinea(f.length).map((p) => [f[p] || [], p]).flatMap(([parte, p]) => {
     const cas = casutele(l, n, p);
     const grupe = cas ? cas.map((_, c) => parte.filter((e) => casuta(e) === c)) : [parte];
     return grupe.map((g) => g.filter(scris).map((e) => String(e.t).replace(/\s+/g, " ").trim()).join(" ")).filter(Boolean);
@@ -610,7 +618,8 @@ export function citesteFoaia(l, n, { autorul = null } = {}) {
     const a = autorul && e.a ? autorul(e.a) : null;
     return `<p class="ct-enunt${jos != null && !e.adus && scris(e) ? " is-nou" : ""}"><b>${++nr}.</b><span>${scris(e) ? esc(e.t) : "<em>(nescris)</em>"}${e.lac ? ` ${lacatMic(e)}` : ""}${a ? ` <i class="ct-autor" style="--autor:${esc(a.culoare)}">${esc(prenume(a.nume))}</i>` : ""}</span></p>`;
   };
-  return `<div class="ct">${foaia(l, n).map((parte, p) => {
+  const f = foaia(l, n);
+  return `<div class="ct">${ordinea(f.length).map((p) => [f[p] || [], p]).map(([parte, p]) => {
     const cas = casutele(l, n, p);
     const corp = cas
       ? cas.map((nume, c) => [nume, parte.filter((e) => casuta(e) === c)]).filter(([, ale]) => ale.length)
@@ -705,7 +714,7 @@ export function foaieLibera(el, ev = {}) {
     const butonAdauga = (p, c, ale, text = "+ Adaugă un enunț") => (o.scrie
       ? `<button type="button" class="fl-adauga${c === 2 && !ale.length ? " fl-adauga--alt" : ""}" data-fl="adauga" data-p="${p}"${c != null ? ` data-c="${c}"` : ""}${ale.length >= MAX_PE_PARTE ? ` disabled title="Cel mult ${MAX_PE_PARTE} enunțuri ${c != null ? "într-o căsuță" : "pe o parte"}"` : ""}>${text}</button>`
       : "");
-    return f.map((parte, p) => {
+    return ordinea(f.length).map((p) => [f[p] || [], p]).map(([parte, p]) => {
       const cas = casutele(l, n, p);
       let corp;
       if (!cas) {
