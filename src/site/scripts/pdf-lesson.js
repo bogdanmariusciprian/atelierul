@@ -71,7 +71,7 @@ export async function renderPdfLesson(basePath = "") {
   const d = LESSON_DOMAINS.find((x) => x.slug === l.domeniu);
   const url = adresaPdf(l.fisier);
   const descarca = adresaDescarcare(l.fisier, l.titlu);
-  document.title = `${l.titlu} — Atelierul-LRO`;
+  document.title = `${l.titlu} – Atelierul-LRO`;
   if (d) mount.style.setProperty("--lesson-color", d.color);
 
   mount.innerHTML = `

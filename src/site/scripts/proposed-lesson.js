@@ -139,13 +139,13 @@ export async function renderProposedLesson(basePath = "") {
 
     if (!adresa) {
       vas.innerHTML = listaHtml(await publishedLessons(), basePath);
-      document.title = "Lecții scrise de elevi — Atelierul-LRO";
+      document.title = "Lecții scrise de elevi – Atelierul-LRO";
       return;
     }
     const l = await publishedLessonBySlug(adresa);
     if (!l) { vas.innerHTML = negasitHtml(); return; }
     vas.innerHTML = lectieHtml(l, basePath);
-    document.title = `${l.title} — Atelierul-LRO`;
+    document.title = `${l.title} – Atelierul-LRO`;
     legaFilele(vas);
   };
 
