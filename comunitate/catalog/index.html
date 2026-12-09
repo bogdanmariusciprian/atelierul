@@ -3338,7 +3338,7 @@ function panouAjutor() {
       <li><b>Statisticile mediilor</b>: clic pe capul coloanei „Media”. În dreapta vezi media clasei, mediana, cea mai mare și cea mai mică medie, câți elevi au fiecare medie, cine e sub 5 și media fiecărei evaluări; un clic pe un nume ori pe o evaluare te duce la ea.</li>
       <li><b>Copie de siguranță</b>: butonul de sus păstrează în baza site-ului catalogul așa cum e în clipa aceea; dacă vrei, scrii și o notă despre ea. Copiile le găsești în Fișier → Copii de siguranță, de unde le readuci (se poate anula) ori le descarci.</li>
       <li><b>Vezi o copie</b>: în Fișier → Copii de siguranță, „Vezi” deschide copia într-o fereastră, micșorată: tot catalogul de atunci, cu clasele, notele și panourile lui. Te uiți, verifici, apoi ieși cu „Închide” ori <kbd>Esc</kbd>. Acolo nu se poate schimba nimic.</li>
-      <li><b>Parola catalogului</b>: în Setări, sus, pui o parolă pe care catalogul o cere când îl deschizi și apoi din nou, după câte minute alegi (10, la început). Lacătul din bară arată cât mai e; un clic pe el îl închide pe loc. Ce scriai rămâne: după parolă, continui de unde ai rămas. Parola stă în baza site-ului: fără ea, nici contul nu ajunge la note.</li>
+      <li><b>Parola catalogului</b>: în Setări, sus, pui o parolă pe care catalogul o cere de fiecare dată când deschizi ori reîncarci pagina și apoi din nou, după câte minute alegi (10, la început). Lacătul din bară arată cât mai e; un clic pe el îl închide pe loc. Ce scriai rămâne: după parolă, continui de unde ai rămas. Parola stă în baza site-ului: fără ea, nici contul nu ajunge la note.</li>
       <li><b>Greșeli?</b> <kbd>Ctrl</kbd>+<kbd>Z</kbd> anulează orice, oricât de în urmă (<kbd>Ctrl</kbd>+<kbd>Y</kbd> reface). Rămâi pe nota la care erai; jos scrie ce s-a anulat, iar nota atinsă se luminează o clipă.</li>
     </ul></div>`;
 }
@@ -8109,19 +8109,22 @@ const Cont = {
    Profesorul pune din Setări o parolă, ținută în baza site-ului (doar hash-ul ei). Cu parola bună,
    catalogul e deschis în acest browser `minute` minute (10, la început), apoi se închide singur și o
    cere din nou; lacătul din bară îl închide pe loc. Cât e închis, baza nu dă și nu primește nimic din
-   catalog. Ce era pe ecran rămâne cum era (nota în scris, panoul, ferestrele, Ctrl+Z), doar ascuns:
+   catalog. O cere și la fiecare deschidere ori reîncărcare a paginii (cerut tot pe 9 dec.), chiar dacă
+   n-au trecut cele 10 minute. Ce era pe ecran rămâne cum era (nota în scris, panoul, ferestrele, Ctrl+Z), doar ascuns:
    după parolă continui de unde ai rămas.
    Fără internet, parola se verifică cu o amprentă a ei (PBKDF2) lăsată în acest browser la ultima
    deschidere cu internet; când revine legătura, aceeași parolă deschide și baza, fără s-o mai scrii. */
 const CHEIE_LACAT = "atelier.evaluari.lacat";
 const LACAT_ACTIV = !PROBA && !VEZI;
-const L = { are: false, minute: 10, la: 0, v: null, blocat: false, deVerificat: null, inapoi: null, avertizat: false, text: "" };
+/* deblocatAici: parola a fost scrisă după ce s-a încărcat pagina (la fiecare deschidere ori reîncărcare o cere iar). */
+/* dat: când s-a scris ultima oară parola în acest browser; blocatLa: când s-a închis aici (pentru celelalte file). */
+const L = { are: false, minute: 10, la: 0, v: null, dat: 0, blocat: false, blocatLa: 0, deVerificat: null, inapoi: null, avertizat: false, deblocatAici: false };
 try {
   const x = JSON.parse(localStorage.getItem(CHEIE_LACAT) || "null");
-  if (x) { L.are = !!x.are; L.minute = +x.minute || 10; L.la = +x.la || 0; L.v = x.v || null; }
+  if (x) { L.are = !!x.are; L.minute = +x.minute || 10; L.la = +x.la || 0; L.v = x.v || null; L.dat = +x.dat || 0; }
 } catch { /* nimic */ }
 function scrieLacat() {
-  try { localStorage.setItem(CHEIE_LACAT, JSON.stringify({ are: L.are, minute: L.minute, la: L.la, v: L.v })); } catch { /* nimic */ }
+  try { localStorage.setItem(CHEIE_LACAT, JSON.stringify({ are: L.are, minute: L.minute, la: L.la, v: L.v, dat: L.dat })); } catch { /* nimic */ }
 }
 const eRetea = (e) => !navigator.onLine || e instanceof TypeError || /fetch|network|load failed|fără legătură/i.test(e?.message || "");
 async function rpcLacat(fn, args) {
@@ -8158,6 +8161,7 @@ function arataLacatul(text = "") {
   const d = $("#lacat");
   const intrat = !L.blocat;
   L.blocat = true;
+  if (intrat) L.blocatLa = Date.now();
   if (text || intrat) $("#lacatText").textContent = text || "Scrie parola ca să-l deschizi.";
   if (!d.open) {
     const a = document.activeElement;
@@ -8191,6 +8195,7 @@ function blocheaza(cum = "ceas") {
   arataLacatul(cum === "ceas" ? `S-a închis singur, după ${deMinute(L.minute)}.${pastrat}` : cum === "acum" ? `L-ai închis.${pastrat}` : "Scrie parola ca să-l deschizi.");
 }
 function deblocheaza(info = "") {
+  L.deblocatAici = true;
   const inapoi = L.inapoi;
   L.inapoi = null;
   L.avertizat = false;
@@ -8225,6 +8230,7 @@ async function incearcaParola() {
       if (await amprenta(p, L.v.s) !== L.v.h) { gresit("Parola nu e bună."); return; }
       L.deVerificat = p;
       L.la = Date.now() + L.minute * 60000;
+      L.dat = Date.now();
       scrieLacat();
       deblocheaza("Deschis fără internet; când revine legătura, deschid și baza cu aceeași parolă.");
       return;
@@ -8234,6 +8240,7 @@ async function incearcaParola() {
     L.minute = r.minute || L.minute;
     L.la = Date.now() + (r.ramase ?? L.minute * 60) * 1000;
     L.v = L.are ? await faAmprenta(p) : null;
+    L.dat = Date.now();
     scrieLacat();
     deblocheaza();
   } catch (e) {
@@ -8250,12 +8257,14 @@ async function lacatLaPornire() {
   try { st = await rpcLacat("catalog_lacat"); }
   catch (e) {
     if (!eRetea(e)) console.warn("lacăt:", e);
-    if (L.are && Date.now() >= L.la) { if (!L.blocat) blocheaza("pornire"); return false; }
+    if (L.are && (!L.deblocatAici || Date.now() >= L.la)) { if (!L.blocat) blocheaza("pornire"); return false; }
     return !L.blocat;
   }
   L.are = !!st?.are;
   if (!L.are) { L.la = 0; L.v = null; scrieLacat(); if (L.blocat) ascundeLacatul(); return true; }
   L.minute = st.minute || L.minute;
+  /* Pagina abia s-a deschis ori s-a reîncărcat: cere parola, chiar dacă baza o mai ține deschisă câteva minute. */
+  if (!L.deblocatAici) { if (!L.blocat) blocheaza("pornire"); return false; }
   if (st.ramase > 0) { L.la = Date.now() + st.ramase * 1000; scrieLacat(); if (L.blocat) ascundeLacatul(); return true; }
   if (L.deVerificat && await deschideCuParolaPastrata()) return true;
   L.la = Math.min(L.la, Date.now());
@@ -8321,15 +8330,22 @@ if (LACAT_ACTIV) {
   $("#lacatDeschide").addEventListener("click", incearcaParola);
   $("#bLacat").addEventListener("click", () => blocheaza("acum"));
   setInterval(ticLacat, 1000);
+  /* Revii pe pagină cu „Înapoi” ori „Înainte” din browser (pagina era ținută în memorie): o cere ca la o deschidere nouă. */
+  window.addEventListener("pageshow", (e) => {
+    if (!e.persisted || !L.are) return;
+    L.deblocatAici = false;
+    if (S.deschis) blocheaza("pornire");
+  });
   /* Altă filă a acestui browser l-a deschis ori l-a închis (aceeași sesiune din cont): și aici la fel. */
   window.addEventListener("storage", (e) => {
     if (e.key !== CHEIE_LACAT || !e.newValue) return;
     try {
       const x = JSON.parse(e.newValue);
-      L.are = !!x.are; L.minute = +x.minute || 10; L.la = +x.la || 0; L.v = x.v || null;
+      L.are = !!x.are; L.minute = +x.minute || 10; L.la = +x.la || 0; L.v = x.v || null; L.dat = +x.dat || 0;
     } catch { return; }
     const deschis = !L.are || Date.now() < L.la;
-    if (L.blocat && deschis) deblocheaza();
+    /* Se deschide și aici doar dacă parola s-a scris în cealaltă filă după ce s-a închis aceasta (ori s-a scos parola). */
+    if (L.blocat && deschis && (!L.are || L.dat > L.blocatLa)) deblocheaza();
     else if (!L.blocat && !deschis && S.deschis) arataLacatul("L-ai închis din altă filă.");
   });
 }
@@ -8356,14 +8372,14 @@ function htmlParola() {
   const min = `<select id="setParolaMin" aria-label="După câte minute cere din nou parola">${vals.map((m) => `<option value="${m}"${m === L.minute ? " selected" : ""}>${m} minute</option>`).join("")}</select>`;
   const cap = `<h3>${SVG_LACAT}Parola catalogului<span class="stare-parola${L.are ? "" : " fara"}">${L.are ? "pusă" : "fără parolă"}</span></h3>`;
   if (!L.are) return `<section class="parola-sec" data-parola-bloc="pune">${cap}
-      <p class="aj">Acum catalogul se deschide doar cu contul. Cu o parolă, o cere când îl deschizi și apoi din nou, după câte minute alegi. Parola stă în baza site-ului, nu în acest browser.</p>
+      <p class="aj">Acum catalogul se deschide doar cu contul. Cu o parolă, o cere de fiecare dată când deschizi ori reîncarci pagina și apoi din nou, după câte minute alegi. Parola stă în baza site-ului, nu în acest browser.</p>
       <div class="parola-campuri">${camp("parolaNoua", "Parola (cel puțin 4 caractere)", "new-password")}${camp("parolaNoua2", "Încă o dată", "new-password")}</div>
       <label class="camp"><span>O cere din nou după</span>${min}</label>
       <p class="parola-mesaj" id="parolaMesaj" role="alert"></p>
       <div class="parola-butoane"><button class="btn btn--plin" type="button" data-parola="pune">Pune parola</button></div>
     </section>`;
   return `<section class="parola-sec">${cap}
-      <p class="aj">O cere când deschizi catalogul și apoi din nou, după timpul de mai jos; pe alt calculator ori în alt browser, o cere separat. În baza site-ului stă doar o amprentă a ei, nu parola.</p>
+      <p class="aj">O cere de fiecare dată când deschizi ori reîncarci pagina și apoi din nou, după timpul de mai jos; pe alt calculator ori în alt browser, o cere separat. În baza site-ului stă doar o amprentă a ei, nu parola.</p>
       <div class="parola-butoane"><label class="camp" style="margin:0"><span>O cere din nou după</span>${min}</label><button class="btn" type="button" data-parola="inchide" style="align-self:end">${SVG_LACAT} Închide catalogul acum</button></div>
       <details data-parola-bloc="schimba"><summary>Schimbă ori scoate parola</summary>
         <div class="parola-campuri">${camp("parolaVeche", "Parola de acum", "current-password", true)}${camp("parolaNoua", "Parola nouă", "new-password")}${camp("parolaNoua2", "Parola nouă, încă o dată", "new-password")}</div>
@@ -8391,11 +8407,11 @@ async function parolaDinSetari(act, b) {
     if (!r?.ok) return msg(motivParola(r || {}), r?.motiv === "gresita" || r?.motiv === "asteapta" ? veche : n1);
     const aveaParola = L.are;
     if (act === "scoate") { L.are = false; L.la = 0; L.v = null; }
-    else { L.are = true; L.minute = r.minute || L.minute; L.la = Date.now() + (r.ramase ?? L.minute * 60) * 1000; L.v = await faAmprenta(n1.value); L.avertizat = false; }
+    else { L.are = true; L.minute = r.minute || L.minute; L.la = Date.now() + (r.ramase ?? L.minute * 60) * 1000; L.v = await faAmprenta(n1.value); L.avertizat = false; L.deblocatAici = true; L.dat = Date.now(); }
     scrieLacat();
     deschideSetari();
     ticLacat();
-    toast(act === "scoate" ? "Am scos parola. Catalogul se deschide iar doar cu contul." : aveaParola ? "Am schimbat parola. Pe celelalte calculatoare, catalogul o cere pe cea nouă." : `Am pus parola. Catalogul o cere din nou peste ${deMinute(L.minute)}.`);
+    toast(act === "scoate" ? "Am scos parola. Catalogul se deschide iar doar cu contul." : aveaParola ? "Am schimbat parola. Pe celelalte calculatoare, catalogul o cere pe cea nouă." : `Am pus parola. Catalogul o cere la fiecare deschidere a paginii și din nou peste ${deMinute(L.minute)}.`);
   } catch (e) {
     msg(eRetea(e) ? "Fără internet nu pot schimba parola; încearcă după ce revine legătura." : `Nu am putut: ${e?.message || e}`);
   } finally {
@@ -8438,7 +8454,7 @@ if (LACAT_ACTIV) {
 (function porneste() {
   let cont = null;
   try { cont = localStorage.getItem(CHEIE_CONT); } catch { /* nimic */ }
-  if (LACAT_ACTIV && L.are && Date.now() >= L.la && cont && cont === idContSalvat()) {
+  if (LACAT_ACTIV && L.are && cont && cont === idContSalvat()) {
     inchideCatalogul("Catalogul e închis", "Scrie parola ca să-l deschizi.");
     blocheaza("pornire");
     return;
