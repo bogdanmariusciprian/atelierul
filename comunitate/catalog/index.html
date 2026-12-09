@@ -1337,6 +1337,59 @@ body.inchis .lucru { grid-template-columns: minmax(0, 1fr); }
   .optiuni { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+
+/* Parola catalogului (9 dec. 2026, migrarea 0130): ecranul care o cere, lacătul din bară, Setări. */
+body.blocat > :not(#lacat) { visibility: hidden !important; }
+dialog.lacat { width: min(392px, calc(100vw - 32px)); max-height: none; padding: 0; border: 0; border-radius: 20px; background: transparent; box-shadow: none; overflow: visible; }
+dialog.lacat::backdrop { background: radial-gradient(1100px 620px at 50% 38%, #efe8fc 0%, #f3effa 34%, var(--hartie) 72%); }
+.lacat__card { display: grid; gap: 12px; padding: 30px 28px 20px; border: 1px solid var(--linie); border-radius: 20px; background: #fff; text-align: center; box-shadow: 0 1px 2px rgba(20, 18, 14, .05), 0 28px 70px -28px rgba(76, 29, 149, .32); }
+.lacat__semn { width: 58px; height: 58px; margin: 0 auto 2px; display: grid; place-items: center; border-radius: 18px; background: var(--accent-fin); color: var(--accent); box-shadow: inset 0 0 0 1px rgba(109, 40, 217, .12); }
+.lacat__semn .ic { width: 28px; height: 28px; }
+.lacat h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.lacat__text { margin: 0; color: var(--sters); font-size: 14px; line-height: 1.5; text-wrap: pretty; }
+.lacat__camp, .parola-rand { position: relative; display: block; }
+.lacat__camp { margin-top: 6px; }
+.lacat__camp input { width: 100%; height: 48px; padding: 0 48px 0 16px; border: 1px solid var(--linie-tare); border-radius: 12px; background: var(--suprafata-2); color: var(--cerneala); font: inherit; font-size: 17px; letter-spacing: .06em; }
+.lacat__camp input::placeholder { letter-spacing: normal; color: var(--sters-2); }
+.lacat__camp input:focus { outline: 3px solid var(--accent-fin); border-color: var(--accent); background: #fff; }
+.lacat__camp input[aria-invalid="true"], .parola-rand input[aria-invalid="true"] { border-color: var(--rosu); outline-color: var(--rosu-fin); }
+.ochi-parola { position: absolute; top: 50%; right: 6px; translate: 0 -50%; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 9px; background: transparent; color: var(--sters); cursor: pointer; }
+.ochi-parola:hover { background: var(--accent-fin); color: var(--accent-tare); }
+.ochi-parola:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ochi-parola .ic { width: 19px; height: 19px; }
+.ochi-parola .ic-taiat, .ochi-parola[aria-pressed="true"] .ic-ochi { display: none; }
+.ochi-parola[aria-pressed="true"] .ic-taiat { display: block; }
+.lacat__mesaj { min-height: 1.45em; margin: -2px 0 0; font-size: 13px; line-height: 1.45; color: var(--rosu); text-wrap: pretty; }
+.lacat__mesaj.info { color: var(--sters); }
+.lacat__buton { height: 46px; justify-content: center; border-radius: 12px; font-size: 15px; font-weight: 600; }
+.lacat__buton[disabled] { opacity: .7; }
+.lacat__iesi { justify-self: center; padding: 4px 8px; font-size: 13px; color: var(--sters); text-decoration: none; border-radius: 6px; }
+.lacat__iesi:hover { color: var(--accent-tare); text-decoration: underline; }
+.lacat__iesi:focus-visible { outline: 2px solid var(--accent); }
+.lacat.nu .lacat__card { animation: lacat-nu .34s ease; }
+@keyframes lacat-nu { 20%, 60% { translate: -7px 0; } 40%, 80% { translate: 7px 0; } }
+@media (prefers-reduced-motion: reduce) { .lacat.nu .lacat__card { animation: none; } }
+.btn--lacat { gap: 5px; padding: 0 10px; color: var(--sters); font-size: 13px; font-variant-numeric: tabular-nums; }
+.btn--lacat .ic { width: 16px; height: 16px; }
+.btn--lacat.curand { border-color: #fdba74; background: #fff7ed; color: #c2410c; }
+body.vezi #bLacat { display: none !important; }
+.parola-sec { margin-bottom: 16px; padding: 14px 16px 12px; border: 1px solid var(--linie); border-radius: 12px; background: var(--suprafata-2); }
+.parola-sec h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 13px; }
+.parola-sec h3 .ic { width: 15px; height: 15px; color: var(--accent); }
+.parola-sec .aj { margin: 0 0 10px; color: var(--sters); font-size: 13px; text-wrap: pretty; }
+.parola-sec .stare-parola { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; padding: 1px 8px; border-radius: 99px; background: #dcfce7; color: #15803d; font-size: 11.5px; font-weight: 600; }
+.parola-sec .stare-parola.fara { background: #f1f0ec; color: var(--sters); }
+.parola-rand input { width: 100%; padding-right: 44px !important; }
+.parola-campuri { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+.parola-campuri .lat { grid-column: 1 / -1; }
+.parola-sec select { max-width: 160px; }
+.parola-mesaj { margin: 0 0 8px; font-size: 13px; color: var(--rosu); }
+.parola-mesaj:empty { display: none; }
+.parola-butoane { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.parola-sec details { margin-top: 10px; border-top: 1px solid var(--linie); padding-top: 8px; }
+.parola-sec summary { cursor: pointer; font-size: 13px; color: var(--accent-tare); width: max-content; }
+.parola-sec details[open] summary { margin-bottom: 10px; }
+@media (max-width: 560px) { .parola-campuri { grid-template-columns: 1fr; } }
 </style>
 <!-- lățimea și textul coloanelor (cssColoane): după stilurile de bază, ca să le poată schimba -->
 <style id="stilColoane"></style>
@@ -1367,6 +1420,7 @@ body.inchis .lucru { grid-template-columns: minmax(0, 1fr); }
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>
       Fișier
     </button>
+    <button class="btn btn--lacat" id="bLacat" type="button" hidden aria-label="Închide catalogul acum"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor" stroke="none"/></svg><span class="lacat-min" aria-hidden="true"></span></button>
     <button class="btn btn--ic" id="bSetari" type="button" aria-label="Setări" title="Setări">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button>
@@ -1409,6 +1463,17 @@ body.inchis .lucru { grid-template-columns: minmax(0, 1fr); }
     <button class="btn" type="button" data-inchide-vedere>Închide</button>
   </div>
   <div class="vc-ecran"><iframe id="vedereCadru" title="Copia catalogului, doar de văzut" src="about:blank"></iframe></div>
+</dialog>
+<dialog id="lacat" class="lacat" closedby="none" aria-labelledby="lacatTitlu" aria-describedby="lacatText">
+  <div class="lacat__card">
+    <div class="lacat__semn" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor" stroke="none"/></svg></div>
+    <h1 id="lacatTitlu">Catalogul e închis</h1>
+    <p class="lacat__text" id="lacatText">Scrie parola ca să-l deschizi.</p>
+    <label class="lacat__camp"><span class="ascuns-vizual">Parola catalogului</span><input id="lacatParola" type="password" autocomplete="off" spellcheck="false" maxlength="200" placeholder="Parola"><button type="button" class="ochi-parola" data-ochi="lacatParola" aria-pressed="false" aria-label="Arată parola" title="Arată parola"><svg class="ic ic-ochi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="ic ic-taiat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.4 3.3M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m3 3 18 18"/></svg></button></label>
+    <p class="lacat__mesaj" id="lacatMesaj" role="alert"></p>
+    <button class="btn btn--plin lacat__buton" id="lacatDeschide" type="button">Deschide catalogul</button>
+    <a class="lacat__iesi" href="/">Înapoi pe site</a>
+  </div>
 </dialog>
 <div id="tipar"></div>
 <input type="file" id="alegeJson" accept=".json,application/json" hidden>
@@ -3273,6 +3338,7 @@ function panouAjutor() {
       <li><b>Statisticile mediilor</b>: clic pe capul coloanei „Media”. În dreapta vezi media clasei, mediana, cea mai mare și cea mai mică medie, câți elevi au fiecare medie, cine e sub 5 și media fiecărei evaluări; un clic pe un nume ori pe o evaluare te duce la ea.</li>
       <li><b>Copie de siguranță</b>: butonul de sus păstrează în baza site-ului catalogul așa cum e în clipa aceea; dacă vrei, scrii și o notă despre ea. Copiile le găsești în Fișier → Copii de siguranță, de unde le readuci (se poate anula) ori le descarci.</li>
       <li><b>Vezi o copie</b>: în Fișier → Copii de siguranță, „Vezi” deschide copia într-o fereastră, micșorată: tot catalogul de atunci, cu clasele, notele și panourile lui. Te uiți, verifici, apoi ieși cu „Închide” ori <kbd>Esc</kbd>. Acolo nu se poate schimba nimic.</li>
+      <li><b>Parola catalogului</b>: în Setări, sus, pui o parolă pe care catalogul o cere când îl deschizi și apoi din nou, după câte minute alegi (10, la început). Lacătul din bară arată cât mai e; un clic pe el îl închide pe loc. Ce scriai rămâne: după parolă, continui de unde ai rămas. Parola stă în baza site-ului: fără ea, nici contul nu ajunge la note.</li>
       <li><b>Greșeli?</b> <kbd>Ctrl</kbd>+<kbd>Z</kbd> anulează orice, oricât de în urmă (<kbd>Ctrl</kbd>+<kbd>Y</kbd> reface). Rămâi pe nota la care erai; jos scrie ce s-a anulat, iar nota atinsă se luminează o clipă.</li>
     </ul></div>`;
 }
@@ -6457,6 +6523,7 @@ function deschideSetari() {
   const d = $("#dialog");
   const motive = S.date ? S.date.setari.motive.map((m, i) => `<div class="rand-camp" data-mi="${i}"><input value="${esc(m.nume)}" data-mk="nume" aria-label="Numele motivului"><input class="cod" value="${esc(m.cod)}" data-mk="cod" aria-label="Prescurtarea"><select data-mk="semn" aria-label="De obicei"><option value="-1"${m.semn < 0 ? " selected" : ""}>scade</option><option value="1"${m.semn > 0 ? " selected" : ""}>adaugă</option></select><button class="mini" type="button" data-dialog="motiv-sterge" data-i="${i}" aria-label="Șterge motivul">×</button></div>`).join("") : "";
   d.innerHTML = `<div class="d-cap"><h2 id="dialogTitlu">Setări</h2></div><div class="d-corp">
+      ${htmlParola()}
       <h3 style="font-size:13px;margin:0 0 4px">Clase</h3>
       <p style="color:var(--sters);font-size:13px">O clasă nouă primește o filă a ei, sus; îi scrii numele, apoi elevii.</p>
       <button class="mini" type="button" data-dialog="clasa-noua" style="margin-bottom:14px">+ Clasă nouă</button>
@@ -7960,6 +8027,7 @@ function deschideCatalogul() {
   else seteazaStareSalvare("local", "Salvat în acest browser");
 }
 function inchideCatalogul(titlu, html) {
+  if (LACAT_ACTIV) ascundeLacatul();
   S.deschis = false;
   S.date = null; S.undo = []; S.redo = []; S.hartaJ = null;
   for (const d of $$("dialog[open]")) d.close();
@@ -8021,18 +8089,360 @@ const Cont = {
   },
   /* S-a lucrat deodată pe două dispozitive: avizul rămâne sus, cu „Vezi cealaltă” și „Compară”. */
   conflict: (text, json) => avizConflict(text, json),
+  /* Parola catalogului (0130). rpc: pus de modul; dupaDeblocare: pus de modul, chemat după parola bună. */
+  rpc: null,
+  dupaDeblocare: null,
+  blocat: () => L.blocat,
+  eBlocat: (e) => e?.hint === "catalog_blocat" || /închis cu parolă/i.test(e?.message || ""),
+  lacatLaPornire: () => lacatLaPornire(),
+  refuzBaza: () => refuzBaza(),
   liber: () => liberDeLegat(),
   /* Ieșirea din cont: catalogul nu rămâne în browser, dacă tot ce e aici a ajuns în cont. */
   uita() {
     if (Cont.netrimis()) return false;
-    try { for (const k of [CHEIE, CHEIE_COPII, CHEIE_VERSIUNE, CHEIE_CONT, CHEIE_JURNAL]) localStorage.removeItem(k); } catch { /* nimic */ }
+    try { for (const k of [CHEIE, CHEIE_COPII, CHEIE_VERSIUNE, CHEIE_CONT, CHEIE_JURNAL, CHEIE_LACAT]) localStorage.removeItem(k); } catch { /* nimic */ }
     return true;
   },
 };
 
+/* ---------- parola catalogului (9 dec. 2026, migrarea 0130) ----------
+   Profesorul pune din Setări o parolă, ținută în baza site-ului (doar hash-ul ei). Cu parola bună,
+   catalogul e deschis în acest browser `minute` minute (10, la început), apoi se închide singur și o
+   cere din nou; lacătul din bară îl închide pe loc. Cât e închis, baza nu dă și nu primește nimic din
+   catalog. Ce era pe ecran rămâne cum era (nota în scris, panoul, ferestrele, Ctrl+Z), doar ascuns:
+   după parolă continui de unde ai rămas.
+   Fără internet, parola se verifică cu o amprentă a ei (PBKDF2) lăsată în acest browser la ultima
+   deschidere cu internet; când revine legătura, aceeași parolă deschide și baza, fără s-o mai scrii. */
+const CHEIE_LACAT = "atelier.evaluari.lacat";
+const LACAT_ACTIV = !PROBA && !VEZI;
+const L = { are: false, minute: 10, la: 0, v: null, blocat: false, deVerificat: null, inapoi: null, avertizat: false, text: "" };
+try {
+  const x = JSON.parse(localStorage.getItem(CHEIE_LACAT) || "null");
+  if (x) { L.are = !!x.are; L.minute = +x.minute || 10; L.la = +x.la || 0; L.v = x.v || null; }
+} catch { /* nimic */ }
+function scrieLacat() {
+  try { localStorage.setItem(CHEIE_LACAT, JSON.stringify({ are: L.are, minute: L.minute, la: L.la, v: L.v })); } catch { /* nimic */ }
+}
+const eRetea = (e) => !navigator.onLine || e instanceof TypeError || /fetch|network|load failed|fără legătură/i.test(e?.message || "");
+async function rpcLacat(fn, args) {
+  if (!Cont.rpc) throw new TypeError("fără legătură cu contul");
+  return Cont.rpc(fn, args);
+}
+const deMinute = (m) => (m === 1 ? "un minut" : `${m} ${m < 20 ? "minute" : "de minute"}`);
+function motivParola(r) {
+  if (r.motiv === "asteapta") return `Prea multe încercări greșite. Mai încearcă peste ${deMinute(Math.max(1, Math.ceil((r.asteapta || 60) / 60)))}.`;
+  if (r.motiv === "scurta") return "Parola trebuie să aibă cel puțin 4 caractere.";
+  if (r.motiv === "lunga") return "Parola e prea lungă.";
+  if (r.motiv === "minute") return "Alege între 1 și 240 de minute.";
+  const k = r.ramase ?? 5;
+  return `Parola nu e bună.${k > 2 ? "" : k === 0 ? " Acum trebuie să aștepți 15 minute." : k === 1 ? " Mai ai o încercare, apoi aștepți 15 minute." : ` Mai ai ${k} încercări, apoi aștepți 15 minute.`}`;
+}
+/* Amprenta parolei, pentru verificarea fără internet. */
+const b64 = (u8) => btoa(String.fromCharCode(...u8));
+async function amprenta(p, sare) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(p), "PBKDF2", false, ["deriveBits"]);
+  const biti = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: Uint8Array.from(atob(sare), (c) => c.charCodeAt(0)), iterations: 310000 }, k, 256);
+  return b64(new Uint8Array(biti));
+}
+async function faAmprenta(p) {
+  try { const s = b64(crypto.getRandomValues(new Uint8Array(16))); return { s, h: await amprenta(p, s) }; } catch { return null; }
+}
+function mesajLacat(text, fel = "") {
+  const m = $("#lacatMesaj");
+  m.textContent = text;
+  m.className = "lacat__mesaj" + (fel ? " " + fel : "");
+  $("#lacatParola").setAttribute("aria-invalid", text && !fel ? "true" : "false");
+}
+function arataLacatul(text = "") {
+  if (!LACAT_ACTIV) return;
+  const d = $("#lacat");
+  const intrat = !L.blocat;
+  L.blocat = true;
+  if (text || intrat) $("#lacatText").textContent = text || "Scrie parola ca să-l deschizi.";
+  if (!d.open) {
+    const a = document.activeElement;
+    if (intrat && a && a !== document.body && !d.contains(a)) L.inapoi = a;
+    for (const x of $$(":popover-open")) { try { x.hidePopover(); } catch { /* nimic */ } }
+    document.body.classList.add("blocat");
+    d.showModal();
+  }
+  if (intrat) { $("#lacatParola").value = ""; mesajLacat(""); }
+  $("#lacatParola").focus();
+  ticLacat();
+}
+function ascundeLacatul() {
+  L.blocat = false;
+  document.body.classList.remove("blocat");
+  const d = $("#lacat");
+  if (d.open) d.close();
+  $("#lacatParola").value = "";
+  mesajLacat("");
+}
+/* Se închide: la ora lui („ceas”), din lacătul de sus ori din Setări („acum”), ori când baza cere parola. */
+function blocheaza(cum = "ceas") {
+  if (!LACAT_ACTIV || !L.are || L.blocat) return;
+  Cont.trimiteAcum?.();
+  if (cum === "acum") {
+    L.la = Math.min(L.la, Date.now());
+    scrieLacat();
+    rpcLacat("catalog_inchide").catch(() => { /* fără internet: rămâne închis aici */ });
+  }
+  const pastrat = S.deschis ? " Ce ai scris a rămas: după parolă, continui de unde ai rămas." : "";
+  arataLacatul(cum === "ceas" ? `S-a închis singur, după ${deMinute(L.minute)}.${pastrat}` : cum === "acum" ? `L-ai închis.${pastrat}` : "Scrie parola ca să-l deschizi.");
+}
+function deblocheaza(info = "") {
+  const inapoi = L.inapoi;
+  L.inapoi = null;
+  L.avertizat = false;
+  ascundeLacatul();
+  if (!S.deschis) deschideCatalogul();
+  else if (inapoi?.isConnected && inapoi !== document.body) { try { inapoi.focus({ preventScroll: true }); } catch { /* nimic */ } }
+  /* Nota în scris s-a păstrat la închidere: cursorul revine în tabel, pe ea. */
+  else if (S.ui.vedere === "clasa" && !$("dialog[open]")) focusSel();
+  ticLacat();
+  Cont.dupaDeblocare?.();
+  if (info) toast(info);
+}
+async function incearcaParola() {
+  const inp = $("#lacatParola"), b = $("#lacatDeschide");
+  const p = inp.value;
+  if (!p) { mesajLacat("Scrie parola."); inp.focus(); return; }
+  if (b.disabled) return;
+  b.disabled = true;
+  mesajLacat("Verific parola…", "info");
+  const gresit = (t) => {
+    mesajLacat(t);
+    const d = $("#lacat");
+    d.classList.remove("nu"); void d.offsetWidth; d.classList.add("nu");
+    inp.select();
+  };
+  try {
+    let r;
+    try { r = await rpcLacat("catalog_deschide", { p_parola: p }); }
+    catch (e) {
+      if (!eRetea(e)) throw e;
+      if (!L.v) { mesajLacat("Fără internet nu pot verifica parola. Catalogul se deschide după ce revine legătura."); return; }
+      if (await amprenta(p, L.v.s) !== L.v.h) { gresit("Parola nu e bună."); return; }
+      L.deVerificat = p;
+      L.la = Date.now() + L.minute * 60000;
+      scrieLacat();
+      deblocheaza("Deschis fără internet; când revine legătura, deschid și baza cu aceeași parolă.");
+      return;
+    }
+    if (!r?.ok) { gresit(motivParola(r || {})); return; }
+    L.are = !!r.are;
+    L.minute = r.minute || L.minute;
+    L.la = Date.now() + (r.ramase ?? L.minute * 60) * 1000;
+    L.v = L.are ? await faAmprenta(p) : null;
+    scrieLacat();
+    deblocheaza();
+  } catch (e) {
+    console.warn("parola:", e);
+    mesajLacat(`Nu am putut verifica parola. ${e?.message || ""}`.trim());
+  } finally {
+    b.disabled = false;
+  }
+}
+/* Pentru modulul contului, după ce s-a văzut că e profesorul: adevărat = catalogul se poate deschide. */
+async function lacatLaPornire() {
+  if (!LACAT_ACTIV) return true;
+  let st;
+  try { st = await rpcLacat("catalog_lacat"); }
+  catch (e) {
+    if (!eRetea(e)) console.warn("lacăt:", e);
+    if (L.are && Date.now() >= L.la) { if (!L.blocat) blocheaza("pornire"); return false; }
+    return !L.blocat;
+  }
+  L.are = !!st?.are;
+  if (!L.are) { L.la = 0; L.v = null; scrieLacat(); if (L.blocat) ascundeLacatul(); return true; }
+  L.minute = st.minute || L.minute;
+  if (st.ramase > 0) { L.la = Date.now() + st.ramase * 1000; scrieLacat(); if (L.blocat) ascundeLacatul(); return true; }
+  if (L.deVerificat && await deschideCuParolaPastrata()) return true;
+  L.la = Math.min(L.la, Date.now());
+  scrieLacat();
+  if (!L.blocat) blocheaza("pornire");
+  return false;
+}
+/* Parola scrisă fără internet deschide și baza, când revine legătura; apoi e uitată. */
+async function deschideCuParolaPastrata() {
+  const p = L.deVerificat;
+  if (!p) return false;
+  try {
+    const r = await rpcLacat("catalog_deschide", { p_parola: p });
+    L.deVerificat = null;
+    if (r?.ok) { L.minute = r.minute || L.minute; L.la = Date.now() + (r.ramase ?? L.minute * 60) * 1000; L.v = await faAmprenta(p); scrieLacat(); return true; }
+  } catch (e) {
+    /* Tot fără internet: o păstrez pentru data viitoare. */
+    if (!eRetea(e)) L.deVerificat = null;
+  }
+  return false;
+}
+/* Baza a spus „închis cu parolă” deși aici părea deschis (parola pusă de pe alt calculator, ora trecută cât dormea calculatorul). */
+async function refuzBaza() {
+  if (!LACAT_ACTIV) return;
+  if (L.deVerificat && await deschideCuParolaPastrata()) { Cont.reincearca?.(); return; }
+  L.are = true;
+  L.la = Math.min(L.la || 0, Date.now());
+  scrieLacat();
+  if (!L.blocat) arataLacatul("Baza site-ului cere parola catalogului.");
+}
+/* La fiecare secundă: lacătul din bară (cât mai e), avertismentul cu un minut înainte, închiderea. */
+function ticLacat() {
+  if (!LACAT_ACTIV) return;
+  if (L.blocat) {
+    const d = $("#lacat");
+    if (!d.open) { document.body.classList.add("blocat"); d.showModal(); $("#lacatParola").focus(); }
+  }
+  const b = $("#bLacat");
+  if (!L.are || !S.deschis) { b.hidden = true; return; }
+  b.hidden = false;
+  if (L.blocat) return;
+  const r = L.la - Date.now();
+  if (r <= 0) { blocheaza("ceas"); return; }
+  if (r <= 60000 && !L.avertizat) { L.avertizat = true; toast("Catalogul se închide peste un minut. Ce scrii rămâne; după parolă, continui de unde ai rămas."); }
+  const t = r >= 60000 ? `${Math.ceil(r / 60000)} min` : `${Math.ceil(r / 1000)} s`;
+  const m = $(".lacat-min", b);
+  if (m.textContent !== t) m.textContent = t;
+  b.classList.toggle("curand", r <= 60000);
+  const ora = new Date(L.la).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" });
+  b.title = `Catalogul cere iar parola la ${ora}. Clic: îl închid acum.`;
+}
+if (LACAT_ACTIV) {
+  const d = $("#lacat");
+  /* Nimic din ce se apasă aici nu ajunge la tabel (taste, lipire, clicuri). */
+  for (const t of ["keydown", "keyup", "keypress", "paste", "copy", "cut", "input", "pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick", "contextmenu", "focusin", "focusout"]) d.addEventListener(t, (e) => e.stopPropagation());
+  d.addEventListener("cancel", (e) => e.preventDefault());
+  d.addEventListener("close", () => { if (L.blocat) setTimeout(ticLacat, 0); });
+  $("#lacatParola").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); incearcaParola(); }
+    else if (e.key === "Escape") e.preventDefault();
+  });
+  $("#lacatParola").addEventListener("input", () => { if ($("#lacatMesaj").textContent) mesajLacat(""); });
+  $("#lacatDeschide").addEventListener("click", incearcaParola);
+  $("#bLacat").addEventListener("click", () => blocheaza("acum"));
+  setInterval(ticLacat, 1000);
+  /* Altă filă a acestui browser l-a deschis ori l-a închis (aceeași sesiune din cont): și aici la fel. */
+  window.addEventListener("storage", (e) => {
+    if (e.key !== CHEIE_LACAT || !e.newValue) return;
+    try {
+      const x = JSON.parse(e.newValue);
+      L.are = !!x.are; L.minute = +x.minute || 10; L.la = +x.la || 0; L.v = x.v || null;
+    } catch { return; }
+    const deschis = !L.are || Date.now() < L.la;
+    if (L.blocat && deschis) deblocheaza();
+    else if (!L.blocat && !deschis && S.deschis) arataLacatul("L-ai închis din altă filă.");
+  });
+}
+/* Butonul cu ochi de lângă o parolă: o arată ori o ascunde. */
+document.addEventListener("click", (e) => {
+  const b = e.target.closest?.("[data-ochi]");
+  if (!b) return;
+  const inp = document.getElementById(b.dataset.ochi);
+  if (!inp) return;
+  const arat = inp.type === "password";
+  inp.type = arat ? "text" : "password";
+  b.setAttribute("aria-pressed", String(arat));
+  b.title = b.ariaLabel = arat ? "Ascunde parola" : "Arată parola";
+  inp.focus();
+}, true);
+
+/* Setări → Parola catalogului. */
+const SVG_OCHI = '<svg class="ic ic-ochi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="ic ic-taiat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.4 3.3M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m3 3 18 18"/></svg>';
+const SVG_LACAT = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor" stroke="none"/></svg>';
+function htmlParola() {
+  if (!LACAT_ACTIV || !Cont.pornit) return "";
+  const camp = (id, et, ac, lat = false) => `<label class="camp${lat ? " lat" : ""}"><span>${et}</span><span class="parola-rand"><input id="${id}" type="password" autocomplete="${ac}" maxlength="200" spellcheck="false"><button type="button" class="ochi-parola" data-ochi="${id}" aria-pressed="false" aria-label="Arată parola" title="Arată parola">${SVG_OCHI}</button></span></label>`;
+  const vals = [...new Set([5, 10, 15, 20, 30, 45, 60, 90, 120, L.minute])].sort((a, b) => a - b);
+  const min = `<select id="setParolaMin" aria-label="După câte minute cere din nou parola">${vals.map((m) => `<option value="${m}"${m === L.minute ? " selected" : ""}>${m} minute</option>`).join("")}</select>`;
+  const cap = `<h3>${SVG_LACAT}Parola catalogului<span class="stare-parola${L.are ? "" : " fara"}">${L.are ? "pusă" : "fără parolă"}</span></h3>`;
+  if (!L.are) return `<section class="parola-sec" data-parola-bloc="pune">${cap}
+      <p class="aj">Acum catalogul se deschide doar cu contul. Cu o parolă, o cere când îl deschizi și apoi din nou, după câte minute alegi. Parola stă în baza site-ului, nu în acest browser.</p>
+      <div class="parola-campuri">${camp("parolaNoua", "Parola (cel puțin 4 caractere)", "new-password")}${camp("parolaNoua2", "Încă o dată", "new-password")}</div>
+      <label class="camp"><span>O cere din nou după</span>${min}</label>
+      <p class="parola-mesaj" id="parolaMesaj" role="alert"></p>
+      <div class="parola-butoane"><button class="btn btn--plin" type="button" data-parola="pune">Pune parola</button></div>
+    </section>`;
+  return `<section class="parola-sec">${cap}
+      <p class="aj">O cere când deschizi catalogul și apoi din nou, după timpul de mai jos; pe alt calculator ori în alt browser, o cere separat. În baza site-ului stă doar o amprentă a ei, nu parola.</p>
+      <div class="parola-butoane"><label class="camp" style="margin:0"><span>O cere din nou după</span>${min}</label><button class="btn" type="button" data-parola="inchide" style="align-self:end">${SVG_LACAT} Închide catalogul acum</button></div>
+      <details data-parola-bloc="schimba"><summary>Schimbă ori scoate parola</summary>
+        <div class="parola-campuri">${camp("parolaVeche", "Parola de acum", "current-password", true)}${camp("parolaNoua", "Parola nouă", "new-password")}${camp("parolaNoua2", "Parola nouă, încă o dată", "new-password")}</div>
+        <p class="parola-mesaj" id="parolaMesaj" role="alert"></p>
+        <div class="parola-butoane"><button class="btn btn--plin" type="button" data-parola="schimba">Schimbă parola</button><button class="btn btn--pericol" type="button" data-parola="scoate">Scoate parola</button></div>
+      </details>
+    </section>`;
+}
+async function parolaDinSetari(act, b) {
+  const msg = (t, el) => { $("#parolaMesaj").textContent = t; for (const x of $$(".parola-sec input")) x.removeAttribute("aria-invalid"); if (el) { el.setAttribute("aria-invalid", "true"); el.focus(); } };
+  const veche = $("#parolaVeche"), n1 = $("#parolaNoua"), n2 = $("#parolaNoua2");
+  if (act === "inchide") { $("#dialog").close(); blocheaza("acum"); return; }
+  if (act === "scoate" && !veche.value) return msg("Scrie parola de acum.", veche);
+  if (act !== "scoate") {
+    if (L.are && !veche.value) return msg("Scrie parola de acum.", veche);
+    if (n1.value.length < 4) return msg("Parola nouă trebuie să aibă cel puțin 4 caractere.", n1);
+    if (n1.value !== n2.value) return msg("Cele două nu sunt la fel. Scrie-o încă o dată.", n2);
+  }
+  b.disabled = true;
+  msg("");
+  try {
+    const r = act === "scoate"
+      ? await rpcLacat("catalog_parola_scoate", { p_veche: veche.value })
+      : await rpcLacat("catalog_parola_pune", { p_veche: L.are ? veche.value : null, p_noua: n1.value, p_minute: +$("#setParolaMin").value });
+    if (!r?.ok) return msg(motivParola(r || {}), r?.motiv === "gresita" || r?.motiv === "asteapta" ? veche : n1);
+    const aveaParola = L.are;
+    if (act === "scoate") { L.are = false; L.la = 0; L.v = null; }
+    else { L.are = true; L.minute = r.minute || L.minute; L.la = Date.now() + (r.ramase ?? L.minute * 60) * 1000; L.v = await faAmprenta(n1.value); L.avertizat = false; }
+    scrieLacat();
+    deschideSetari();
+    ticLacat();
+    toast(act === "scoate" ? "Am scos parola. Catalogul se deschide iar doar cu contul." : aveaParola ? "Am schimbat parola. Pe celelalte calculatoare, catalogul o cere pe cea nouă." : `Am pus parola. Catalogul o cere din nou peste ${deMinute(L.minute)}.`);
+  } catch (e) {
+    msg(eRetea(e) ? "Fără internet nu pot schimba parola; încearcă după ce revine legătura." : `Nu am putut: ${e?.message || e}`);
+  } finally {
+    if (b.isConnected) b.disabled = false;
+  }
+}
+if (LACAT_ACTIV) {
+  const d = $("#dialog");
+  d.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-parola]");
+    if (b) { e.stopPropagation(); parolaDinSetari(b.dataset.parola, b); }
+  });
+  d.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || !e.target.matches?.(".parola-sec input")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.target.closest("[data-parola-bloc]")?.querySelector(".btn--plin")?.click();
+  });
+  d.addEventListener("change", async (e) => {
+    if (e.target.id !== "setParolaMin" || !L.are) return;
+    e.stopPropagation();
+    const sel = e.target, m = +sel.value, vechi = L.minute;
+    try {
+      const r = await rpcLacat("catalog_parola_minute", { p_minute: m });
+      if (!r?.ok) throw new Error(motivParola(r || {}));
+      L.minute = m;
+      L.la = Date.now() + (r.ramase ?? 0) * 1000;
+      L.avertizat = false;
+      scrieLacat();
+      ticLacat();
+      toast(`De acum, catalogul cere parola din nou după ${deMinute(m)}.`);
+    } catch (err) {
+      sel.value = String(vechi);
+      if (Cont.eBlocat(err)) { $("#dialog").close(); refuzBaza(); return; }
+      toast(eRetea(err) ? "Fără internet nu pot schimba timpul." : `Nu am putut schimba timpul: ${err?.message || err}`);
+    }
+  });
+}
+
 (function porneste() {
   let cont = null;
   try { cont = localStorage.getItem(CHEIE_CONT); } catch { /* nimic */ }
+  if (LACAT_ACTIV && L.are && Date.now() >= L.la && cont && cont === idContSalvat()) {
+    inchideCatalogul("Catalogul e închis", "Scrie parola ca să-l deschizi.");
+    blocheaza("pornire");
+    return;
+  }
   if (PROBA || VEZI || (cont && cont === idContSalvat())) { deschideCatalogul(); return; }
   inchideCatalogul("Se deschide catalogul…", "Verific contul.");
   setTimeout(() => {
@@ -8396,6 +8806,12 @@ window.atelierEvaluari = { importaDinBuffer, stare: () => S, citesteScris, cont:
     }
     if (C.pornit) return true;
     C.pornit = true;
+    /* Funcțiile parolei catalogului (0130). */
+    C.rpc = async (fn, args) => {
+      const r = await supabase.rpc(fn, args);
+      if (r.error) throw r.error;
+      return r.data;
+    };
 
     /* Pe rând: o potrivire ori o trimitere se termină înainte să înceapă următoarea. */
     let coada = Promise.resolve();
@@ -8403,6 +8819,13 @@ window.atelierEvaluari = { importaDinBuffer, stare: () => S, citesteScris, cont:
 
     let reincerc = null;
     function faraLegatura(e) {
+      /* Baza cere parola catalogului: ce e aici rămâne și ajunge în cont după parolă. */
+      if (C.eBlocat(e)) {
+        clearTimeout(reincerc);
+        C.stare("local", "Salvat aici; ajunge în cont după parolă");
+        C.refuzBaza();
+        return;
+      }
       const retea = !navigator.onLine || e instanceof TypeError || /fetch|network|load failed/i.test(e?.message || "");
       if (retea) C.stare("local", "Salvat aici; ajunge în cont când revine internetul");
       else {
@@ -8414,11 +8837,11 @@ window.atelierEvaluari = { importaDinBuffer, stare: () => S, citesteScris, cont:
         console.warn("catalog:", e);
       }
       clearTimeout(reincerc);
-      reincerc = setTimeout(() => { if (C.deschis()) inCoada(() => potriveste()); }, 30000);
+      reincerc = setTimeout(() => { if (C.deschis() && !C.blocat()) inCoada(() => potriveste()); }, 30000);
     }
 
     async function potriveste(adanc = 0) {
-      if (!C.deschis()) return;
+      if (!C.deschis() || C.blocat()) return;
       if (adanc > 3) return faraLegatura(new Error("potrivirea cu contul nu s-a încheiat"));
       const { data, error } = await supabase.from(TABEL).select("actualizat").eq("id", 1).maybeSingle();
       if (error) return faraLegatura(error);
@@ -8563,6 +8986,12 @@ window.atelierEvaluari = { importaDinBuffer, stare: () => S, citesteScris, cont:
       }
       if (roleForEmail(sesiune?.user?.email) !== "admin") return nuEProfesorul(sesiune);
       pune(C.cheieCont, sesiune.user.id);
+      /* Parola catalogului: cât e închis, nu se deschide și nu se cere nimic din cont; după parola bună, continuă de aici. */
+      if (!(await C.lacatLaPornire())) { C.dupaDeblocare = () => continua(); return; }
+      await continua();
+    }
+    async function continua() {
+      C.dupaDeblocare = () => inCoada(() => potriveste());
       C.deschide();
       C.stare("salvez", "Se potrivește cu contul…");
       await inCoada(() => potriveste());
