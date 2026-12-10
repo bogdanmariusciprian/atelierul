@@ -91,10 +91,41 @@ const plansa = new Plansa($("#plansa"), {
   laTrasare: (el) => trasareMea(el),
   laVedere: (cauza) => vedereaSchimbata(cauza),
   laManaMea: () => { if (!admin && urmaresc) { urmaresc = false; deseneazaBara(); } },
-  laMarime: () => { if (!admin && urmaresc && prof.vedere && profulEAici()) plansa.arataZona(prof.vedere); },
+  laMarime: () => { if (!admin && urmaresc && prof.vedere && profulEAici()) plansa.arataZona(prof.vedere, true); },
   laSchimbare: () => { deseneazaUneltele(); picteazaSalvarea(); },
   laFormat: () => formatCurand(),
+  margini: () => marginiCadru(),
 });
+
+/* ---------- chenarul tablei (adminul, 11 decembrie 2026) ----------
+   Forma ecranului tablei din clasă. Ce e în chenar e exact ce vede tabla, iar
+   mărirea paginii în browser nu o mai mișcă (vezi `Plansa.cadru`). Se alege
+   din colțul cu mărirea și se ține minte în cont, cu celelalte implicite. */
+const FORMATE = {
+  "16:9": { w: 1920, h: 1080, nume: "16:9" },
+  "16:10": { w: 1920, h: 1200, nume: "16:10" },
+  "4:3": { w: 1600, h: 1200, nume: "4:3" },
+  fara: null,
+};
+/** Cât lasă liber chenarul: bara de unelte în stânga, paginile și mărirea jos. */
+function marginiCadru() {
+  const p = $("#plansa").getBoundingClientRect();
+  const m = { sus: 14, jos: 14, stanga: 14, dreapta: 14 };
+  if (!unelte.hidden && unelte.offsetWidth) {
+    const grupuri = [...unelte.children].map((c) => c.getBoundingClientRect()).filter((r) => r.width);
+    const dreapta = grupuri.length ? Math.max(...grupuri.map((r) => r.right)) : unelte.getBoundingClientRect().right;
+    m.stanga = Math.max(14, Math.round(dreapta - p.left + 12));
+  }
+  const jos = [paginiEl, zoomEl].filter((el) => !el.hidden && el.offsetHeight).map((el) => el.getBoundingClientRect().top);
+  if (jos.length) m.jos = Math.max(14, Math.round(p.bottom - Math.min(...jos) + 10));
+  return m;
+}
+/** Bara de unelte ori paginile și-au schimbat mărimea: chenarul se potrivește din nou. */
+function potrivesteCadrul() {
+  if (!plansa.cadru || filaTabla.hidden) return;
+  const a = plansa.margini, b = marginiCadru();
+  if (!a || ["sus", "jos", "stanga", "dreapta"].some((k) => a[k] !== b[k])) plansa.reaseazaCadrul();
+}
 
 /* =========================================================
    BARA DE SUS
@@ -147,7 +178,7 @@ bara.addEventListener("click", async (e) => {
     else document.documentElement.requestFullscreen?.().catch(() => {});
   } else if (b === "urmaresc") {
     urmaresc = !urmaresc;
-    if (urmaresc && prof.vedere && profulEAici()) plansa.arataZona(prof.vedere);
+    if (urmaresc && prof.vedere && profulEAici()) plansa.arataZona(prof.vedere, true);
     deseneazaBara();
   } else if (b === "iesi") {
     location.href = "/tabla/";
@@ -179,7 +210,7 @@ function arataFila() {
   filaTabla.hidden = !are || fila !== "tabla";
   filaMaterial.hidden = !are || fila !== "material";
   golEl.hidden = are;
-  if (are && fila === "tabla") { plansa.marime(); if (vedereDePus) asazaVederea(stareDePus); }
+  if (are && fila === "tabla") { plansa.marime(); potrivesteCadrul(); if (vedereDePus) asazaVederea(stareDePus); }
   if (are && fila === "material") {
     deseneazaMaterialul();
     if (admin && legaLaAratare) { const leaga = legaLaAratare; legaLaAratare = null; leaga(); }
@@ -231,6 +262,13 @@ function tineMinte(ce) {
   Object.assign(setari, ce);
   clearTimeout(ceasSetari);
   ceasSetari = setTimeout(() => salveazaSetarile(setari), 800);
+}
+function aplicaCadrul() {
+  const k = setari.tabla in FORMATE ? setari.tabla : "16:9";
+  const sel = zoomEl.querySelector("[data-z-format]");
+  if (sel) sel.value = k;
+  plansa.puneCadrul(FORMATE[k]);
+  arataZoom();
 }
 function aplicaSetarile() {
   plansa.culoare = setari.culoare;
@@ -311,6 +349,7 @@ function deseneazaUneltele() {
   deseneazaPopul();
   formatAcum();
   deseneazaPanoulLateral();
+  potrivesteCadrul();
 }
 
 /* ---------- formatul de pe bară: mărimea, markerul ---------- */
@@ -657,12 +696,27 @@ addEventListener("paste", (e) => {
 /* ---------- mărirea ---------- */
 function arataZoom() {
   const p = zoomEl.querySelector("[data-z='real']");
-  if (p) p.textContent = `${Math.round(plansa.vedere.z * 100)}%`;
+  if (p) p.textContent = `${Math.round(plansa.marirea() * 100)}%`;
 }
 zoomEl.innerHTML = `<button type="button" data-z="minus" title="Mai mic">${ic("minus", 18)}</button>
   <button type="button" data-z="real" title="Mărimea reală">100%</button>
   <button type="button" data-z="plus" title="Mai mare">${ic("plus", 18)}</button>
-  <button type="button" data-z="tot" title="Tot desenul pe ecran">${ic("potriveste", 18)}</button>`;
+  <button type="button" data-z="tot" title="Tot desenul pe ecran">${ic("potriveste", 18)}</button>
+  ${admin ? `<label class="ta-zoom__tabla" title="Forma ecranului tablei din clasă. Ce e în chenar e exact ce vede tabla.">
+    <select data-z-format aria-label="Forma ecranului tablei din clasă">
+      ${Object.keys(FORMATE).map((k) => `<option value="${k}">${k === "fara" ? "Fără chenar" : `Tabla ${FORMATE[k].nume}`}</option>`).join("")}
+    </select>
+  </label>` : ""}`;
+zoomEl.addEventListener("change", (e) => {
+  const sel = e.target.closest("[data-z-format]");
+  if (!sel || !admin) return;
+  const k = sel.value in FORMATE ? sel.value : "16:9";
+  plansa.puneCadrul(FORMATE[k]);
+  tineMinte({ tabla: k });
+  arataZoom();
+  stareAcum();
+  arataVestea(k === "fara" ? "Fără chenar: tabla arată ce e pe tot ecranul tău." : `Chenarul are acum forma tablei ${FORMATE[k].nume}.`);
+});
 zoomEl.addEventListener("click", (e) => {
   const z = e.target.closest("[data-z]")?.dataset.z;
   if (!z) return;
@@ -684,6 +738,7 @@ function deseneazaPaginile() {
     <button type="button" data-p="inainte" title="Pagina următoare"${poate && pag < pagini.length - 1 ? "" : " disabled"}>${ic("dreapta", 18)}</button>
     ${admin ? `<button type="button" data-p="noua" title="Pagină nouă">${ic("paginaNoua", 18)}</button>
       ${pagini.length > 1 ? `<button type="button" data-p="sterge" class="ta-p-sterge" title="Șterge pagina asta">${ic("sterge", 18)}</button>` : ""}` : ""}`;
+  potrivesteCadrul();
 }
 paginiEl.addEventListener("click", async (e) => {
   const p = e.target.closest("[data-p]");
@@ -736,7 +791,7 @@ function incarcaPagina(aceeasi = false, stareClasa = null) {
   plansa.incarca(p?.desen);
   plansa.strain = null;
   if (!aceeasi) asazaVederea(stareClasa);
-  else if (!admin && urmaresc && prof.vedere && prof.pagina === p?.id) plansa.arataZona(prof.vedere);
+  else if (!admin && urmaresc && prof.vedere && prof.pagina === p?.id) plansa.arataZona(prof.vedere, true);
   deseneazaPaginile();
   deseneazaUneltele();
   arataZoom();
@@ -796,7 +851,8 @@ function asazaVederea(stareClasa = null) {
     ? p.vedere || (stareClasa?.pagina === p.id ? stareClasa.vedere : null)
     : (prof.pagina === p.id && prof.vedere) || p.vedere;
   asezEu = true;
-  try { if (bunaVedere(v)) plansa.arataZona(v); else plansa.potriveste(); }
+  const aProfuluiAcum = !admin && urmaresc && profulEAici() && v === prof.vedere;
+  try { if (bunaVedere(v)) plansa.arataZona(v, aProfuluiAcum); else plansa.potriveste(); }
   finally { asezEu = false; }
   arataZoom();
 }
@@ -1035,7 +1091,7 @@ async function aplicaStarea(s) {
      târziu singur pe ea, de acolo pornește (0119). */
   const aProfului = pagini.find((x) => x.id === s.pagina);
   if (aProfului && bunaVedere(s.vedere)) aProfului.vedere = s.vedere;
-  if (urmaresc && s.vedere && fila === "tabla" && profulEAici()) plansa.arataZona(s.vedere);
+  if (urmaresc && s.vedere && fila === "tabla" && profulEAici()) plansa.arataZona(s.vedere, true);
   /* A pierdut ceva (un mesaj căzut)? Numărul paginii profesorului o spune. */
   const p = pagini[pag];
   if (p && s.pagina === p.id && typeof s.rev === "number" && s.rev > (p.desen?.rev || 0)) reiaPaginile(p.id, s.rev);
@@ -1715,6 +1771,7 @@ if (admin) {
   const s0 = await setarileMele();
   if (s0) Object.assign(setari, s0);
   aplicaSetarile();
+  aplicaCadrul();
   deseneazaUneltele();
   try { clase = await clasele(); } catch (e) {
     arataVestea(`Clasele n-au putut fi aduse: ${e?.message || e}`, true);

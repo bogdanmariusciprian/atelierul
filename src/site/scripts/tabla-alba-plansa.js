@@ -183,6 +183,8 @@ export class Plansa {
    * @param {() => void} [o.laMarime]           planșa și-a schimbat mărimea pe ecran
    * @param {() => void} [o.laSchimbare]        s-a schimbat ceva de arătat pe bară (undo, selecție)
    * @param {() => void} [o.laFormat]           s-a mutat selecția din casetă: bara arată formatul de acolo
+   * @param {() => object} [o.margini]          chenarul tablei: cât lasă liber pe margini (bara de unelte,
+   *                                            paginile), în pixeli: { sus, jos, stanga, dreapta }
    */
   constructor(gazda, o = {}) {
     this.o = o;
@@ -195,6 +197,19 @@ export class Plansa {
     this.fundal = "alb";
     this.culoareFundal = "#ffffff";
     this.vedere = { x: 0, y: 0, z: 1 };
+    /* CHENARUL TABLEI (adminul, 11 decembrie 2026). Ecranul tablei din clasă
+       e un dreptunghi de forma `cadru` (lățime, înălțime), pus la mijlocul
+       planșei. Ce e în el e exact ce vede tabla: vederea care pleacă la elevi
+       e a lui, nu a ecranului întreg. Mărirea paginii în browser (Ctrl +/−)
+       schimbă doar cât de mare îl vezi tu: bucata de lume din chenar rămâne
+       aceeași, deci tabla nu se mișcă. Mărirea și tragerea planșei mișcă
+       bucata din chenar, deci și tabla. Afară, desenul se vede mai stins. */
+    this.cadru = null;         // { w, h }: forma (și mărimea de referință) a ecranului tablei; null = fără chenar
+    this.margini = null;       // cât lasă liber chenarul pe margini, luat la schimbarea mărimii
+    this.zonaTinuta = null;    // bucata din chenar cât planșa e ascunsă (fila Material)
+    /* VIZITATORUL care urmează profesorul vede doar bucata lui: în afara ei,
+       planșa se acoperă (nu arată ce scrie profesorul în afara chenarului). */
+    this.doarZona = null;
     this.unealta = o.unealta || "creion";
     this.culoare = "#1f2430";
     this.grosime = 3;
@@ -378,6 +393,10 @@ export class Plansa {
 
   /* ---------- vederea ---------- */
   marime() {
+    /* Cu chenar, bucata de lume din el rămâne aceeași când se schimbă mărimea
+       (fereastra, mărirea paginii în browser): se pune la loc după. */
+    const vazuta = (w, h) => w >= 50 && h >= 50;
+    const zona = this.cadru ? (vazuta(this.W, this.H) ? this.zonaVazuta() : this.zonaTinuta) : null;
     const r = this.gazda.getBoundingClientRect();
     const d = window.devicePixelRatio || 1;
     this.W = Math.max(1, r.width);
@@ -386,22 +405,75 @@ export class Plansa {
     this.panza.height = Math.round(this.H * d);
     this.panza.style.width = `${this.W}px`;
     this.panza.style.height = `${this.H}px`;
+    if (this.cadru && vazuta(this.W, this.H)) this.margini = this.o.margini?.() || null;
+    if (zona) {
+      this.zonaTinuta = zona;
+      if (vazuta(this.W, this.H)) this.arataZona(zona);
+    }
     this.cere();
   }
-  /** Ce bucată din lume se vede acum. */
+  /** Locul chenarului pe ecran, în pixeli față de planșă: { x, y, w, h }. */
+  locCadru() {
+    const m = this.margini || {};
+    const sus = m.sus ?? 14, jos = m.jos ?? 14, st = m.stanga ?? 14, dr = m.dreapta ?? 14;
+    const lat = Math.max(40, this.W - st - dr), inalt = Math.max(30, this.H - sus - jos);
+    const r = this.cadru.w / this.cadru.h;
+    const w = Math.min(lat, inalt * r), h = w / r;
+    return { x: st + (lat - w) / 2, y: sus + (inalt - h) / 2, w, h };
+  }
+  /**
+   * Chenarul tablei: forma ecranului din clasă ({ w, h }, ori null = fără).
+   * Bucata de lume care se vede rămâne pe loc: doar intră în chenarul nou.
+   */
+  puneCadrul(cadru) {
+    const zona = this.W >= 50 && this.H >= 50 ? this.zonaVazuta() : this.zonaTinuta;
+    this.cadru = cadru && cadru.w > 0 && cadru.h > 0 ? { w: cadru.w, h: cadru.h } : null;
+    this.margini = this.cadru ? this.o.margini?.() || null : null;
+    this.zonaTinuta = this.cadru ? zona : null;
+    if (zona && this.W >= 50 && this.H >= 50) this.arataZona(zona);
+    this.cere();
+  }
+  /** Marginile chenarului s-au schimbat (bara de unelte): bucata din el rămâne. */
+  reaseazaCadrul() { if (this.cadru) this.puneCadrul(this.cadru); }
+  /** Ce bucată din lume se vede acum (cu chenar: cea din chenar, adică de pe tablă). */
   zonaVazuta() {
     const { x, y, z } = this.vedere;
+    if (this.cadru) {
+      const c = this.locCadru();
+      return { x: r1(x + c.x / z), y: r1(y + c.y / z), w: r1(c.w / z), h: r1(c.h / z) };
+    }
     return { x: r1(x), y: r1(y), w: r1(this.W / z), h: r1(this.H / z) };
   }
-  /** Arată toată bucata dată, cât mai mare, la mijloc. */
-  arataZona(b) {
+  /** Mărirea de arătat pe bară: cu chenar, cea a tablei (față de mărimea ei de referință). */
+  marirea() {
+    if (!this.cadru) return this.vedere.z;
+    return this.cadru.w / (this.locCadru().w / this.vedere.z);
+  }
+  /** Punctul (pe ecran, față de planșă) e în chenar? Fără chenar, mereu. */
+  inCadru(sx, sy) {
+    if (!this.cadru) return true;
+    const c = this.locCadru();
+    return sx >= c.x && sx <= c.x + c.w && sy >= c.y && sy <= c.y + c.h;
+  }
+  /**
+   * Arată toată bucata dată, cât mai mare, la mijloc (cu chenar: în chenar).
+   * `doar` (vizitatorul care urmează profesorul): în afara ei nu se vede nimic.
+   */
+  arataZona(b, doar = false) {
     if (!b || !(b.w >= 20) || !(b.h >= 20) || this.W < 20 || this.H < 20) return;
-    const z = Math.min(8, Math.max(0.05, Math.min(this.W / b.w, this.H / b.h)));
-    this.vedere = { z, x: b.x + b.w / 2 - this.W / 2 / z, y: b.y + b.h / 2 - this.H / 2 / z };
+    const c = this.cadru ? this.locCadru() : { x: 0, y: 0, w: this.W, h: this.H };
+    const z = Math.min(8, Math.max(0.05, Math.min(c.w / b.w, c.h / b.h)));
+    this.vedere = { z, x: b.x + b.w / 2 - (c.x + c.w / 2) / z, y: b.y + b.h / 2 - (c.y + c.h / 2) / z };
+    this.doarZona = doar && !this.cadru ? { x: b.x, y: b.y, w: b.w, h: b.h } : null;
     this.cere();
     this.pozitioneazaEditorul();
   }
-  mareste(f, sx = this.W / 2, sy = this.H / 2) {
+  mareste(f, sx, sy) {
+    if (sx === undefined) {
+      const c = this.cadru ? this.locCadru() : { x: 0, y: 0, w: this.W, h: this.H };
+      sx = c.x + c.w / 2; sy = c.y + c.h / 2;
+    }
+    this.doarZona = null;
     const { x, y, z } = this.vedere;
     const nz = Math.min(8, Math.max(0.1, z * f));
     const wx = x + sx / z, wy = y + sy / z;
@@ -414,13 +486,18 @@ export class Plansa {
   potriveste() {
     let b = null;
     for (const e of this.el) b = uneste(b, cutia(e));
-    if (!b) this.vedere = { x: 0, y: 0, z: 1 };
+    if (!b && this.cadru) this.arataZona({ x: 0, y: 0, w: this.cadru.w, h: this.cadru.h });
+    else if (!b) { this.vedere = { x: 0, y: 0, z: 1 }; this.doarZona = null; }
     else this.arataZona({ x: b.x - 40, y: b.y - 40, w: Math.max(b.w + 80, 300), h: Math.max(b.h + 80, 200) });
     this.cere();
     this.pozitioneazaEditorul();
     this.o.laVedere?.();
   }
-  laMarimeaReala() { this.mareste(1 / this.vedere.z); }
+  /** 100%: fără chenar, un pixel de desen pe un pixel de ecran; cu chenar, tabla la mărimea ei de referință. */
+  laMarimeaReala() {
+    if (!this.cadru) { this.mareste(1 / this.vedere.z); return; }
+    this.mareste(this.marirea() > 0 ? 1 / this.marirea() : 1);
+  }
   lume(cx, cy) {
     const r = this.panza.getBoundingClientRect();
     const { x, y, z } = this.vedere;
@@ -505,6 +582,34 @@ export class Plansa {
       c.fillRect(b.x, b.y, b.w, b.h); c.strokeRect(b.x, b.y, b.w, b.h);
       c.restore();
     }
+    if (!this.pixel) this.desenezCadrul();
+  }
+
+  /** Chenarul tablei (adminul) ori bucata profesorului (vizitatorul care-l urmează). */
+  desenezCadrul() {
+    if (!this.cadru && !this.doarZona) return;
+    const c = this.ctx, d = window.devicePixelRatio || 1;
+    const { x, y, z } = this.vedere;
+    const f = this.cadru ? this.locCadru()
+      : { x: (this.doarZona.x - x) * z, y: (this.doarZona.y - y) * z, w: this.doarZona.w * z, h: this.doarZona.h * z };
+    c.save();
+    c.setTransform(d, 0, 0, d, 0, 0);
+    c.beginPath();
+    c.rect(0, 0, this.W, this.H);
+    c.rect(f.x, f.y, f.w, f.h);
+    if (this.cadru) {
+      /* Afară se vede, dar stins: nu e pe tablă. */
+      c.fillStyle = "rgba(60, 52, 42, .2)";
+      c.fill("evenodd");
+      c.lineWidth = 2;
+      c.strokeStyle = "#c2410c";
+      c.strokeRect(Math.round(f.x) - 1, Math.round(f.y) - 1, Math.round(f.w) + 2, Math.round(f.h) + 2);
+    } else {
+      /* La elev: dungile din afara bucății profesorului, ca la un film. */
+      c.fillStyle = "#e8e2d9";
+      c.fill("evenodd");
+    }
+    c.restore();
   }
 
   grila() {
@@ -749,8 +854,11 @@ export class Plansa {
     p.addEventListener("pointerup", (e) => this.sus(e));
     p.addEventListener("pointercancel", (e) => this.sus(e, true));
     p.addEventListener("wheel", (e) => {
-      e.preventDefault();
       const r = p.getBoundingClientRect();
+      /* Cu chenar: Ctrl+rotița (ori ciupitul pe touchpad) în afara lui mărește
+         pagina, ca peste tot în browser; în el, tabla. */
+      if ((e.ctrlKey || e.metaKey) && !this.inCadru(e.clientX - r.left, e.clientY - r.top)) return;
+      e.preventDefault();
       if (e.ctrlKey || e.metaKey) this.mareste(Math.exp(-e.deltaY * 0.0022), e.clientX - r.left, e.clientY - r.top);
       else {
         this.vedere.x += e.deltaX / this.vedere.z;
@@ -759,6 +867,7 @@ export class Plansa {
         this.pozitioneazaEditorul();
         this.o.laVedere?.();
       }
+      this.doarZona = null;
       this.o.laManaMea?.();
     }, { passive: false });
     p.addEventListener("dblclick", (e) => {
@@ -948,6 +1057,7 @@ export class Plansa {
       this.cere();
       this.pozitioneazaEditorul();
       this.o.laVedere?.();
+      this.doarZona = null;
       this.o.laManaMea?.();
       return;
     }
@@ -958,6 +1068,7 @@ export class Plansa {
       this.cere();
       this.pozitioneazaEditorul();
       this.o.laVedere?.();
+      this.doarZona = null;
       this.o.laManaMea?.();
       return;
     }

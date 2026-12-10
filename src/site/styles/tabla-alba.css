@@ -238,6 +238,14 @@ button { font: inherit; color: inherit; }
 }
 .ta-zoom button { display: grid; place-items: center; min-width: 38px; height: 38px; padding: 0 6px; border: 0; border-radius: 9px; background: none; cursor: pointer; font-variant-numeric: tabular-nums; }
 .ta-zoom button:hover { background: #f6f1eb; }
+/* Forma ecranului tablei (chenarul): lângă mărire, doar la profesor. */
+.ta-zoom__tabla { display: flex; align-items: center; padding-left: 4px; margin-left: 2px; border-left: 1px solid var(--line); }
+.ta-zoom__tabla select {
+  height: 38px; padding: 0 6px; border: 0; border-radius: 9px;
+  background: none; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer;
+}
+.ta-zoom__tabla select:hover { background: #f6f1eb; }
+.ta-zoom__tabla select:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 @media (max-width: 700px) {
   .ta-pagini { left: 12px; transform: none; max-width: calc(100% - 200px); }
