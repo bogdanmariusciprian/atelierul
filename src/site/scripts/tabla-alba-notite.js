@@ -17,7 +17,8 @@
 // Cuprins în română, nume în engleză.
 //
 // Cardul (cerut tot pe 10 decembrie): literele se fac mai mici ori mai mari
-// (A− / A+), se mută trăgând de capul lui, se lărgește din colțul de jos, iar
+// (A− / A+, de la 6 la 24 de pixeli, cu tot cu titlul), se mută trăgând de
+// capul lui, se mărește ori se micșorează trăgând de orice latură ori colț, iar
 // pioneza îl fixează: rămâne pe ecran până îl închizi (×, Esc ori becul).
 // Mărimea literelor, locul și lățimea se țin minte pe aparat; fixarea, nu
 // (după reîncărcare, cardul vine iar doar la trecerea mausului).
@@ -28,7 +29,9 @@ import { ic } from "./tabla-alba-icone.js";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const CHEIE = "tabla-alba:notite";
 const CHEIE_CARD = "tabla-alba:notite-card";
-const LITERE = [10, 11, 12, 13, 14, 15, 16, 18, 20];
+const LITERE = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24];
+const MARGINI = ["n", "s", "e", "w", "nw", "ne", "sw", "se"];
+const LAT_MIN = 180, INALT_MIN = 80;
 const DESCHID = "„“«";
 const INCHID = "”»";
 
@@ -131,6 +134,7 @@ export function puneNotitele({ bara, clasaAcum, vestea, laSchimbare }) {
   let alCui = null;
   let fixat = false;     // pioneza: rămâne pe ecran până îl închizi
   let trag = null;       // îl muți acum: { id, dx, dy }
+  let lat = null;        // îl mărești dintr-o margine acum: { id, m, x0, y0, r }
 
   const butonMic = (a, titlu, icon, alt = "") =>
     `<button type="button" class="ta-notite__b" data-notite-a="${a}" title="${titlu}" aria-label="${titlu}"${alt}>${icon}</button>`;
@@ -154,27 +158,29 @@ export function puneNotitele({ bara, clasaAcum, vestea, laSchimbare }) {
   function deseneaza() {
     const k = clasaAcum();
     if (!k) return false;
-    const sus = alCui === k.id ? card.scrollTop : 0;
+    const sus = alCui === k.id ? (card.querySelector(".ta-notite__corp")?.scrollTop || 0) : 0;
     alCui = k.id;
     const lista = ideile(note.get(k.id));
     card.setAttribute("aria-label", `Notițele clasei ${k.nume}`);
     card.classList.toggle("is-fixat", fixat);
     card.innerHTML = `${capul(k, lista.length > 0)}
-      ${!citite ? `<p class="ta-notite__gol">Notițele n-au putut fi aduse. Verifică netul.</p>`
+      <div class="ta-notite__corp">${!citite ? `<p class="ta-notite__gol">Notițele n-au putut fi aduse. Verifică netul.</p>`
         : lista.length ? `<ol class="ta-notite__lista">${lista.map((x) => `<li>
             <p class="ta-notite__idee">${esc(x.idee)}</p>
             ${x.sprijin.length ? `<ul class="ta-notite__sprijin">${x.sprijin.map((s) =>
               `<li>${s.cine ? `<b>${esc(s.cine)}:</b> ` : ""}${esc(s.ce)}</li>`).join("")}</ul>` : ""}
           </li>`).join("")}</ol>`
-        : `<p class="ta-notite__gol">Nicio notiță pentru ${esc(k.nume)}. Apasă „Scrie”.</p>`}`;
-    card.scrollTop = sus;
+        : `<p class="ta-notite__gol">Nicio notiță pentru ${esc(k.nume)}. Apasă „Scrie”.</p>`}</div>
+      ${MARGINI.map((m) => `<span class="ta-notite__margine" data-margine="${m}" aria-hidden="true"></span>`).join("")}`;
+    card.querySelector(".ta-notite__corp").scrollTop = sus;
     return true;
   }
-  /** Ține cardul pe ecran: capul se vede mereu, iar înălțimea nu iese jos. */
+  /** Ține cardul întreg pe ecran (dacă e mai înalt decât ecranul, se strânge). */
   function tineInEcran(x, y) {
     const lat = card.offsetWidth;
+    const inalt = Math.min(card.offsetHeight, innerHeight - 16);
     const st = Math.round(Math.max(8, Math.min(x, innerWidth - lat - 8)));
-    const su = Math.round(Math.max(8, Math.min(y, innerHeight - 168)));
+    const su = Math.round(Math.max(8, Math.min(y, innerHeight - inalt - 8)));
     card.style.left = `${st}px`;
     card.style.top = `${su}px`;
     card.style.maxHeight = `${Math.max(160, innerHeight - su - 8)}px`;
@@ -193,7 +199,7 @@ export function puneNotitele({ bara, clasaAcum, vestea, laSchimbare }) {
     const k = clasaAcum();
     if (!k || !pornite() || ed.open) return;
     clearTimeout(ceasAscunde);
-    if (!card.hidden && (fixat || trag) && alCui === k.id) return;   // fixat: rămâne cum e
+    if (!card.hidden && (fixat || trag || lat) && alCui === k.id) return;   // fixat: rămâne cum e
     const eraAscuns = card.hidden;
     deseneaza();
     card.hidden = false;
@@ -207,7 +213,7 @@ export function puneNotitele({ bara, clasaAcum, vestea, laSchimbare }) {
   }
   /* Mutat departe de nume, mausul are nevoie de mai mult timp până la el. */
   function ascundeCurand() {
-    if (fixat || trag) return;
+    if (fixat || trag || lat) return;
     clearTimeout(ceasAscunde);
     ceasAscunde = setTimeout(ascunde, mutat() ? 700 : 280);
   }
@@ -269,14 +275,45 @@ export function puneNotitele({ bara, clasaAcum, vestea, laSchimbare }) {
   card.addEventListener("pointerup", gataMutat);
   card.addEventListener("pointercancel", gataMutat);
 
-  /* Lărgit din colț: browserul pune lățimea și înălțimea pe card; le ținem minte. */
-  new ResizeObserver(() => {
-    if (card.hidden) return;
-    const w = parseFloat(card.style.width) || null, h = parseFloat(card.style.height) || null;
-    if (w === vedere.w && h === vedere.h) return;
-    vedere.w = w; vedere.h = h;
+  /* Mărit ori micșorat din orice latură ori colț. Trasă de sus ori din stânga,
+   * cardul își schimbă și locul, deci rămâne de atunci acolo (ca mutat). */
+  card.addEventListener("pointerdown", (e) => {
+    const m = e.target.closest("[data-margine]")?.dataset.margine;
+    if (!m || e.button !== 0) return;
+    e.preventDefault();
+    lat = { id: e.pointerId, m, x0: e.clientX, y0: e.clientY, r: card.getBoundingClientRect() };
+    card.setPointerCapture(e.pointerId);
+    card.classList.add("is-lat");
+  });
+  card.addEventListener("pointermove", (e) => {
+    if (lat?.id !== e.pointerId) return;
+    const dx = e.clientX - lat.x0, dy = e.clientY - lat.y0;
+    let { left, top, width, height } = lat.r;
+    const intre = (v, a, b) => Math.max(a, Math.min(v, b));
+    if (lat.m.includes("e")) width = intre(width + dx, LAT_MIN, innerWidth - 8 - left);
+    if (lat.m.includes("s")) height = intre(height + dy, INALT_MIN, innerHeight - 8 - top);
+    if (lat.m.includes("w")) { const w = intre(width - dx, LAT_MIN, left + width - 8); left += width - w; width = w; }
+    if (lat.m.includes("n")) { const h = intre(height - dy, INALT_MIN, top + height - 8); top += height - h; height = h; }
+    Object.assign(card.style, {
+      left: `${Math.round(left)}px`, top: `${Math.round(top)}px`,
+      width: `${Math.round(width)}px`, height: `${Math.round(height)}px`,
+      maxHeight: `${Math.round(innerHeight - top - 8)}px`,
+    });
+  });
+  const gataLat = (e) => {
+    if (lat?.id !== e.pointerId) return;
+    const m = lat.m;
+    lat = null;
+    card.classList.remove("is-lat");
+    vedere.w = parseFloat(card.style.width);
+    vedere.h = parseFloat(card.style.height);
+    const eraMutat = mutat();
+    if (m.includes("n") || m.includes("w")) { vedere.x = parseFloat(card.style.left); vedere.y = parseFloat(card.style.top); }
     scrieVederea();
-  }).observe(card);
+    if (!eraMutat && mutat()) deseneaza();   // apare „Înapoi sub numele clasei”
+  };
+  card.addEventListener("pointerup", gataLat);
+  card.addEventListener("pointercancel", gataLat);
 
   card.addEventListener("click", (e) => {
     const a = e.target.closest("[data-notite-a]")?.dataset.notiteA;
