@@ -49,6 +49,7 @@ import { cuAcelasiZar } from "../../highschool/scripts/zarul.js";
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const CHEIE_UNDE = "tabla-alba:unde";
+const CHEIE_CHENAR = "tabla-alba:chenar";   // locul chenarului pe ecranul ăsta (fiecare calculator, al lui)
 const ia = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const pune = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* nimic */ } };
 const ADRESA_BUNA = /^\/(?!\/)[A-Za-z0-9\-._~/%?=&#+]*$/;
@@ -95,6 +96,7 @@ const plansa = new Plansa($("#plansa"), {
   laSchimbare: () => { deseneazaUneltele(); picteazaSalvarea(); },
   laFormat: () => formatCurand(),
   margini: () => marginiCadru(),
+  laLocCadru: (loc) => pune(CHEIE_CHENAR, JSON.stringify(loc)),
 });
 
 /* ---------- chenarul tablei (adminul, 11 decembrie 2026) ----------
@@ -267,7 +269,9 @@ function aplicaCadrul() {
   const k = setari.tabla in FORMATE ? setari.tabla : "16:9";
   const sel = zoomEl.querySelector("[data-z-format]");
   if (sel) sel.value = k;
-  plansa.puneCadrul(FORMATE[k]);
+  let loc = null;
+  try { loc = JSON.parse(ia(CHEIE_CHENAR) || "null"); } catch { /* nimic */ }
+  plansa.puneCadrul(FORMATE[k], loc);
   arataZoom();
 }
 function aplicaSetarile() {

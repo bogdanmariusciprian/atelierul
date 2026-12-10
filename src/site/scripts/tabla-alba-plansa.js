@@ -185,6 +185,7 @@ export class Plansa {
    * @param {() => void} [o.laFormat]           s-a mutat selecția din casetă: bara arată formatul de acolo
    * @param {() => object} [o.margini]          chenarul tablei: cât lasă liber pe margini (bara de unelte,
    *                                            paginile), în pixeli: { sus, jos, stanga, dreapta }
+   * @param {(loc) => void} [o.laLocCadru]      chenarul a fost mutat ori mărit cu mâna: { cx, cy, s } de ținut minte
    */
   constructor(gazda, o = {}) {
     this.o = o;
@@ -207,6 +208,14 @@ export class Plansa {
     this.cadru = null;         // { w, h }: forma (și mărimea de referință) a ecranului tablei; null = fără chenar
     this.margini = null;       // cât lasă liber chenarul pe margini, luat la schimbarea mărimii
     this.zonaTinuta = null;    // bucata din chenar cât planșa e ascunsă (fila Material)
+    /* Locul chenarului pe ecranul tău (cerut pe 11 decembrie): mijlocul lui, ca
+       parte din locul liber (0..1), și mărimea, față de cât ar umple (1). Tragi
+       de foaie (cu mâna în afara chenarului, de marginile lui ori de eticheta
+       „Tabla”) și chenarul vine cu tot cu desen; din colțuri îl mărești ori îl
+       micșorezi, cu desenul cu tot. Tabla din clasă nu se mișcă: ce e în
+       chenar rămâne același, doar tu îl vezi în alt loc ori mai mare. */
+    this.cadruLoc = { cx: 0.5, cy: 0.5, s: 1 };
+    this.cadruEl = null;       // mânerele chenarului (peste pânză)
     /* VIZITATORUL care urmează profesorul vede doar bucata lui: în afara ei,
        planșa se acoperă (nu arată ce scrie profesorul în afara chenarului). */
     this.doarZona = null;
@@ -412,26 +421,101 @@ export class Plansa {
     }
     this.cere();
   }
-  /** Locul chenarului pe ecran, în pixeli față de planșă: { x, y, w, h }. */
+  /**
+   * Locul chenarului pe ecran, în pixeli față de planșă: { x, y, w, h }.
+   * Întreg, chenarul încape între bara de unelte și paginile de jos (`w0` e
+   * lățimea lui atunci); mutat ori mărit, poate trece și peste ele, dar nu
+   * iese din planșă.
+   */
   locCadru() {
     const m = this.margini || {};
     const sus = m.sus ?? 14, jos = m.jos ?? 14, st = m.stanga ?? 14, dr = m.dreapta ?? 14;
     const lat = Math.max(40, this.W - st - dr), inalt = Math.max(30, this.H - sus - jos);
     const r = this.cadru.w / this.cadru.h;
-    const w = Math.min(lat, inalt * r), h = w / r;
-    return { x: st + (lat - w) / 2, y: sus + (inalt - h) / 2, w, h };
+    const w0 = Math.min(lat, inalt * r);
+    const L = this.cadruLoc;
+    const w = Math.max(Math.min(120, w0), Math.min(this.W - 8, (this.H - 8) * r, w0 * L.s)), h = w / r;
+    const x = Math.max(4, Math.min(this.W - w - 4, st + L.cx * lat - w / 2));
+    const y = Math.max(4, Math.min(this.H - h - 4, sus + L.cy * inalt - h / 2));
+    return { x, y, w, h, st, sus, lat, inalt, w0 };
   }
   /**
-   * Chenarul tablei: forma ecranului din clasă ({ w, h }, ori null = fără).
+   * Chenarul tablei: forma ecranului din clasă ({ w, h }, ori null = fără) și,
+   * dacă se dă, locul lui pe ecranul tău ({ cx, cy, s }).
    * Bucata de lume care se vede rămâne pe loc: doar intră în chenarul nou.
    */
-  puneCadrul(cadru) {
+  puneCadrul(cadru, loc = null) {
     const zona = this.W >= 50 && this.H >= 50 ? this.zonaVazuta() : this.zonaTinuta;
     this.cadru = cadru && cadru.w > 0 && cadru.h > 0 ? { w: cadru.w, h: cadru.h } : null;
+    if (loc && [loc.cx, loc.cy, loc.s].every(Number.isFinite)) {
+      this.cadruLoc = { cx: Math.min(1.5, Math.max(-0.5, loc.cx)), cy: Math.min(1.5, Math.max(-0.5, loc.cy)), s: Math.min(3, Math.max(0.05, loc.s)) };
+    }
     this.margini = this.cadru ? this.o.margini?.() || null : null;
     this.zonaTinuta = this.cadru ? zona : null;
     if (zona && this.W >= 50 && this.H >= 50) this.arataZona(zona);
+    if (this.cadruEl) this.cadruEl.hidden = !this.cadru;
     this.cere();
+  }
+  /** Chenarul dus cu mâna în locul `F` (pe ecran), cu desenul după el: în el rămâne bucata `B`, deci tabla nu se mișcă. */
+  mutaCadrulLa(F, B) {
+    const c = this.locCadru();
+    this.cadruLoc = { s: F.w / c.w0, cx: (F.x + F.w / 2 - c.st) / c.lat, cy: (F.y + F.h / 2 - c.sus) / c.inalt };
+    this.arataZona(B);
+  }
+  /** Foaia trasă cu `dx`, `dy` de la locul `F` al chenarului. */
+  tragFoaia(F, B, dx, dy) {
+    this.mutaCadrulLa({ ...F, x: Math.max(4, Math.min(this.W - F.w - 4, F.x + dx)), y: Math.max(4, Math.min(this.H - F.h - 4, F.y + dy)) }, B);
+  }
+  /** Chenarul înapoi la mijloc, întreg; tabla nu se mișcă (desenul vine după el). */
+  cadrulLaMijloc() {
+    const zona = this.zonaVazuta();
+    this.cadruLoc = { cx: 0.5, cy: 0.5, s: 1 };
+    this.arataZona(zona);
+    this.o.laLocCadru?.({ ...this.cadruLoc });
+  }
+  /** Mânerele chenarului: marginile (muți), colțurile (mărești), eticheta „Tabla” (muți; dublu clic: la mijloc). */
+  faCadrul() {
+    const el = document.createElement("div");
+    el.className = "ta-cadru";
+    el.hidden = true;
+    el.innerHTML = `<span class="ta-cadru__eticheta" data-cadru="muta" title="Trage ca să muți foaia (tabla din clasă nu se mișcă). Dublu clic: înapoi la mijloc, cât încape.">⠿ Tabla</span>
+      ${["n", "s", "e", "w"].map((m) => `<i class="ta-cadru__latura" data-cadru="muta" data-latura="${m}" title="Trage ca să muți foaia (tabla din clasă nu se mișcă)"></i>`).join("")}
+      ${["nw", "ne", "sw", "se"].map((m) => `<i class="ta-cadru__colt" data-cadru="${m}" title="Trage ca să vezi foaia mai mare ori mai mică (tabla din clasă nu se mișcă)"></i>`).join("")}`;
+    this.gazda.append(el);
+    let t = null;   // { id, fel, x0, y0, F }
+    el.addEventListener("pointerdown", (e) => {
+      const fel = e.target.closest("[data-cadru]")?.dataset.cadru;
+      if (!fel || e.button !== 0 || !this.cadru) return;
+      e.preventDefault();
+      e.stopPropagation();
+      t = { id: e.pointerId, fel, x0: e.clientX, y0: e.clientY, F: this.locCadru(), B: this.zonaVazuta() };
+      e.target.setPointerCapture(e.pointerId);
+      el.classList.add("is-trag");
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (t?.id !== e.pointerId) return;
+      const { F } = t, dx = e.clientX - t.x0, dy = e.clientY - t.y0;
+      const r = this.cadru.w / this.cadru.h;
+      if (t.fel === "muta") { this.tragFoaia(F, t.B, dx, dy); return; }
+      /* Colțul tras: cel opus rămâne pe loc; forma nu se schimbă. */
+      const st = t.fel.includes("w"), su = t.fel.includes("n");
+      const ax = st ? F.x + F.w : F.x, ay = su ? F.y + F.h : F.y;
+      const loc = { w: st ? ax - 4 : this.W - 4 - ax, h: su ? ay - 4 : this.H - 4 - ay };
+      let w = Math.max((st ? -dx : dx) + F.w, ((su ? -dy : dy) + F.h) * r);
+      w = Math.max(Math.min(120, F.w), Math.min(w, loc.w, loc.h * r));
+      const h = w / r;
+      this.mutaCadrulLa({ x: st ? ax - w : ax, y: su ? ay - h : ay, w, h }, t.B);
+    });
+    const gata = (e) => {
+      if (t?.id !== e.pointerId) return;
+      t = null;
+      el.classList.remove("is-trag");
+      this.o.laLocCadru?.({ ...this.cadruLoc });
+    };
+    el.addEventListener("pointerup", gata);
+    el.addEventListener("pointercancel", gata);
+    el.addEventListener("dblclick", (e) => { if (e.target.closest(".ta-cadru__eticheta")) this.cadrulLaMijloc(); });
+    return el;
   }
   /** Marginile chenarului s-au schimbat (bara de unelte): bucata din el rămâne. */
   reaseazaCadrul() { if (this.cadru) this.puneCadrul(this.cadru); }
@@ -448,6 +532,11 @@ export class Plansa {
   marirea() {
     if (!this.cadru) return this.vedere.z;
     return this.cadru.w / (this.locCadru().w / this.vedere.z);
+  }
+  /** Unde e evenimentul pe planșă, în pixeli: [x, y]. */
+  peEcran(e) {
+    const r = this.panza.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
   }
   /** Punctul (pe ecran, față de planșă) e în chenar? Fără chenar, mereu. */
   inCadru(sx, sy) {
@@ -587,6 +676,13 @@ export class Plansa {
 
   /** Chenarul tablei (adminul) ori bucata profesorului (vizitatorul care-l urmează). */
   desenezCadrul() {
+    if (this.cadru) {
+      this.cadruEl ||= this.faCadrul();
+      const F = this.locCadru();
+      Object.assign(this.cadruEl.style, { left: `${F.x}px`, top: `${F.y}px`, width: `${F.w}px`, height: `${F.h}px` });
+      this.cadruEl.classList.toggle("is-sus", F.y < 30);
+      this.cadruEl.hidden = false;
+    } else if (this.cadruEl) this.cadruEl.hidden = true;
     if (!this.cadru && !this.doarZona) return;
     const c = this.ctx, d = window.devicePixelRatio || 1;
     const { x, y, z } = this.vedere;
@@ -859,6 +955,12 @@ export class Plansa {
          pagina, ca peste tot în browser; în el, tabla. */
       if ((e.ctrlKey || e.metaKey) && !this.inCadru(e.clientX - r.left, e.clientY - r.top)) return;
       e.preventDefault();
+      /* Rotița în afara chenarului mută foaia, cu chenarul cu tot (tabla rămâne). */
+      if (this.cadru && this.poateScrie && !(e.ctrlKey || e.metaKey) && !this.inCadru(e.clientX - r.left, e.clientY - r.top)) {
+        this.tragFoaia(this.locCadru(), this.zonaVazuta(), -e.deltaX, -e.deltaY);
+        this.o.laLocCadru?.({ ...this.cadruLoc });
+        return;
+      }
       if (e.ctrlKey || e.metaKey) this.mareste(Math.exp(-e.deltaY * 0.0022), e.clientX - r.left, e.clientY - r.top);
       else {
         this.vedere.x += e.deltaX / this.vedere.z;
@@ -926,6 +1028,16 @@ export class Plansa {
       return;
     }
     if (this.degete.size > 2) return;
+    /* Cu mâna (ori cu spațiul, ori cu rotița apăsată) în afara chenarului tablei:
+       tragi de foaie, cu chenarul și desenul cu tot; tabla nu se mișcă. Cu
+       celelalte unelte, în afara chenarului se scrie ca de obicei (pe ascuns). */
+    const deTras = this.spatiu || e.button === 1 || (this.poateScrie ? this.unealta : "mana") === "mana";
+    if (this.cadru && this.poateScrie && deTras && !this.inCadru(...this.peEcran(e))) {
+      this.actiune = "foaia";
+      this.start = { cx: e.clientX, cy: e.clientY, F: this.locCadru(), B: this.zonaVazuta() };
+      this.panza.style.cursor = "grabbing";
+      return;
+    }
     const u = this.poateScrie ? this.unealta : "mana";
     if (this.spatiu || e.button === 1 || u === "mana") {
       this.actiune = "trage";
@@ -1048,6 +1160,7 @@ export class Plansa {
     }
     this.degete.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const a = this.actiune;
+    if (a === "foaia") { const s = this.start; this.tragFoaia(s.F, s.B, e.clientX - s.cx, e.clientY - s.cy); return; }
     if (a === "gest" && this.degete.size === 2) {
       const g0 = this.gest, g = this.gestul();
       const r = this.panza.getBoundingClientRect();
@@ -1173,6 +1286,7 @@ export class Plansa {
     if (a === "gest") { if (!this.degete.size) this.actiune = null; return; }
     this.actiune = null;
     if (a === "trage") { this.cursor(); return; }
+    if (a === "foaia") { this.cursor(); this.o.laLocCadru?.({ ...this.cadruLoc }); return; }
     if ((a === "creion" || a === "marker" || a === "linie" || a === "sageata" || a === "dreptunghi" || a === "elipsa") && this.temp) {
       const t = this.temp;
       this.temp = null;
