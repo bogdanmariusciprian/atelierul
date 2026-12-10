@@ -35,6 +35,7 @@ import {
   puneVederea, loculMaterialului, tableDeschise, intraCuClasa, tablaVizibila, paginileClasei, materialulClasei, canalul,
 } from "../../shared/scripts/tabla-alba-repo.js";
 import { ic } from "./tabla-alba-icone.js";
+import { puneNotitele } from "./tabla-alba-notite.js";
 import {
   Plansa, FUNDALURI, CHENARE, LISTE, MARIMI, EVIDENTIERI, BOLD, ITALIC, SUBLINIAT, inchisa, marimeaVecina,
 } from "./tabla-alba-plansa.js";
@@ -71,6 +72,7 @@ let urmaresc = true;       // vizitatorul: planșa urmează ce vede profesorul
 let prof = {};             // vizitatorul: ultima stare a profesorului
 let ceasProf = 0;
 const materiale = new Map();   // lecție → html
+let notite = null;             // adminul: notițele claselor (0131), doar ale lui
 
 const bara = $("#bara");
 const panou = $("#panou");
@@ -99,7 +101,7 @@ const plansa = new Plansa($("#plansa"), {
    ========================================================= */
 function deseneazaBara() {
   const titlu = clasa
-    ? `<span class="ta-clasa">${esc(clasa.nume)}</span>${lectie ? `<span class="ta-lectie">${esc(lectie.titlu)}</span>` : ""}`
+    ? `${notite ? notite.ancora(clasa) : `<span class="ta-clasa">${esc(clasa.nume)}</span>`}${lectie ? `<span class="ta-lectie">${esc(lectie.titlu)}</span>` : ""}`
     : `<span class="ta-lectie">${admin ? "Alege o clasă" : ""}</span>`;
   const blocat = !admin && mod === "conduc";
   const file = clasa && lectie ? `<div class="ta-file" role="tablist">
@@ -119,6 +121,7 @@ function deseneazaBara() {
     ${admin ? `<button type="button" class="ta-btn ta-btn--panou" data-bara="panou" aria-expanded="${!panou.hidden}" title="Clasele și lecțiile">${ic("panou", 18)} Clase</button>` : `<a class="ta-acasa" href="/" title="Atelierul">◂</a>`}
     <span class="ta-marca">Tabla</span>
     <div class="ta-titlu">${titlu}</div>
+    ${notite && clasa ? notite.buton() : ""}
     ${file}
     <span class="ta-g"></span>
     ${moduri}${codul}${urmeaza}${stare}
@@ -126,6 +129,7 @@ function deseneazaBara() {
     ${admin && clasa && lectie ? `<button type="button" class="ta-btn ta-salvare" data-bara="salveaza"></button>` : ""}
     <button type="button" class="ta-btn" data-bara="ecran" title="Pe tot ecranul">${ic("potriveste", 18)}</button>`;
   picteazaSalvarea();
+  notite?.dupaBara();
 }
 
 bara.addEventListener("click", async (e) => {
@@ -1703,6 +1707,8 @@ deseneazaUneltele();
 arataZoom();
 if (admin) {
   panou.hidden = false;
+  /* Notițele claselor (0131): doar ale adminului, la trecerea mausului. */
+  notite = puneNotitele({ bara, clasaAcum: () => clasa, vestea: arataVestea, laSchimbare: () => deseneazaBara() });
   deseneazaBara();
   deseneazaGolul();
   /* Implicitele tale (culorile, grosimea, fundalul paginilor noi), din cont. */

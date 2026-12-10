@@ -141,6 +141,22 @@ export async function salveazaSetarile(setari) {
   return true;
 }
 
+/* ---------- notițele clasei, doar ale profesorului (0131) ---------- */
+
+/** Notițele tuturor claselor: `Map(clasaId → text)`; `null` dacă nu s-au putut
+ *  citi. Le citește doar adminul; elevilor nu le ajung pe nicio cale. */
+export async function notitele() {
+  const { data, error } = await supabase.from("tabla_alba_notite").select("clasa_id, ideile");
+  if (error) { eroare("notițele", error); return null; }
+  return new Map(data.map((r) => [r.clasa_id, String(r.ideile || "")]));
+}
+export async function salveazaNotitele(clasaId, ideile) {
+  const { error } = await supabase.from("tabla_alba_notite")
+    .upsert({ clasa_id: clasaId, ideile, actualizat_la: new Date().toISOString() }, { onConflict: "clasa_id" });
+  if (error) { eroare("salvează notițele", error); return error.message; }
+  return "";
+}
+
 /* ---------- vizitatorul (0115) ---------- */
 
 /** Numele claselor cu tabla deschisă acum; `null` dacă nu se poate afla. */
