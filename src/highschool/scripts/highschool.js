@@ -28,6 +28,8 @@
 // Cuprins în română, nume în engleză.
 // =========================================================
 import { iaLocal, punLocal, isAdmin } from "../../shared/scripts/session.js";
+import { confirmDialog } from "../../shared/scripts/confirm.js";
+import { showToast } from "../../shared/scripts/toast.js";
 import { aduLiceuDeschis } from "../../shared/scripts/liceu-gate.js";
 import { CLASE } from "./classes.js";
 import { hourCard } from "./hour-card.js";
@@ -2323,18 +2325,26 @@ function oraDupaCheie(cheie) {
   return { clasa: cod, nr, titlu };
 }
 
+/* Întrebarea și eroarea vin în ferestrele site-ului, nu în cele ale browserului
+   (cerut pe 11 decembrie): acelea nu se pot face să arate ca restul paginii. */
 async function stergeFisaDinLista(id) {
   const f = fisaDupaId(id);
   if (!f) return;
-  if (!window.confirm(`Ștergi fișa „${f.titlu}"? Se scoate și fișierul din găleată.`)) return;
+  const nume = numeleMaterialului(f);
+  const da = await confirmDialog(
+    `Ștergi „${esc(nume)}” de la ${esc(f.clasa)} · ${esc(undeEFisa(f))}? Fișierul se scoate de pe site și nu mai poate fi adus înapoi.`,
+    { title: "Ștergi materialul?", okLabel: "Șterge", cancelLabel: "Renunță", danger: true },
+  );
+  if (!da) return;
   try {
     await stergeFisa({ slug: f.id, fisier: f.fisier });
     delete fiseAduse[f.id];
     await aduFisele();
     deseneaza();
+    showToast(`Am șters „${nume}”.`, { kind: "success" });
   } catch (err) {
     console.warn("[liceu] ștergerea fișei:", err?.message || err);
-    window.alert(`Fișa n-a putut fi ștearsă: ${err?.message || err}`);
+    showToast(`„${nume}” n-a putut fi șters: ${err?.message || err}`, { kind: "error", duration: 8000 });
   }
 }
 
