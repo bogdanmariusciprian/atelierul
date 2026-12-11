@@ -970,6 +970,11 @@ const SCHIMB = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stro
   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
   ><path d="M3 5h13a2 2 0 0 1 2 2v8"/><path d="M14 11l4 4 4-4"/><path d="M21 19H8a2 2 0 0 1-2-2V9"/><path d="M10 13L6 9l-4 4"/></svg>`;
 
+/* Săgeata în tavă: descarcă fișierul. */
+const DESCARC = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+  ><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>`;
+
 const COS = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
   ><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13"/></svg>`;
@@ -1026,12 +1031,59 @@ function unelteleMaterialului(f, cheie = "") {
      `cale` sunt lecții ale site-ului: acelea se schimbă acolo unde stau. */
   if (!f || f.cale) return "";
   return `<span class="lic-unelte">
+    ${butonDeDescarcat(f)}
     <button type="button" class="lic-unealta" data-act="fisa-inlocuieste"
       data-cheie="${esc(cheie)}" data-id="${esc(f.id)}"
       title="Urcă altă variantă peste asta" aria-label="Înlocuiește materialul">${SCHIMB}</button>
     <button type="button" class="lic-unealta lic-unealta--rau" data-act="fisa-sterge" data-id="${esc(f.id)}"
       title="Șterge materialul" aria-label="Șterge materialul">${COS}</button>
   </span>`;
+}
+
+/** Descarcă, pentru un material din găleată: fișierul așa cum l-ai urcat. */
+function butonDeDescarcat(f, cuText = false) {
+  if (!isAdmin() || !f || f.cale) return "";
+  const ce = f.format === "pdf" ? "PDF-ul" : "fișierul HTML";
+  return cuText
+    ? `<button type="button" class="lic-btn lic-btn--descarca" data-act="fisa-descarca" data-id="${esc(f.id)}"
+        title="Descarcă ${ce}, așa cum l-ai urcat">${DESCARC}<span>Descarcă</span></button>`
+    : `<button type="button" class="lic-unealta" data-act="fisa-descarca" data-id="${esc(f.id)}"
+        title="Descarcă ${ce}, așa cum l-ai urcat" aria-label="Descarcă materialul">${DESCARC}</button>`;
+}
+
+/**
+ * Descarcă un material din găleată, neatins (fără zarul pus la deschidere).
+ *
+ * Găleata e privată, deci fișierul n-are o adresă de dat browserului: se aduce
+ * în octeți și se dă ca `blob:`, cu un nume care se citește: clasa și numele
+ * materialului (`12F – norme-redactare-exercitii.html`), nu cheia din găleată.
+ */
+async function descarcaFisa(id, b) {
+  const f = fisaDupaId(id);
+  if (!f || b.getAttribute("aria-busy") === "true") return;
+  b.setAttribute("aria-busy", "true");
+  b.classList.remove("is-gresit");
+  const titlu = b.title;
+  try {
+    const octeti = await fetchFisaBruta(cheiaFisei(f));
+    const ext = f.format === "pdf" ? "pdf" : "html";
+    const tip = ext === "pdf" ? "application/pdf" : "text/html";
+    const nume = `${f.clasa} – ${numeleMaterialului(f)}`.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([octeti], { type: tip }));
+    a.download = `${nume.replace(/\.(html?|pdf)$/i, "")}.${ext}`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  } catch (err) {
+    console.warn("[liceu] descărcarea fișei:", err?.message || err);
+    b.classList.add("is-gresit");
+    b.title = `Nu s-a putut descărca: ${err?.message || err}. Mai încearcă o dată.`;
+    setTimeout(() => { b.classList.remove("is-gresit"); b.title = titlu; }, 6000);
+  } finally {
+    b.removeAttribute("aria-busy");
+  }
 }
 
 /**
@@ -1625,6 +1677,7 @@ function baraDeFisa(f, adresaSingura, semn = "") {
         <span class="lic-fisa__plin--iese">${SEMN_STRANS}</span>
         <span class="sr-only">Pe tot ecranul</span>
       </button>
+      ${butonDeDescarcat(f, true)}
       ${adresaSingura
         ? `<a class="lic-btn" href="${adresaSingura}" target="_blank" rel="noopener"
              title="Deschide fișa singură, într-o filă nouă">Singură ↗</a>`
@@ -2322,6 +2375,7 @@ function apasa(e) {
     return;
   }
   if (act === "fisa-sterge") { e.preventDefault(); stergeFisaDinLista(b.dataset.id); return; }
+  if (act === "fisa-descarca") { e.preventDefault(); descarcaFisa(b.dataset.id, b); return; }
   if (act === "lectie-noua") {
     e.preventDefault();
     fereastraDeFisa({ clasa: b.dataset.clasa, nr: Number(b.dataset.nr), titlu: "", lectieNoua: true });

@@ -958,6 +958,12 @@ a.lic-ora .lic-ora__semn {
 .lic-unealta:focus-visible { opacity: 1; }
 .lic-unealta:hover { color: var(--color-primary); border-color: var(--color-primary); }
 .lic-unealta--rau:hover { color: var(--color-danger); border-color: var(--color-danger); }
+/* Descarcă: cât se aduce fișierul, butonul pâlpâie; dacă n-a venit, se face roșu câteva secunde. */
+.lic-unealta[aria-busy="true"], .lic-btn--descarca[aria-busy="true"] { opacity: 1; cursor: progress; animation: lic-aduc 0.9s ease-in-out infinite alternate; }
+.lic-unealta.is-gresit, .lic-btn--descarca.is-gresit { opacity: 1; color: var(--color-danger); border-color: var(--color-danger); }
+@keyframes lic-aduc { to { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .lic-unealta[aria-busy="true"], .lic-btn--descarca[aria-busy="true"] { animation: none; } }
+.lic-btn--descarca { display: inline-flex; align-items: center; gap: 0.35rem; }
 
 /* =========================================================
    FEREASTRA DE URCARE. Un `<dialog>`, nu un div pus peste pagină: el își aduce
