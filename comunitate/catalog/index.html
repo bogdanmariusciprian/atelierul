@@ -612,6 +612,17 @@ td.c .val { font-weight: 600; }
 /* Evaluarea cu subiect unic (TSU): notele ies în evidență, îngroșate, mai mari și înclinate (cerut pe 5 dec. 2026). */
 td.c.tsu .val { font-weight: 800; font-style: italic; font-size: 17.5px; }
 td.c.tsu.trecuta .val { width: 31px; height: 31px; font-weight: 800; }
+/* TEZĂ (15 dec. 2026): titlul cu majuscule, roșu, în capul coloanei și în lista „Fel”; nota apare cu
+   zecimale (6,85), iar în medie intră rotunjită, ca în catalog (7). Trecută în catalog, cercul se lungește
+   cât nota; tăietura notei care nu se trece e mai culcată, ca să treacă peste toată nota. */
+th.ev.teza .ev-t, th.ev.teza .ev-b:hover .ev-t, th.ev.teza.col-sel .ev-t { color: var(--rosu); text-transform: uppercase; letter-spacing: .05em; font-weight: 800; }
+th.ev.teza .ev-b { cursor: pointer; }
+select option.opt-teza { color: var(--rosu); font-weight: 700; }
+select[data-ek="tip"]:has(option.opt-teza:checked) { color: var(--rosu); font-weight: 700; }
+select[data-ek="tip"]:has(option.opt-teza:checked) option:not(.opt-teza) { color: var(--cerneala); font-weight: 400; }
+td.c.teza.trecuta .val { width: auto; min-width: 26px; padding: 0 6px; border-radius: 13px; }
+body.des td.c.teza.trecuta .val { width: auto; height: 20px; padding: 0 5px; border-radius: 10px; }
+td.c.teza.nuse .val::after { width: calc(100% + 10px); transform: translate(-50%, -50%) rotate(-28deg); }
 /* Nota finală scrisă de mână: un gri slab pe toată celula (cerut pe 5 dec. 2026). */
 td.c.de-mana { background: #f1f1f3; }
 td.c.n-rosu { background: var(--rosu-fin); }
@@ -1597,6 +1608,7 @@ const TIPURI = {
   proiect: "Proiect",
   altele: "Altele",
   tsu: "Evaluare cu subiect unic (TSU)",
+  teza: "TEZĂ",
   multe: "Mai multe note (ascultări, activitate)",
   notite: "Observații (doar text, fără note)",
 };
@@ -2089,11 +2101,15 @@ const ordineDupaData = (a, b) => (dataEv(a) || "9999").localeCompare(dataEv(b) |
 /* Ordinea coloanelor: după dată ori, după ce le-ai mutat cu mouse-ul, cea aleasă de tine (cl.ordine,
    id-urile evaluărilor). O evaluare nouă, care nu e încă în ordine, își ia locul după dată: înaintea
    primei coloane așezate care vine după ea. */
-/* Coloanele TSU (evaluare cu subiect unic) stau mereu la capăt, lipite de „Media” (cerut pe 5 dec. 2026). */
-const tsuLaCapat = (l) => [...l.filter((ev) => ev.tip !== "tsu"), ...l.filter((ev) => ev.tip === "tsu")];
+/* Coloanele TSU (evaluare cu subiect unic) stau mereu la capăt (cerut pe 5 dec. 2026), iar tezele (15 dec.
+   2026) chiar lângă „Media”, după dată: ele nu se mută. */
+const eTeza = (ev) => ev?.tip === "teza";
+const laCapat = (l) => [...l.filter((ev) => ev.tip !== "tsu" && !eTeza(ev)), ...l.filter((ev) => ev.tip === "tsu"), ...l.filter(eTeza).sort(ordineDupaData)];
+/* Nota de la teză, cum apare în tabel: cu două zecimale (6,85; 7,00). */
+const fmtTeza = (x) => (x == null ? "" : r2(x).toFixed(2).replace(".", ","));
 function evaluari(cl) {
   const d = [...cl.evaluari].sort(ordineDupaData);
-  if (!cl.ordine?.length) return tsuLaCapat(d);
+  if (!cl.ordine?.length) return laCapat(d);
   const poz = new Map(cl.ordine.map((x, i) => [x, i]));
   const r = d.filter((ev) => poz.has(ev.id)).sort((a, b) => poz.get(a.id) - poz.get(b.id));
   d.forEach((ev, i) => {
@@ -2101,7 +2117,7 @@ function evaluari(cl) {
     const urm = d.slice(i + 1).find((x) => poz.has(x.id));
     r.splice(urm ? r.indexOf(urm) : r.length, 0, ev);
   });
-  return tsuLaCapat(r);
+  return laCapat(r);
 }
 const elevi = (cl) => cl.elevi;
 const nota = (cl, evId, elId) => cl.note[evId]?.[elId] || null;
@@ -3331,6 +3347,8 @@ function mutaColoana(de, la) {
   const cl = clasa();
   const evs = evaluari(cl);
   if (de === la || !evs[de] || !evs[la]) return;
+  /* Teza stă lângă „Media”: nu se mută și nimic nu trece de ea. */
+  if (eTeza(evs[de]) || eTeza(evs[la])) return;
   const [ev] = evs.splice(de, 1);
   evs.splice(la, 0, ev);
   puneOrdinea(cl, evs);
@@ -3379,8 +3397,9 @@ document.addEventListener("keydown", (e) => {
 function pornesteMutarea(m) {
   const cutie = $("#cutie");
   const th = m.b.closest("th.ev");
-  const ths = $$("#scena thead th.ev");
-  if (!cutie || !th || ths.length < 2) return false;
+  /* Tezele nu se trag și nici nu primesc altă coloană lângă „Media”: rămân în afara mutării. */
+  const ths = $$("#scena thead th.ev:not(.teza)");
+  if (!cutie || !th || th.classList.contains("teza") || ths.length < 2) return false;
   const cr = cutie.getBoundingClientRect();
   const sl = cutie.scrollLeft;
   m.cutie = cutie;
@@ -3477,7 +3496,9 @@ function meniuFiltru() {
 /* Mutarea din meniu (și de la tastatură): o coloană la stânga ori la dreapta; înapoi la ordinea datelor. */
 function meniuOrdine() {
   const cl = clasa();
-  const c = Number(S.ui.coloana), n = evaluari(cl).length;
+  const evs = evaluari(cl);
+  const c = Number(S.ui.coloana), n = evs.filter((x) => !eTeza(x)).length;
+  if (eTeza(evs[c])) return `<hr><p class="meniu-cap">TEZA stă mereu lângă „Media”, după dată: nu se mută.</p>`;
   return `<hr><div class="col-lat"><button type="button" data-col-mut="-1"${c > 0 ? "" : " disabled"}>← La stânga</button><button type="button" data-col-mut="1"${c < n - 1 ? "" : " disabled"}>La dreapta →</button></div>
     <button type="button" data-col-ord="data"${cl.ordine ? "" : " disabled"}><span><b>Toate coloanele după dată</b><small>Ordinea de la început</small></span></button>`;
 }
@@ -3535,7 +3556,7 @@ function capEvaluare(cl, ev, c) {
       ? `<span class="ev-cat gata">✓ în catalog</span>`
       : `<span class="ev-cat" title="Trecute în catalog: ${s.trecuta} din ${deTrecutAici}"><span class="bara-p"><i class="t" style="width:${(s.trecuta / tot) * 100}%"></i><i class="v" style="width:${(s.verificat / tot) * 100}%"></i></span>${s.trecuta}/${deTrecutAici}</span>`;
   } else cat = `<span class="ev-cat">fără note</span>`;
-  const d = [fmtData(dataEv(ev)), ev.max ? `din ${fmt(ev.max)} p` : "", ev.tip === "multe" ? "mai multe note" : ev.tip === "tsu" ? "subiect unic" : ev.tip !== "evaluare" && ev.tip !== "notite" ? TIPURI[ev.tip]?.toLowerCase() : ""].filter(Boolean).join(" · ");
+  const d = [fmtData(dataEv(ev)), ev.max ? `din ${fmt(ev.max)} p` : "", ev.tip === "multe" ? "mai multe note" : ev.tip === "tsu" ? "subiect unic" : ev.tip !== "evaluare" && ev.tip !== "notite" && !eTeza(ev) ? TIPURI[ev.tip]?.toLowerCase() : ""].filter(Boolean).join(" · ");
   const et = etichete(ev).map((k) => ETICHETE[k]).join(", ");
   /* „Mai multe note” cu altă dată decât azi pentru notele noi (dataNoua): o arată capul coloanei. */
   const dn = ev.tip === "multe" && S.ui.dataNoi?.[ev.id] !== azi() ? S.ui.dataNoi?.[ev.id] : null;
@@ -3552,7 +3573,7 @@ function capEvaluare(cl, ev, c) {
   const lac = !ev.lacat ? "" : inchisa
     ? `<button class="ev-lacat" type="button" data-lacat-ev="${ev.id}" aria-label="Coloana „${esc(ev.titlu)}” are lacăt. Deschide-l cu codul" title="Lacăt: nimic din coloană nu se schimbă fără cod (note, „În catalog”, observații, puncte, date, etichete). Clic: o deschizi cu codul, pentru o schimbare.">${SVG_LACAT}</button>`
     : `<button class="ev-lacat deschis" type="button" data-lacat-ev="${ev.id}" aria-label="Lacătul coloanei „${esc(ev.titlu)}” e deschis. Închide-l la loc" title="Lacăt deschis cu codul, pentru o schimbare: după ea se închide singur. Clic: îl închizi acum.">${SVG_LACAT_DESCHIS}</button>`;
-  return `<th class="ev${ev.tip === "notite" ? " notite" : ""}${S.ui.filtru?.ev === ev.id ? " filtrat" : ""}${et ? " cu-et" : ""}${bul ? " cu-bul" : ""}${lac ? " cu-lacat" : ""}${inchisa ? " sub-lacat" : ""}${c === S.ui.sel.c ? " col-sel" : ""}" scope="col" data-c="${c}"><button class="ev-b" type="button" data-ev="${ev.id}" title="${esc(ev.titlu)}${inchisa ? "\nCu lacăt: nu se schimbă." : ""}${et ? "\nEtichete: " + et : ""}${textSemne ? "\n" + esc(textSemne) : ""}\n\nClic: panoul evaluării · trage: muți coloana · clic dreapta: observație cu semn">${benziEtichete(ev)}<span class="ev-t">${fmtCamp(ev, "titlu")}</span><span class="ev-d">${semne ? `<span class="semne-ev">${semne}</span>` : ""}${dn ? `<span class="ev-dn">note noi pe ${dataScurta(dn).slice(0, 5)}</span>` : esc(d) || "&nbsp;"}</span>${cat}</button>${lac}${bul}${manerColoana(c, ev.titlu)}</th>`;
+  return `<th class="ev${ev.tip === "notite" ? " notite" : ""}${eTeza(ev) ? " teza" : ""}${S.ui.filtru?.ev === ev.id ? " filtrat" : ""}${et ? " cu-et" : ""}${bul ? " cu-bul" : ""}${lac ? " cu-lacat" : ""}${inchisa ? " sub-lacat" : ""}${c === S.ui.sel.c ? " col-sel" : ""}" scope="col" data-c="${c}"><button class="ev-b" type="button" data-ev="${ev.id}" title="${esc(ev.titlu)}${inchisa ? "\nCu lacăt: nu se schimbă." : ""}${et ? "\nEtichete: " + et : ""}${textSemne ? "\n" + esc(textSemne) : ""}\n\nClic: panoul evaluării · ${eTeza(ev) ? "teza stă lângă „Media” și nu se mută" : "trage: muți coloana"} · clic dreapta: observație cu semn">${benziEtichete(ev)}<span class="ev-t">${fmtCamp(ev, "titlu")}</span><span class="ev-d">${semne ? `<span class="semne-ev">${semne}</span>` : ""}${dn ? `<span class="ev-dn">note noi pe ${dataScurta(dn).slice(0, 5)}</span>` : esc(d) || "&nbsp;"}</span>${cat}</button>${lac}${bul}${manerColoana(c, ev.titlu)}</th>`;
 }
 function subsolEvaluare(cl, ev, c) {
   const cs = c === S.ui.sel.c ? ' class="col-sel"' : "";
@@ -3657,6 +3678,7 @@ function celula(cl, ev, el, r, c) {
   const sel = r === S.ui.sel.r && c === S.ui.sel.c;
   const cls = ["c"];
   if (ev.tip === "tsu") cls.push("tsu");
+  if (eTeza(ev)) cls.push("teza");
   let continut = "";
   let mk = "";
   const tip = [];
@@ -3682,7 +3704,8 @@ function celula(cl, ev, el, r, c) {
       /* În tabel stă doar nota de trecut în catalog: nota finală, rotunjită (6,75 → 7).
          Nota scrisă, nota finală și observațiile se văd în panou. */
       const b = baza(n, ev);
-      continut = `<span class="cel"><span class="val${clsStil(n)}"><span class="cif">${deTrecut(f)}</span></span></span>`;
+      /* La teză, nota cu zecimale (6,85); în medie intră tot rotunjită (7). */
+      continut = `<span class="cel"><span class="val${clsStil(n)}"><span class="cif">${eTeza(ev) ? fmtTeza(f) : deTrecut(f)}</span></span></span>`;
       /* Nota care nu se trece în catalog nu mai e roșie, nici sub 5: nu contează (cerut pe 5 dec. 2026). */
       if (n.cat === "nuse") cls.push("nuse");
       else cls.push(clsNota(deTrecut(f)));
@@ -3693,7 +3716,8 @@ function celula(cl, ev, el, r, c) {
       else tip.push(textSocoteala(n, ev) ? `${textSocoteala(n, ev)} = ${fmt(f)}` : `Nota ${fmt(f)}`);
       if (ev.max && n.p != null) tip.push(`${fmt(n.p)} din ${fmt(ev.max)} puncte`);
       else if (notaDirecta(n, ev)) tip.push("Fără punctaj: nota scrisă direct");
-      if (f !== deTrecut(f)) tip.push(`În catalog: ${deTrecut(f)}`);
+      if (eTeza(ev)) tip.push(`În catalog și în medie: ${deTrecut(f)}`);
+      else if (f !== deTrecut(f)) tip.push(`În catalog: ${deTrecut(f)}`);
       tip.push(CATALOG[n.cat]);
       /* Trecută în catalog: o arată cercul din jurul notei, fără bulina din colț. */
       if (n.cat === "verificat") mk += '<i class="mk mk-verif"></i>';
@@ -3741,7 +3765,8 @@ function panouAjutor() {
       <li><b>Ordinea coloanelor</b>: trage de capul unei coloane și las-o unde vrei; celelalte îi fac loc pe loc. Din meniul coloanei (clic pe marginea dreaptă a capului): „La stânga”, „La dreapta” ori „Toate coloanele după dată”.</li>
       <li><b>Lățimea coloanelor</b>: trage de marginea dreaptă a capului de coloană. La sfârșit (ori la un clic pe margine) alegi dacă textul se taie ori trece pe mai multe rânduri.</li>
       <li><b>Formatare, doar pentru tine</b>: <kbd>Ctrl</kbd>+<kbd>B</kbd> îngroașă, <kbd>Ctrl</kbd>+<kbd>I</kbd> înclină, <kbd>Ctrl</kbd>+<kbd>U</kbd> subliniază (încă o dată: înapoi). În observații, nume, titluri și notițe, ce ai selectat; pe o notă din tabel (ori cât o scrii), toată nota. În raport nu apare.</li>
-      <li><b>TSU (evaluare cu subiect unic)</b>: la „+ Evaluare”, alegi felul „Evaluare cu subiect unic (TSU)”; primește singură numele TSU1, TSU2. Coloanele TSU stau mereu la capăt, lângă „Media”, iar notele lor sunt mai mari, îngroșate și înclinate. Intră în medie ca orice notă.</li>
+      <li><b>TSU (evaluare cu subiect unic)</b>: la „+ Evaluare”, alegi felul „Evaluare cu subiect unic (TSU)”; primește singură numele TSU1, TSU2. Coloanele TSU stau mereu la capăt, înaintea tezelor, iar notele lor sunt mai mari, îngroșate și înclinate. Intră în medie ca orice notă.</li>
+      <li><b>TEZĂ</b>: în panoul evaluării, la „Fel”, alegi „TEZĂ” (scris cu roșu); coloana se numește singură „TEZĂ”, iar în capul ei vezi data. Tezele stau lipite de „Media”, în ordinea datelor, și nu se mută. Nota de la teză apare cu zecimale (6,85), dar în medie intră rotunjită, ca în catalog: cu 6, 6, 9 și teza 6,85, media e (6 + 6 + 9 + 7) : 4 = 7.</li>
       <li><b>Numele elevilor</b>: clic pe capul coloanei „Elev”. În dreapta îi ai pe toți, de scris pe loc (<kbd>Enter</kbd> trece la următorul). Când schimbi un nume, tabelul se pune în ordine alfabetică, după regulile limbii române (a, ă, â … s, ș, t, ț): întâi numele de familie, apoi prenumele. Lângă fiecare nume alegi băiat ori fată, ca în raport să scrie „Elevul” ori „Eleva” (încă un clic îl lasă neales, și atunci scrie „Elevul(a)”). „Gata” păstrează pe loc și te duce înapoi în tabel. Numele îl poți schimba și din panoul unei note: clic pe numele de sus, scrii, apoi <kbd>Enter</kbd> te duce înapoi la notă.</li>
       <li><b>ReExaminare</b>: în panoul notei, la „+ Puncte doar pentru acest elev”, alegi „reExaminare” și scrii nota nouă. Ea ia locul notei de la evaluare (ce era înainte apare tăiat, nu se mai adună), iar punctele puse de acum încolo („+ Puncte la reExaminare”) se adaugă ori se scad din ea. Creionul o schimbă, × o scoate, cu punctele ei.</li>
       <li><b>Jurnalul schimbărilor</b> (Fișier → Jurnalul schimbărilor): fiecare schimbare din ultimele 30 de zile, cu ora („10:42 · 9B · Radu Ilie · U1: 6 → 8”). „Anulează doar asta” o întoarce fără să le atingă pe celelalte, chiar dacă e de acum o oră.</li>
@@ -4146,7 +4171,7 @@ function panouEvaluare(cl, ev) {
       <label class="camp"><span>Titlu</span>${campBogat('data-ek="titlu" data-un-rand aria-label="Titlu"', ev.titlu, ev.fmt?.titlu)}</label>
       <div class="doua-campuri">
         ${ev.tip === "multe" ? `<label class="camp"><span>Data notelor noi</span>${campData('data-dn="" data-gol="azi"', dataNoua(ev))}</label>` : `<label class="camp"><span>Data</span>${campData('data-ek="data"', ev.data)}</label>`}
-        <label class="camp"><span>Fel</span><select data-ek="tip">${Object.entries(TIPURI).map(([k, v]) => `<option value="${k}"${ev.tip === k ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
+        <label class="camp"><span>Fel</span><select data-ek="tip">${Object.entries(TIPURI).map(([k, v]) => `<option value="${k}"${k === "teza" ? ' class="opt-teza"' : ""}${ev.tip === k ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
       </div>
       <div class="camp"><span id="etTitlu">Etichete</span><div class="seg" role="group" aria-labelledby="etTitlu">${Object.entries(ETICHETE).map(([k, v]) => `<button type="button" class="e-${k}" data-act="ev-et" data-v="${k}" aria-pressed="${etichete(ev).includes(k)}"><i class="bz bz-${k}"></i>${v}</button>`).join("")}</div></div>
       ${ev.tip !== "notite" && ev.tip !== "multe" ? `<label class="camp"><span>Punctaj maxim</span><input data-ek="max" inputmode="decimal" value="${ev.max ? fmt(ev.max) : ""}" placeholder="gol: scrii direct nota" autocomplete="off"><span class="ajutor">Dacă îl scrii, la elevi treci punctele, iar nota iese puncte × 10 / maxim.</span></label>` : ""}
@@ -6066,7 +6091,7 @@ function valoareDeCopiat(cl, ev, el) {
   if (ev.tip === "multe") return [...(n.lista || [])].sort(dupaData).map((it) => deTrecut(finala(it, ev))).filter((x) => x != null).join(" ");
   if (n.st === "absent") return "abs";
   const f = finala(n, ev);
-  return f != null ? String(deTrecut(f)) : "";
+  return f == null ? "" : eTeza(ev) ? fmtTeza(f) : String(deTrecut(f));
 }
 function tabelDeCopiat(cl, ev, els) {
   const randuri = els.map((el) => [el.nume, valoareDeCopiat(cl, ev, el)]);
@@ -6410,7 +6435,7 @@ function htmlRaport(R) {
     /* Nota finală, cu zecimale: doar când nu e aceeași cu nota din catalog și n-ai scris-o deja tu. */
     /* Punctele trecute singure la observații („−1 scriere”) nu se repetă: au rândul lor, mai sus. */
     const scrise = obsFaraPuncte(n).trim();
-    const fin = D.finala && x.f !== x.cat && !(D.obs && scrise.includes(fmt(x.f))) ? `nota finală: ${fmt(x.f)}` : "";
+    const fin = D.finala && x.f !== x.cat && !(D.obs && scrise.includes(fmt(x.f))) ? `${eTeza(x.ev) ? "nota la teză" : "nota finală"}: ${fmt(x.f)}` : "";
     /* La observații: întâi că nota nu se trece în catalog, apoi plusurile și minusurile, pe un rând,
        apoi nota finală, apoi ce ai scris (cerut pe 5 dec. 2026). */
     const obs = [D.obs && !x.conteaza && "nu se trece în catalog", D.obs && n.st === "nepredat" && !n.reex && "temă nepredată", o.puncte && `<span class="o-pl-rand">${o.puncte}</span>`, fin && `<span class="o-fin-obs">${fin}</span>`, D.obs && scrise && esc(scrise)].filter(Boolean);
@@ -6751,6 +6776,7 @@ function dataDinText(t, an) {
   return `${y}-${String(luna).padStart(2, "0")}-${String(zi).padStart(2, "0")}`;
 }
 function ghicesteTip(titlu) {
+  if (/(?<!\p{L})tez[aăe](?!\p{L})/iu.test(titlu)) return "teza";
   if (/lectur/i.test(titlu)) return "lectura";
   if (/eseu|text argumentativ/i.test(titlu)) return "eseu";
   if (/ascult/i.test(titlu)) return "ascultare";
@@ -8033,6 +8059,11 @@ document.addEventListener("input", (e) => {
       /* O evaluare nouă făcută TSU primește numele „TSU1”, „TSU2”… */
       if (ev.tip === "tsu" && (!ev.titlu.trim() || ev.titlu === "Evaluare nouă")) {
         ev.titlu = `TSU${cl.evaluari.filter((x) => x.tip === "tsu").length}`;
+        puneFmt(ev, "titlu", "");
+      }
+      /* Teza se numește „TEZĂ”, ca în capul coloanei (cu data alături); un titlu care începe deja cu „teză” rămâne. */
+      if (eTeza(ev) && !/^\s*tez[aăe]/i.test(ev.titlu)) {
+        ev.titlu = "TEZĂ";
         puneFmt(ev, "titlu", "");
       }
       /* „Mai multe note” n-are dată și trece la capăt: selecția merge după coloană. */
