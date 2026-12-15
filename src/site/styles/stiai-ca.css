@@ -140,8 +140,9 @@ a.stiai__sursa:hover {
 }
 
 /* =========================================================
-   Butoanele de sub bilete (bilete-vot.js): 👍 și 👎 cu numărul lor, iar la profesor
-   și ↻ (următorul). Mici și discrete, în culoarea hârtiei; apăsat, verde ori roșu.
+   Butoanele de sub bilete (bilete-vot.js): 👍 și 👎; la profesor, cu numărul lor
+   (mereu, chiar și 0) și cu ↻ (următorul). Mici și discrete, în culoarea hârtiei;
+   apăsat, verde ori roșu.
    ========================================================= */
 .vot {
   display: inline-flex;
@@ -182,7 +183,6 @@ a.stiai__sursa:hover {
   stroke-linejoin: round;
   transition: fill 0.15s ease, transform 0.3s ease;
 }
-.vot__n:empty { display: none; }
 .vot__b:hover { background: rgb(63 53 18 / 0.08); }
 .vot__b--sus:hover { color: #15803d; }
 .vot__b--jos:hover { color: #be123c; }
