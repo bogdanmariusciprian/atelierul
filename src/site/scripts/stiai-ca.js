@@ -7,6 +7,9 @@
 // Fără bază (rețea căzută), rămân faptele și citatele scrise în site.
 // Din 15 dec. 2026 (0134) sunt și 1000 de fapte din cărțile profesorului, cu
 // autorul, cartea și pagina; jos pe bilet: „sursa: Gh. Crăciun, p. 473”.
+// Din 15 dec. 2026 (0137), încă 1000 despre operele de bac: jos pe bilet și opera,
+// „„Moara cu noroc”, Ioan Slavici”, dacă textul n-o numește deja. Unele surse
+// (Mariana Badea, Emil Alexandrescu, „Eseul”…) nu se arată deloc: le oprește baza (0136).
 // =========================================================
 import { STIAI_CA } from "../../shared/scripts/stiai-ca-data.js";
 import { QUOTES } from "../../shared/scripts/news-data.js";
@@ -34,8 +37,18 @@ function panaLaUrmatoarea(acum = new Date()) {
   return Math.max(1000, urm - acum + 500);
 }
 
-/* de la atâtea caractere, scrisul de pe bilet se face puțin mai mic, ca să nu iasă prea lung */
+/* de la atâtea caractere, scrisul de pe bilet se face puțin mai mic, ca să nu iasă prea lung;
+   de la FOARTE_LUNG (sunt fapte de bac de până la ~190), încă puțin */
 const LUNG = 120;
+const FOARTE_LUNG = 160;
+
+/* la faptele despre operele de bac: opera și autorul, jos, pe un rând al lor.
+   Nu și când textul o numește deja („în „Testament”, Arghezi…”): ar fi de două ori. */
+function operaBilet(f) {
+  if (!f.opera || f.text.includes(`„${f.opera}”`)) return "";
+  const cine = f.opera_autor ? `, ${f.opera_autor}` : "";
+  return `<span class="stiai__opera">${esc(`„${f.opera}”${cine}`)}</span>`;
+}
 
 /* jos pe bilet, de unde e faptul: „sursa: DEX ↗” (cu legătură) ori „sursa: Gh. Crăciun, p. 473”.
    La cele din cărți, titlul cărții apare cu mausul deasupra (și îl citește cititorul de ecran);
@@ -68,11 +81,13 @@ export function renderStiaiCa() {
   const arata = () => {
     const f = fapt || STIAI_CA[faptulAcum()];
     const sursa = sursaBilet(f);
+    const opera = operaBilet(f);
     bilet.classList.toggle("stiai--lung", f.text.length > LUNG);
+    bilet.classList.toggle("stiai--foarte-lung", f.text.length > FOARTE_LUNG);
     bilet.innerHTML = `
       <p class="stiai__cap">Știai că…</p>
       <p class="stiai__text">${esc(f.text)}</p>
-      ${sursa || fapt ? `<div class="stiai__jos">${sursa}</div>` : ""}`;
+      ${opera || sursa || fapt ? `<div class="stiai__jos">${opera}${sursa}</div>` : ""}`;
     if (fapt) {
       // aparițiile (doar la profesor), apoi butoanele. `aparitii` poate lipsi câteva minute
       // după o urcare, cât browserul mai ține bilete-vot.js de dinainte: atunci, doar butoanele

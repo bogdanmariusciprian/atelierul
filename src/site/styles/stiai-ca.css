@@ -91,6 +91,13 @@
   text-decoration: none;
 }
 
+/* la faptele despre operele de bac: opera și autorul, pe un rând al lor, deasupra sursei */
+.stiai__opera {
+  flex-basis: 100%;
+  font: 600 0.74rem/1.2 var(--font-body, system-ui, sans-serif);
+  color: rgb(122 76 0 / 0.82);
+}
+
 a.stiai__sursa:hover {
   color: #3f3512;
   text-decoration: underline;
@@ -111,6 +118,7 @@ a.stiai__sursa:hover {
   font-size: 1.2rem;
   line-height: 1.1;
 }
+.stiai--foarte-lung .stiai__text { font-size: 1.12rem; }
 
 /* ecran lat (are loc lângă banner): bilețelul se lipește în colțul din dreapta sus, ieșind puțin peste margine */
 @media (min-width: 1240px) {
@@ -125,6 +133,7 @@ a.stiai__sursa:hover {
   .stiai__cap { font-size: 1.5rem; }
   .stiai__text { font-size: 1.26rem; }
   .stiai--lung .stiai__text { font-size: 1.16rem; }
+  .stiai--foarte-lung .stiai__text { font-size: 1.08rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
