@@ -464,7 +464,9 @@ th.adauga-ev { min-width: 120px; vertical-align: middle; }
 th.adauga-ev button { margin: 0 10px; }
 th.media, td.media { min-width: 70px; text-align: center; }
 thead th.media { padding: 0; font-size: 12px; color: var(--sters); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; text-align: center; }
-td.media { font-weight: 600; color: var(--cerneala); font-size: 13.5px; }
+/* Media: cu roșu, îngroșată și cu 2pt mai mare (cerut pe 15 dec. 2026, ca în catalog, unde mediile se scriu cu
+   roșu). Sub 5 o arată fundalul roz și punctul de lângă nume. */
+td.media { font-weight: 800; color: var(--rosu); font-size: calc(13.5px + 2pt); }
 /* Capul coloanei „Media”: un clic arată în dreapta statisticile mediilor (cerut pe 5 dec. 2026). */
 .med-b { position: absolute; inset: 0; display: block; width: auto; padding: 8px; border: 0; background: none; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
 .med-b:hover { color: var(--accent-tare); }
@@ -536,7 +538,7 @@ td.gol-dr { border-right: 0; }
    în subsolul ei, media clasei (7 dec. 2026). */
 .grila th.media, .grila td.media { position: sticky; right: 0; z-index: 2; box-shadow: inset 1px 0 0 var(--linie-tare); }
 .grila thead th.media, .grila tfoot td.media { z-index: 4; }
-.grila tfoot td.media { color: var(--accent-tare); font-weight: 600; font-size: 13px; }
+.grila tfoot td.media { color: var(--rosu); font-weight: 800; font-size: calc(13px + 2pt); }
 .med-b { display: flex; align-items: center; justify-content: center; }
 th.media.cu-sub5 .med-b { padding-bottom: 26px; }
 /* Media sub 5: pe roșu, ca notele sub 5; lângă nume, un punct roșu; în capul coloanei, câți sunt (7 dec. 2026). */
@@ -588,7 +590,7 @@ body.des td.c.tsu.trecuta .val { width: 24px; height: 24px; }
 body.des td.c .editor { font-size: 13.5px; }
 body.des td.c-txt .txt { font-size: 12.5px; }
 body.des .mk-verif { top: 3px; right: 3px; width: 6px; height: 6px; }
-body.des td.media { font-size: 13px; white-space: nowrap; padding: 0 6px; }
+body.des td.media { font-size: calc(13px + 2pt); white-space: nowrap; padding: 0 6px; }
 body.des td.media small { display: inline; margin: 0 0 0 5px; font-size: 10.5px; }
 body.des .grila .ev-b { padding: 5px 8px 4px; }
 body.des th.ev.cu-et .ev-b { padding-top: 11px; }
@@ -612,14 +614,16 @@ td.c .val { font-weight: 600; }
 /* Evaluarea cu subiect unic (TSU): notele ies în evidență, îngroșate, mai mari și înclinate (cerut pe 5 dec. 2026). */
 td.c.tsu .val { font-weight: 800; font-style: italic; font-size: 17.5px; }
 td.c.tsu.trecuta .val { width: 31px; height: 31px; font-weight: 800; }
-/* TEZĂ (15 dec. 2026): titlul cu majuscule, roșu, în capul coloanei și în lista „Fel”; nota apare cu
-   zecimale (6,85), iar în medie intră rotunjită, ca în catalog (7). Trecută în catalog, cercul se lungește
+/* TEZĂ (15 dec. 2026): titlul cu majuscule, roșu, în capul coloanei și în lista „Fel”; notele, tot cu roșu,
+   apar cu zecimale (6,85), iar în medie intră rotunjite, ca în catalog (7). Trecută în catalog, cercul se lungește
    cât nota; tăietura notei care nu se trece e mai culcată, ca să treacă peste toată nota. */
 th.ev.teza .ev-t, th.ev.teza .ev-b:hover .ev-t, th.ev.teza.col-sel .ev-t { color: var(--rosu); text-transform: uppercase; letter-spacing: .05em; font-weight: 800; }
 th.ev.teza .ev-b { cursor: pointer; }
 select option.opt-teza { color: var(--rosu); font-weight: 700; }
 select[data-ek="tip"]:has(option.opt-teza:checked) { color: var(--rosu); font-weight: 700; }
 select[data-ek="tip"]:has(option.opt-teza:checked) option:not(.opt-teza) { color: var(--cerneala); font-weight: 400; }
+td.c.teza:not(.nuse) .val { color: var(--rosu); }
+.grila tfoot td.teza { color: var(--rosu); font-weight: 600; }
 td.c.teza.trecuta .val { width: auto; min-width: 26px; padding: 0 6px; border-radius: 13px; }
 body.des td.c.teza.trecuta .val { width: auto; height: 20px; padding: 0 5px; border-radius: 10px; }
 td.c.teza.nuse .val::after { width: calc(100% + 10px); transform: translate(-50%, -50%) rotate(-28deg); }
@@ -3576,7 +3580,8 @@ function capEvaluare(cl, ev, c) {
   return `<th class="ev${ev.tip === "notite" ? " notite" : ""}${eTeza(ev) ? " teza" : ""}${S.ui.filtru?.ev === ev.id ? " filtrat" : ""}${et ? " cu-et" : ""}${bul ? " cu-bul" : ""}${lac ? " cu-lacat" : ""}${inchisa ? " sub-lacat" : ""}${c === S.ui.sel.c ? " col-sel" : ""}" scope="col" data-c="${c}"><button class="ev-b" type="button" data-ev="${ev.id}" title="${esc(ev.titlu)}${inchisa ? "\nCu lacăt: nu se schimbă." : ""}${et ? "\nEtichete: " + et : ""}${textSemne ? "\n" + esc(textSemne) : ""}\n\nClic: panoul evaluării · ${eTeza(ev) ? "teza stă lângă „Media” și nu se mută" : "trage: muți coloana"} · clic dreapta: observație cu semn">${benziEtichete(ev)}<span class="ev-t">${fmtCamp(ev, "titlu")}</span><span class="ev-d">${semne ? `<span class="semne-ev">${semne}</span>` : ""}${dn ? `<span class="ev-dn">note noi pe ${dataScurta(dn).slice(0, 5)}</span>` : esc(d) || "&nbsp;"}</span>${cat}</button>${lac}${bul}${manerColoana(c, ev.titlu)}</th>`;
 }
 function subsolEvaluare(cl, ev, c) {
-  const cs = c === S.ui.sel.c ? ' class="col-sel"' : "";
+  const k = [c === S.ui.sel.c && "col-sel", eTeza(ev) && "teza"].filter(Boolean).join(" ");
+  const cs = k ? ` class="${k}"` : "";
   if (ev.tip === "notite") return `<td data-c="${c}"${cs}></td>`;
   const s = statEvaluare(cl, ev);
   return `<td data-c="${c}"${cs} title="Media notelor la această evaluare">${s.media != null ? fmt(s.media) : ""}</td>`;
@@ -3766,7 +3771,7 @@ function panouAjutor() {
       <li><b>Lățimea coloanelor</b>: trage de marginea dreaptă a capului de coloană. La sfârșit (ori la un clic pe margine) alegi dacă textul se taie ori trece pe mai multe rânduri.</li>
       <li><b>Formatare, doar pentru tine</b>: <kbd>Ctrl</kbd>+<kbd>B</kbd> îngroașă, <kbd>Ctrl</kbd>+<kbd>I</kbd> înclină, <kbd>Ctrl</kbd>+<kbd>U</kbd> subliniază (încă o dată: înapoi). În observații, nume, titluri și notițe, ce ai selectat; pe o notă din tabel (ori cât o scrii), toată nota. În raport nu apare.</li>
       <li><b>TSU (evaluare cu subiect unic)</b>: la „+ Evaluare”, alegi felul „Evaluare cu subiect unic (TSU)”; primește singură numele TSU1, TSU2. Coloanele TSU stau mereu la capăt, înaintea tezelor, iar notele lor sunt mai mari, îngroșate și înclinate. Intră în medie ca orice notă.</li>
-      <li><b>TEZĂ</b>: în panoul evaluării, la „Fel”, alegi „TEZĂ” (scris cu roșu); coloana se numește singură „TEZĂ”, iar în capul ei vezi data. Tezele stau lipite de „Media”, în ordinea datelor, și nu se mută. Nota de la teză apare cu zecimale (6,85), dar în medie intră rotunjită, ca în catalog: cu 6, 6, 9 și teza 6,85, media e (6 + 6 + 9 + 7) : 4 = 7.</li>
+      <li><b>TEZĂ</b>: în panoul evaluării, la „Fel”, alegi „TEZĂ” (scris cu roșu); coloana se numește singură „TEZĂ”, iar în capul ei vezi data. Tezele stau lipite de „Media”, în ordinea datelor, și nu se mută. Nota de la teză apare cu roșu și cu zecimale (6,85), dar în medie intră rotunjită, ca în catalog: cu 6, 6, 9 și teza 6,85, media e (6 + 6 + 9 + 7) : 4 = 7.</li>
       <li><b>Numele elevilor</b>: clic pe capul coloanei „Elev”. În dreapta îi ai pe toți, de scris pe loc (<kbd>Enter</kbd> trece la următorul). Când schimbi un nume, tabelul se pune în ordine alfabetică, după regulile limbii române (a, ă, â … s, ș, t, ț): întâi numele de familie, apoi prenumele. Lângă fiecare nume alegi băiat ori fată, ca în raport să scrie „Elevul” ori „Eleva” (încă un clic îl lasă neales, și atunci scrie „Elevul(a)”). „Gata” păstrează pe loc și te duce înapoi în tabel. Numele îl poți schimba și din panoul unei note: clic pe numele de sus, scrii, apoi <kbd>Enter</kbd> te duce înapoi la notă.</li>
       <li><b>ReExaminare</b>: în panoul notei, la „+ Puncte doar pentru acest elev”, alegi „reExaminare” și scrii nota nouă. Ea ia locul notei de la evaluare (ce era înainte apare tăiat, nu se mai adună), iar punctele puse de acum încolo („+ Puncte la reExaminare”) se adaugă ori se scad din ea. Creionul o schimbă, × o scoate, cu punctele ei.</li>
       <li><b>Jurnalul schimbărilor</b> (Fișier → Jurnalul schimbărilor): fiecare schimbare din ultimele 30 de zile, cu ora („10:42 · 9B · Radu Ilie · U1: 6 → 8”). „Anulează doar asta” o întoarce fără să le atingă pe celelalte, chiar dacă e de acum o oră.</li>
@@ -9649,7 +9654,7 @@ function mesajCod(text, fel = "") {
   m.className = "lacat__mesaj" + (fel ? " " + fel : "");
   $("#codLacatCod").setAttribute("aria-invalid", text && !fel ? "true" : "false");
 }
-function arataIndiciu() {
+function arataIndiciuCod() {
   const p = $("#codLacatIndiciu");
   p.textContent = LC.inceput ? `Codul începe cu ${LC.inceput}. Dacă tot nu-ți amintești, alegi altul din Setări → Lăcățelele coloanelor → „Nu mai știi codul?”${L.are ? ", cu parola catalogului" : ""}.` : "Codul nou îl alegi din Setări → Lăcățelele coloanelor → „Nu mai știi codul?”.";
   p.hidden = false;
@@ -9757,11 +9762,11 @@ async function trimiteCodLacat() {
     catch (e) {
       if (!eRetea(e)) throw e;
       if (!LC.v) { mesajCod("Fără internet nu pot verifica codul. Încearcă după ce revine legătura."); return; }
-      if (await amprenta(cod, LC.v.s) !== LC.v.h) { gresit("Codul nu e bun."); arataIndiciu(); return; }
+      if (await amprenta(cod, LC.v.s) !== LC.v.h) { gresit("Codul nu e bun."); arataIndiciuCod(); return; }
       LC.deVerificat = cod;
       r = { ok: true, faraInternet: true };
     }
-    if (!r?.ok) { gresit(motivCod(r || {})); if (r?.motiv === "gresit") arataIndiciu(); return; }
+    if (!r?.ok) { gresit(motivCod(r || {})); if (r?.motiv === "gresit") arataIndiciuCod(); return; }
     if (!r.faraInternet) { LC.deVerificat = null; faAmprenta(cod).then((v) => { if (v) { LC.v = v; scrieLacate(); } }); }
     const lista = CD.lista, apoi = CD.apoi, inchideDupa = CD.inchideDupa;
     CD.apoi = null;
@@ -10093,7 +10098,7 @@ if (!VEZI) {
   for (const id of ["#codLacatCod", "#codLacatCod2"]) $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); trimiteCodLacat(); } });
   $("#codLacatOk").addEventListener("click", trimiteCodLacat);
   $("#codLacatRenunta").addEventListener("click", () => d.close());
-  $("#codLacatUitat").addEventListener("click", () => { const p = $("#codLacatIndiciu"); if (p.hidden) arataIndiciu(); else { p.hidden = true; $("#codLacatUitat").setAttribute("aria-expanded", "false"); } $("#codLacatCod").focus(); });
+  $("#codLacatUitat").addEventListener("click", () => { const p = $("#codLacatIndiciu"); if (p.hidden) arataIndiciuCod(); else { p.hidden = true; $("#codLacatUitat").setAttribute("aria-expanded", "false"); } $("#codLacatCod").focus(); });
   /* Setări: doar cifre în câmpurile codului; Enter apasă butonul plin al blocului. */
   $("#dialog").addEventListener("input", (e) => { if (e.target.matches?.("[data-cod-lacat]")) cifre(e.target); });
   $("#dialog").addEventListener("keydown", (e) => {
