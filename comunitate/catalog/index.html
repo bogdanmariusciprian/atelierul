@@ -1130,7 +1130,9 @@ table.tr-note td.st { font-size: 14px; }
 .sc-ed-pasi .opt input, .sc-ed .alegeri input { margin: 3px 0 0; accent-color: var(--accent); }
 .sc-ed-pasi .opt label.sc-ed-vezi { display: grid; gap: 4px; margin-top: 4px; cursor: default; }
 .sc-ed-vezi kbd { font-size: 10.5px; }
-.sc-ed-vezi select { padding: 5px 8px; border: 1px solid var(--linie-tare); border-radius: 8px; background: #fff; font: inherit; font-size: 13px; color: var(--cerneala); }
+/* Lista încape în coloana ei oricât de lungă ar fi alegerea cea mai lungă: într-o grilă, fără „min-width: 0”,
+   ar fi împins fereastra traseelor în lături (12 dec. 2026, când s-a adăugat a patra alegere). */
+.sc-ed-vezi select { padding: 5px 8px; border: 1px solid var(--linie-tare); border-radius: 8px; background: #fff; font: inherit; font-size: 13px; color: var(--cerneala); width: 100%; min-width: 0; }
 .sc-ed-mut { display: inline-flex; gap: 4px; }
 .sc-ed-mut button { width: 30px; height: 30px; border: 1px solid var(--linie); border-radius: 8px; background: #fff; font-size: 15px; line-height: 1; color: var(--cerneala); cursor: pointer; }
 .sc-ed-mut button:hover:not(:disabled), .sc-ed-mut button:focus-visible { border-color: var(--accent); color: var(--accent-tare); outline: none; }
@@ -1601,16 +1603,24 @@ const OPTIUNI_PAS = {
   cat: { sari: "Sari peste dacă nu mai e „de trecut”" },
   abs: {},
 };
-/* Pe pasul „Nota”: când primul Enter doar scrie și arată nota, iar al doilea merge mai departe
-   (cerut pe 8 dec. 2026, pentru punctaj). Lipsa alegerii = „punctaj”. */
+/* Pe pasul „Nota”: ce face Enter-ul. „punctaj” și „mereu”: primul Enter doar scrie și arată nota, al
+   doilea merge mai departe (cerut pe 8 dec. 2026, pentru punctaj). „trecand” (12 dec. 2026, pentru
+   „Nota și observații”): scrie, lasă nota mare la vedere și merge mai departe din același Enter, ca s-o
+   vezi cât scrii observațiile. „nu”: merge mai departe fără s-o arate. Lipsa alegerii = „punctaj”. */
 const VEZI_SC = {
-  punctaj: "Doar la punctaj (nota iese din puncte)",
-  mereu: "La orice notă",
-  nu: "Niciodată: un singur Enter",
+  punctaj: "La punctaj, o arată și așteaptă încă un Enter",
+  mereu: "O arată și așteaptă încă un Enter, la orice notă",
+  trecand: "O arată și merge mai departe",
+  nu: "Merge mai departe, fără s-o arate",
 };
+/* „Nota și observații” (cerut pe 12 dec. 2026): un Enter pe notă o scrie, o lasă la vedere și te duce în
+   observații; Enter acolo, la elevul următor. Stă separat, fiindcă îl pune și normalizeaza() la
+   traseele pe care le ai deja. */
+const traseuNotaObs = () => ({ id: "t-nota-obs", nume: "Nota și observații", pasi: [{ k: "nota", vezi: "trecand" }, { k: "obs" }], apoi: "elev", unde: "toti" });
 function traseeImplicite() {
   return [
     { id: "t-nota", nume: "Nota, apoi elevul următor", pasi: [{ k: "nota" }], apoi: "elev", unde: "toti" },
+    traseuNotaObs(),
     { id: "t-obs-nota", nume: "Observații, nota, elevul următor", pasi: [{ k: "obs" }, { k: "nota" }], apoi: "elev", unde: "toti" },
     { id: "t-nota-pct-obs", nume: "Nota, puncte, observații", pasi: [{ k: "nota" }, { k: "puncte" }, { k: "obs" }], apoi: "elev", unde: "toti" },
     { id: "t-elev", nume: "Elev cu elev: nota la fiecare evaluare", pasi: [{ k: "nota" }], apoi: "ev", unde: "toti" },
@@ -2044,6 +2054,21 @@ const notaDirecta = (n, ev) => !!ev.max && n?.p == null && n?.v != null && n?.st
    puse deja; nu i se adună puncte (nici ale clasei, nici ale lui). */
 const notaNepredat = () => S.date?.setari?.notaNepredat ?? 4;
 const RE_NEPREDAT = /^(?:tn|nepredat[ăa]?|tem[ăa] nepredat[ăa]?)$/i;
+/* Punctele pe bucăți, adunate: „0,5+0,25+0,25+025+1” (cerut pe 12 dec. 2026, la o lucrare punctată).
+   DOAR CU „+”. Minusul rămâne text, ca „8 -1 orto” să fie în continuare nota 8 cu observația „-1 orto”,
+   nu 7: pe regula aceea stau deja toate cartoanele.
+   ÎNTR-O SUMĂ, UN NUMĂR CARE ÎNCEPE CU 0 ȘI N-ARE VIRGULĂ e o virgulă uitată: „025” se citește 0,25. Nimeni
+   nu scrie 25 ca „025”, iar socoteala ajunge la observații așa cum am citit-o, deci se vede pe loc.
+   Un „025” scris singur rămâne 25, cum era: regula e doar pentru sume, unde s-a și întâmplat.
+   Întoarce { total, text, rest } ori null. „text” e socoteala citită („0,5+0,25+…+1”), „rest” ce mai e
+   scris după ea, care merge la observații, ca la orice notă. */
+const RE_SUMA = /^(\d+(?:[.,]\d+)?(?:\s*\+\s*\d+(?:[.,]\d+)?)+)(?=\s|$)\s*(.*)$/;
+function sumaScrisa(s) {
+  const m = RE_SUMA.exec(String(s ?? "").trim());
+  if (!m) return null;
+  const bucati = m[1].split("+").map((b) => b.trim()).map((b) => (/^0\d+$/.test(b) ? `0,${b.slice(1)}` : b.replace(".", ",")));
+  return { total: r2(bucati.reduce((t, b) => t + nr(b), 0)), text: bucati.join("+"), rest: m[2].trim() };
+}
 /* Întoarce nota citită; „afara” = un număr nu e o notă (ori trece de punctajul maxim). */
 function citesteScris(brut, ev, { laImport = false } = {}) {
   if (brut == null) return null;
@@ -2068,6 +2093,31 @@ function citesteScris(brut, ev, { laImport = false } = {}) {
   const sag = [...s.matchAll(RE_SAGEATA)].at(-1);
   const inainte = sag ? s.slice(0, sag.index) : s;
   const dupa = sag ? s.slice(sag.index + sag[0].length) : "";
+  /* „0,5+0,25+…+1”: la punctaj, bucățile se adună (vezi sumaScrisa). Nu și la import: notele vechi din
+     Excel se citesc ca până acum, ca un import refăcut să nu dea altceva decât a dat prima dată.
+     Socoteala nu se pune aici la observații, ci o ține nota (n.suma); de acolo o scrie scrisLaObs, ca
+     la o îndreptare să poată pleca singură, cum pleacă „23 din 30 p.”.
+     Numele e „sumaPct”, nu „suma”: „suma” e deja, mai sus, adunarea punctelor date în plus ori în minus,
+     iar un nume local la fel ar fi ascuns-o pentru oricine mai scrie aici. */
+  const sumaPct = puncte && !laImport ? sumaScrisa(inainte) : null;
+  if (sumaPct) {
+    if (!inLimite(sumaPct.total)) { n.lam = deCe; n.afara = true; n.obs = s; n.peste = sumaPct.total; return n; }
+    n.p = sumaPct.total;
+    n.suma = sumaPct.text;
+    const peLanga = [sumaPct.rest];
+    if (sag) {
+      const gs = RE_NUMAR.exec(dupa);
+      if (gs) {
+        const y = nr(gs[0]);
+        if (!(y >= 1 && y <= 10)) { n.lam = "nota finală nu e între 1 și 10"; n.afara = true; n.obs = s; return n; }
+        n.fin = y;
+      }
+      peLanga.push(gs ? dupa.slice(0, gs.index) + dupa.slice(gs.index + gs[0].length) : dupa);
+    }
+    const restul = peLanga.map((x) => x.trim()).filter(Boolean).join(" ");
+    if (restul) n.obs = restul;
+    return n;
+  }
   const g = RE_NUMAR.exec(inainte);
   const gf = sag ? RE_NUMAR.exec(dupa) : null;
   /* Dacă e scris și altceva decât cifrele și săgeata, textul întreg merge la observații. */
@@ -2385,6 +2435,17 @@ function normalizeaza(d) {
       .map(({ vezi, ...p }) => (p.k === "nota" && vezi in VEZI_SC && vezi !== "punctaj" ? { ...p, vezi } : p));
     return { ...t, nume: String(t.nume || "Traseu"), pasi: pasi.length ? pasi : [{ k: "nota" }], apoi: t.apoi in APOI_SC ? t.apoi : "elev", unde: t.unde in UNDE_SC ? t.unde : "toti" };
   });
+  /* „Nota și observații” (12 dec. 2026) intră O SINGURĂ DATĂ și la traseele pe care le ai deja: cele de
+     la început se pun doar când nu e niciunul, deci altfel nu l-ai fi văzut. Semnul din setări ține minte
+     că s-a pus, ca un traseu șters de tine să nu revină la următoarea deschidere. Stă după cel de notă,
+     ca să fie lângă rudele lui. */
+  if (!d.setari.traseuNotaObs) {
+    if (!d.setari.trasee.some((t) => t.id === "t-nota-obs")) {
+      const dupa = d.setari.trasee.findIndex((t) => t.id === "t-nota");
+      d.setari.trasee.splice(dupa < 0 ? d.setari.trasee.length : dupa + 1, 0, traseuNotaObs());
+    }
+    d.setari.traseuNotaObs = 1;
+  }
   if (!d.setari.trasee.length) d.setari.trasee = traseeImplicite();
   if (!d.setari.trasee.some((t) => t.id === d.setari.traseu)) d.setari.traseu = d.setari.trasee[0].id;
   d.clase ||= [];
@@ -2784,7 +2845,7 @@ function randeazaGrila() {
       <tbody>${randuri}</tbody>
       <tfoot><tr><td class="nr"></td><th class="nume" scope="row"><button type="button" data-act="elevi-noi">+ Adaugă elevi</button></th>${subsol}${subsolMedie(st)}<td class="gol-dr"></td></tr></tfoot>
     </table></div>
-    <div class="indicii">Scrie nota și apasă <kbd>Enter</kbd> (treci la următorul elev) · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> observații și nota finală, în panou · <kbd>Tab</kbd> la dreapta · <kbd>Spațiu</kbd> ori dublu clic: trecută în catalog · dublu clic dreapta: nu se trece · <kbd>Del</kbd> șterge · <kbd>Ctrl</kbd>+<kbd>Z</kbd> anulează</div>`;
+    <div class="indicii">Scrie nota și apasă <kbd>Enter</kbd> (treci la următorul elev) · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> observații și nota finală, în panou · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> pe ecran mare, de la nota aceasta · <kbd>Tab</kbd> la dreapta · <kbd>Spațiu</kbd> ori dublu clic: trecută în catalog · dublu clic dreapta: nu se trece · <kbd>Del</kbd> șterge · <kbd>Ctrl</kbd>+<kbd>Z</kbd> anulează</div>`;
   }
   const des = document.body.classList.contains("des");
   $("#scena").innerHTML = `<div class="unelte"><h1>${fmtCamp(cl, "nume")}</h1><span class="info" id="infoClasa">${info}</span><span id="bandaFiltru">${bandaFiltru(cl)}</span>
@@ -3307,7 +3368,7 @@ function panouAjutor() {
       <li><b>Rânduri evidențiate</b>: clic pe numărul de ordine al elevului și rândul lui rămâne colorat, ca să nu-l pierzi din vedere, oricâți elevi alegi. Încă un clic îl lasă. Dublu clic pe număr: o observație despre elev, cu semnul ei (!, ? ori bifă), care stă lângă nume; la trecerea mouse-ului peste semn îi vezi textul, iar un clic pe el o deschide, ca s-o schimbi ori s-o ștergi.</li>
       <li><b>Bulina de observații</b> (colțul de jos al notei) se vede doar cât ții mouse-ul pe notă. Un clic pe ea și rămâne la vedere; încă un clic o ascunde iar. Bulina din colțul de jos al capului de coloană face asta deodată, la toate notele cu observații din coloană, și la cele pe care le scrii după aceea, până o oprești.</li>
       <li><b>În tabel</b> vezi doar nota de trecut în catalog (nota finală, rotunjită). Ce ai scris, nota finală și observațiile le vezi în panou. Celulele cu fundal gri au nota finală scrisă de mână.</li>
-      <li><b>Lucrări punctate</b>: scrii punctajul maxim la evaluare (de exemplu 30), apoi punctele; nota iese puncte × 10 / maxim. Cine n-are ce punctaj primi ia direct o notă: scrii <b>n4</b> (ori „nota 4”), în tabel, pe carton ori în panou, la „Notă evaluare”; ce scrii după ea („n4 a lucrat oral”) trece la observații, iar în panou scrie „fără punctaj”. Dacă scrii peste puncte, „4 din 30 p.” pleacă singur din observații.</li>
+      <li><b>Lucrări punctate</b>: scrii punctajul maxim la evaluare (de exemplu 30), apoi punctele; nota iese puncte × 10 / maxim. Punctele le poți scrie și pe bucăți, cu „+”: „0,5+0,25+0,25+1” se adună (2 puncte), iar socoteala trece la observații, cu totalul la coadă; dacă îndrepți suma, cea veche pleacă singură. Într-o sumă, „025” se citește 0,25 (o virgulă uitată). Minusul rămâne text: „8 -1 orto” e nota 8 cu observația „-1 orto”. Cine n-are ce punctaj primi ia direct o notă: scrii <b>n4</b> (ori „nota 4”), în tabel, pe carton ori în panou, la „Notă evaluare”; ce scrii după ea („n4 a lucrat oral”) trece la observații, iar în panou scrie „fără punctaj”. Dacă scrii peste puncte, „4 din 30 p.” pleacă singur din observații.</li>
       <li><b>Temă nepredată</b>: bifezi „Temă nepredată” în panou (sub chenarul notei) ori pe cartonul din „Scriu notele, pe ecran mare”, ori scrii <b>tn</b> în celulă, și elevul ia nota 4, la orice fel de evaluare, și la cele punctate. Nu i se adună puncte (nici cele date clasei), iar în panou, în bulă și în raport scrie „temă nepredată”. Debifată, nota pleacă. Cu mai mulți elevi aleși (<kbd>Ctrl</kbd>+clic), butonul mare „Temă nepredată la toți”, sus în panou, o pune deodată. Nota (4) o schimbi în Setări; cele puse deja rămân cum sunt. Lângă ea e și bifa „Absent la evaluare”.</li>
       <li><b>Catalogul</b>: <kbd>Spațiu</kbd> ori dublu clic pe o notă o marchează „trecută” (în cerc verde); dublu clic dreapta, „nu se trece” (tăiată). Încă o dată, revine cum era. În Panou vezi tot ce mai ai de trecut, cu nota rotunjită.</li>
       <li><b>Ascultări, activitate</b>: la o coloană cu felul „Mai multe note”, fiecare elev poate avea oricâte note, fiecare cu data și observațiile ei. În tabel scrii nota și apeși <kbd>Enter</kbd>; data și observațiile le schimbi în panou. Dublu clic (stânga ori dreapta) schimbă doar nota pe care dai clic. O coloană doar cu text: felul „Observații”.</li>
@@ -3322,7 +3383,7 @@ function panouAjutor() {
       <li><b>Copii automate</b>: baza site-ului face singură o copie în fiecare zi în care lucrezi (cum era catalogul înainte de prima schimbare) și una înainte de o schimbare mare. În Fișier → Copii de siguranță le alegi cu „Făcute de mine” ori „Automate”.</li>
       <li><b>Pe două calculatoare</b>: ce scrii pe unul apare pe celălalt în câteva clipe, cu nota schimbată luminată. Dacă s-a scris deodată pe amândouă, sus rămâne un aviz cu „Vezi cealaltă” și „Compară” (notele care diferă, cu „Pune-o pe aceea”).</li>
       <li><b>Trec în catalog, pe ecran mare</b>: din Panou, din panoul evaluării ori din „Despre clasă”. Un elev odată, cu numele și nota mari; <kbd>Spațiu</kbd> o face trecută și merge mai departe, <kbd>←</kbd> înapoi, <kbd>→</kbd> sare peste, <kbd>Esc</kbd> închide. Pe evaluări ori pe elevi (cu toate notele lui), o evaluare, o clasă ori tot.</li>
-      <li><b>Scriu notele, pe ecran mare</b>: din panoul evaluării, din panoul elevului ori din „Despre clasă”. Un elev odată, cu câmpurile în ordinea traseului ales: când se deschide cartonul, cursorul stă în primul pas, <kbd>Enter</kbd> te duce la următorul, iar după ultimul la elevul următor (ori la evaluarea următoare, ori iar la primul pas). <kbd>Shift</kbd>+<kbd>Enter</kbd>: pasul de dinainte (în observații, rând nou); <kbd>PageDown</kbd> / <kbd>PageUp</kbd>: cartonul următor ori cel de dinainte; <kbd>Ctrl</kbd>+<kbd>Z</kbd> anulează. Cu „Schimbă traseul…” alegi pașii (nota, observații, puncte, nota finală, în catalog, absent) și ordinea lor, peste care sari când sunt deja scriși, fără care nu treci mai departe, unde se oprește (la toți, doar unde nu e încă notă, doar la cei care se văd în tabel, fără absenți) și ce mai vezi pe carton (media, celelalte note). Poți avea câte trasee vrei; stau în catalog, deci le ai pe ambele calculatoare. La puncte merge și scris direct: „-1 orto”. La punctaj, primul <kbd>Enter</kbd> pe notă o scrie și o arată mare (rotunjită, cu socoteala ei), al doilea merge mai departe; în traseu alegi dacă vrei asta doar la punctaj, la orice notă ori niciodată.</li>
+      <li><b>Scriu notele, pe ecran mare</b>: din panoul evaluării, din panoul elevului, din „Despre clasă” ori de pe o notă: din panoul ei ori cu <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> în tabel (și cât o scrii). De pe o notă, cartonul se deschide chiar pe ea, chiar dacă traseul ar fi sărit-o. Un elev odată, cu câmpurile în ordinea traseului ales: când se deschide cartonul, cursorul stă în primul pas, <kbd>Enter</kbd> te duce la următorul, iar după ultimul la elevul următor (ori la evaluarea următoare, ori iar la primul pas). <kbd>Shift</kbd>+<kbd>Enter</kbd>: pasul de dinainte (în observații, rând nou); <kbd>PageDown</kbd> / <kbd>PageUp</kbd>: cartonul următor ori cel de dinainte; <kbd>Ctrl</kbd>+<kbd>Z</kbd> anulează. Cu „Schimbă traseul…” alegi pașii (nota, observații, puncte, nota finală, în catalog, absent) și ordinea lor, peste care sari când sunt deja scriși, fără care nu treci mai departe, unde se oprește (la toți, doar unde nu e încă notă, doar la cei care se văd în tabel, fără absenți) și ce mai vezi pe carton (media, celelalte note). Poți avea câte trasee vrei; stau în catalog, deci le ai pe ambele calculatoare. La puncte merge și scris direct: „-1 orto”. La punctaj, primul <kbd>Enter</kbd> pe notă o scrie și o arată mare (rotunjită, cu socoteala ei), al doilea merge mai departe; în traseu alegi dacă vrei asta doar la punctaj, la orice notă, dacă vrei s-o arate și să meargă mai departe din același <kbd>Enter</kbd>, ori deloc. Traseul „Nota și observații” face chiar asta: <kbd>Enter</kbd> pe notă o scrie, o lasă la vedere și te duce în observații; <kbd>Enter</kbd> acolo, la elevul următor.</li>
       <li><b>Raport pentru câțiva elevi</b>: în lista numelor (clic pe capul „Elev”) bifezi elevii ori alegi „Media sub 5”, apoi „Raport PDF pentru N elevi”: un singur PDF, câte o pagină pe elev. Merge și cu notele alese în tabel („Raport PDF pentru cei N elevi”). În fereastra raportului, ◀ ▶ trec la alt elev, cu aceleași alegeri.</li>
       <li><b>Ce notă îi trebuie</b>: în panoul elevului, sub note, ce notă îi trebuie la următoarea ca media să ajungă la 5, 7 ori 9.</li>
       <li><b>Mai multe note deodată</b>: în panoul evaluării, „Notele sub 5”, „De verificat” ori „Elevii fără notă” le aleg dintr-un clic. Cu notele alese, sus în panou vezi cum stau (câte au notă, media, câte sub 5, fără notă), iar la „Pune la toți” ai butonul mare „Temă nepredată la toți”, câmpul „Aceeași notă la toți” (scrii ca în celulă: o notă, puncte, <b>n4</b>, <b>abs</b>, <b>tn</b>, și <kbd>Enter</kbd>), „Absenți toți” și, dacă e cazul, butoanele care scot „absent” ori „temă nepredată” de la toți. Mai jos pui deodată starea în catalog, puncte (cele puse deja apar deasupra, cu × care le scoate de la toate) ori o observație. La „Elevii aleși” vezi nota fiecăruia; × scoate un elev dintre cei aleși, iar „Alege altfel, din coloană” ia toată coloana, pe cei fără notă, notele sub 5, de verificat ori de trecut. „Șterge notele lor de aici” (ori <kbd>Del</kbd> în tabel) le șterge pe toate, cu „Anulează”. Totul se anulează cu <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</li>
@@ -3593,7 +3654,7 @@ function bazaDeScris(n, ev) {
   const v = ev.max ? n?.p : n?.v;
   /* La cele punctate se poate scrie și „n4”: nota 4, fără punctaj (deci câmp de text, nu doar de cifre). */
   const val = notaDirecta(n, ev) ? `n${fmt(n.v)}` : v != null ? fmt(v) : "";
-  return `<label class="rand-soc fin-scrie"><span>${ev.max ? `Puncte<span class="mic">din ${fmt(ev.max)}</span>` : "Notă evaluare"}</span><input data-k="baza" inputmode="${ev.max ? "text" : "decimal"}" autocomplete="off" spellcheck="false" value="${val}" aria-describedby="bazaAjutor"><span></span></label><span class="ajutor" id="bazaAjutor">${ev.max ? `Între 0 și ${fmt(ev.max)} puncte. Fără punctaj: <b>n4</b> pune nota 4.` : "Între 1 și 10."} <kbd>Enter</kbd> elevul următor · <kbd>Esc</kbd> înapoi în tabel</span>`;
+  return `<label class="rand-soc fin-scrie"><span>${ev.max ? `Puncte<span class="mic">din ${fmt(ev.max)}</span>` : "Notă evaluare"}</span><input data-k="baza" inputmode="${ev.max ? "text" : "decimal"}" autocomplete="off" spellcheck="false" value="${val}" aria-describedby="bazaAjutor"><span></span></label><span class="ajutor" id="bazaAjutor">${ev.max ? `Între 0 și ${fmt(ev.max)} puncte, ori o sumă: „0,5+0,25+1”. Fără punctaj: <b>n4</b> pune nota 4.` : "Între 1 și 10."} <kbd>Enter</kbd> elevul următor · <kbd>Esc</kbd> înapoi în tabel</span>`;
 }
 function deschideBaza() {
   const pb = $("#pBaza");
@@ -3648,24 +3709,31 @@ document.addEventListener("change", (e) => {
   puneStare(cl, ev, el, st, t.checked);
   $(`#panou [data-st="${st}"]`)?.focus();
 });
+/* „Scriu notele, pe ecran mare”, de la nota pe care stai (cerut pe 15 dec. 2026): până atunci butonul era
+   doar în panoul evaluării, al elevului și în „Despre clasă”, iar de pe o notă trebuia ales întâi altceva. */
+function deLaNotaPeEcranMare(ev, el) {
+  return `<div class="p-sec"><button class="btn" type="button" data-act="scriere" data-scop="nota">Scriu notele, pe ecran mare</button><p class="ajutor-sec">De la nota aceasta (${fmtCamp(el, "nume")}, „${fmtCamp(ev, "titlu")}”), pe traseul ales. Din tabel: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd>.</p></div>`;
+}
 function panouNota(cl, ev, el) {
   const n = nota(cl, ev.id, el.id);
   const cap = `<div class="p-cap"><div class="sus">${esc(TIPURI[ev.tip] || "Evaluare")}${dataEv(ev) ? " · " + fmtData(ev.data) : ""}</div><h2>${campBogat(`data-nk="${el.id}" data-un-rand aria-label="Numele elevului" title="Clic: schimbi numele elevului"`, el.nume, el.fmt?.nume)}</h2><p>${fmtCamp(ev, "titlu")}</p></div>`;
   if (ev.tip === "notite") {
     return `${cap}<div class="p-sec"><label class="camp"><span>Text</span>${campBogat('data-k="txt" aria-label="Text"', n?.txt, n?.fmt?.txt)}</label>
       ${n?.lam ? cutieLam(n) : ""}
-      <label class="camp"><span>Observații</span>${campBogat('data-k="obs" aria-label="Observații"', n?.obs, n?.fmt?.obs)}</label></div>`;
+      <label class="camp"><span>Observații</span>${campBogat('data-k="obs" aria-label="Observații"', n?.obs, n?.fmt?.obs)}</label></div>
+    ${deLaNotaPeEcranMare(ev, el)}`;
   }
-  if (ev.tip === "multe") return panouMulte(n, cap);
+  if (ev.tip === "multe") return panouMulte(n, cap, deLaNotaPeEcranMare(ev, el));
   return `${cap}
     <div class="p-sec">${rezumatNota(n, ev)}${stariNota(n)}</div>
     ${n?.lam ? cutieLam(n) : ""}
     <div class="p-sec"><h3>În catalog</h3>${seg("cat", CATALOG, n?.cat || "netrecuta", "s-")}</div>
+    ${deLaNotaPeEcranMare(ev, el)}
     <div class="p-sec"><button class="btn btn--pericol" type="button" data-act="nota-sterge"${notaEGoala(n) ? " disabled" : ""}>Șterge nota</button></div>`;
 }
 /* Panoul unei celule din „Mai multe note”: fiecare notă cu data, starea din catalog și observațiile
    ei (se scriu pe loc, data-gk); dedesubt, un rând pentru o notă nouă. */
-function panouMulte(n, cap) {
+function panouMulte(n, cap, ecranMare = "") {
   const l = [...(n?.lista || [])].sort(dupaData);
   const optCat = (ales) => Object.entries(CATALOG).map(([k, v]) => `<option value="${k}"${ales === k ? " selected" : ""}>${v}</option>`).join("");
   const rand = (it) => `<div class="nota-m" data-gid="${it.id}">
@@ -3689,6 +3757,7 @@ function panouMulte(n, cap) {
     </div>
     ${n?.lam ? cutieLam(n) : ""}
     ${n?.obs ? `<div class="p-sec"><label class="camp"><span>Observații (de la nota de dinainte)</span>${campBogat('data-k="obs" aria-label="Observații (de la nota de dinainte)"', n.obs, n.fmt?.obs)}</label></div>` : ""}
+    ${ecranMare}
     <div class="p-sec"><button class="btn btn--pericol" type="button" data-act="nota-sterge"${notaEGoala(n) ? " disabled" : ""}>Șterge toate notele</button></div>`;
 }
 function cutieLam(n) {
@@ -4110,8 +4179,10 @@ const traseul = () => S.date.setari.trasee.find((t) => t.id === S.date.setari.tr
 const modScriere = (t) => (t.apoi === "ev" ? "ev" : "elev");
 const DUPA_SC = { elev: "elevul următor", ev: "evaluarea următoare", ramai: "iar primul pas" };
 const rezumatTraseu = (t) => `${t.pasi.map((p) => PASI_SC[p.k]).join(" → ")} → ${DUPA_SC[t.apoi]}`;
-/* Primul Enter pe notă doar o scrie și o arată, al doilea merge mai departe. */
-const veziNota = (p, ev) => ev.tip !== "notite" && (p?.vezi === "mereu" || (!p?.vezi && !!ev.max));
+/* Enter pe notă o scrie și o arată mare (la „trecand” merge și mai departe din același Enter). */
+const veziNota = (p, ev) => ev.tip !== "notite" && (p?.vezi === "mereu" || p?.vezi === "trecand" || (!p?.vezi && !!ev.max));
+/* Al doilea Enter e cel care merge mai departe; la „trecand”, primul. */
+const asteaptaAlDoilea = (p) => p?.vezi !== "trecand";
 function seAplica(k, ev) {
   if (ev.tip === "notite") return k === "nota" || k === "obs";
   if (ev.tip === "multe") return k === "nota" || k === "obs" || k === "cat";
@@ -4199,12 +4270,22 @@ function deschideScriere(scop, { editor = false } = {}) {
   if (!els.length) { toast("Clasa nu are încă elevi."); return; }
   const t = traseul();
   const mod = modScriere(t);
+  /* „nota” (cerut pe 15 dec. 2026): din panoul unei note ori cu Ctrl+Shift+Enter în tabel, de la nota
+     pe care stai. Fără ea aleasă, n-are de unde porni. */
+  const deLaNota = scop === "nota";
+  if (deLaNota && (!evs[S.ui.sel.c] || !els[S.ui.sel.r])) { toast("Alege întâi o notă din tabel."); return; }
   let ev = evs[S.ui.sel.c] || evs[0];
   let el = els[S.ui.sel.r] || els[0];
-  /* Din panoul evaluării ori din „Despre clasă”, de la primul elev; din panoul elevului, de la el. */
-  if (scop !== "elev") el = els[0];
-  if (mod === "ev" && scop !== "ev") ev = evaluariSc(cl).find((e) => e.tip !== "notite") || evs[0];
-  if (!opritLa(cl, ev, el, t)) {
+  /* Din panoul evaluării ori din „Despre clasă”, de la primul elev; din panoul elevului, de la el; de pe
+     o notă, chiar de la ea: elevul ei și evaluarea ei. */
+  if (!deLaNota) {
+    if (scop !== "elev") el = els[0];
+    if (mod === "ev" && scop !== "ev") ev = evaluariSc(cl).find((e) => e.tip !== "notite") || evs[0];
+  }
+  /* DE PE O NOTĂ, CARTONUL NU SARE PESTE EA, chiar dacă traseul ar sări-o (de pildă „Doar unde nu e încă
+     notă”, iar ea are deja): ai ales-o tu, deci pe ea vrei s-o vezi mare. De acolo, Enter merge pe traseu,
+     cu regulile lui. */
+  if (!deLaNota && !opritLa(cl, ev, el, t)) {
     const u = vecinScriere(cl, ev, el, t, 1);
     if (u) ({ ev, el } = u);
     else toast(t.unde === "fara" ? (mod === "ev" ? `${el.nume} are deja note la toate evaluările de aici.` : `La „${ev.titlu}” toți elevii au deja notă.`) : "Traseul nu are unde să se oprească de aici încolo; ești pe primul carton.");
@@ -4257,8 +4338,8 @@ function pasHtml(p, nr, cl, ev, el) {
   switch (p.k) {
     case "nota": {
       const et = ev.tip === "notite" ? "Textul din coloană" : ev.tip === "multe" ? "Nota nouă" : ev.max ? `Punctele (din ${fmt(ev.max)})` : "Nota";
-      const aj = ev.tip === "notite" ? "Ce apare în celula elevului." : ev.tip === "multe" ? "Se adaugă la notele lui, cu data de azi. După notă poți scrie și ce a fost („8 ascultare”)." : `„abs”: absent · „7 -> 9”: nota, apoi nota finală · ce mai scrii lângă notă („8 -1 orto”) trece la observații${ev.max ? ` · nota iese puncte × 10 / ${fmt(ev.max)} · <b>n4</b>: nota 4, fără punctaj` : ""} · <b>tn</b>: temă nepredată (nota ${fmt(notaNepredat())}).`;
-      const vezi = veziNota(p, ev) ? ` Primul <kbd>Enter</kbd> scrie și arată nota, al doilea merge mai departe.` : "";
+      const aj = ev.tip === "notite" ? "Ce apare în celula elevului." : ev.tip === "multe" ? "Se adaugă la notele lui, cu data de azi. După notă poți scrie și ce a fost („8 ascultare”)." : `„abs”: absent · „7 -> 9”: nota, apoi nota finală · ce mai scrii lângă notă („8 -1 orto”) trece la observații${ev.max ? ` · nota iese puncte × 10 / ${fmt(ev.max)} · „0,5+0,25+1”: punctele se adună, iar socoteala trece la observații · <b>n4</b>: nota 4, fără punctaj` : ""} · <b>tn</b>: temă nepredată (nota ${fmt(notaNepredat())}).`;
+      const vezi = !veziNota(p, ev) ? "" : asteaptaAlDoilea(p) ? ` Primul <kbd>Enter</kbd> scrie și arată nota, al doilea merge mai departe.` : ` <kbd>Enter</kbd> scrie nota, o lasă la vedere și merge mai departe.`;
       return `${cap(et, "scNota")}<input id="scNota" class="sc-nota${ev.tip === "notite" ? " text" : ""}${ev.tip !== "multe" ? clsStil(n) : ""}" data-sc-k="nota" value="${esc(scrisScurt(n, ev))}" autocomplete="off" spellcheck="false" aria-describedby="scNotaAj"><div class="sc-arat" id="scNotaArat" aria-live="polite" hidden></div>${ev.tip !== "notite" && ev.tip !== "multe" ? `<label class="sc-abs sc-tn"><input type="checkbox" id="scTn" data-sc-k="tn"${n?.st === "nepredat" ? " checked" : ""}><span>Temă nepredată: nota ${fmt(n?.st === "nepredat" ? n.v ?? notaNepredat() : notaNepredat())}</span></label>` : ""}<span class="sc-aj" id="scNotaAj">${aj}${vezi}</span>${gata}`;
     }
     case "obs": {
@@ -4445,7 +4526,7 @@ function sincronizeazaScriere() {
 }
 /* Nota tocmai scrisă, mare, sub câmp: rotunjită (cum intră în catalog), cu socoteala ei. Întoarce false
    dacă n-are ce arăta. */
-function arataNotaScriere() {
+function arataNotaScriere({ cuIndemn = true } = {}) {
   const z = $("#scNotaArat");
   const { cl, ev, el } = ctxScriere();
   if (!z || !el) return false;
@@ -4465,7 +4546,9 @@ function arataNotaScriere() {
     h = `<span class="sc-arat-et">Nota</span><b class="sc-arat-n ${clsNota(deTrecut(f))}">${deTrecut(f)}</b>${d.length ? `<span class="sc-arat-d">${d.join(" · ")}</span>` : ""}`;
   }
   if (!h) return false;
-  z.innerHTML = `${h}<span class="sc-arat-urm"><kbd>Enter</kbd> mai departe · ori scrie altceva în câmp</span>`;
+  /* Îndemnul „Enter mai departe” are rost doar când cursorul rămâne în câmpul notei. Când Enter-ul a mers
+     deja mai departe (la „trecand”), ar fi vorbit despre un câmp în care nu mai ești. */
+  z.innerHTML = `${h}${cuIndemn ? `<span class="sc-arat-urm"><kbd>Enter</kbd> mai departe · ori scrie altceva în câmp</span>` : ""}`;
   z.hidden = false;
   return true;
 }
@@ -4478,8 +4561,10 @@ function enterScriere(tinta) {
   if (k === "nota") {
     const r = scrieNotaScriere();
     if (r === "gresit") { tinta.select(); return; }
-    /* Primul Enter scrie și arată nota; al doilea (nimic nou de scris) merge mai departe. */
-    if (r === true && veziNota(p, ev)) { sincronizeazaScriere(); if (arataNotaScriere()) { tinta.select(); return; } }
+    /* Primul Enter scrie și arată nota; al doilea (nimic nou de scris) merge mai departe. La „trecand”,
+       nota rămâne la vedere sub câmp și se merge mai departe din același Enter: cutia ei nu se ascunde
+       decât când scrii iar în câmpul notei, deci o vezi cât scrii observațiile. */
+    if (r === true && veziNota(p, ev)) { sincronizeazaScriere(); if (arataNotaScriere({ cuIndemn: asteaptaAlDoilea(p) }) && asteaptaAlDoilea(p)) { tinta.select(); return; } }
   }
   if (k === "puncte") {
     if (tinta.id === "scMot") { $("#scPct")?.focus(); return; }
@@ -4591,7 +4676,7 @@ function editorTraseu(t) {
   const pasi = t.pasi.map((p, i) => {
     const o = OPTIUNI_PAS[p.k] || {};
     const bifa = (k) => (o[k] ? `<label><input type="checkbox" data-sc-ed="${k}"${p[k] ? " checked" : ""}><span>${o[k]}</span></label>` : "");
-    return `<li data-i="${i}"><span class="sc-nr" aria-hidden="true">${i + 1}</span><b>${PASI_SC[p.k]}</b><span class="sc-ed-mut"><button type="button" data-sc="pas-sus" aria-label="Mută „${PASI_SC[p.k]}” mai sus" title="Mai sus"${i === 0 ? " disabled" : ""}>↑</button><button type="button" data-sc="pas-jos" aria-label="Mută „${PASI_SC[p.k]}” mai jos" title="Mai jos"${i === t.pasi.length - 1 ? " disabled" : ""}>↓</button><button type="button" data-sc="pas-scoate" aria-label="Scoate pasul „${PASI_SC[p.k]}”" title="Scoate pasul"${t.pasi.length === 1 ? " disabled" : ""}>×</button></span>${o.sari || o.oblig ? `<span class="opt">${bifa("sari")}${bifa("oblig")}${p.k === "nota" ? `<label class="sc-ed-vezi"><span>Primul <kbd>Enter</kbd> scrie și arată nota, al doilea merge mai departe:</span><select data-sc-ed="vezi">${Object.entries(VEZI_SC).map(([v, x]) => `<option value="${v}"${(p.vezi || "punctaj") === v ? " selected" : ""}>${x}</option>`).join("")}</select></label>` : ""}</span>` : ""}</li>`;
+    return `<li data-i="${i}"><span class="sc-nr" aria-hidden="true">${i + 1}</span><b>${PASI_SC[p.k]}</b><span class="sc-ed-mut"><button type="button" data-sc="pas-sus" aria-label="Mută „${PASI_SC[p.k]}” mai sus" title="Mai sus"${i === 0 ? " disabled" : ""}>↑</button><button type="button" data-sc="pas-jos" aria-label="Mută „${PASI_SC[p.k]}” mai jos" title="Mai jos"${i === t.pasi.length - 1 ? " disabled" : ""}>↓</button><button type="button" data-sc="pas-scoate" aria-label="Scoate pasul „${PASI_SC[p.k]}”" title="Scoate pasul"${t.pasi.length === 1 ? " disabled" : ""}>×</button></span>${o.sari || o.oblig ? `<span class="opt">${bifa("sari")}${bifa("oblig")}${p.k === "nota" ? `<label class="sc-ed-vezi"><span><kbd>Enter</kbd> pe notă:</span><select data-sc-ed="vezi">${Object.entries(VEZI_SC).map(([v, x]) => `<option value="${v}"${(p.vezi || "punctaj") === v ? " selected" : ""}>${x}</option>`).join("")}</select></label>` : ""}</span>` : ""}</li>`;
   }).join("");
   const lipsa = Object.keys(PASI_SC).filter((k) => !t.pasi.some((p) => p.k === k));
   const radio = (nume, v, cur, et) => `<label><input type="radio" name="scEd-${nume}" value="${v}" data-sc-ed="${nume}"${cur === v ? " checked" : ""}><span>${et}</span></label>`;
@@ -4981,7 +5066,7 @@ function nepredatMulti(cl, ev, els) {
       const auto = scrisLaObs(scrisScurt(n, ev), ev, n);
       if (auto) n.obs = scoateDinObs(n.obs, auto);
       if (n.cat === "trecuta" && f != null && deTrecut(f) !== v) { n.cat = "verificat"; verif++; }
-      n.st = "nepredat"; n.v = v; n.p = null; n.fin = null; n.lam = null;
+      n.st = "nepredat"; n.v = v; n.p = null; n.fin = null; n.lam = null; delete n.suma;
       k++;
     }
   });
@@ -5342,6 +5427,9 @@ function pornesteEditarea(textInitial, stilInitial = null) {
   inp.addEventListener("keydown", (e) => {
     const kf = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && TASTE_FMT[e.code];
     if (kf) { e.preventDefault(); stil = comutaLitera(stil, kf); inp.className = "editor" + clsStil({ stil }); }
+    /* Ctrl+Shift+Enter cât scrii o notă: o scrie, apoi trece pe ecranul mare, de la ea (15 dec. 2026). Dacă
+       ce ai scris nu e o notă, rămâi în celulă (S.ui.editeaza se aprinde la loc) și nu se deschide nimic. */
+    else if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && e.shiftKey) { e.preventDefault(); termina(true); if (!S.ui.editeaza) deschideScriere("nota"); }
     else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); termina(true); laObservatii(); }
     else if (e.key === "Enter") { e.preventDefault(); termina(true, [e.shiftKey ? -1 : 1, 0]); }
     else if (e.key === "Tab") { e.preventDefault(); termina(true, [0, e.shiftKey ? -1 : 1]); }
@@ -5449,6 +5537,10 @@ function inapoiLaTabel(dr) {
    vede doar nota rotunjită: o notă cu zecimale, cum ai scris-o („6,50”, ca „-6,50”); la lucrările
    punctate, punctele („25 din 30 p.”). Notele întregi („7”), nu. */
 function scrisLaObs(t, ev, c) {
+  /* Punctele scrise ca sumă („0,5+0,25+…+1”, 12 dec. 2026) lasă socoteala întreagă, cu totalul la coadă:
+     „0,5+0,25+…+1 = 5,75 din 10 p.”. Fiindcă vine de aici, și nu e lipită de mână la observații, o
+     îndreptare a sumei o scoate pe cea veche, ca pe orice „23 din 30 p.”. */
+  if (ev.max && c?.p != null && c?.suma) return `${c.suma} = ${fmt(c.p)} din ${fmt(ev.max)} p.`;
   /* O notă fără punctaj („n4”), întreagă, nu lasă nimic; cu zecimale, „nota 4,50”. */
   if (ev.max) return c?.p != null ? `${fmt(c.p)} din ${fmt(ev.max)} p.` : notaDirecta(c, ev) && !Number.isInteger(r2(c.v)) ? `nota ${fmt(c.v)}` : "";
   return /\d[.,]\d/.test(t) ? t : "";
@@ -5463,13 +5555,18 @@ function puneScris(cl, ev, el, t, citita, stil = null) {
   const obsInainte = vechi ? scrisLaObs(scrisScurt(vechi, ev), ev, vechi) : "";
   const n = asiguraNota(cl, ev.id, el.id);
   n.v = citita.v; n.p = citita.p; n.fin = citita.fin; n.st = citita.st; n.lam = null;
+  /* Socoteala unei sume stă la notă cât timp punctele sunt ale ei; scrise altfel, pleacă. */
+  if (citita.suma) n.suma = citita.suma; else delete n.suma;
   if (stil != null) puneStil(n, stil);
-  const nou = citita.obs || scrisLaObs(t, ev, citita);
+  /* La o sumă, la observații merg și socoteala, și ce ai mai scris lângă ea; altfel, ca până acum: ori
+     textul de lângă notă, ori ce se trece singur („23 din 30 p.”). */
+  const nou = citita.suma ? [scrisLaObs(t, ev, citita), citita.obs].filter(Boolean).join(" · ") : citita.obs || scrisLaObs(t, ev, citita);
   n.obs = adaugaLaObs(obsInainte && obsInainte !== nou ? scoateDinObs(n.obs, obsInainte) : n.obs, nou);
   if (inCatalogInainte != null && deTrecut(finala(n, ev)) !== inCatalogInainte) { n.cat = "verificat"; return true; }
   return false;
 }
-const mesajAfara = (t, citita, ev) => (citita.fin === null && citita.lam?.startsWith("nota finală") ? `„${t}”: nota finală e între 1 și 10.` : citita.lam?.startsWith("punctajul") ? `Punctajul trece de maximul de ${fmt(ev.max)}.` : `„${t}”: nota e între 1 și 10.`);
+/* La o sumă care trece de maxim, mesajul spune și cât a ieșit: altfel nu vezi care bucată e de vină. */
+const mesajAfara = (t, citita, ev) => (citita.fin === null && citita.lam?.startsWith("nota finală") ? `„${t}”: nota finală e între 1 și 10.` : citita.lam?.startsWith("punctajul") ? (citita.peste != null ? `„${t}”: suma iese ${fmt(citita.peste)}, peste maximul de ${fmt(ev.max)}.` : `Punctajul trece de maximul de ${fmt(ev.max)}.`) : `„${t}”: nota e între 1 și 10.`);
 /* „Mai multe note”: nota nouă din ce ai scris („8”, „8 răspuns oral”, „tn”), cu data de azi; null dacă nu e o notă. */
 function notaNouaMulte(t, ev, stil = null) {
   const c = citesteScris(t, ev);
@@ -5500,7 +5597,7 @@ function scrieInCelula(cl, ev, el, text, { randare = true, stil = null } = {}) {
   }
   if (!t) {
     if (!vechi) return false;
-    fa(`Am șters nota lui ${el.nume}.`, () => { const n = asiguraNota(cl, ev.id, el.id); n.v = n.p = n.fin = null; n.st = null; n.puncte = []; delete n.reex; delete n.stil; curataNota(cl, ev.id, el.id); }, { toastAnulare: true, randare });
+    fa(`Am șters nota lui ${el.nume}.`, () => { const n = asiguraNota(cl, ev.id, el.id); n.v = n.p = n.fin = null; n.st = null; n.puncte = []; delete n.reex; delete n.stil; delete n.suma; curataNota(cl, ev.id, el.id); }, { toastAnulare: true, randare });
     return true;
   }
   const citita = citesteScris(t, ev);
@@ -5771,6 +5868,7 @@ function schimbaFelul(cl, ev, nou) {
       Object.assign(n, { lista: it ? [it] : [], v: null, p: null, fin: null, st: null, puncte: [], txt: null, obs: it ? "" : adaugaLaObs(n.obs, n.txt) });
       delete n.catInainte;
       delete n.stil;
+      delete n.suma;
     }
     ev.max = null;
     ev.aj = [];
@@ -7254,12 +7352,16 @@ document.addEventListener("input", (e) => {
       const scris = t.value.trim();
       const gol = scris === "";
       const direct = RE_NOTA_DIRECT.test(scris);
-      const v = gol ? null : nr(direct ? scris.replace(RE_NOTA_DIRECT, "") : scris);
+      /* Și aici punctele se pot scrie ca sumă („0,5+0,25+…+1”), ca pe carton și în tabel. Fără text după
+         ea: câmpul ăsta ține doar punctele, observațiile au câmpul lor chiar dedesubt. */
+      const sumaPct = ev.max && !direct ? sumaScrisa(scris) : null;
+      const v = gol ? null : sumaPct ? (sumaPct.rest ? null : sumaPct.total) : nr(direct ? scris.replace(RE_NOTA_DIRECT, "") : scris);
       const ok = gol || (v != null && (ev.max && !direct ? v >= 0 && v <= ev.max : v >= 1 && v <= 10));
       t.setAttribute("aria-invalid", String(!ok));
       if (!ok || gol) return;
       const n = asiguraNota(cl, ev.id, el.id);
       if (ev.max && !direct) { n.p = v; n.v = null; } else { n.v = v; n.p = null; }
+      if (sumaPct) n.suma = sumaPct.text; else delete n.suma;
       if (S.inCatalogLaFocus != null) n.cat = deTrecut(finala(n, ev)) !== S.inCatalogLaFocus ? "verificat" : "trecuta";
       const o = S.obsLaFocus;
       if (o) {
@@ -7477,6 +7579,9 @@ document.addEventListener("keydown", (e) => {
   else if (k === "ArrowRight") { e.preventDefault(); muta(0, 1); }
   else if (k === "ArrowLeft") { e.preventDefault(); muta(0, -1); }
   else if (k === "Tab") { e.preventDefault(); muta(0, e.shiftKey ? -1 : 1); }
+  /* Ctrl+Shift+Enter: „Scriu notele, pe ecran mare”, de la nota pe care stai (15 dec. 2026). Stă ÎNAINTEA
+     lui Ctrl+Enter, care altfel l-ar fi prins și pe el (nu se uită la Shift) și te-ar fi dus la observații. */
+  else if (k === "Enter" && (e.ctrlKey || e.metaKey) && e.shiftKey) { e.preventDefault(); deschideScriere("nota"); }
   else if (k === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); laObservatii(); }
   else if (k === "Enter" || k === "F2") { e.preventDefault(); pornesteEditarea(); }
   else if (k === "Delete" || k === "Backspace") { e.preventDefault(); if (S.ui.multi?.ids.length > 1) stergeMulti(); else stergeSel(); }
