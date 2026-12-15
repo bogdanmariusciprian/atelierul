@@ -942,6 +942,11 @@ td.c .val.st-u .cif, td.c .txt.st-u, .mare-nota .cifra.st-u, .nota-m .m-v.st-u, 
 .cip.plus { background: #eef8f1; border-color: #cde9d6; }
 .cip button { border: 0; background: none; width: 20px; height: 20px; border-radius: 50%; color: var(--sters); line-height: 1; }
 .cip button:hover { background: rgba(0, 0, 0, .07); color: var(--cerneala); }
+/* Fraudarea pe ecranul mare (16 dec. 2026): cipul ei, roșu; punctele, tăiate (nu se mai socotesc). */
+.cip.frauda { background: var(--rosu-fin); border-color: #f1b8bd; color: var(--rosu); font-weight: 700; }
+.cipuri.cu-frauda .cip:not(.frauda) { text-decoration: line-through; color: var(--sters-2); }
+.sc-frauda { color: var(--rosu); }
+#scPct[readonly] { color: var(--rosu); font-weight: 700; }
 .cutie-lam {
   border: 1px solid #f6c8a8; background: #fff4ec; border-radius: 9px; padding: 9px 11px; margin-bottom: 12px;
   color: #7a3410; font-size: 13px;
@@ -3863,7 +3868,7 @@ function panouAjutor() {
       <li><b>Zecimale</b>: la fiecare coloană cu note alegi cum se văd notele în tabel: întregi (7), cum le treci în catalog, ori cu două zecimale (6,85; 7,00). Alegi din panoul evaluării, la „Notele, în tabel”, ori din meniul de la marginea capului coloanei. E doar felul în care se văd: în medie și în catalog intră tot nota rotunjită (6,85 → 7), iar copiate, notele ies cum se văd. Tezele pornesc cu zecimale, celelalte coloane cu note întregi. Merge și la o coloană cu lacăt, fără cod: nu schimbă nicio notă.</li>
       <li><b>Numele elevilor</b>: clic pe capul coloanei „Elev”. În dreapta îi ai pe toți, de scris pe loc (<kbd>Enter</kbd> trece la următorul). Când schimbi un nume, tabelul se pune în ordine alfabetică, după regulile limbii române (a, ă, â … s, ș, t, ț): întâi numele de familie, apoi prenumele. Lângă fiecare nume alegi băiat ori fată, ca în raport să scrie „Elevul” ori „Eleva” (încă un clic îl lasă neales, și atunci scrie „Elevul(a)”). „Gata” păstrează pe loc și te duce înapoi în tabel. Numele îl poți schimba și din panoul unei note: clic pe numele de sus, scrii, apoi <kbd>Enter</kbd> te duce înapoi la notă.</li>
       <li><b>ReExaminare</b>: în panoul notei, la „+ Puncte doar pentru acest elev”, alegi „reExaminare” și scrii nota nouă. Ea ia locul notei de la evaluare (ce era înainte apare tăiat, nu se mai adună), iar punctele puse de acum încolo („+ Puncte la reExaminare”) se adaugă ori se scad din ea. Creionul o schimbă, × o scoate, cu punctele ei.</li>
-      <li><b>Fraudare</b>: în panoul notei, la „+ Puncte doar pentru acest elev”, alegi „fraudare” (scris cu roșu) și apeși „Adaugă”. Nota devine 1, oricât ar fi ieșit din notă ori din punctaj, iar la observații apare „7 → 1 (fraudare)”: nota de dinainte, cum se vede în tabel, săgeata și 1. Ce era înainte (nota, punctele, nota finală) apare tăiat, nu se mai socotește; dacă îndrepți nota de dinainte, se îndreaptă și la observații. × o scoate: nota revine, iar „7 → 1 (fraudare)” pleacă de la observații. Merge și la mai multe note alese deodată, din „Puncte la notele alese”.</li>
+      <li><b>Fraudare</b>: în panoul notei, la „+ Puncte doar pentru acest elev”, alegi „fraudare” (scris cu roșu) și apeși „Adaugă”. Nota devine 1, oricât ar fi ieșit din notă ori din punctaj, iar la observații apare „7 → 1 (fraudare)”: nota de dinainte, cum se vede în tabel, săgeata și 1. Ce era înainte (nota, punctele, nota finală) apare tăiat, nu se mai socotește; dacă îndrepți nota de dinainte, se îndreaptă și la observații. × o scoate: nota revine, iar „7 → 1 (fraudare)” pleacă de la observații. Merge și la mai multe note alese deodată, din „Puncte la notele alese”, și pe ecranul mare, la pasul „Puncte în plus ori în minus”: alegi „fraudare” din listă ori o scrii în câmp („fraudare”, „fraud”), apoi <kbd>Enter</kbd>.</li>
       <li><b>Jurnalul schimbărilor</b> (Fișier → Jurnalul schimbărilor): fiecare schimbare din ultimele 30 de zile, cu ora („10:42 · 9B · Radu Ilie · U1: 6 → 8”). „Anulează doar asta” o întoarce fără să le atingă pe celelalte, chiar dacă e de acum o oră.</li>
       <li><b>Salvarea</b>: sus scrie unde e salvat și de când („Salvat în cont · acum 3 s”); cât se trimite, punctul pulsează. Un clic acolo arată ce e în acest browser și ce e în cont, când s-a făcut ultima copie de siguranță („Fă o copie acum”) și, dacă n-a mers, de ce, cu „Încearcă acum”.</li>
       <li><b>Copii automate</b>: baza site-ului face singură o copie în fiecare zi în care lucrezi (cum era catalogul înainte de prima schimbare) și una înainte de o schimbare mare. În Fișier → Copii de siguranță le alegi cu „Făcute de mine” ori „Automate”.</li>
@@ -4728,7 +4733,7 @@ function eScris(k, cl, ev, el) {
   switch (k) {
     case "nota": return ev.tip === "multe" ? !!x : areNota(cl, ev, el);
     case "obs": return !!(ev.tip === "multe" && !x ? S.scriere?.obsNoua?.t : x?.obs)?.trim();
-    case "puncte": return !!(n?.puncte?.length || n?.reex?.puncte?.length);
+    case "puncte": return !!(n?.puncte?.length || n?.reex?.puncte?.length || n?.frauda);
     case "fin": return n?.fin != null;
     case "cat": return !!x && (x.cat || "netrecuta") !== "netrecuta";
     case "abs": return n?.st === "absent";
@@ -4846,9 +4851,9 @@ function cartonScriere(cl, ev, el, t) {
 const etObsSc = (ev, x) => (ev.tip !== "multe" ? "Observații" : x ? `Observații la nota ${fmt(x.v)} (cea nouă)` : "Observații la nota nouă");
 function cipuriPunctesc(n, ev) {
   const lista = n?.reex ? n.reex.puncte : n?.puncte || [];
-  const c = [...(n?.reex ? [] : ev.aj || []).map((a) => `<span class="cip ${a.d < 0 ? "minus" : "plus"}" title="Dat la toată clasa (îl schimbi din panoul evaluării)">${esc(textPunct(a))} · toată clasa</span>`),
+  const c = [...(n?.frauda ? [`<span class="cip frauda">${esc(textFrauda(n, ev))}<button type="button" data-sc="frauda-sterge" aria-label="Scoate fraudarea" title="Scoate fraudarea: nota revine">×</button></span>`] : []), ...(n?.reex ? [] : ev.aj || []).map((a) => `<span class="cip ${a.d < 0 ? "minus" : "plus"}" title="Dat la toată clasa (îl schimbi din panoul evaluării)">${esc(textPunct(a))} · toată clasa</span>`),
     ...lista.map((a, i) => `<span class="cip ${a.d < 0 ? "minus" : "plus"}">${esc(textPunct(a))}<button type="button" data-sc="pct-sterge" data-i="${i}" aria-label="Scoate ${esc(textPunct(a))}" title="Scoate">×</button></span>`)];
-  return c.length ? `<div class="cipuri">${c.join("")}</div>` : "";
+  return c.length ? `<div class="cipuri${n?.frauda ? " cu-frauda" : ""}">${c.join("")}</div>` : "";
 }
 function pasHtml(p, nr, cl, ev, el) {
   const n = nota(cl, ev.id, el.id);
@@ -4871,7 +4876,7 @@ function pasHtml(p, nr, cl, ev, el) {
       const m = S.ui.ultimMotiv ?? S.date.setari.motive[0]?.cod ?? "";
       const top = topMotiveDes();
       const des = top.length ? `<div class="motive-des"><span>Folosite des:</span>${top.map(([ch]) => { const [d, mo] = ch.split("|"); const tx = textPunct({ d: Number(d), m: mo }); return `<button type="button" class="mini" data-sc="pct-rapid" data-d="${esc(d)}" data-m="${esc(mo)}" title="Pune ${esc(tx)}">${esc(tx)}</button>`; }).join("")}</div>` : "";
-      return `${cap(n?.reex ? "Puncte la reExaminare" : "Puncte în plus ori în minus", "scPct")}<div id="scPctLista">${cipuriPunctesc(n, ev)}</div><div class="sc-pct"><select id="scMot" class="sel-motive" aria-label="Motivul">${optiuniMotive(m)}</select><input id="scPct" data-sc-k="puncte" inputmode="text" autocomplete="off" spellcheck="false" placeholder="-1 ori -1 orto" aria-label="Cât, de exemplu -1, +0,5 ori -1 orto" aria-describedby="scPctAj"><button class="mini" type="button" data-sc="pct-adauga">Adaugă</button></div>${des}<span class="sc-aj" id="scPctAj"><kbd>Enter</kbd> adaugă (cu motivul ales ori cu începutul numelui lui: „-1 orto”, „+1 dezb”) · <kbd>Enter</kbd> pe câmpul gol: pasul următor</span>${gata}`;
+      return `${cap(n?.reex ? "Puncte la reExaminare" : "Puncte în plus ori în minus", "scPct")}<div id="scPctLista">${cipuriPunctesc(n, ev)}</div><div class="sc-pct"><select id="scMot" class="sel-motive" aria-label="Motivul">${optiuniMotive(m)}<option value="frauda" class="opt-frauda"${n?.frauda ? " hidden" : ""}>fraudare</option></select><input id="scPct" data-sc-k="puncte" inputmode="text" autocomplete="off" spellcheck="false" placeholder="-1 ori -1 orto" aria-label="Cât, de exemplu -1, +0,5 ori -1 orto" aria-describedby="scPctAj"><button class="mini" type="button" data-sc="pct-adauga">Adaugă</button></div>${des}<span class="sc-aj" id="scPctAj"><kbd>Enter</kbd> adaugă (cu motivul ales ori cu începutul numelui lui: „-1 orto”, „+1 dezb”) · <b class="sc-frauda">fraudare</b> (din listă ori scrisă): nota devine 1 · <kbd>Enter</kbd> pe câmpul gol: pasul următor</span>${gata}`;
     }
     case "fin": {
       const s = n ? socotita(n, ev) : null;
@@ -5043,6 +5048,15 @@ function sincronizeazaScriere() {
   if ($("#scCatAj")) $("#scCatAj").innerHTML = fara ? "Întâi nota." : "<kbd>←</kbd> <kbd>→</kbd> alegi";
   const pl = $("#scPctLista");
   if (pl) pl.innerHTML = cipuriPunctesc(n, ev);
+  const of = $('#scMot option[value="frauda"]');
+  if (of) {
+    of.hidden = !!n?.frauda;
+    if (n?.frauda && of.selected) {
+      $("#scMot").value = S.ui.ultimMotiv ?? S.date.setari.motive[0]?.cod ?? "";
+      const inp = $("#scPct");
+      if (inp?.readOnly) { inp.value = ""; inp.readOnly = false; }
+    }
+  }
   randeazaJosScriere();
 }
 /* Nota tocmai scrisă, mare, sub câmp: rotunjită (cum intră în catalog), cu socoteala ei. Întoarce false
@@ -5113,6 +5127,8 @@ function adaugaPunctScriere(dDat, mDat) {
   let d = dDat, m = mDat;
   if (d == null) {
     const s = (inp?.value || "").replace(/[−–]/g, "-").trim();
+    /* „fraudare”, aleasă din listă ori scrisă („fraudare”, „fraud”, „1 fraudare”): nota devine 1. */
+    if (sel?.value === "frauda" || /^(?:[-+]?\s*\d+(?:[.,]\d+)?\s*)?fraud/.test(faraDiacriticeSc(s))) { fraudaScriere(); return; }
     const g = /^([-+]?)\s*(\d+(?:[.,]\d+)?)\s*(.*)$/.exec(s);
     if (!g) { toast("Scrie cât, de exemplu -1, +0,5 ori -1 orto."); inp?.select(); return; }
     d = nr(g[2]);
@@ -5137,6 +5153,25 @@ function adaugaPunctScriere(dDat, mDat) {
   else if (n.fin != null) toast(`Am pus ${textPunct({ d, m })}, dar nota finală e scrisă de tine, așa că nu se adună.`, { anuleaza: true });
   if (inp) inp.value = "";
   if (sel) sel.value = m;
+  sincronizeazaScriere();
+}
+/* Fraudarea, de pe ecranul mare (16 dec. 2026): ca din panou, nota devine 1, cu „7 → 1 (fraudare)” la observații. */
+function fraudaScriere() {
+  const { cl, ev, el } = ctxScriere();
+  if (!el) return;
+  const inp = $("#scPct"), sel = $("#scMot");
+  const n0 = nota(cl, ev.id, el.id);
+  if (n0?.frauda) { toast("Are deja fraudare: nota e 1. O scoți cu × de lângă „fraudare”."); return; }
+  if (n0?.st === "absent") { toast("E trecut absent: fraudarea se pune la o lucrare."); return; }
+  if (n0?.st === "nepredat" && !n0.reex) { toast("Are temă nepredată: fraudarea se pune la o lucrare predată."); return; }
+  let verif = false;
+  fa("", () => {
+    const n = asiguraNota(cl, ev.id, el.id);
+    verif = schimbaPuncteElev(n, ev, () => puneFrauda(n, ev));
+  }, { randare: false });
+  toast(`Fraudare: ${el.nume} are nota 1. La observații: „${textFrauda(nota(cl, ev.id, el.id), ev)}”.${verif ? " Era trecută în catalog cu altă notă: e de verificat." : ""}`, { anuleaza: true });
+  if (inp) { inp.value = ""; inp.readOnly = false; inp.setAttribute("aria-label", "Cât, de exemplu -1, +0,5 ori -1 orto"); }
+  if (sel?.value === "frauda") sel.value = S.ui.ultimMotiv ?? S.date.setari.motive[0]?.cod ?? "";
   sincronizeazaScriere();
 }
 /* Plecarea de pe un carton: nota scrisă și neîncheiată se scrie; dacă e greșită, rămâi pe ea. */
@@ -5311,6 +5346,19 @@ $("#scriere").addEventListener("click", (e) => {
     case "urm": mergiScriere(1); return;
     case "pct-adauga": adaugaPunctScriere(); $("#scPct")?.focus(); return;
     case "pct-rapid": adaugaPunctScriere(Number(b.dataset.d), b.dataset.m); return;
+    case "frauda-sterge": {
+      let verif = false;
+      fa("", () => {
+        const n = nota(cl, ev.id, el.id);
+        if (n) verif = schimbaPuncteElev(n, ev, () => scoateFrauda(n));
+        curataNota(cl, ev.id, el.id);
+      }, { randare: false });
+      const f = finala(nota(cl, ev.id, el.id), ev);
+      toast(`Am scos fraudarea lui ${el.nume}.${f != null ? ` Nota e iar ${notaArata(f, ev)}.` : ""}${verif ? " Era trecută în catalog cu altă notă: e de verificat." : ""}`, { anuleaza: true });
+      sincronizeazaScriere();
+      $("#scPct")?.focus();
+      return;
+    }
     case "pct-sterge": {
       const i = Number(b.dataset.i);
       let verif = false;
@@ -5453,7 +5501,19 @@ $("#scriere").addEventListener("change", (e) => {
   if (!W) return;
   if (t.id === "scTraseu") { alegeTraseu(t.value); return; }
   if (t.closest("#scEd")) { schimbareEditor(t); return; }
-  if (t.id === "scMot") { S.ui.ultimMotiv = t.value; return; }
+  if (t.id === "scMot") {
+    /* „fraudare” n-are „cât”: în câmp stă 1, care nu se schimbă; nu rămâne nici motivul ales data viitoare. */
+    const fr = t.value === "frauda";
+    const inp = $("#scPct");
+    if (inp) {
+      if (fr) inp.value = "1";
+      else if (inp.readOnly) inp.value = "";
+      inp.readOnly = fr;
+      inp.setAttribute("aria-label", fr ? "Fraudare: nota devine 1" : "Cât, de exemplu -1, +0,5 ori -1 orto");
+    }
+    if (!fr) S.ui.ultimMotiv = t.value;
+    return;
+  }
   if (!el) return;
   const k = t.dataset.scK;
   if (k === "nota") { scrieNotaScriere(); sincronizeazaScriere(); return; }
