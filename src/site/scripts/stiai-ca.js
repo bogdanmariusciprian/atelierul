@@ -5,6 +5,8 @@
 // Faptele și citatele (unul la 4 ore) vin din bază, la fel pentru toți
 // (migrările 0128 și 0129); sub fiecare, butoanele din bilete-vot.js.
 // Fără bază (rețea căzută), rămân faptele și citatele scrise în site.
+// Din 15 dec. 2026 (0134) sunt și 1000 de fapte din cărțile profesorului, cu
+// autorul, cartea și pagina; jos pe bilet: „sursa: Gh. Crăciun, p. 473”.
 // =========================================================
 import { STIAI_CA } from "../../shared/scripts/stiai-ca-data.js";
 import { QUOTES } from "../../shared/scripts/news-data.js";
@@ -32,6 +34,23 @@ function panaLaUrmatoarea(acum = new Date()) {
   return Math.max(1000, urm - acum + 500);
 }
 
+/* de la atâtea caractere, scrisul de pe bilet se face puțin mai mic, ca să nu iasă prea lung */
+const LUNG = 120;
+
+/* jos pe bilet, de unde e faptul: „sursa: DEX ↗” (cu legătură) ori „sursa: Gh. Crăciun, p. 473”.
+   La cele din cărți, titlul cărții apare cu mausul deasupra (și îl citește cititorul de ecran);
+   la interpretări scrie „după …”: e lectura unui critic, nu un fapt. */
+function sursaBilet(f) {
+  if (!f.sursa) return "";
+  const pag = f.pagina ? `, p.\u00a0${f.pagina}` : "";   // „p.” și numărul, pe același rând
+  const cuvant = f.fel === "interpretare" ? "după" : "sursa:";
+  const scurt = `${cuvant} ${f.sursa}${pag}`;
+  if (f.link) return `<a class="stiai__sursa" href="${esc(f.link)}" target="_blank" rel="noopener">${esc(scurt)} ↗</a>`;
+  if (!f.carte || f.carte === f.sursa) return `<span class="stiai__sursa">${esc(scurt)}</span>`;
+  const carte = `${f.sursa}, „${f.carte}”${pag}`;
+  return `<span class="stiai__sursa" title="${esc(carte)}"><span aria-hidden="true">${esc(scurt)}</span><span class="stiai__ascuns">${esc(`${cuvant} ${carte}`)}</span></span>`;
+}
+
 export function renderStiaiCa() {
   const hero = document.querySelector(".page-hero");
   if (!hero || !STIAI_CA.length || hero.querySelector(".stiai")) return;
@@ -48,11 +67,8 @@ export function renderStiaiCa() {
   const bara = creeazaBara("stiai", (d) => { fapt = d; arata(); });
   const arata = () => {
     const f = fapt || STIAI_CA[faptulAcum()];
-    const sursa = f.sursa
-      ? f.link
-        ? `<a class="stiai__sursa" href="${esc(f.link)}" target="_blank" rel="noopener">sursa: ${esc(f.sursa)} ↗</a>`
-        : `<span class="stiai__sursa">sursa: ${esc(f.sursa)}</span>`
-      : "";
+    const sursa = sursaBilet(f);
+    bilet.classList.toggle("stiai--lung", f.text.length > LUNG);
     bilet.innerHTML = `
       <p class="stiai__cap">Știai că…</p>
       <p class="stiai__text">${esc(f.text)}</p>
