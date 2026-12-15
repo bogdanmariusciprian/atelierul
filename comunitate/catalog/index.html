@@ -2395,7 +2395,7 @@ function citesteScris(brut, ev, { laImport = false } = {}) {
   /* Dacă e scris și altceva decât cifrele și săgeata, textul întreg merge la observații. */
   const altceva = s.replace(RE_SAGEATA, " ").replace(/\d+(?:[.,]\d+)?/g, " ").replace(/\s+/g, "");
   /* „n4 temă nepredată”: la observații, doar „temă nepredată”. */
-  if (altceva && !/^copiat$/i.test(s)) n.obs = direct && !sag ? s.replace(/^\d+(?:[.,]\d+)?[\s,;:·]*/, "") || s : s;
+  if (altceva && !/^copiat$/i.test(s)) n.obs = direct && !sag ? s.replace(/^\d+(?:[.,]\d+)?[\s,;:·•]*/, "") || s : s;
   if (!g && !gf) return n;
   if (g && !gf && RE_DOAR_LUNA.test(inainte.slice(g.index + g[0].length))) {
     if (laImport) n.lam = "pare o dată, nu o notă";
@@ -2444,23 +2444,32 @@ function scrisDeSpus(n, ev) {
 /* Pune un text la observații, fără să-l dubleze și fără să șteargă ce era. */
 function adaugaLaObs(obs, text) {
   if (!text || (obs || "").includes(text)) return obs || "";
-  return obs ? `${text} · ${obs}` : text;
+  return obs ? `${text}${SEP_OBS}${obs}` : text;
 }
-/* Scoate din observații o bucată pusă singură („23 din 30 p.”), dacă stă acolo întreagă, între „ · ”. */
+/* Scoate din observații o bucată pusă singură („23 din 30 p.”), dacă stă acolo întreagă, între „ • ”. */
 function scoateDinObs(obs, text) {
   if (!text || !obs) return obs || "";
-  const l = obs.split(" · ");
+  const l = obs.split(RE_SEP_OBS);
   const i = l.indexOf(text);
   if (i < 0) return obs;
   l.splice(i, 1);
-  return l.join(" · ");
+  return l.join(SEP_OBS);
 }
 /* Punctele puse unui elev („−1 scriere”) se trec și la observațiile notei (cerut pe 15 dec. 2026: „nu i
    s-a pus la observații −1 scriere”): după ce s-a pus acolo singur din nota scrisă („0,5+…+1 = 7,75 din
    10 p.”, „23 din 30 p.”, „6,50”) și după punctele de dinainte, înaintea a ce ai scris tu. Scos punctul,
    pleacă și de la observații, dacă a rămas acolo întocmai. Formatarea ta (Ctrl+B…) rămâne pe bucățile ei.
    În raport punctele au rândul lor, așa că acolo nu se mai repetă la observații (obsFaraPuncte). */
-const SEP_OBS = " · ";
+/* Bucățile de la observații se despart cu „ • ” (până pe 16 dec. 2026, cu „ · ”; cerut atunci: „înlocuiește
+   la toate observațiile de la toate clasele «·» cu «•»”). La citire se recunosc amândouă, cât sunt de
+   aceeași lungime, iar normalizeaza schimbă „·” în „•” la observații (și în ce vine din copii vechi). */
+const SEP_OBS = " • ";
+const RE_SEP_OBS = / [·•] /;
+function bulinaLaObs(ob) {
+  if (!ob) return;
+  if (typeof ob.obs === "string" && ob.obs.includes("·")) ob.obs = ob.obs.replaceAll("·", "•");
+  if (typeof ob.fmt?.obs === "string" && ob.fmt.obs.includes("·")) ob.fmt.obs = ob.fmt.obs.replaceAll("·", "•");
+}
 const puncteToate = (n) => [...(n?.puncte || []), ...(n?.reex?.puncte || [])];
 /* Bucăți puse singure la observații: un număr („6,50”), „nota 4,50”, „23 din 30 p.”, o sumă cu totalul, un punct. */
 const RE_OBS_SINGUR = /^(?:\d+(?:[.,]\d+)?|nota \d+(?:,\d+)?|(?:\S+ = )?\d+(?:,\d+)? din \d+(?:,\d+)? p\.|[+−]\d+(?:,\d+)?(?: \S.*)?)$/;
@@ -2484,16 +2493,16 @@ function bucataLaObs(n, ev, t, tx = textPunct) {
   const o = n.obs || "";
   if (!o.trim()) { n.obs = t; puneFmt(n, "obs", ""); return; }
   const singure = new Set([scrisLaObs(scrisScurt(n, ev), ev, n), ...puncteToate(n).map(tx)].filter(Boolean));
-  const l = o.split(SEP_OBS);
+  const l = o.split(RE_SEP_OBS);
   let k = 0, p = 0;
   while (k < l.length && (singure.has(l[k].trim()) || RE_OBS_SINGUR.test(l[k].trim()) || RE_FRAUDA.test(l[k].trim()))) { p += l[k].length + SEP_OBS.length; k++; }
   if (k === 0) obsInsereaza(n, 0, t + SEP_OBS);
   else obsInsereaza(n, p - SEP_OBS.length, SEP_OBS + t);
 }
 function punctDinObs(n, a) { const t = textPunct(a); obsScoateBucata(n, (x) => x === t); }
-/* Scoate de la observații prima bucată (între „ · ”) care se potrivește, cu tot cu despărțitorul ei. */
+/* Scoate de la observații prima bucată (între „ • ”) care se potrivește, cu tot cu despărțitorul ei. */
 function obsScoateBucata(n, potrivita) {
-  const l = (n.obs || "").split(SEP_OBS);
+  const l = (n.obs || "").split(RE_SEP_OBS);
   const k = l.findIndex((x) => potrivita(x.trim()));
   if (k < 0) return;
   let p = 0;
@@ -2524,7 +2533,7 @@ function textFrauda(n, ev) {
   const de = finalaFaraFrauda(n, ev);
   return `${de != null ? `${notaArata(de, ev)} → ` : ""}1 (fraudare)`;
 }
-const areBucataFrauda = (n) => (n?.obs || "").split(SEP_OBS).some((x) => RE_FRAUDA.test(x.trim()));
+const areBucataFrauda = (n) => (n?.obs || "").split(RE_SEP_OBS).some((x) => RE_FRAUDA.test(x.trim()));
 function puneFrauda(n, ev) {
   if (n.frauda) return;
   const t = textFrauda(n, ev);
@@ -2542,7 +2551,7 @@ function scoateFrauda(n) {
 function potrivesteFrauda(n, ev) {
   if (!n?.frauda) return false;
   const t = textFrauda(n, ev);
-  const l = (n.obs || "").split(SEP_OBS);
+  const l = (n.obs || "").split(RE_SEP_OBS);
   const k = l.findIndex((x) => RE_FRAUDA.test(x.trim()));
   if (k < 0 || l[k].trim() === t) return false;
   let p = 0;
@@ -2560,7 +2569,7 @@ function obsInPanou(n) {
 function obsFaraPuncte(n) {
   const pct = new Set(puncteToate(n).map(textPunct));
   const o = n?.obs || "";
-  return pct.size ? o.split(SEP_OBS).filter((x) => !pct.has(x.trim())).join(SEP_OBS) : o;
+  return pct.size ? o.split(RE_SEP_OBS).filter((x) => !pct.has(x.trim())).join(SEP_OBS) : o;
 }
 
 /* ---------- salvarea ---------- */
@@ -2839,6 +2848,7 @@ function normalizeaza(d) {
     cl.elevi ||= []; cl.evaluari ||= []; cl.note ||= {}; cl.notite ||= [];
     for (const el of cl.elevi) {
       el.stare ||= "activ"; el.obs ||= "";
+      bulinaLaObs(el);
       if (el.gen !== "b" && el.gen !== "f") delete el.gen;
       if (Array.isArray(el.semne)) el.semne = el.semne.filter((x) => x?.id && typeof x.text === "string" && x.text.trim()).map((x) => ({ ...x, fel: x.fel in SEMNE ? x.fel : "atentie" }));
       if (!el.semne?.length) delete el.semne;
@@ -2879,6 +2889,7 @@ function normalizeaza(d) {
     }
     for (const m of Object.values(cl.note)) for (const n of Object.values(m)) {
       n.cat ||= "netrecuta"; n.obs ||= "";
+      bulinaLaObs(n);
       if (n.obsFix !== true) delete n.obsFix;
       curataFmt(n, ["obs", "txt"], true);
       n.puncte = (n.puncte || []).filter((a) => typeof a?.d === "number" && a.d !== 0);
@@ -2942,7 +2953,7 @@ function normalizeaza(d) {
       ev.aj = [];
       for (const n of Object.values(cl.note[ev.id] || {})) {
         n.lista = (n.lista || []).filter((it) => nr(it?.v) != null).map((it) => ({ ...it, id: it.id || id(), v: nr(it.v), data: it.data || null, obs: it.obs || "", cat: it.cat in CATALOG ? it.cat : "netrecuta" }));
-        for (const it of n.lista) curataFmt(it, ["obs"], true);
+        for (const it of n.lista) { bulinaLaObs(it); curataFmt(it, ["obs"], true); }
       }
     }
     /* Punctele puse înainte de 15 dec. 2026 nu erau și la observații: le pun o dată, ca pe cele noi
@@ -2954,7 +2965,7 @@ function normalizeaza(d) {
         if (ev.tip === "notite" || ev.tip === "multe") continue;
         for (const n of Object.values(cl.note[ev.id] || {})) {
           const are = new Map();
-          for (const x of (n.obs || "").split(SEP_OBS)) are.set(x.trim(), (are.get(x.trim()) || 0) + 1);
+          for (const x of (n.obs || "").split(RE_SEP_OBS)) are.set(x.trim(), (are.get(x.trim()) || 0) + 1);
           for (const a of puncteToate(n)) {
             const t = tx(a);
             if (are.get(t) > 0) are.set(t, are.get(t) - 1);
@@ -4369,9 +4380,9 @@ function panouElev(cl, el) {
       const pasi = [b != null && r2(b) !== c ? fmt(b) : null, f !== c && f !== r2(b) ? fmt(f) : null].filter(Boolean);
       dr = `${pasi.length ? `<span class="pasi">${pasi.join(" → ")} → </span>` : ""}${c}${n.cat === "trecuta" ? " ✓" : ""}`;
     }
-    const laObs = new Set((n?.obs || "").split(SEP_OBS).map((x) => x.trim()));
+    const laObs = new Set((n?.obs || "").split(RE_SEP_OBS).map((x) => x.trim()));
     const pl = (n?.reex ? [`reExaminare ${fmt(n.reex.v)}`, ...n.reex.puncte.map(textPunct)] : (n?.puncte || []).map(textPunct)).filter((t) => !laObs.has(t));
-    const sub = [esc(pl.join(", ")), n?.obs ? fmtCamp(n, "obs") : ""].filter(Boolean).join(" · ");
+    const sub = [esc(pl.join(", ")), n?.obs ? fmtCamp(n, "obs") : ""].filter(Boolean).join(SEP_OBS);
     return `<li${sub ? ' class="cu-obs"' : ""}><button type="button" data-salt-ev="${ev.id}">${fmtCamp(ev, "titlu")}${ev.data ? ` · ${fmtData(ev.data)}` : ""}</button><b>${dr}</b>${sub ? `<span class="obs-mica">${sub}</span>` : ""}</li>`;
   }).join("");
   const r = elevi(cl).findIndex((x) => x.id === el.id), tot = elevi(cl).length;
@@ -5844,18 +5855,18 @@ function catalogMulti(cl, ev, ids, stare) {
   if (!l.length) return;
   fa(mesajCatalog(l.length, stare), () => { for (const n of l) { n.cat = stare; delete n.catInainte; } }, { toastAnulare: true });
 }
-/* Observațiile unei note, pe bucăți: ce e între „; ”, între „ · ” (cum le pune aplicația una lângă alta,
-   „4 din 30 p. · a lipsit”; 8 dec. 2026) ori după un punct (., !, ?) urmat de spațiu.
+/* Observațiile unei note, pe bucăți: ce e între „; ”, între „ • ” (cum le pune aplicația una lângă alta,
+   „4 din 30 p. • a lipsit”; 8 dec. 2026; până pe 16 dec. 2026, „ · ”) ori după un punct (., !, ?) urmat de spațiu.
    de/la: unde stă bucata în text, fără despărțitor. */
 function segmenteObs(text) {
   text = String(text || "");
   const r = [];
   const pune = (de, la) => {
-    while (de < la && /[\s·]/.test(text[de])) de++;
-    while (la > de && /[\s;·]/.test(text[la - 1])) la--;
+    while (de < la && /[\s·•]/.test(text[de])) de++;
+    while (la > de && /[\s;·•]/.test(text[la - 1])) la--;
     if (la > de) r.push({ t: text.slice(de, la), de, la });
   };
-  const re = /\s+·\s+|(?<=[.!?;])\s+/g;
+  const re = /\s+[·•]\s+|(?<=[.!?;])\s+/g;
   let p = 0, x;
   while ((x = re.exec(text))) { pune(p, x.index); p = x.index + x[0].length; }
   pune(p, text.length);
@@ -5906,7 +5917,7 @@ function schimbaObsComuna(cl, ev, ids, vechi, text, fmtNou) {
         }
         let rez = lipeste([...taieBucati(b, 0, de), ...(text ? bucati(text, fmtNou) : []), ...taieBucati(b, la, obs.length)]);
         const tot = rez.map((x) => x[0]).join("");
-        const a = tot.length - tot.replace(/^[\s·]+/, "").length, z = tot.replace(/[\s;·]+$/, "").length;
+        const a = tot.length - tot.replace(/^[\s·•]+/, "").length, z = tot.replace(/[\s;·•]+$/, "").length;
         rez = taieBucati(rez, a, Math.max(a, z));
         n.obs = rez.map((x) => x[0]).join("");
         puneFmt(n, "obs", fmtDinBucati(rez));
@@ -6159,7 +6170,7 @@ function puneScris(cl, ev, el, t, citita, stil = null) {
   if (stil != null) puneStil(n, stil);
   /* La o sumă, la observații merg și socoteala, și ce ai mai scris lângă ea; altfel, ca până acum: ori
      textul de lângă notă, ori ce se trece singur („23 din 30 p.”). */
-  const nou = citita.suma ? [scrisLaObs(t, ev, citita), citita.obs].filter(Boolean).join(" · ") : citita.obs || scrisLaObs(t, ev, citita);
+  const nou = citita.suma ? [scrisLaObs(t, ev, citita), citita.obs].filter(Boolean).join(SEP_OBS) : citita.obs || scrisLaObs(t, ev, citita);
   n.obs = adaugaLaObs(obsInainte && obsInainte !== nou ? scoateDinObs(n.obs, obsInainte) : n.obs, nou);
   potrivesteFrauda(n, ev);
   if (inCatalogInainte != null && deTrecut(finala(n, ev)) !== inCatalogInainte) { n.cat = "verificat"; return true; }
