@@ -793,6 +793,13 @@ th.ev.col-sel .ev-t { color: var(--accent-tare); }
 .rand-soc .x { width: 24px; height: 24px; border: 0; border-radius: 50%; background: none; color: var(--sters); font-size: 16px; line-height: 1; }
 .rand-soc .x:hover { background: rgba(0, 0, 0, .07); color: var(--cerneala); }
 .rand-soc .x:focus-visible { outline: 2px solid var(--accent); }
+/* Fraudarea (16 dec. 2026): rândul ei, roșu; în liste, „fraudare” tot roșu; „cât” e 1 și nu se schimbă. */
+.rand-soc.frauda > span:first-child, .rand-soc.frauda > b { color: var(--rosu); font-weight: 700; }
+.rand-soc.frauda .cine { background: var(--rosu-fin); color: var(--rosu); }
+select option.opt-frauda { color: var(--rosu); font-weight: 700; }
+select.sel-motive:has(option.opt-frauda:checked) { color: var(--rosu); font-weight: 700; }
+select.sel-motive:has(option.opt-frauda:checked) option:not(.opt-frauda) { color: var(--cerneala); font-weight: 400; }
+#pctVal[readonly], #multiVal[readonly] { color: var(--rosu); font-weight: 700; }
 #pRanduri.nu-conteaza .rand-soc, #pBaza.nu-conteaza .rand-soc, #pReex.nu-conteaza .rand-soc { color: var(--sters-2); }
 #pRanduri.nu-conteaza .rand-soc > b, #pBaza.nu-conteaza .rand-soc > b, #pReex.nu-conteaza .rand-soc > b { text-decoration: line-through; font-weight: 400; }
 /* ReExaminarea (cerută pe 5 dec. 2026): nota nouă și, sub ea, punctele puse la ea. */
@@ -2154,7 +2161,7 @@ function asiguraNota(cl, evId, elId) {
   return (cl.note[evId][elId] ||= notaGoala());
 }
 function notaEGoala(n) {
-  return !n || (n.v == null && n.p == null && !n.st && !n.obs && !n.txt && !n.lam && n.fin == null && !n.puncte?.length && !n.lista?.length && !n.reex);
+  return !n || (n.v == null && n.p == null && !n.st && !n.obs && !n.txt && !n.lam && n.fin == null && !n.puncte?.length && !n.lista?.length && !n.reex && !n.frauda);
 }
 function curataNota(cl, evId, elId) {
   const n = nota(cl, evId, elId);
@@ -2183,10 +2190,14 @@ function socotita(n, ev) {
 }
 function finala(n, ev) {
   if (!n || ev.tip === "notite" || n.st === "absent") return null;
+  /* Fraudarea (16 dec. 2026): nota 1, oricât ar fi ieșit, chiar și peste nota finală scrisă de mână. */
+  if (n.frauda) return 1;
   /* Nota finală scrisă de tine în panou are ultimul cuvânt. */
   if (n.fin != null) return n.fin;
   return socotita(n, ev);
 }
+/* Nota cum ar fi fost fără fraudare: „nota inițială” din „7 → 1 (fraudare)”. */
+const finalaFaraFrauda = (n, ev) => (n?.frauda ? finala({ ...n, frauda: false }, ev) : finala(n, ev));
 /* „−1 ortografie”: un punct, de citit. */
 const textPunct = (a) => `${fmtSemn(a.d)}${a.m ? " " + numeMotiv(a.m) : ""}`;
 /* „5,50 +1 dezbatere (toată clasa) −1 ortografie”: de unde iese nota, pentru bula din tabel. */
@@ -2201,6 +2212,7 @@ function textSocoteala(n, ev) {
 function schimbaPuncteElev(n, ev, fn) {
   const c = n.cat === "trecuta" && finala(n, ev) != null ? deTrecut(finala(n, ev)) : null;
   fn();
+  potrivesteFrauda(n, ev);
   if (c != null && deTrecut(finala(n, ev)) !== c) { n.cat = "verificat"; return true; }
   return false;
 }
@@ -2210,6 +2222,7 @@ function schimbaPuncteClasa(cl, ev, fn) {
   const inainte = new Map();
   for (const [id, n] of Object.entries(cl.note[ev.id] || {})) if (n.cat === "trecuta" && finala(n, ev) != null) inainte.set(id, deTrecut(finala(n, ev)));
   fn();
+  for (const n of Object.values(cl.note[ev.id] || {})) potrivesteFrauda(n, ev);
   let k = 0;
   for (const [id, c] of inainte) {
     const n = cl.note[ev.id][id];
@@ -2459,21 +2472,24 @@ function obsTaie(n, de, la) {
   puneFmt(n, "obs", fmtDinBucati([...taieBucati(b, 0, de), ...taieBucati(b, la, o.length)]));
 }
 /* tx: cum se scrie punctul (la încărcarea datelor, cu motivele lor, nu cu cele de pe ecran). */
-function punctLaObs(n, ev, a, tx = textPunct) {
-  const t = tx(a);
+function punctLaObs(n, ev, a, tx = textPunct) { bucataLaObs(n, ev, tx(a), tx); }
+/* O bucată pusă singură la observații (un punct, „7 → 1 (fraudare)”): după cele puse deja singure, înaintea
+   a ce ai scris tu. */
+function bucataLaObs(n, ev, t, tx = textPunct) {
   const o = n.obs || "";
   if (!o.trim()) { n.obs = t; puneFmt(n, "obs", ""); return; }
   const singure = new Set([scrisLaObs(scrisScurt(n, ev), ev, n), ...puncteToate(n).map(tx)].filter(Boolean));
   const l = o.split(SEP_OBS);
   let k = 0, p = 0;
-  while (k < l.length && (singure.has(l[k].trim()) || RE_OBS_SINGUR.test(l[k].trim()))) { p += l[k].length + SEP_OBS.length; k++; }
+  while (k < l.length && (singure.has(l[k].trim()) || RE_OBS_SINGUR.test(l[k].trim()) || RE_FRAUDA.test(l[k].trim()))) { p += l[k].length + SEP_OBS.length; k++; }
   if (k === 0) obsInsereaza(n, 0, t + SEP_OBS);
   else obsInsereaza(n, p - SEP_OBS.length, SEP_OBS + t);
 }
-function punctDinObs(n, a) {
-  const t = textPunct(a);
+function punctDinObs(n, a) { const t = textPunct(a); obsScoateBucata(n, (x) => x === t); }
+/* Scoate de la observații prima bucată (între „ · ”) care se potrivește, cu tot cu despărțitorul ei. */
+function obsScoateBucata(n, potrivita) {
   const l = (n.obs || "").split(SEP_OBS);
-  const k = l.findIndex((x) => x.trim() === t);
+  const k = l.findIndex((x) => potrivita(x.trim()));
   if (k < 0) return;
   let p = 0;
   for (let i = 0; i < k; i++) p += l[i].length + SEP_OBS.length;
@@ -2492,6 +2508,48 @@ function scoatePunctElev(n, l, i) {
   if (!l || i < 0 || i >= l.length) return;
   const [a] = l.splice(i, 1);
   punctDinObs(n, a);
+}
+/* Fraudarea (cerută pe 16 dec. 2026: „Fraudarea transformă automat nota sau punctajul în nota 1 (unu), iar la
+   observații apare formatul: nota inițială → 1 (fraudare)”). n.frauda = true: nota e 1, oricât ar ieși din notă,
+   punctaj, puncte ori nota finală scrisă de mână (ele rămân, tăiate, și revin când scoți fraudarea, cu ×).
+   La observații, „7 → 1 (fraudare)”: nota de dinainte, cum se vede în tabel (cu zecimale, dacă așa e coloana);
+   fără notă înainte, doar „1 (fraudare)”. Îndreptată nota de dinainte, se îndreaptă și bucata. */
+const RE_FRAUDA = /^(?:\d+(?:,\d+)? → )?1 \(fraudare\)$/;
+function textFrauda(n, ev) {
+  const de = finalaFaraFrauda(n, ev);
+  return `${de != null ? `${notaArata(de, ev)} → ` : ""}1 (fraudare)`;
+}
+const areBucataFrauda = (n) => (n?.obs || "").split(SEP_OBS).some((x) => RE_FRAUDA.test(x.trim()));
+function puneFrauda(n, ev) {
+  if (n.frauda) return;
+  const t = textFrauda(n, ev);
+  n.frauda = true;
+  if (areBucataFrauda(n)) potrivesteFrauda(n, ev);
+  else bucataLaObs(n, ev, t);
+}
+function scoateFrauda(n) {
+  if (!n?.frauda) return;
+  delete n.frauda;
+  obsScoateBucata(n, (x) => RE_FRAUDA.test(x));
+}
+/* Bucata „7 → 1 (fraudare)” ține pasul cu nota de dinainte. Dacă ai scos-o ori ai schimbat-o tu, rămâne cum
+   ai lăsat-o. Întoarce true dacă s-a schimbat. */
+function potrivesteFrauda(n, ev) {
+  if (!n?.frauda) return false;
+  const t = textFrauda(n, ev);
+  const l = (n.obs || "").split(SEP_OBS);
+  const k = l.findIndex((x) => RE_FRAUDA.test(x.trim()));
+  if (k < 0 || l[k].trim() === t) return false;
+  let p = 0;
+  for (let i = 0; i < k; i++) p += l[i].length + SEP_OBS.length;
+  obsTaie(n, p, p + l[k].length);
+  obsInsereaza(n, p, t);
+  return true;
+}
+/* Observațiile din chenarul panoului, din nou, dacă nu scrii chiar în ele. */
+function obsInPanou(n) {
+  const po = $("#pObs");
+  if (po && !po.contains(document.activeElement)) po.innerHTML = obsDeCitit(n);
 }
 /* În raport, fără bucățile puse singure din puncte: acolo punctele au rândul lor. */
 function obsFaraPuncte(n) {
@@ -2794,7 +2852,7 @@ function normalizeaza(d) {
     if (Array.isArray(cl.fixati)) cl.fixati = cl.fixati.filter((x) => typeof x === "string" && (cl.elevi || []).some((e) => e.id === x));
     if (!cl.fixati?.length) delete cl.fixati;
     if (!cl.ordine?.length) delete cl.ordine;
-    for (const ev of cl.evaluari) { if (!latBuna(ev.lat)) delete ev.lat; if (ev.rup !== "rand") delete ev.rup; }
+    for (const ev of cl.evaluari) { if (!latBuna(ev.lat)) delete ev.lat; if (ev.rup !== "rand") delete ev.rup; if (typeof ev.zec !== "boolean") delete ev.zec; }
     for (const ev of cl.evaluari) { ev.creat ||= 0; ev.obs ||= ""; ev.titlu ||= ""; ev.tip ||= "evaluare"; ev.max ??= null; ev.data ??= null; ev.et = (ev.et || []).filter((k) => k in ETICHETE); ev.aj ||= []; curataFmt(ev, ["titlu", "obs"]); }
     for (const ev of cl.evaluari) {
       /* Câmpul „Observații” al evaluării s-a scos pe 5 dec. 2026 (sunt acum semnele din capul coloanei):
@@ -2824,6 +2882,7 @@ function normalizeaza(d) {
         if (Number.isFinite(v) && v >= 1 && v <= 10) n.reex = { v, puncte: (n.reex.puncte || []).filter((a) => typeof a?.d === "number" && a.d !== 0) };
         else delete n.reex;
       }
+      if (n.frauda !== true) delete n.frauda;
       for (const k of ["v", "p", "fin", "st", "txt", "lam"]) n[k] ??= null;
       /* „Note refăcute” s-a scos pe 5 dec. 2026 (refacerea se scrie acum cu nota finală, „4 → 7”).
          Notele vechi puse acolo trec la observații, ca să nu se piardă. Cele fără dată erau de la
@@ -3744,7 +3803,8 @@ function celula(cl, ev, el, r, c) {
       else cls.push(clsNota(deTrecut(f)));
       if (n.cat === "trecuta") cls.push("trecuta");
       if (n.fin != null) cls.push("de-mana");
-      if (n.fin != null) tip.push(b != null ? `Notă evaluare ${fmt(b)}, nota finală ${fmt(f)} (scrisă de tine)` : `Nota finală ${fmt(f)}`);
+      if (n.frauda) tip.push(textFrauda(n, ev));
+      else if (n.fin != null) tip.push(b != null ? `Notă evaluare ${fmt(b)}, nota finală ${fmt(f)} (scrisă de tine)` : `Nota finală ${fmt(f)}`);
       else if (n.st === "nepredat" && !n.reex) tip.push(`Temă nepredată: nota ${fmt(f)}`);
       else tip.push(textSocoteala(n, ev) ? `${textSocoteala(n, ev)} = ${fmt(f)}` : `Nota ${fmt(f)}`);
       if (ev.max && n.p != null) tip.push(`${fmt(n.p)} din ${fmt(ev.max)} puncte`);
@@ -3803,6 +3863,7 @@ function panouAjutor() {
       <li><b>Zecimale</b>: la fiecare coloană cu note alegi cum se văd notele în tabel: întregi (7), cum le treci în catalog, ori cu două zecimale (6,85; 7,00). Alegi din panoul evaluării, la „Notele, în tabel”, ori din meniul de la marginea capului coloanei. E doar felul în care se văd: în medie și în catalog intră tot nota rotunjită (6,85 → 7), iar copiate, notele ies cum se văd. Tezele pornesc cu zecimale, celelalte coloane cu note întregi. Merge și la o coloană cu lacăt, fără cod: nu schimbă nicio notă.</li>
       <li><b>Numele elevilor</b>: clic pe capul coloanei „Elev”. În dreapta îi ai pe toți, de scris pe loc (<kbd>Enter</kbd> trece la următorul). Când schimbi un nume, tabelul se pune în ordine alfabetică, după regulile limbii române (a, ă, â … s, ș, t, ț): întâi numele de familie, apoi prenumele. Lângă fiecare nume alegi băiat ori fată, ca în raport să scrie „Elevul” ori „Eleva” (încă un clic îl lasă neales, și atunci scrie „Elevul(a)”). „Gata” păstrează pe loc și te duce înapoi în tabel. Numele îl poți schimba și din panoul unei note: clic pe numele de sus, scrii, apoi <kbd>Enter</kbd> te duce înapoi la notă.</li>
       <li><b>ReExaminare</b>: în panoul notei, la „+ Puncte doar pentru acest elev”, alegi „reExaminare” și scrii nota nouă. Ea ia locul notei de la evaluare (ce era înainte apare tăiat, nu se mai adună), iar punctele puse de acum încolo („+ Puncte la reExaminare”) se adaugă ori se scad din ea. Creionul o schimbă, × o scoate, cu punctele ei.</li>
+      <li><b>Fraudare</b>: în panoul notei, la „+ Puncte doar pentru acest elev”, alegi „fraudare” (scris cu roșu) și apeși „Adaugă”. Nota devine 1, oricât ar fi ieșit din notă ori din punctaj, iar la observații apare „7 → 1 (fraudare)”: nota de dinainte, cum se vede în tabel, săgeata și 1. Ce era înainte (nota, punctele, nota finală) apare tăiat, nu se mai socotește; dacă îndrepți nota de dinainte, se îndreaptă și la observații. × o scoate: nota revine, iar „7 → 1 (fraudare)” pleacă de la observații. Merge și la mai multe note alese deodată, din „Puncte la notele alese”.</li>
       <li><b>Jurnalul schimbărilor</b> (Fișier → Jurnalul schimbărilor): fiecare schimbare din ultimele 30 de zile, cu ora („10:42 · 9B · Radu Ilie · U1: 6 → 8”). „Anulează doar asta” o întoarce fără să le atingă pe celelalte, chiar dacă e de acum o oră.</li>
       <li><b>Salvarea</b>: sus scrie unde e salvat și de când („Salvat în cont · acum 3 s”); cât se trimite, punctul pulsează. Un clic acolo arată ce e în acest browser și ce e în cont, când s-a făcut ultima copie de siguranță („Fă o copie acum”) și, dacă n-a mers, de ce, cu „Încearcă acum”.</li>
       <li><b>Copii automate</b>: baza site-ului face singură o copie în fiecare zi în care lucrezi (cum era catalogul înainte de prima schimbare) și una înainte de o schimbare mare. În Fișier → Copii de siguranță le alegi cu „Făcute de mine” ori „Automate”.</li>
@@ -3966,9 +4027,10 @@ function blocMare(n, ev) {
 function socoteala(n, ev) {
   if (ev.tip === "notite") return "";
   return `<div class="socoteala" id="pSoc"${faraSocoteala(n) ? " hidden" : ""}>
-    <div id="pBaza"${n?.fin != null || n?.reex ? ' class="nu-conteaza"' : ""}>${bazaDeCitit(n, ev)}</div>
-    <div id="pRanduri"${n?.fin != null || n?.reex ? ' class="nu-conteaza"' : ""} data-cheie="${esc(cheieRanduri(n, ev))}">${randuriSocoteala(n, ev)}</div>
-    <div id="pReex"${n?.fin != null ? ' class="nu-conteaza"' : ""} data-cheie="${esc(cheieReex(n))}">${blocReex(n)}</div>
+    <div id="pBaza"${n?.fin != null || n?.reex || n?.frauda ? ' class="nu-conteaza"' : ""}>${bazaDeCitit(n, ev)}</div>
+    <div id="pRanduri"${n?.fin != null || n?.reex || n?.frauda ? ' class="nu-conteaza"' : ""} data-cheie="${esc(cheieRanduri(n, ev))}">${randuriSocoteala(n, ev)}</div>
+    <div id="pReex"${n?.fin != null || n?.frauda ? ' class="nu-conteaza"' : ""} data-cheie="${esc(cheieReex(n))}">${blocReex(n)}</div>
+    <div id="pFrauda" data-cheie="${esc(cheieFrauda(n, ev))}">${blocFrauda(n, ev)}</div>
     <div id="pAdauga">${butonPunct(n)}</div>
     ${motiveDes(n, ev)}
   </div>`;
@@ -4037,13 +4099,22 @@ function deschideReex() {
   t.focus();
   t.select();
 }
+/* Fraudarea, în socoteală: „fraudare · în loc de 7 · 1”, cu × care o scoate (nota revine). */
+const cheieFrauda = (n, ev) => (n?.frauda ? textFrauda(n, ev) : "");
+function blocFrauda(n, ev) {
+  if (!n?.frauda) return "";
+  const de = finalaFaraFrauda(n, ev);
+  return `<div class="rand-soc frauda"><span>fraudare<span class="cine elev">${de != null ? `în loc de ${esc(notaArata(de, ev))}` : "fără notă înainte"}</span></span><b>1</b><button type="button" class="x" data-act="frauda-sterge" aria-label="Scoate fraudarea" title="Scoate fraudarea: nota revine">×</button></div>`;
+}
+/* „fraudare” în lista motivelor (16 dec. 2026), cu roșu: nu e un punct, nota devine 1. */
+const OPT_FRAUDA = `<option value="frauda" class="opt-frauda">fraudare</option>`;
 /* Rândul în care dai puncte doar acestui elev: motivul (cu semnul lui: ortografie −1, dezbatere +1) și cât. */
 function randPunctNou(n) {
   const m = S.ui.ultimMotiv ?? S.date.setari.motive[0]?.cod ?? "";
   const semn = motiv(m)?.semn ?? -1;
   /* „reExaminare” nu e un punct: e o notă nouă, cu punctele ei. Se pune o dată; apoi punctele merg la ea. */
   const reex = n?.reex ? "" : `<option value="reex">reExaminare</option>`;
-  return `<div class="pct-nou"><div class="rand-camp"><select id="pctMot" class="sel-motive" aria-label="Motivul">${optiuniMotive(m)}${reex}</select><input id="pctVal" value="${semn < 0 ? "-1" : "+1"}" inputmode="decimal" autocomplete="off" aria-label="Cât (de exemplu -1 ori +0,5)"><button class="mini" type="button" data-act="pct-adauga">Adaugă</button></div><span class="ajutor"><kbd>Enter</kbd> adaugă · <kbd>Esc</kbd> renunță</span></div>`;
+  return `<div class="pct-nou"><div class="rand-camp"><select id="pctMot" class="sel-motive" aria-label="Motivul">${optiuniMotive(m)}${reex}${n?.frauda ? "" : OPT_FRAUDA}</select><input id="pctVal" value="${semn < 0 ? "-1" : "+1"}" inputmode="decimal" autocomplete="off" aria-label="Cât (de exemplu -1 ori +0,5)"><button class="mini" type="button" data-act="pct-adauga">Adaugă</button></div><span class="ajutor"><kbd>Enter</kbd> adaugă · <kbd>Esc</kbd> renunță</span></div>`;
 }
 function notaSel() {
   const cl = clasa();
@@ -4827,8 +4898,8 @@ function infoScriere(cl, ev, el, t) {
     if (n?.st === "absent") s = "<b>absent</b>";
     else if (f == null) s = "Încă fără notă";
     else {
-      const soc = textSocoteala(n, ev);
-      s = `Acum: <b class="${clsNota(deTrecut(f))}">${deTrecut(f)}</b>${r2(f) !== deTrecut(f) ? ` (${fmt(f)})` : ""}${soc ? ` · ${esc(soc)}` : ""}${n.st === "nepredat" ? " · temă nepredată" : ""}${n.fin != null ? " · nota finală scrisă de tine" : ""} · ${esc((CATALOG[n.cat] || CATALOG.netrecuta).toLowerCase())}`;
+      const soc = n.frauda ? textFrauda(n, ev) : textSocoteala(n, ev);
+      s = `Acum: <b class="${clsNota(deTrecut(f))}">${deTrecut(f)}</b>${r2(f) !== deTrecut(f) ? ` (${fmt(f)})` : ""}${soc ? ` · ${esc(soc)}` : ""}${n.st === "nepredat" ? " · temă nepredată" : ""}${n.fin != null && !n.frauda ? " · nota finală scrisă de tine" : ""} · ${esc((CATALOG[n.cat] || CATALOG.netrecuta).toLowerCase())}`;
     }
   }
   const x = [];
@@ -4989,9 +5060,9 @@ function arataNotaScriere({ cuIndemn = true } = {}) {
     if (n.st === "nepredat" && !n.reex) d.push("temă nepredată");
     if (ev.max && n.p != null) d.push(`${fmt(n.p)} din ${fmt(ev.max)} p`);
     else if (notaDirecta(n, ev)) d.push("fără punctaj");
-    const soc = textSocoteala(n, ev);
+    const soc = n.frauda ? textFrauda(n, ev) : textSocoteala(n, ev);
     if (soc) d.push(esc(soc));
-    if (n.fin != null) d.push(`nota finală scrisă de tine: ${fmt(n.fin)}`);
+    if (n.fin != null && !n.frauda) d.push(`nota finală scrisă de tine: ${fmt(n.fin)}`);
     else if (r2(f) !== deTrecut(f)) d.push(`nota ${fmt(f)}`);
     h = `<span class="sc-arat-et">Nota</span><b class="sc-arat-n ${clsNota(deTrecut(f))}">${deTrecut(f)}</b>${d.length ? `<span class="sc-arat-d">${d.join(" · ")}</span>` : ""}`;
   }
@@ -5602,6 +5673,16 @@ function scoatePunctMulti(cl, ev, ids, d, mot) {
   });
   toast(`Am scos ${textPunct({ d, m: mot })} de la ${plural(tinte.length, "notă", "note")}.${verif ? ` ${plural(verif, "notă trecută", "note trecute")} în catalog ies acum altfel: sunt de verificat.` : ""}`, { anuleaza: true });
 }
+/* Fraudare la mai multe note alese deodată (16 dec. 2026): fiecare devine 1, cu „7 → 1 (fraudare)” la observații. */
+function fraudaMulti(cl, ev, alesi) {
+  const note = alesi.map((x) => nota(cl, ev.id, x.id)).filter((n) => n && baza(n, ev) != null && n.st !== "absent" && n.st !== "nepredat");
+  const tinte = note.filter((n) => !n.frauda);
+  if (!tinte.length) { toast(note.length ? "Notele alese au deja fraudare." : "Notele alese n-au încă notă: fraudarea se pune la o notă."); return; }
+  let verif = 0;
+  fa("", () => { for (const n of tinte) if (schimbaPuncteElev(n, ev, () => puneFrauda(n, ev))) verif++; });
+  const fara = alesi.length - tinte.length;
+  toast(`Fraudare: ${tinte.length === 1 ? "o notă a devenit 1" : `${plural(tinte.length, "notă", "note")} au devenit 1`}; la observații, nota de dinainte → 1 (fraudare).${fara ? ` ${fara === 1 ? "Una dintre notele alese a rămas cum era (fără notă, absent, temă nepredată ori deja cu fraudare)" : `${plural(fara, "notă aleasă", "note alese")} au rămas cum erau (fără notă, absent, temă nepredată ori deja cu fraudare)`}.` : ""}${verif ? ` ${plural(verif, "notă trecută", "note trecute")} în catalog ies acum altfel: sunt de verificat.` : ""}`, { anuleaza: true });
+}
 /* „Puncte la notele alese”: motivul și cât, o dată, pentru toate notele alese (7 dec. 2026); deasupra, cele
    puse deja la ele, cu × care le scoate de la toate (8 dec. 2026). */
 function puncteMulti(cl, ev, els) {
@@ -5612,7 +5693,7 @@ function puncteMulti(cl, ev, els) {
   const puse = puncteComune(cl, ev, els.map((el) => el.id));
   return `<div class="p-sec"><h3>Puncte la notele alese</h3>
       ${puse.length ? `<div class="cipuri">${puse.map((a) => `<span class="cip ${a.d < 0 ? "minus" : "plus"}">${esc(textPunct(a))}<small>${a.cate === k ? "la toate" : `la ${a.cate} din ${k}`}</small><button type="button" data-act="multi-pct-sterge" data-d="${a.d}" data-m="${esc(a.m || "")}" aria-label="Scoate ${esc(textPunct(a))} de la notele alese care îl au" title="Scoate de la ${a.cate === 1 ? "nota care îl are" : `cele ${a.cate} note care îl au`}">×</button></span>`).join("")}</div>` : ""}
-      <div class="rand-camp"><select id="multiMot" class="sel-motive" aria-label="Motivul">${optiuniMotive(m)}</select><input id="multiVal" value="${semn < 0 ? "-1" : "+1"}" inputmode="decimal" autocomplete="off" aria-label="Cât (de exemplu -1 ori +0,5)" style="width:64px"><button class="mini" type="button" data-act="multi-pct"${cu ? "" : " disabled"}>Adaugă la ${plural(cu, "notă", "note")}</button></div>
+      <div class="rand-camp"><select id="multiMot" class="sel-motive" aria-label="Motivul">${optiuniMotive(m)}${OPT_FRAUDA}</select><input id="multiVal" value="${semn < 0 ? "-1" : "+1"}" inputmode="decimal" autocomplete="off" aria-label="Cât (de exemplu -1 ori +0,5)" style="width:64px"><button class="mini" type="button" data-act="multi-pct"${cu ? "" : " disabled"}>Adaugă la ${plural(cu, "notă", "note")}</button></div>
       <span class="ajutor">Fiecare notă îl primește în socoteala ei, cu motivul.${cu < k ? ` ${k - cu === 1 ? "Elevul fără notă (ori cu temă nepredată) rămâne așa" : "Elevii fără notă (ori cu temă nepredată) rămân așa"}.` : ""} <kbd>Enter</kbd> adaugă.${puse.length ? " × scoate un punct de la toate notele alese care îl au." : ""}</span>
     </div>`;
 }
@@ -5933,15 +6014,17 @@ function actualizeazaPanouNota(n, ev) {
   const r = $("#pRanduri");
   const cheie = cheieRanduri(n, ev);
   if (r.dataset.cheie !== cheie) { r.innerHTML = randuriSocoteala(n, ev); r.dataset.cheie = cheie; }
-  r.classList.toggle("nu-conteaza", n?.fin != null || !!n?.reex);
+  r.classList.toggle("nu-conteaza", n?.fin != null || !!n?.reex || !!n?.frauda);
   /* Nota de la evaluare: o redesenez doar dacă s-a schimbat (ca să nu se piardă un clic pe creion). */
   const pb = $("#pBaza");
-  pb.classList.toggle("nu-conteaza", n?.fin != null || !!n?.reex);
+  pb.classList.toggle("nu-conteaza", n?.fin != null || !!n?.reex || !!n?.frauda);
   const px = $("#pReex");
   if (px) {
     if (px.dataset.cheie !== cheieReex(n) && !px.contains(document.activeElement)) { px.innerHTML = blocReex(n); px.dataset.cheie = cheieReex(n); }
-    px.classList.toggle("nu-conteaza", n?.fin != null);
+    px.classList.toggle("nu-conteaza", n?.fin != null || !!n?.frauda);
   }
+  const pz = $("#pFrauda");
+  if (pz && pz.dataset.cheie !== cheieFrauda(n, ev) && !pz.contains(document.activeElement)) { pz.innerHTML = blocFrauda(n, ev); pz.dataset.cheie = cheieFrauda(n, ev); }
   if ($("#pBazaRand") && $("#pBazaRand").dataset.cheie !== cheieBaza(n, ev)) pb.innerHTML = bazaDeCitit(n, ev);
   const cr = $('#pMare .creion[data-act="fin-scrie"]');
   if (cr) cr.hidden = n?.st === "absent";
@@ -6018,6 +6101,7 @@ function puneScris(cl, ev, el, t, citita, stil = null) {
      textul de lângă notă, ori ce se trece singur („23 din 30 p.”). */
   const nou = citita.suma ? [scrisLaObs(t, ev, citita), citita.obs].filter(Boolean).join(" · ") : citita.obs || scrisLaObs(t, ev, citita);
   n.obs = adaugaLaObs(obsInainte && obsInainte !== nou ? scoateDinObs(n.obs, obsInainte) : n.obs, nou);
+  potrivesteFrauda(n, ev);
   if (inCatalogInainte != null && deTrecut(finala(n, ev)) !== inCatalogInainte) { n.cat = "verificat"; return true; }
   return false;
 }
@@ -6054,7 +6138,7 @@ function scrieInCelula(cl, ev, el, text, { randare = true, stil = null } = {}) {
   }
   if (!t) {
     if (!vechi) return false;
-    fa(`Am șters nota lui ${el.nume}.`, () => { const n = asiguraNota(cl, ev.id, el.id); for (const a of puncteToate(n)) punctDinObs(n, a); n.v = n.p = n.fin = null; n.st = null; n.puncte = []; delete n.reex; delete n.stil; delete n.suma; curataNota(cl, ev.id, el.id); }, { toastAnulare: true, randare });
+    fa(`Am șters nota lui ${el.nume}.`, () => { const n = asiguraNota(cl, ev.id, el.id); for (const a of puncteToate(n)) punctDinObs(n, a); scoateFrauda(n); n.v = n.p = n.fin = null; n.st = null; n.puncte = []; delete n.reex; delete n.stil; delete n.suma; curataNota(cl, ev.id, el.id); }, { toastAnulare: true, randare });
     return true;
   }
   const citita = citesteScris(t, ev);
@@ -6067,7 +6151,8 @@ function scrieInCelula(cl, ev, el, text, { randare = true, stil = null } = {}) {
   let verif = false;
   fa("notă", () => { verif = puneScris(cl, ev, el, t, citita, stil); }, { randare });
   /* Cu reexaminare, nota de la evaluare nu se mai socotește: o spun, ca să nu pară că n-a mers. */
-  if (nota(cl, ev.id, el.id)?.reex) toast(`Am schimbat nota de la evaluare, dar ${el.nume} are reexaminare: în catalog rămâne nota ei (o schimbi din panou).`);
+  if (nota(cl, ev.id, el.id)?.frauda) toast(`Am schimbat nota de dinainte, dar ${el.nume} are fraudare: în catalog rămâne 1 (o scoți din panou, cu ×). La observații: „${textFrauda(nota(cl, ev.id, el.id), ev)}”.`);
+  else if (nota(cl, ev.id, el.id)?.reex) toast(`Am schimbat nota de la evaluare, dar ${el.nume} are reexaminare: în catalog rămâne nota ei (o schimbi din panou).`);
   else if (scrisInainte || verif) toast([scrisInainte ? `Am pus ${ev.max || citita.st === "nepredat" ? scrisDeSpus(nota(cl, ev.id, el.id), ev) : t} în loc de ${scrisInainte} la ${el.nume}.` : "", verif ? `În catalog era ${inCatalogInainte}: am pus nota la „de verificat”.` : ""].filter(Boolean).join(" "), { anuleaza: !!scrisInainte });
   return true;
 }
@@ -6466,7 +6551,7 @@ function htmlRaport(R) {
     const b = baza(n, x.ev);
     const start = b == null ? "" : `<span class="o-baza">${n.reex ? `la evaluare ${fmt(b)} · ` : `${fmt(b)} `}</span>`;
     /* Nota finală scrisă de mână: punctele apar tăiate, ca în panou (nu se mai socotesc). */
-    if (D.puncte && pl.length) o.puncte = n.fin != null ? `<s>${start}${pl.join("")}</s>` : start + pl.join("");
+    if (D.puncte && pl.length) o.puncte = n.fin != null || n.frauda ? `<s>${start}${pl.join("")}</s>` : start + pl.join("");
     /* Nota finală, cu zecimale: doar când nu e aceeași cu nota din catalog și n-ai scris-o deja tu. */
     /* Punctele trecute singure la observații („−1 scriere”) nu se repetă: au rândul lor, mai sus. */
     const scrise = obsFaraPuncte(n).trim();
@@ -7307,6 +7392,7 @@ function actiune(act, btn) {
       if (!ev2) return;
       const d = nr($("#multiVal").value.replace(/[−–]/g, "-"));
       const mot = $("#multiMot").value;
+      if (mot === "frauda") { fraudaMulti(cl, ev2, els.filter((x) => m.ids.includes(x.id))); $("#multiMot")?.focus(); return; }
       if (d == null || d === 0) { toast("Scrie cât, de exemplu -1 ori +0,5."); $("#multiVal").focus(); return; }
       const tinte = els.filter((x) => m.ids.includes(x.id)).map((x) => nota(cl, ev2.id, x.id)).filter((n) => n && baza(n, ev2) != null && n.st !== "absent" && n.st !== "nepredat");
       if (!tinte.length) { toast("Notele alese n-au încă notă: punctele se pun la o notă."); return; }
@@ -7367,6 +7453,16 @@ function actiune(act, btn) {
       $('#panou [data-act="pct-deschide"]')?.focus();
       return;
     }
+    case "frauda-sterge": {
+      const n = nota(cl, ev.id, el.id);
+      if (!n?.frauda) return;
+      let verif = false;
+      fa("", () => { verif = schimbaPuncteElev(n, ev, () => scoateFrauda(n)); curataNota(cl, ev.id, el.id); });
+      const f = finala(nota(cl, ev.id, el.id), ev);
+      toast(`Am scos fraudarea lui ${el.nume}.${f != null ? ` Nota e iar ${notaArata(f, ev)}.` : ""}${verif ? " Era trecută în catalog cu altă notă: e de verificat." : ""}`, { anuleaza: true });
+      $('#panou [data-act="pct-deschide"]')?.focus();
+      return;
+    }
     case "fin-gol": {
       const n = nota(cl, ev.id, el.id);
       if (!n) return;
@@ -7380,6 +7476,16 @@ function actiune(act, btn) {
     case "pct-adauga": {
       const d = nr($("#pctVal").value.replace(/[−–]/g, "-"));
       const m = $("#pctMot").value;
+      if (m === "frauda") {
+        let verif = false;
+        fa("", () => {
+          const n = asiguraNota(cl, ev.id, el.id);
+          verif = schimbaPuncteElev(n, ev, () => puneFrauda(n, ev));
+        });
+        toast(`Fraudare: ${el.nume} are nota 1. La observații: „${textFrauda(nota(cl, ev.id, el.id), ev)}”.${verif ? " Era trecută în catalog cu altă notă: e de verificat." : ""}`, { anuleaza: true });
+        $('#panou [data-act="pct-deschide"]')?.focus();
+        return;
+      }
       /* ReExaminarea: o notă nouă, care ia locul celei de la evaluare; punctele de acum încolo merg la ea. */
       if (m === "reex") {
         if (d == null || d < 1 || d > 10) { toast("Scrie nota de la reexaminare, între 1 și 10."); $("#pctVal").focus(); return; }
@@ -7699,14 +7805,20 @@ document.addEventListener("change", (e) => {
     if (t.dataset.mk === "semn") m.semn = Number(t.value); else m[t.dataset.mk] = t.value.trim();
     salveazaCurand();
   }
-  if (t.id === "pctMot") {
-    const v = $("#pctVal");
+  if (t.id === "pctMot" || t.id === "multiMot") {
+    const v = $(t.id === "pctMot" ? "#pctVal" : "#multiVal");
     const re = t.value === "reex";
+    /* Fraudarea n-are „cât”: nota devine 1. */
+    const fr = t.value === "frauda";
     if (v) {
       if (re) v.value = "";
+      if (fr) v.value = "1";
+      else if (v.readOnly) v.value = "-1";
+      v.readOnly = fr;
       v.placeholder = re ? "nota" : "";
-      v.setAttribute("aria-label", re ? "Nota de la reexaminare, între 1 și 10" : "Cât (de exemplu -1 ori +0,5)");
+      v.setAttribute("aria-label", re ? "Nota de la reexaminare, între 1 și 10" : fr ? "Fraudare: nota devine 1" : "Cât (de exemplu -1 ori +0,5)");
       if (re) { v.focus(); return; }
+      if (fr) return;
     }
   }
   if (t.id === "pctMot" || t.id === "totiMot" || t.id === "multiMot") {
@@ -8036,6 +8148,7 @@ document.addEventListener("input", (e) => {
       n.fin = v;
       /* Era trecută în catalog cu altă notă: o pun la „de verificat” (și înapoi, dacă revii). */
       if (S.inCatalogLaFocus != null) n.cat = deTrecut(finala(n, ev)) !== S.inCatalogLaFocus ? "verificat" : "trecuta";
+      if (potrivesteFrauda(n, ev)) obsInPanou(n);
       actualizeazaPanouNota(n, ev);
     } else if (k === "reex") {
       const v = nr(t.value);
@@ -8045,6 +8158,7 @@ document.addEventListener("input", (e) => {
       if (!ok || !n?.reex) return;
       n.reex.v = v;
       if (S.inCatalogLaFocus != null) n.cat = deTrecut(finala(n, ev)) !== S.inCatalogLaFocus ? "verificat" : "trecuta";
+      if (potrivesteFrauda(n, ev)) obsInPanou(n);
       actualizeazaPanouNota(n, ev);
     } else if (k === "baza") {
       /* Nota de la evaluare, îndreptată (la cele punctate, punctele, ori „n4”: nota, fără punctaj). Gol: nu schimb nimic. */
@@ -8073,6 +8187,7 @@ document.addEventListener("input", (e) => {
           if (po && !po.contains(document.activeElement)) po.innerHTML = obsDeCitit(n);
         }
       }
+      if (potrivesteFrauda(n, ev)) obsInPanou(n);
       actualizeazaPanouNota(n, ev);
     } else {
       const n = asiguraNota(cl, ev.id, el.id);
@@ -8468,13 +8583,14 @@ function continutIndiciuNota(td, bulina) {
     const mic = [];
     /* O notă simplă (doar nota și starea ei, care se văd în celulă) nu primește etichetă: doar cele cu
        observații, puncte, notă finală scrisă de mână, punctaj ori rotunjire. */
-    const deSpus = n.obs?.trim() || n.lam || n.st === "nepredat" || (f != null && (n.fin != null || n.reex || textSocoteala(n, ev) || (ev.max && (n.p != null || n.v != null)) || f !== deTrecut(f)));
+    const deSpus = n.frauda || n.obs?.trim() || n.lam || n.st === "nepredat" || (f != null && (n.fin != null || n.reex || textSocoteala(n, ev) || (ev.max && (n.p != null || n.v != null)) || f !== deTrecut(f)));
     if (!deSpus) return "";
     if (n.st === "absent") mic.push("Absent");
     else if (f != null) {
       if (n.st === "nepredat") mic.push("temă nepredată");
       const b = baza(n, ev);
-      if (n.fin != null) mic.push(b != null ? `nota ${fmt(b)}, finală ${fmt(f)} (scrisă de tine)` : `nota finală ${fmt(f)}`);
+      if (n.frauda) mic.push(areBucataFrauda(n) ? "fraudare" : textFrauda(n, ev));
+      else if (n.fin != null) mic.push(b != null ? `nota ${fmt(b)}, finală ${fmt(f)} (scrisă de tine)` : `nota finală ${fmt(f)}`);
       else { const s = textSocoteala(n, ev); mic.push(s ? `${s} → ${fmt(f)}` : `nota ${fmt(f)}`); }
       if (ev.max && n.p != null) mic.push(`${fmt(n.p)} din ${fmt(ev.max)} p`);
       else if (notaDirecta(n, ev)) mic.push("fără punctaj");
