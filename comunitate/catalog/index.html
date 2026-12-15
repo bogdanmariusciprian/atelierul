@@ -1412,6 +1412,47 @@ body.vezi #bLacat { display: none !important; }
 .parola-sec summary { cursor: pointer; font-size: 13px; color: var(--accent-tare); width: max-content; }
 .parola-sec details[open] summary { margin-bottom: 10px; }
 @media (max-width: 560px) { .parola-campuri { grid-template-columns: 1fr; } }
+/* Lăcățelele coloanelor (15 dec. 2026, migrarea 0138): lacătul din capul coloanei (jos, în stânga),
+   coloana încuiată cu dungi fine, avizul din panou și de pe carton, fereastra codului, Setări. */
+th.ev.cu-lacat .ev-b { padding-bottom: 13px; }
+.ev-lacat { position: absolute; left: 4px; bottom: 1px; z-index: 2; width: 17px; height: 17px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 5px; background: none; color: #78716c; cursor: pointer; }
+.ev-lacat .ic { width: 12px; height: 12px; }
+.ev-lacat:hover { background: var(--accent-fin); color: var(--accent-tare); }
+.ev-lacat.deschis { color: #c2410c; }
+.ev-lacat.deschis:hover { background: #ffedd5; color: #9a3412; }
+.ev-lacat:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+th.ev.sub-lacat { background-image: repeating-linear-gradient(135deg, transparent 0 7px, rgba(87, 83, 78, .06) 7px 8px); }
+body.vezi .ev-lacat { pointer-events: none; }
+.aviz-lacat { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 9px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid #e7e5e4; border-radius: 10px; background: #f5f5f4; color: var(--cerneala); font-size: 12.5px; line-height: 1.45; text-wrap: pretty; }
+.aviz-lacat > .ic { width: 17px; height: 17px; color: #57534e; }
+.aviz-lacat > .btn, .aviz-lacat > .mini { grid-column: 2; justify-self: start; margin-top: 4px; }
+.aviz-lacat.deschis { border-color: #fed7aa; background: #fff7ed; }
+.aviz-lacat.deschis > .ic { color: #c2410c; }
+#panou .sub-lacat:disabled, #scriere .sub-lacat:disabled { opacity: .55; cursor: not-allowed; }
+#panou camp-bogat.sub-lacat, #scriere camp-bogat.sub-lacat { background: #f5f5f4; color: var(--sters); cursor: not-allowed; }
+.toast button { flex: none; white-space: nowrap; }
+.link-lacat { padding: 0; border: 0; background: none; color: var(--accent-tare); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+dialog.cod-lacat { width: min(380px, calc(100vw - 32px)); max-height: none; padding: 0; border: 0; border-radius: 18px; background: transparent; box-shadow: none; overflow: visible; }
+dialog.cod-lacat::backdrop { background: rgba(28, 25, 23, .34); }
+.cod-lacat__card { display: grid; gap: 10px; padding: 24px 24px 14px; border: 1px solid var(--linie); border-radius: 18px; background: #fff; text-align: center; box-shadow: 0 1px 2px rgba(20, 18, 14, .05), 0 28px 70px -28px rgba(76, 29, 149, .38); }
+.cod-lacat h2 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+.cod-lacat__text { margin: 0; color: var(--sters); font-size: 13.5px; line-height: 1.5; text-wrap: pretty; }
+.cod-lacat .lacat__camp { margin-top: 2px; }
+.cod-lacat .lacat__camp input { text-align: center; padding: 0 48px; font-size: 22px; letter-spacing: .45em; font-variant-numeric: tabular-nums; }
+.cod-lacat .lacat__camp input::placeholder { font-size: 15px; letter-spacing: normal; }
+.cod-lacat__butoane { display: flex; justify-content: center; gap: 8px; }
+.cod-lacat__butoane .btn { min-width: 112px; height: 40px; justify-content: center; }
+.cod-lacat__uitat { justify-self: center; padding: 3px 8px; border: 0; border-radius: 6px; background: none; color: var(--sters); font: inherit; font-size: 12.5px; cursor: pointer; }
+.cod-lacat__uitat:hover { color: var(--accent-tare); text-decoration: underline; }
+.cod-lacat__uitat:focus-visible { outline: 2px solid var(--accent); }
+.cod-lacat__indiciu { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--accent-fin); color: var(--cerneala); font-size: 13px; line-height: 1.45; text-wrap: pretty; }
+.cod-lacat.nu .cod-lacat__card { animation: lacat-nu .34s ease; }
+@media (prefers-reduced-motion: reduce) { .cod-lacat.nu .cod-lacat__card { animation: none; } }
+.lacate-sec .cod-inceput { padding: 1px 7px; border-radius: 6px; background: #fff; border: 1px solid var(--linie); font-variant-numeric: tabular-nums; letter-spacing: .12em; }
+.lacate-sec .lista-mica { margin: 0 0 10px; }
+.lacate-sec .lista-mica li > span:last-child { text-align: right; }
+.lacate-sec .eticheta-deschis { margin-left: 4px; padding: 0 6px; border-radius: 99px; background: #ffedd5; color: #9a3412; font-size: 11px; font-weight: 600; }
+.sec-lacat .ajutor-sec { margin-top: 6px; }
 </style>
 <!-- lățimea și textul coloanelor (cssColoane): după stilurile de bază, ca să le poată schimba -->
 <style id="stilColoane"></style>
@@ -1495,6 +1536,19 @@ body.vezi #bLacat { display: none !important; }
     <p class="lacat__mesaj" id="lacatMesaj" role="alert"></p>
     <button class="btn btn--plin lacat__buton" id="lacatDeschide" type="button">Deschide catalogul</button>
     <a class="lacat__iesi" href="/">Înapoi pe site</a>
+  </div>
+</dialog>
+<dialog id="codLacat" class="cod-lacat" aria-labelledby="codLacatTitlu" aria-describedby="codLacatText">
+  <div class="cod-lacat__card">
+    <div class="lacat__semn" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor" stroke="none"/></svg></div>
+    <h2 id="codLacatTitlu">Deschide lacătul</h2>
+    <p class="cod-lacat__text" id="codLacatText"></p>
+    <label class="lacat__camp"><span class="ascuns-vizual" id="codLacatEt">Codul lacătelor</span><input id="codLacatCod" type="password" inputmode="numeric" maxlength="6" autocomplete="off" spellcheck="false" placeholder="Codul, 6 cifre" aria-describedby="codLacatMesaj"><button type="button" class="ochi-parola" data-ochi="codLacatCod" aria-pressed="false" aria-label="Arată codul" title="Arată codul"><svg class="ic ic-ochi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="ic ic-taiat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.4 3.3M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m3 3 18 18"/></svg></button></label>
+    <label class="lacat__camp" id="codLacatRand2" hidden><span class="ascuns-vizual">Codul, încă o dată</span><input id="codLacatCod2" type="password" inputmode="numeric" maxlength="6" autocomplete="off" spellcheck="false" placeholder="Încă o dată"><button type="button" class="ochi-parola" data-ochi="codLacatCod2" aria-pressed="false" aria-label="Arată codul" title="Arată codul"><svg class="ic ic-ochi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="ic ic-taiat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.4 3.3M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m3 3 18 18"/></svg></button></label>
+    <p class="lacat__mesaj" id="codLacatMesaj" role="alert"></p>
+    <div class="cod-lacat__butoane"><button class="btn" type="button" id="codLacatRenunta">Renunță</button><button class="btn btn--plin" type="button" id="codLacatOk">Deschide</button></div>
+    <button type="button" class="cod-lacat__uitat" id="codLacatUitat" aria-expanded="false" aria-controls="codLacatIndiciu">Nu mai știi codul?</button>
+    <p class="cod-lacat__indiciu" id="codLacatIndiciu" hidden></p>
   </div>
 </dialog>
 <div id="tipar"></div>
@@ -1657,6 +1711,25 @@ const S = {
   deschis: false,
   salvare: { t: null, stare: "local", text: "", inAsteptare: false, aiciLa: 0, contLa: 0, motiv: "" },
 };
+/* Lăcățelele coloanelor (15 dec. 2026, migrarea 0138). are/inceput: e pus codul în cont? cu ce două cifre
+   începe? v: amprenta codului, pentru deschiderea fără internet. deschise: coloanele deschise aici cu codul
+   (id → până când). sigilii, elevi, clase: cum erau, la ultima stare bună, coloanele încuiate, elevii și
+   clasele lor, ca să se pună la loc ce s-ar schimba pe altă cale. În probă, codul stă doar în browser. */
+const CHEIE_LACATE = PROBA ? "atelier.evaluari.proba.lacate" : "atelier.evaluari.lacate";
+const DESCHIS_MS = 15 * 60000;
+const LC = { are: null, inceput: "", v: null, proba: null, deschise: new Map(), sigilii: new Map(), elevi: new Map(), clase: new Map(), gresite: [], deVerificat: null };
+/* Ce rămâne liber într-o coloană încuiată (la fel ca în baza site-ului, catalog_coloana_sub_lacat). */
+const LIBER_EV = ["obsVizibile", "et", "lat", "rup"];
+const LIBER_NOTA = ["cat", "catInainte", "obsFix", "stil"];
+const LIBER_ITEM = ["cat", "catInainte", "stil"];
+const SVG_LACAT_DESCHIS = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 7.75-1.4"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor" stroke="none"/></svg>';
+try {
+  const x = JSON.parse(localStorage.getItem(CHEIE_LACATE) || "null");
+  if (x) {
+    LC.are = typeof x.are === "boolean" ? x.are : null; LC.inceput = x.inceput || ""; LC.v = x.v || null;
+    if (PROBA) { LC.proba = x.proba?.h ? x.proba : null; LC.are = !!LC.proba; LC.inceput = LC.proba?.inceput || ""; }
+  }
+} catch { /* nimic */ }
 
 /* ---------- unelte mici ---------- */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -2506,6 +2579,12 @@ async function salveaza() {
   if (!S.date || VEZI) return;
   clearTimeout(S.salvare.t);
   S.salvare.inAsteptare = false;
+  /* Ultima pază a lacătelor (15 dec. 2026): ce s-a schimbat pe altă cale într-o coloană încuiată se pune
+     la loc înainte să se scrie ceva. Coloanele deschise rămân deschise încă 15 minute de la schimbare. */
+  const rau = LC.sigilii.size ? incalcari() : [];
+  if (rau.length) { reparaLacatele(S.date, rau); randeaza(); refuzLacat(rau, { partial: true }); }
+  sigileaza();
+  if (LC.deschise.size) { const t = Date.now() + DESCHIS_MS; for (const k of LC.deschise.keys()) LC.deschise.set(k, t); }
   S.date.salvatLa = new Date().toISOString();
   const inBrowser = scrieInBrowser(deScris());
   if (inBrowser) S.salvare.aiciLa = Date.now();
@@ -2815,14 +2894,39 @@ function arataAviz() {
 
 /* ---------- anulare ---------- */
 /* Orice schimbare trece pe aici: întâi o poză a datelor (pentru Ctrl+Z), apoi schimbarea. */
+/* Coloanele cu lacăt (15 dec. 2026): după schimbare, ce n-avea voie să se schimbe se pune la loc. Un elev
+   ori o clasă scoasă de lângă o coloană încuiată: nu se face nimic (totul ca înainte). Doar coloana
+   încuiată atinsă: ea rămâne cum era, restul se face; dacă n-a mai rămas nimic, nici pasul de anulare.
+   Întoarce false când schimbarea n-a trecut deloc. */
 function fa(eticheta, fn, { toastAnulare = false, randare = true } = {}) {
-  S.undo.push(instantaneu());
+  const poza = instantaneu();
+  S.undo.push(poza);
   if (S.undo.length > 80) S.undo.shift();
+  const redo = S.redo;
   S.redo = [];
   fn();
+  const rau = LC.sigilii.size ? incalcari() : [];
+  if (rau.length) {
+    const tot = rau.some((r) => r.fel !== "coloana") || !reparaLacatele(S.date, rau, normalizeaza(JSON.parse(poza)));
+    if (tot) S.date = normalizeaza(JSON.parse(poza));
+    if (tot || instantaneu() === poza) {
+      if (S.undo.at(-1) === poza) S.undo.pop();
+      S.redo = redo;
+      if (!clasa() && S.ui.vedere === "clasa") alegeClasaImplicita();
+      dupaSchimbare();
+      refuzLacat(rau);
+      return false;
+    }
+    sigileaza();
+    if (randare) dupaSchimbare(); else salveazaCurand();
+    refuzLacat(rau, { partial: true });
+    return true;
+  }
+  sigileaza();
   if (randare) dupaSchimbare();
   else salveazaCurand();
   if (toastAnulare) toast(eticheta, { anuleaza: true });
+  return true;
 }
 function dupaSchimbare({ panou = true } = {}) {
   /* Dacă lucrai în grilă, rămâi în grilă după redesenare (ca să meargă mai departe săgețile). */
@@ -2838,7 +2942,7 @@ function anuleaza() {
   jurnalizeaza();
   S.jurnalOrigine = "Ctrl+Z";
   S.redo.push(instantaneu());
-  intoarce(inainte, "Am anulat");
+  if (!intoarce(inainte, "Am anulat", anuleaza)) { S.redo.pop(); S.undo.push(inainte); S.jurnalOrigine = null; }
 }
 function refa() {
   const dupa = S.redo.pop();
@@ -2846,14 +2950,23 @@ function refa() {
   jurnalizeaza();
   S.jurnalOrigine = "refăcută";
   S.undo.push(instantaneu());
-  intoarce(dupa, "Am refăcut");
+  if (!intoarce(dupa, "Am refăcut", refa)) { S.undo.pop(); S.redo.push(dupa); S.jurnalOrigine = null; }
 }
 /* Anularea ori refacerea (7 dec. 2026): cursorul rămâne pe elevul și pe evaluarea pe care erai (după id,
-   nu după loc), toastul spune ce s-a întors, iar notele atinse se luminează o clipă. */
-function intoarce(json, cum) {
+   nu după loc), toastul spune ce s-a întors, iar notele atinse se luminează o clipă.
+   Coloanele cu lacăt (15 dec. 2026): dacă pasul ar schimba una (ori ar scoate un elev de lângă ea), nu
+   se face nimic (false), iar toastul spune de ce, cu „Deschide lacătul”; după cod, pasul se face singur. */
+function intoarce(json, cum, iar = null) {
   const loc = locSel();
   const acum = S.date;
-  S.date = normalizeaza(JSON.parse(json));
+  const nou = normalizeaza(JSON.parse(json));
+  /* Lacătele nu sunt pași de anulare: rămân cum sunt acum (pus ori scos). */
+  pastreazaLacatele(nou);
+  /* Ce ar schimba o coloană încuiată nu se întoarce deloc (nici pe jumătate): după cod, se face tot. */
+  const rau = LC.sigilii.size ? incalcari(nou) : [];
+  if (rau.length) { refuzLacat(rau, { cum: cum === "Am anulat" ? "anula" : "reface", apoi: iar }); return false; }
+  S.date = nou;
+  sigileaza();
   if (!clasa() && S.ui.vedere === "clasa") alegeClasaImplicita();
   puneLoc(loc);
   const ce = descrieSchimbarea(acum, S.date);
@@ -2861,6 +2974,7 @@ function intoarce(json, cum) {
   lumineaza(ce);
   toast(ce.text ? `${cum}: ${ce.text}.` : `${cum} ultima schimbare.`);
   if (S.scriere) dupaIntoarcereScriere();
+  return true;
 }
 function locSel() {
   const cl = clasa();
@@ -2948,12 +3062,17 @@ function lumineaza(ce) {
     setTimeout(() => x.classList.remove("clipeste"), 1500);
   }
 }
-function toast(text, { anuleaza: cuAnulare = false, ms = 6500 } = {}) {
+/* actiune: { text, fn }, un buton al toastului (de pildă „Deschide lacătul”); cheie: un toast cu aceeași
+   cheie îl înlocuiește pe cel de dinainte (nu se strâng zece la fel când apeși de zece ori). */
+function toast(text, { anuleaza: cuAnulare = false, ms = 6500, actiune = null, cheie = "" } = {}) {
   if (TACUT) return;
+  if (cheie) for (const x of $$("#toasturi .toast")) if (x.dataset.cheie === cheie) x.remove();
   const t = document.createElement("div");
   t.className = "toast";
-  t.innerHTML = `<span>${esc(text)}</span>${cuAnulare ? '<button type="button">Anulează</button>' : ""}`;
-  if (cuAnulare) $("button", t).addEventListener("click", () => { t.remove(); anuleaza(); });
+  if (cheie) t.dataset.cheie = cheie;
+  t.innerHTML = `<span>${esc(text)}</span>${cuAnulare ? '<button type="button" data-toast-anuleaza>Anulează</button>' : ""}${actiune ? `<button type="button" data-toast-act>${esc(actiune.text)}</button>` : ""}`;
+  if (cuAnulare) $("[data-toast-anuleaza]", t).addEventListener("click", () => { t.remove(); anuleaza(); });
+  if (actiune) $("[data-toast-act]", t).addEventListener("click", () => { t.remove(); actiune.fn(); });
   const gazda = $("#toasturi");
   gazda.append(t);
   /* Deschis din nou, ca să stea deasupra unei ferestre deschise între timp (raportul, trecerea în catalog). */
@@ -3135,6 +3254,8 @@ function cssColoane(cl, evs, tr = null) {
         `${td} .cel { white-space: normal; }`,
         `${td} .txt { white-space: normal; overflow-wrap: break-word; hyphens: auto; text-align: justify; padding-block: 6px; font-size: 12.5px; line-height: 1.35; }`);
     }
+    /* Coloana cu lacătul închis: dungi fine peste note, ca să se vadă de departe că nu se schimbă. */
+    if (eInchisa(ev)) r.push(`.grila tbody td.c[data-c="${c}"] { background-image: repeating-linear-gradient(135deg, transparent 0 7px, rgba(87, 83, 78, .05) 7px 8px); }`);
   });
   return r.join("\n");
 }
@@ -3330,7 +3451,7 @@ function umpleColoana() {
     <button type="button" data-col-rup="rand" aria-pressed="${rand}"><span><b>Pe mai multe rânduri</b><small>Textul trece singur pe rândul următor</small></span></button>
     <hr>
     <div class="col-lat"><button type="button" data-col-lat="-20">− Mai îngustă</button><button type="button" data-col-lat="20">+ Mai lată</button></div>
-    <button type="button" data-col-lat="0"${col.lat ? "" : " disabled"}><span><b>Lățimea de la început</b></span></button>${S.ui.coloana === "nume" ? "" : meniuOrdine()}${S.ui.coloana === "nume" ? "" : meniuFiltru()}`;
+    <button type="button" data-col-lat="0"${col.lat ? "" : " disabled"}><span><b>Lățimea de la început</b></span></button>${S.ui.coloana === "nume" ? "" : meniuOrdine()}${S.ui.coloana === "nume" ? "" : meniuFiltru()}${S.ui.coloana === "nume" ? "" : meniuLacat()}`;
   return true;
 }
 function meniuFiltru() {
@@ -3411,7 +3532,13 @@ function capEvaluare(cl, ev, c) {
   const cuObs = noteCuObs(cl, ev);
   const toateFix = !!ev.obsVizibile;
   const bul = !cuObs.length && !toateFix ? "" : `<button class="ev-bul${toateFix ? " fix" : ""}" type="button" data-bul-ev="${ev.id}" aria-pressed="${!!toateFix}" title="${toateFix ? "Bulinele de observații din coloană sunt la vedere, și la observațiile pe care le scrii de acum. Clic: se ascund iar (le vezi la trecerea mouse-ului)" : `Clic: bulinele de observații la vedere, la toate notele din coloană (${cuObs.length}) și la cele pe care le scrii de acum`}" aria-label="${toateFix ? "Ascunde" : "Arată"} bulinele de observații din coloana „${esc(ev.titlu)}”"></button>`;
-  return `<th class="ev${ev.tip === "notite" ? " notite" : ""}${S.ui.filtru?.ev === ev.id ? " filtrat" : ""}${et ? " cu-et" : ""}${bul ? " cu-bul" : ""}${c === S.ui.sel.c ? " col-sel" : ""}" scope="col" data-c="${c}"><button class="ev-b" type="button" data-ev="${ev.id}" title="${esc(ev.titlu)}${et ? "\nEtichete: " + et : ""}${textSemne ? "\n" + esc(textSemne) : ""}\n\nClic: panoul evaluării · trage: muți coloana · clic dreapta: observație cu semn">${benziEtichete(ev)}<span class="ev-t">${fmtCamp(ev, "titlu")}</span><span class="ev-d">${semne ? `<span class="semne-ev">${semne}</span>` : ""}${dn ? `<span class="ev-dn">note noi pe ${dataScurta(dn).slice(0, 5)}</span>` : esc(d) || "&nbsp;"}</span>${cat}</button>${bul}${manerColoana(c, ev.titlu)}</th>`;
+  /* Lăcățelul (15 dec. 2026), jos în stânga: închis (gri) ori deschis cu codul (portocaliu). Un clic îl
+     deschide ori îl închide la loc. */
+  const inchisa = eInchisa(ev);
+  const lac = !ev.lacat ? "" : inchisa
+    ? `<button class="ev-lacat" type="button" data-lacat-ev="${ev.id}" aria-label="Coloana „${esc(ev.titlu)}” are lacăt. Deschide-l cu codul" title="Lacăt: notele, observațiile și datele coloanei nu se pot schimba ori șterge. Clic: îl deschizi cu codul.">${SVG_LACAT}</button>`
+    : `<button class="ev-lacat deschis" type="button" data-lacat-ev="${ev.id}" aria-label="Lacătul coloanei „${esc(ev.titlu)}” e deschis. Închide-l la loc" title="Lacăt deschis cu codul: coloana se poate schimba. Se închide singur după 15 minute fără nicio schimbare. Clic: îl închizi acum.">${SVG_LACAT_DESCHIS}</button>`;
+  return `<th class="ev${ev.tip === "notite" ? " notite" : ""}${S.ui.filtru?.ev === ev.id ? " filtrat" : ""}${et ? " cu-et" : ""}${bul ? " cu-bul" : ""}${lac ? " cu-lacat" : ""}${inchisa ? " sub-lacat" : ""}${c === S.ui.sel.c ? " col-sel" : ""}" scope="col" data-c="${c}"><button class="ev-b" type="button" data-ev="${ev.id}" title="${esc(ev.titlu)}${inchisa ? "\nCu lacăt: nu se schimbă." : ""}${et ? "\nEtichete: " + et : ""}${textSemne ? "\n" + esc(textSemne) : ""}\n\nClic: panoul evaluării · trage: muți coloana · clic dreapta: observație cu semn">${benziEtichete(ev)}<span class="ev-t">${fmtCamp(ev, "titlu")}</span><span class="ev-d">${semne ? `<span class="semne-ev">${semne}</span>` : ""}${dn ? `<span class="ev-dn">note noi pe ${dataScurta(dn).slice(0, 5)}</span>` : esc(d) || "&nbsp;"}</span>${cat}</button>${lac}${bul}${manerColoana(c, ev.titlu)}</th>`;
 }
 function subsolEvaluare(cl, ev, c) {
   const cs = c === S.ui.sel.c ? ' class="col-sel"' : "";
@@ -3624,6 +3751,7 @@ function panouAjutor() {
       <li><b>Statisticile mediilor</b>: clic pe capul coloanei „Media”. În dreapta vezi media clasei, mediana, cea mai mare și cea mai mică medie, câți elevi au fiecare medie, cine e sub 5 și media fiecărei evaluări; un clic pe un nume ori pe o evaluare te duce la ea.</li>
       <li><b>Copie de siguranță</b>: butonul de sus păstrează în baza site-ului catalogul așa cum e în clipa aceea; dacă vrei, scrii și o notă despre ea. Copiile le găsești în Fișier → Copii de siguranță, de unde le readuci (se poate anula) ori le descarci.</li>
       <li><b>Vezi o copie</b>: în Fișier → Copii de siguranță, „Vezi” deschide copia într-o fereastră, micșorată: tot catalogul de atunci, cu clasele, notele și panourile lui. Te uiți, verifici, apoi ieși cu „Închide” ori <kbd>Esc</kbd>. Acolo nu se poate schimba nimic.</li>
+      <li><b>Lăcățelul</b>: o coloană gata (de pildă, cu toate notele trecute în catalog) o încui din panoul evaluării, cu „Pune lacăt pe coloană”, ori din meniul de la marginea capului ei. Cu lacăt, notele, punctele, observațiile, datele și titlul ei nu se mai pot schimba ori șterge din greșeală, iar elevii clasei nu se mai pot scoate din catalog (numele, sexul și observațiile lor se schimbă liber). Rămân libere „În catalog”, etichetele, bulinele, lățimea și locul coloanei. Lacătul din colțul capului ei o deschide cu codul de 6 cifre (altul decât parola catalogului; în Setări vezi cu ce două cifre începe); deschisă, se închide singură după 15 minute fără nicio schimbare ori cu un clic pe același lacăt. Ctrl+Z nu trece peste un lacăt.</li>
       <li><b>Parola catalogului</b>: în Setări, sus, pui o parolă pe care catalogul o cere de fiecare dată când deschizi ori reîncarci pagina și din nou după câte minute alegi fără să lucrezi în el (10, la început). Cât lucrezi (o tastă, un clic, mausul mișcat), ceasul o ia de la capăt; fila lăsată în spate ori ascunsă se socotește fără lucru. Lacătul din bară arată cât mai e dacă nu mai lucrezi; un clic pe el îl închide pe loc. Ce scriai rămâne: după parolă, continui de unde ai rămas. Parola stă în baza site-ului: fără ea, nici contul nu ajunge la note.</li>
       <li><b>Greșeli?</b> <kbd>Ctrl</kbd>+<kbd>Z</kbd> anulează orice, oricât de în urmă (<kbd>Ctrl</kbd>+<kbd>Y</kbd> reface). Rămâi pe nota la care erai; jos scrie ce s-a anulat, iar nota atinsă se luminează o clipă.</li>
     </ul></div>`;
@@ -3637,15 +3765,18 @@ function randeazaPanou() {
   const fel = S.ui.panou;
   $("#scena thead th.media")?.classList.toggle("ales", fel === "medii");
   $("#scena thead th.nume")?.classList.toggle("ales", fel === "nume");
-  if (fel === "clasa") p.innerHTML = panouClasa(cl);
+  /* evP: evaluarea al cărei panou e deschis (pentru lacătul ei); undeP: „clasa” ori „elev” (pentru ștergere). */
+  let evP = null, undeP = "";
+  if (fel === "clasa") { p.innerHTML = panouClasa(cl); undeP = "clasa"; }
   else if (fel === "medii") p.innerHTML = panouMedii(cl);
   else if (fel === "nume") p.innerHTML = panouNume(cl);
   else if (fel === "elevi-noi") p.innerHTML = panouEleviNoi(cl);
-  else if (fel === "evaluare" && evs[S.ui.sel.c]) p.innerHTML = panouEvaluare(cl, evs[S.ui.sel.c]);
-  else if (fel === "elev" && els[S.ui.sel.r]) p.innerHTML = panouElev(cl, els[S.ui.sel.r]);
-  else if (fel === "obs-comuna" && S.ui.multi?.ids.length > 1 && evs.some((x) => x.id === S.ui.multi.ev)) p.innerHTML = panouObsComuna(cl);
-  else if (evs[S.ui.sel.c] && els[S.ui.sel.r]) p.innerHTML = panouNota(cl, evs[S.ui.sel.c], els[S.ui.sel.r]);
+  else if (fel === "evaluare" && evs[S.ui.sel.c]) { evP = evs[S.ui.sel.c]; p.innerHTML = panouEvaluare(cl, evP); }
+  else if (fel === "elev" && els[S.ui.sel.r]) { p.innerHTML = panouElev(cl, els[S.ui.sel.r]); undeP = "elev"; }
+  else if (fel === "obs-comuna" && S.ui.multi?.ids.length > 1 && evs.some((x) => x.id === S.ui.multi.ev)) { evP = evs.find((x) => x.id === S.ui.multi.ev); p.innerHTML = panouObsComuna(cl); }
+  else if (evs[S.ui.sel.c] && els[S.ui.sel.r]) { evP = evs[S.ui.sel.c]; p.innerHTML = panouNota(cl, evP, els[S.ui.sel.r]); }
   else p.innerHTML = panouAjutor();
+  if (!VEZI) lacatePanou(cl, evP, undeP);
 }
 function seg(act, valori, curent, clsPref = "") {
   return `<div class="seg" role="group">${Object.entries(valori).map(([k, v]) => `<button type="button" class="${clsPref ? clsPref + k : ""}" data-act="${act}" data-v="${k}" aria-pressed="${curent === k}">${esc(v)}</button>`).join("")}</div>`;
@@ -3682,6 +3813,7 @@ function deschideObs() {
   const ev = cl && evaluari(cl)[S.ui.sel.c];
   const el = cl && elevi(cl)[S.ui.sel.r];
   if (!box || !ev || !el) return;
+  if (opritDeLacat(cl, ev, { apoi: deschideObs })) return;
   box.innerHTML = obsDeScris(nota(cl, ev.id, el.id));
   const t = box.querySelector("camp-bogat");
   t.focus();
@@ -3694,6 +3826,7 @@ function deschideFin() {
   const ev = cl && evaluari(cl)[S.ui.sel.c];
   const el = cl && elevi(cl)[S.ui.sel.r];
   if (!pf || !ev || !el) return;
+  if (opritDeLacat(cl, ev, { apoi: deschideFin })) return;
   pf.innerHTML = finDeScris(nota(cl, ev.id, el.id), ev);
   const t = pf.querySelector("input");
   t.focus();
@@ -4021,7 +4154,18 @@ function panouEvaluare(cl, ev) {
       <div class="rand-camp"><input id="totiVal" value="+1" aria-label="Cât" inputmode="decimal"><select id="totiMot" class="sel-motive" aria-label="Motiv">${optiuniMotive("p")}</select><button class="mini" type="button" data-act="ev-toti">Adaugă la toată clasa</button></div>
       <p class="ajutor-sec"><kbd>Enter</kbd> adaugă. Se adaugă doar la elevii care au notă la această evaluare, nu și la absenți. Cine scrie mai târziu îl primește și el. Puncte doar pentru un elev: dă clic pe nota lui.</p>
     </div>`}` : ""}
+    ${sectiuneLacat(ev)}
     <div class="p-sec"><button class="btn btn--pericol" type="button" data-act="ev-sterge">Șterge evaluarea</button></div></div>`;
+}
+/* Lacătul coloanei, în panoul ei (15 dec. 2026): „Pune lacăt” ori, cu lacătul deschis, „Închide” și
+   „Scoate de tot”. Închis, îl deschide avizul de sus din panou. */
+function sectiuneLacat(ev) {
+  if (VEZI) return "";
+  if (!ev.lacat) return `<div class="p-sec sec-lacat"><h3>Lacăt</h3><button class="btn" type="button" data-lc="pune" data-lc-ev="${ev.id}">${SVG_LACAT} Pune lacăt pe coloană</button>
+      <p class="ajutor-sec">Ca să nu se schimbe ori să nu se șteargă din greșeală: nici notele, nici observațiile, nici datele ei; nici elevii clasei. Rămân libere „În catalog”, etichetele, bulinele și lățimea. Se deschide cu codul lacătelor${LC.are === true ? "" : ", pe care îl alegi la primul lacăt"}.</p></div>`;
+  if (eInchisa(ev)) return "";
+  return `<div class="p-sec sec-lacat"><h3>Lacăt deschis</h3><div class="butoane-col"><button class="btn btn--plin" type="button" data-lc="inchide" data-lc-ev="${ev.id}">${SVG_LACAT} Închide lacătul la loc</button><button class="btn" type="button" data-lc="scoate" data-lc-ev="${ev.id}">Scoate lacătul de tot</button></div>
+      <p class="ajutor-sec">Se închide și singur, după 15 minute fără nicio schimbare, când se închide catalogul ori când închizi pagina.</p></div>`;
 }
 /* „Pentru media 5 îi trebuie cel puțin 7 la următoarea notă” (și pentru 7 și 9, cât n-a ajuns încă).
    Media e ca în tabel: din notele din catalog (rotunjite), fără cele care nu se trec; ajunge la 5 de la
@@ -4517,6 +4661,9 @@ function deschideScriere(scop, { editor = false } = {}) {
     if (u) ({ ev, el } = u);
     else toast(t.unde === "fara" ? (mod === "ev" ? `${el.nume} are deja note la toate evaluările de aici.` : `La „${ev.titlu}” toți elevii au deja notă.`) : "Traseul nu are unde să se oprească de aici încolo; ești pe primul carton.");
   }
+  /* Coloana cu lacăt (15 dec. 2026): pe ea nu porni (de pe o notă ori la o evaluare elev cu elev). Pe traseul
+     evaluare cu evaluare, cartonul ei se vede, dar nu se scrie pe el. */
+  if ((deLaNota || mod !== "ev") && opritDeLacat(cl, ev, { apoi: () => deschideScriere(scop, { editor }) })) return;
   S.scriere = { clId: cl.id, evId: ev.id, elId: el.id, pas: 0, gid: null, obsNoua: null, istoric: [], capat: false, editor, stilAtins: false, deUnde: document.activeElement };
   const d = $("#scriere");
   d.innerHTML = `<div class="tr-sus" id="scSus"></div><div class="sc-main"><div class="tr-corp" id="scCorp" tabindex="-1"></div><aside class="sc-ed" id="scEd" aria-label="Traseul" hidden></aside></div><div class="tr-jos" id="scJos"></div>`;
@@ -4536,6 +4683,7 @@ function randeazaScriere({ carton = true, editor = true } = {}) {
     <span class="sc-rez" title="${esc(rezumatTraseu(t))}">${esc(rezumatTraseu(t))}</span>
     <button class="tr-x" type="button" data-sc="inchide" aria-label="Închide (Esc)" title="Închide (Esc)">×</button>`;
   if (carton) $("#scCorp").innerHTML = W.capat ? cartonCapat(cl, ev, el, t) : cartonScriere(cl, ev, el, t);
+  if (carton && !W.capat && eInchisa(ev)) lacatPeCarton(ev);
   randeazaJosScriere();
   const ed = $("#scEd");
   ed.hidden = !W.editor;
@@ -5000,6 +5148,9 @@ function schimbareEditor(x) {
 $("#scriere").addEventListener("click", (e) => {
   /* Clicurile de aici sunt ale ecranului (tabelul din spate are butoane cu aceleași semne). */
   e.stopPropagation();
+  /* Lacătul coloanei de pe carton (15 dec. 2026). */
+  const blc = e.target.closest("[data-lc]");
+  if (blc) { if (!blc.disabled) actiuneLacat(blc); return; }
   const b = e.target.closest("[data-sc]");
   const W = S.scriere;
   if (!b || !W || b.disabled) return;
@@ -5619,6 +5770,8 @@ function pornesteEditarea(textInitial, stilInitial = null) {
   if (!cl || !td) return;
   const ev = evaluari(cl)[S.ui.sel.c];
   const el = elevi(cl)[S.ui.sel.r];
+  /* Coloana cu lacăt: aviz cu „Deschide lacătul”; după cod, scrii de unde ai rămas (și tasta apăsată). */
+  if (opritDeLacat(cl, ev, { apoi: () => pornesteEditarea(textInitial, stilInitial) })) return;
   const n = nota(cl, ev.id, el.id);
   S.ui.editeaza = true;
   /* Formatarea notei (Ctrl+B, Ctrl+I, Ctrl+U cât scrii): se pune odată cu nota. La „Mai multe note”, a notei noi. */
@@ -5746,6 +5899,7 @@ function laObservatii() {
   const cl = clasa();
   const ev = cl && evaluari(cl)[S.ui.sel.c];
   if (!ev) return;
+  if (opritDeLacat(cl, ev, { apoi: laObservatii })) return;
   if (S.ui.panou !== "nota") { S.ui.panou = "nota"; randeazaPanou(); }
   if (ev.tip === "multe" || ev.tip === "notite") {
     const t = ev.tip === "multe" ? $$('#panou .note-m camp-bogat[data-gk="obs"]').at(-1) || $("#mV") : $('#panou camp-bogat[data-k="obs"]');
@@ -5976,6 +6130,7 @@ function lipesteInColoana(text) {
   const c = S.ui.sel.c;
   const ev = evaluari(cl)[c];
   if (!ev) return;
+  if (opritDeLacat(cl, ev, { apoi: () => lipesteInColoana(text) })) return;
   const linii = text.replace(/\r\n?/g, "\n").replace(/\n+$/, "").split("\n").map((l) => l.split("\t").map((x) => x.trim()));
   const eNota = (v) => ev.tip === "notite" ? !!v : /\d/.test(v) || /^abs\.?$/i.test(v);
   /* Cu nume: pe rândurile cu mai multe celule, una e numele unui elev din clasă. */
@@ -6138,6 +6293,7 @@ function stergeMulti() {
   const ev = cl && evaluari(cl).find((x) => x.id === m.ev);
   const ids = ev ? m.ids.filter((id) => cl.note[ev.id]?.[id]) : [];
   if (!ids.length) return;
+  if (opritDeLacat(cl, ev)) return;
   fa(`Am șters ${plural(ids.length, "notă", "note")} de la „${ev.titlu}”.`, () => { for (const id of ids) delete cl.note[ev.id][id]; }, { toastAnulare: true });
   focusSel();
 }
@@ -6146,6 +6302,7 @@ function stergeSel() {
   const ev = evaluari(cl)[S.ui.sel.c];
   const el = elevi(cl)[S.ui.sel.r];
   if (!nota(cl, ev.id, el.id)) return;
+  if (opritDeLacat(cl, ev)) return;
   fa(`Am șters nota lui ${el.nume}.`, () => { delete cl.note[ev.id][el.id]; }, { toastAnulare: true });
   focusSel();
 }
@@ -6745,6 +6902,8 @@ async function importaDinBuffer(buf, numeFisier) {
 function aplicaImportul(d) {
   const clase = d._clase;
   if (!clase) return;
+  /* Importul pune alte clase în locul celor de acum: nu și peste coloanele cu lacăt. */
+  if (opritDeToateLacatele("Importul ar înlocui toate clasele, iar", { apoi: () => aplicaImportul(d) })) return;
   const inainte = S.date ? instantaneu() : null;
   if (!S.date) S.date = dateNoi();
   if (inainte) { S.undo.push(inainte); S.redo = []; }
@@ -6830,6 +6989,7 @@ function sariLa(clId, evId, elId, panou = "nota") {
 /* „Șterge elevul”: întâi o fereastră de confirmare, cu „Renunță” ales de la început; după ștergere,
    toastul cu „Anulează” rămâne, ca până acum. */
 function confirmaStergereElev(cl, el) {
+  if (opritDeLacateClasa(cl, "elev", { apoi: () => confirmaStergereElev(clasa(), clasa()?.elevi.find((x) => x.id === el.id)) })) return;
   const d = $("#dialog");
   const note = Object.values(cl.note).filter((x) => x?.[el.id] && !notaEGoala(x[el.id])).length;
   d.innerHTML = `<div class="d-cap"><h2 id="dialogTitlu">Ștergi elevul?</h2></div><div class="d-corp">
@@ -6844,6 +7004,7 @@ function stergeElev(elId) {
   const cl = clasa();
   const el = cl?.elevi.find((x) => x.id === elId);
   if (!el) return;
+  if (opritDeLacateClasa(cl, "elev")) return;
   fa(`Am șters elevul ${el.nume}.`, () => { cl.elevi = cl.elevi.filter((x) => x.id !== el.id); for (const k of Object.keys(cl.note)) delete cl.note[k][el.id]; }, { toastAnulare: true });
   S.ui.panou = "nota";
   randeaza();
@@ -6853,6 +7014,7 @@ function deschideSetari() {
   const motive = S.date ? S.date.setari.motive.map((m, i) => `<div class="rand-camp" data-mi="${i}"><input value="${esc(m.nume)}" data-mk="nume" aria-label="Numele motivului"><input class="cod" value="${esc(m.cod)}" data-mk="cod" aria-label="Prescurtarea"><select data-mk="semn" aria-label="De obicei"><option value="-1"${m.semn < 0 ? " selected" : ""}>scade</option><option value="1"${m.semn > 0 ? " selected" : ""}>adaugă</option></select><button class="mini" type="button" data-dialog="motiv-sterge" data-i="${i}" aria-label="Șterge motivul">×</button></div>`).join("") : "";
   d.innerHTML = `<div class="d-cap"><h2 id="dialogTitlu">Setări</h2></div><div class="d-corp">
       ${htmlParola()}
+      ${htmlLacate()}
       <h3 style="font-size:13px;margin:0 0 4px">Clase</h3>
       <p style="color:var(--sters);font-size:13px">O clasă nouă primește o filă a ei, sus; îi scrii numele, apoi elevii.</p>
       <button class="mini" type="button" data-dialog="clasa-noua" style="margin-bottom:14px">+ Clasă nouă</button>
@@ -6931,6 +7093,8 @@ function actiune(act, btn) {
       const inainte = S.date ? instantaneu() : null;
       if (inainte) S.undo.push(inainte);
       S.date = normalizeaza(dateDeProba());
+      LC.deschise.clear();
+      sigileaza({ toate: true });
       S.ui.vedere = "panou";
       alegeClasaImplicita();
       dupaSchimbare();
@@ -6992,6 +7156,7 @@ function actiune(act, btn) {
     }
     case "alfabetic": fa("ordine", () => cl.elevi.sort((a, b) => comparaNume(a.nume, b.nume)), {}); toast("Elevii sunt acum în ordine alfabetică.", { anuleaza: true }); return;
     case "clasa-sterge": {
+      if (opritDeLacateClasa(cl, "clasa")) return;
       const nume = cl.nume;
       fa(`Am șters clasa ${nume}.`, () => { S.date.clase = S.date.clase.filter((c) => c.id !== cl.id); }, { toastAnulare: true });
       S.ui.vedere = "panou"; alegeClasaImplicita(); randeaza();
@@ -7189,12 +7354,16 @@ function actiune(act, btn) {
       $('#panou [data-act="pct-deschide"]')?.focus();
       return;
     }
-    case "ev-sterge": fa(`Am șters evaluarea „${ev.titlu}”.`, () => { cl.evaluari = cl.evaluari.filter((x) => x.id !== ev.id); delete cl.note[ev.id]; }, { toastAnulare: true }); S.ui.panou = "nota"; randeaza(); return;
+    case "ev-sterge": if (opritDeLacat(cl, ev, { text: `Coloana „${ev.titlu}” are lacăt, așa că nu se poate șterge.` })) return; fa(`Am șters evaluarea „${ev.titlu}”.`, () => { cl.evaluari = cl.evaluari.filter((x) => x.id !== ev.id); delete cl.note[ev.id]; }, { toastAnulare: true }); S.ui.panou = "nota"; randeaza(); return;
     case "ev-toate": {
       const v = btn.dataset.v;
-      fa(v === "trecuta" ? `Toate notele de la „${ev.titlu}” sunt trecute în catalog.` : "Toate: de verificat.", () => {
+      const text = v === "trecuta" ? `Toate notele de la „${ev.titlu}” sunt trecute în catalog.` : "Toate: de verificat.";
+      if (!fa(text, () => {
         for (const n of Object.values(cl.note[ev.id] || {}).flatMap((x) => atomi(ev, x))) if (finala(n, ev) != null && n.cat !== "nuse") n.cat = v;
-      }, { toastAnulare: true });
+      })) return;
+      /* Toate în catalog: coloana e gata, așa că îți propun lacătul (ca să nu se schimbe din greșeală). */
+      const lacat = v === "trecuta" && !ev.lacat && !VEZI;
+      toast(text, { anuleaza: true, ...(lacat ? { ms: 10000, actiune: { text: "Pune lacăt", fn: () => punLacat([{ cl: cl.id, ev: ev.id }]) } } : {}) });
       return;
     }
     case "ev-toti": {
@@ -7279,6 +7448,8 @@ document.addEventListener("click", (e) => {
   if (bs) { actiuneSemn(bs); return; }
   const bbe = t.closest("[data-bul-ev]");
   if (bbe) { comutaBulineColoana(bbe.dataset.bulEv); return; }
+  const blc = t.closest("[data-lacat-ev], [data-lc]");
+  if (blc) { if (!blc.disabled) actiuneLacat(blc); return; }
   const bo = t.closest("td.c .mk-obs");
   if (bo) { if (e.detail < 2) comutaBulina(bo.closest("td.c")); return; }
   const bf = t.closest("[data-fix]");
@@ -7355,7 +7526,7 @@ document.addEventListener("click", (e) => {
     else if (a === "copie") {
       const json = d._copii?.[b.dataset.z];
       if (!json) return;
-      fa(`Am readus copia din ${fmtData(b.dataset.z.slice(0, 10))} ${b.dataset.z.slice(0, 4)}.`, () => { S.date = normalizeaza(JSON.parse(json)); }, { toastAnulare: true });
+      if (!fa(`Am readus copia din ${fmtData(b.dataset.z.slice(0, 10))} ${b.dataset.z.slice(0, 4)}.`, () => { S.date = normalizeaza(JSON.parse(json)); pastreazaLacatele(S.date); }, { toastAnulare: true })) return;
       alegeClasaImplicita(); randeaza();
       d.close();
     }
@@ -7373,12 +7544,12 @@ document.addEventListener("click", (e) => {
       const y = d._alta?.clase.find((x) => x.id === c), x = S.date.clase.find((q) => q.id === c);
       if (!x || !y) return;
       const el = x.elevi.find((q) => q.id === l), ev = x.evaluari.find((q) => q.id === e);
-      fa(`Am pus nota lui ${el?.nume || "elevului"} la „${ev?.titlu || ""}” din cealaltă variantă.`, () => {
+      const pusa = fa(`Am pus nota lui ${el?.nume || "elevului"} la „${ev?.titlu || ""}” din cealaltă variantă.`, () => {
         const n = y.note[e]?.[l];
         if (n) (x.note[e] ||= {})[l] = structuredClone(n);
         else if (x.note[e]) delete x.note[e][l];
       }, { toastAnulare: true });
-      b.replaceWith(Object.assign(document.createElement("span"), { textContent: "pusă" }));
+      if (pusa) b.replaceWith(Object.assign(document.createElement("span"), { textContent: "pusă" }));
     }
     else if (a === "copii-filtru") {
       S.ui.copiiFiltru = b.dataset.v;
@@ -7406,7 +7577,7 @@ document.addEventListener("click", (e) => {
         b.disabled = false;
         if (a === "copie-cont-descarca") { descarcaJson(JSON.stringify(date, null, 1), `Note ${date?.an || ""} (copia ${id} din cont).json`); return; }
         if (!S.deschis || !date?.clase) { toast("Copia nu se poate citi."); return; }
-        fa(`Am readus copia din cont din ${b.dataset.cand}.`, () => { S.date = normalizeaza(date); }, { toastAnulare: true });
+        if (!fa(`Am readus copia din cont din ${b.dataset.cand}.`, () => { S.date = normalizeaza(date); pastreazaLacatele(S.date); }, { toastAnulare: true })) return;
         alegeClasaImplicita(); randeaza();
         d.close();
       }, (e) => { console.warn("copie din cont:", e); b.disabled = false; toast("Nu am putut aduce copia din cont."); });
@@ -8115,6 +8286,8 @@ function deschideSemn(ancora, clId, sId, elId = null, evId = null) {
   evId = elId ? null : evId || null;
   const ob = obiectSemn(clId, elId, evId);
   if (!ob) return;
+  /* Observațiile unei coloane cu lacăt nu se schimbă (textul lor se vede la trecerea mouse-ului peste cap). */
+  if (evId && opritDeLacat(clasaDupaId(clId), ob, { text: `Coloana „${ob.titlu}” are lacăt: observațiile ei nu se pot schimba.` })) return;
   const x = sId ? (ob.semne || []).find((s) => s.id === sId) : null;
   S.ui.semn = { clasa: clId, elev: elId, ev: evId, id: x?.id || null, fel: x?.fel || "atentie" };
   const m = $("#meniuSemn");
@@ -8436,9 +8609,13 @@ $("#alegeJson").addEventListener("change", async (e) => {
   try {
     const d = JSON.parse(await f.text());
     if (d?.aplicatie !== "atelier-evaluari") { toast(`„${f.name}” nu pare un fișier de note de aici.`); return; }
+    /* Fișierul ia locul catalogului de acum: nu și peste coloanele cu lacăt (15 dec. 2026). */
+    if (opritDeToateLacatele(`„${f.name}” ar lua locul catalogului de acum, iar`)) return;
     const inainte = S.date ? instantaneu() : null;
     if (inainte) S.undo.push(inainte);
     S.date = normalizeaza(d);
+    LC.deschise.clear();
+    sigileaza({ toate: true });
     alegeClasaImplicita();
     dupaSchimbare();
     toast(`Am deschis „${f.name}”.`, { anuleaza: !!inainte });
@@ -8580,6 +8757,8 @@ function deschideCatalogul() {
     return;
   }
   if (S.date) alegeClasaImplicita();
+  /* Lacătele (15 dec. 2026): la deschidere, toate coloanele cu lacăt sunt închise. */
+  if (!VEZI) lacateLaDeschidere();
   /* În „Vezi” te întâmpină clasa la care erai în catalog, dacă e și în copie. */
   if (VEZI) {
     const c = copiaDeVazut()?.clasaId;
@@ -8641,6 +8820,7 @@ const Cont = {
     const inGrila = !a || a === document.body || a.matches?.("td.c");
     S.date = normalizeaza(d);
     S.undo = []; S.redo = [];
+    sigileaza({ toate: true });
     alegeClasaImplicita();
     puneLoc(loc);
     const ce = vechi ? descrieSchimbarea(vechi, S.date) : { text: "" };
@@ -8663,11 +8843,17 @@ const Cont = {
   eBlocat: (e) => e?.hint === "catalog_blocat" || /închis cu parolă/i.test(e?.message || ""),
   lacatLaPornire: () => lacatLaPornire(),
   refuzBaza: () => refuzBaza(),
+  /* Lăcățelele coloanelor (0138): cum stau în cont, la pornire; baza n-a primit o coloană încuiată
+     (hint catalog_coloana_blocata); ce e încuiat în cont, adus aici înainte de trimitere. */
+  lacateLaPornire: () => lacateLaPornire(),
+  eColoanaBlocata: (e) => e?.hint === "catalog_coloana_blocata",
+  coloanaBlocata: (e) => coloanaBlocata(e),
+  potrivesteLacatele: (d) => potrivesteLacatele(d),
   liber: () => liberDeLegat(),
   /* Ieșirea din cont: catalogul nu rămâne în browser, dacă tot ce e aici a ajuns în cont. */
   uita() {
     if (Cont.netrimis()) return false;
-    try { for (const k of [CHEIE, CHEIE_COPII, CHEIE_VERSIUNE, CHEIE_CONT, CHEIE_JURNAL, CHEIE_LACAT]) localStorage.removeItem(k); } catch { /* nimic */ }
+    try { for (const k of [CHEIE, CHEIE_COPII, CHEIE_VERSIUNE, CHEIE_CONT, CHEIE_JURNAL, CHEIE_LACAT, CHEIE_LACATE]) localStorage.removeItem(k); } catch { /* nimic */ }
     return true;
   },
 };
@@ -8756,6 +8942,8 @@ function ascundeLacatul() {
 /* Se închide: la ora lui („ceas”), din lacătul de sus ori din Setări („acum”), ori când baza cere parola. */
 function blocheaza(cum = "ceas") {
   if (!LACAT_ACTIV || !L.are || L.blocat) return;
+  /* Coloanele deschise cu codul lacătelor se închid și ele. */
+  inchideLacateleToate();
   Cont.trimiteAcum?.();
   if (cum === "acum") {
     L.la = Math.min(L.la, Date.now());
@@ -8980,7 +9168,8 @@ document.addEventListener("click", (e) => {
   const arat = inp.type === "password";
   inp.type = arat ? "text" : "password";
   b.setAttribute("aria-pressed", String(arat));
-  b.title = b.ariaLabel = arat ? "Ascunde parola" : "Arată parola";
+  const ce = b.dataset.ochiCe || "parola";
+  b.title = b.ariaLabel = arat ? `Ascunde ${ce}` : `Arată ${ce}`;
   inp.focus();
 }, true);
 
@@ -9047,7 +9236,7 @@ if (LACAT_ACTIV) {
     if (b) { e.stopPropagation(); parolaDinSetari(b.dataset.parola, b); }
   });
   d.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter" || !e.target.matches?.(".parola-sec input")) return;
+    if (e.key !== "Enter" || !e.target.matches?.(".parola-sec:not(.lacate-sec) input")) return;
     e.preventDefault();
     e.stopPropagation();
     e.target.closest("[data-parola-bloc]")?.querySelector(".btn--plin")?.click();
@@ -9071,6 +9260,726 @@ if (LACAT_ACTIV) {
       toast(eRetea(err) ? "Fără internet nu pot schimba timpul." : `Nu am putut schimba timpul: ${err?.message || err}`);
     }
   });
+}
+
+/* ---------- lăcățelele coloanelor (15 dec. 2026, migrarea 0138) ----------
+   Profesorul pune lacăt pe o coloană (o evaluare) ca să nu se schimbe ori să nu se șteargă din greșeală:
+   nici notele, nici observațiile, punctele, datele, titlul ori observațiile din capul ei; nici elevii
+   clasei ei (numele, sexul, observațiile lor se schimbă liber). Rămân libere: „În catalog”, etichetele,
+   bulinele, lățimea și locul coloanei, formatarea notei (Ctrl+B). Un singur cod de 6 cifre, altul decât
+   parola catalogului, deschide lacătele; în Setări se vede cu ce două cifre începe. Deschisă cu codul, o
+   coloană se închide singură după 15 minute fără nicio schimbare, când se închide catalogul ori când
+   închizi pagina. Baza site-ului ține și ea minte lacătele: nu primește schimbări la o coloană încuiată
+   (de pe alt calculator, dintr-o filă veche) fără cod. */
+function scrieLacate() {
+  try { localStorage.setItem(CHEIE_LACATE, JSON.stringify({ are: LC.are, inceput: LC.inceput, v: LC.v, ...(PROBA ? { proba: LC.proba } : {}) })); } catch { /* nimic */ }
+}
+function eInchisa(ev) { return !!ev?.lacat && !(LC.deschise.get(ev.id) > Date.now()); }
+function faraChei(o, chei) { const r = { ...o }; for (const k of chei) delete r[k]; return r; }
+function ghilimele(l) { return l.map((t) => `„${t}”`).join(", "); }
+/* E deschisă o fereastră modală (alta decât a codului)? Peste ea, butoanele din mesaje nu se pot apăsa. */
+function eModalDeschis() {
+  try { return $$("dialog[open]").some((x) => x.id !== "codLacat" && x.matches(":modal")); }
+  catch { return !!$("dialog[open]:not(#codLacat)"); }
+}
+/* Ce din notă păzește lacătul (la fel ca baza, în catalog_nota_sub_lacat): totul, fără starea din catalog
+   și formatare; la „Mai multe note”, notele din listă după id, fără ordinea lor. */
+function proiectieNota(n) {
+  if (!n || typeof n !== "object") return n ?? null;
+  const r = faraChei(n, LIBER_NOTA);
+  if (Array.isArray(n.lista)) r.lista = n.lista.map((it) => (it && typeof it === "object" ? faraChei(it, LIBER_ITEM) : it)).sort((a, b) => { const x = String(a?.id ?? ""), y = String(b?.id ?? ""); return x < y ? -1 : x > y ? 1 : 0; });
+  return r;
+}
+function proiectieColoana(cl, evId) {
+  const ev = cl.evaluari.find((x) => x.id === evId);
+  const note = {};
+  for (const [elId, n] of Object.entries(cl.note?.[evId] || {})) {
+    const p = proiectieNota(n), k = canon(p);
+    if (k !== "{}" && k !== "null") note[elId] = p;
+  }
+  return canon({ ev: ev ? faraChei(ev, LIBER_EV) : null, note });
+}
+/* Sigiliile se iau doar din stări bune (după o schimbare trecută de pază, la încărcare, la deschidere). */
+function sigileaza({ toate = false } = {}) {
+  LC.elevi.clear();
+  if (toate || VEZI || !S.date) { LC.sigilii.clear(); LC.clase.clear(); }
+  if (VEZI || !S.date) return;
+  const tinute = new Set(), clase = new Set();
+  S.date.clase.forEach((cl, ci) => {
+    const inchise = cl.evaluari.filter(eInchisa);
+    if (!inchise.length) return;
+    clase.add(cl.id);
+    LC.clase.set(cl.id, { cl, poz: ci });
+    LC.elevi.set(cl.id, new Map(cl.elevi.map((el, i) => [el.id, { el, poz: i }])));
+    for (const ev of inchise) {
+      const k = cl.id + "|" + ev.id;
+      tinute.add(k);
+      if (!LC.sigilii.has(k)) LC.sigilii.set(k, { cl: cl.id, ev: ev.id, titlu: ev.titlu, p: proiectieColoana(cl, ev.id), copie: structuredClone({ ev, note: cl.note?.[ev.id] || {} }), poz: cl.evaluari.indexOf(ev) });
+    }
+  });
+  for (const k of [...LC.sigilii.keys()]) if (!tinute.has(k)) LC.sigilii.delete(k);
+  for (const k of [...LC.clase.keys()]) if (!clase.has(k)) LC.clase.delete(k);
+}
+/* Ce s-ar strica: o clasă scoasă, elevi scoși, o coloană încuiată ștearsă ori schimbată. */
+function incalcari(d = S.date) {
+  const rau = [];
+  if (!d?.clase || (!LC.sigilii.size && !LC.clase.size)) return rau;
+  const clase = new Map(d.clase.map((c) => [c.id, c]));
+  for (const [clId, v] of LC.clase) {
+    const cl = clase.get(clId);
+    if (!cl) { rau.push({ fel: "clasa", cl: clId, nume: v.cl.nume }); continue; }
+    const sunt = new Set(cl.elevi.map((x) => x.id));
+    const dusi = [...(LC.elevi.get(clId)?.values() || [])].filter((x) => !sunt.has(x.el.id));
+    if (dusi.length) rau.push({ fel: "elevi", cl: clId, nume: cl.nume, dusi });
+  }
+  for (const s of LC.sigilii.values()) {
+    const cl = clase.get(s.cl);
+    if (!cl) continue;
+    const ev = cl.evaluari.find((x) => x.id === s.ev);
+    if (!ev) rau.push({ fel: "ev", cl: s.cl, ev: s.ev, titlu: s.titlu, s });
+    else if (proiectieColoana(cl, s.ev) !== s.p) rau.push({ fel: "coloana", cl: s.cl, ev: s.ev, titlu: ev.titlu || s.titlu, s });
+  }
+  return rau;
+}
+/* Pune coloana încuiată la loc, din sursă (sigiliul ori contul), dar cu ce e liber luat de acum. */
+function puneColoana(cl, evS, noteS, poz = -1, { intreg = false } = {}) {
+  const i = cl.evaluari.findIndex((x) => x.id === evS.id);
+  const acum = i >= 0 ? cl.evaluari[i] : null;
+  const ev = structuredClone(evS);
+  if (acum && !intreg) for (const k of LIBER_EV) { if (k in acum) ev[k] = acum[k]; else delete ev[k]; }
+  if (i >= 0) cl.evaluari[i] = ev;
+  else cl.evaluari.splice(poz >= 0 ? Math.min(poz, cl.evaluari.length) : cl.evaluari.length, 0, ev);
+  cl.note ||= {};
+  if (intreg) { cl.note[evS.id] = structuredClone(noteS || {}); return; }
+  const vechi = cl.note?.[evS.id] || {};
+  const note = {};
+  for (const [elId, n] of Object.entries(noteS || {})) {
+    const m = structuredClone(n);
+    const a = vechi[elId];
+    if (m && typeof m === "object" && a && typeof a === "object") {
+      for (const k of LIBER_NOTA) { if (k in a) m[k] = a[k]; else delete m[k]; }
+      if (Array.isArray(m.lista) && Array.isArray(a.lista)) {
+        const dupaId = new Map(a.lista.map((x) => [x?.id, x]));
+        for (const it of m.lista) { const b = dupaId.get(it?.id); if (b) for (const k of LIBER_ITEM) { if (k in b) it[k] = b[k]; else delete it[k]; } }
+      }
+    }
+    note[elId] = m;
+  }
+  /* Celulele fără nimic păzit (doar starea din catalog) rămân cum sunt. */
+  for (const [elId, a] of Object.entries(vechi)) if (!(elId in note)) { const k = canon(proiectieNota(a)); if (k === "{}" || k === "null") note[elId] = a; }
+  cl.note ||= {};
+  cl.note[evS.id] = note;
+}
+/* inainte: starea de dinaintea schimbării; de acolo se ia coloana întreagă (cu „În catalog” cu tot), ca
+   să nu rămână amestecată. Fără ea (paza de la salvare), din sigiliu, cu partea liberă de acum. */
+function reparaLacatele(d, rau, inainte = null) {
+  try {
+    for (const r of rau) {
+      if (r.fel !== "clasa" || d.clase.some((c) => c.id === r.cl)) continue;
+      const v = LC.clase.get(r.cl);
+      if (v) d.clase.splice(Math.min(v.poz, d.clase.length), 0, structuredClone(v.cl));
+    }
+    for (const r of rau) {
+      if (r.fel !== "elevi") continue;
+      const cl = d.clase.find((c) => c.id === r.cl);
+      if (!cl) continue;
+      for (const x of [...r.dusi].sort((a, b) => a.poz - b.poz)) if (!cl.elevi.some((e) => e.id === x.el.id)) cl.elevi.splice(Math.min(x.poz, cl.elevi.length), 0, structuredClone(x.el));
+    }
+    for (const s of LC.sigilii.values()) {
+      const cl = d.clase.find((c) => c.id === s.cl);
+      if (!cl || (cl.evaluari.some((x) => x.id === s.ev) && proiectieColoana(cl, s.ev) === s.p)) continue;
+      const ci = inainte?.clase.find((c) => c.id === s.cl);
+      const ei = ci?.evaluari.find((x) => x.id === s.ev);
+      if (ei && proiectieColoana(ci, s.ev) === s.p) puneColoana(cl, ei, ci.note?.[s.ev] || {}, s.poz, { intreg: true });
+      else puneColoana(cl, s.copie.ev, s.copie.note, s.poz);
+    }
+    normalizeaza(d);
+    return !incalcari(d).length;
+  } catch (e) {
+    console.warn("lacăt, pun la loc:", e);
+    return false;
+  }
+}
+/* Anularea și copiile nu pun și nu scot lacăte: rămân cum sunt acum. */
+function pastreazaLacatele(d) {
+  if (!S.date || !d?.clase) return;
+  const acum = new Map();
+  for (const cl of S.date.clase) for (const ev of cl.evaluari) acum.set(ev.id, !!ev.lacat);
+  for (const cl of d.clase) for (const ev of cl.evaluari) {
+    if (!acum.has(ev.id)) continue;
+    if (acum.get(ev.id)) ev.lacat = true; else delete ev.lacat;
+  }
+}
+function textRamas(rau) {
+  const t = [...new Set(rau.filter((r) => r.fel === "coloana").map((r) => r.titlu))];
+  return !t.length ? "" : t.length === 1 ? `Coloana „${t[0]}” a rămas cum era: are lacăt.` : `Coloanele ${ghilimele(t)} au rămas cum erau: au lacăt.`;
+}
+/* Ce coloane trebuie deschise ca să treacă schimbarea oprită. */
+function deDeschis(rau) {
+  const gr = rau.find((r) => r.fel === "clasa" || r.fel === "elevi");
+  if (gr) return (clasaDupaId(gr.cl)?.evaluari.filter(eInchisa) || []).map((e) => ({ cl: gr.cl, ev: e.id }));
+  return [...new Map(rau.filter((r) => r.fel === "coloana" || r.fel === "ev").map((r) => [r.ev, { cl: r.cl, ev: r.ev }])).values()];
+}
+/* Spune de ce nu s-a făcut (ori ce n-a mers), cu „Deschide lacătul”. Peste o fereastră deschisă (jurnalul,
+   copiile), unde butonul din mesaj nu se poate apăsa, cere direct codul. */
+function refuzLacat(rau, { partial = false, cum = "", apoi = null } = {}) {
+  if (!rau.length) return;
+  const gr = rau.find((r) => r.fel === "clasa") || rau.find((r) => r.fel === "elevi") || rau.find((r) => r.fel === "ev");
+  const cols = [...new Set(rau.filter((r) => r.fel === "coloana").map((r) => r.titlu))];
+  const deCol = cols.length === 1 ? `coloana „${cols[0]}”, care are lacăt` : `coloanele ${ghilimele(cols)}, care au lacăt`;
+  let text;
+  if (partial) text = `${textRamas(rau)} Restul s-a făcut.`;
+  else if (cum) text = gr?.fel === "clasa" ? `Nu pot ${cum}: ar scoate clasa ${gr.nume}, care are coloane cu lacăt.` : gr?.fel === "elevi" ? `Nu pot ${cum}: ar scoate elevi din ${gr.nume}, unde sunt coloane cu lacăt.` : gr?.fel === "ev" ? `Nu pot ${cum}: ar șterge coloana „${gr.titlu}”, care are lacăt.` : `Nu pot ${cum}: ar schimba ${deCol}.`;
+  else text = gr?.fel === "clasa" ? `Clasa ${gr.nume} are coloane cu lacăt, așa că nu se poate scoate.` : gr?.fel === "elevi" ? `În ${gr.nume} sunt coloane cu lacăt, așa că elevii clasei nu se scot din catalog.` : gr?.fel === "ev" ? `Coloana „${gr.titlu}” are lacăt, așa că nu se poate șterge.` : cols.length === 1 ? `Coloana „${cols[0]}” are lacăt: notele, observațiile și datele ei nu se schimbă.` : `Coloanele ${ghilimele(cols)} au lacăt: notele, observațiile și datele lor nu se schimbă.`;
+  const lista = deDeschis(rau);
+  const dupa = apoi || (() => toast(lista.length === 1 ? "Lacătul e deschis: acum poți face schimbarea." : "Lacătele sunt deschise: acum poți face schimbarea."));
+  if (!partial && lista.length && eModalDeschis()) { deschideLacatele(lista, { apoi: dupa, text }); return; }
+  toast(text, { cheie: "lacat", ms: 9000, actiune: lista.length ? { text: lista.length === 1 ? "Deschide lacătul" : "Deschide lacătele", fn: () => deschideLacatele(lista, { apoi: dupa }) } : null });
+}
+/* Paza de la intrare: scrisul într-o coloană încuiată nici nu începe. */
+function opritDeLacat(cl, ev, { apoi = null, text = "" } = {}) {
+  if (VEZI || !cl || !eInchisa(ev)) return false;
+  const lista = [{ cl: cl.id, ev: ev.id }];
+  toast(text || `Coloana „${ev.titlu}” are lacăt: notele, observațiile și datele ei nu se pot schimba ori șterge.`, { cheie: "lacat", ms: 9000, actiune: { text: "Deschide lacătul", fn: () => deschideLacatele(lista, { apoi }) } });
+  return true;
+}
+function opritDeLacateClasa(cl, fel, { apoi = null } = {}) {
+  if (VEZI || !cl) return false;
+  const inchise = cl.evaluari.filter(eInchisa);
+  if (!inchise.length) return false;
+  const k = inchise.length;
+  toast(fel === "clasa" ? `Clasa ${cl.nume} are ${k === 1 ? "o coloană" : "coloane"} cu lacăt, așa că nu se poate șterge.` : `În ${cl.nume} ${k === 1 ? "o coloană are" : `${k} coloane au`} lacăt, așa că elevii clasei nu se scot din catalog. Numele, sexul și observațiile lor se schimbă liber.`,
+    { cheie: "lacat", ms: 10000, actiune: { text: k === 1 ? "Deschide lacătul" : "Deschide lacătele", fn: () => deschideLacatele(inchise.map((ev) => ({ cl: cl.id, ev: ev.id })), { apoi }) } });
+  return true;
+}
+function opritDeToateLacatele(inceput, { apoi = null } = {}) {
+  if (VEZI || !S.date) return false;
+  const toate = [];
+  for (const cl of S.date.clase) for (const ev of cl.evaluari) if (eInchisa(ev)) toate.push({ cl: cl.id, ev: ev.id });
+  if (!toate.length) return false;
+  toast(`${inceput} ${toate.length === 1 ? "o coloană are lacăt" : `${toate.length} coloane au lacăt`}. Deschide-${toate.length === 1 ? "l" : "le"} întâi.`, { cheie: "lacat", ms: 10000, actiune: { text: toate.length === 1 ? "Deschide lacătul" : "Deschide lacătele", fn: () => deschideLacatele(toate, { apoi }) } });
+  return true;
+}
+function rpcLacate(fn, args) { return PROBA ? probaLacate(fn, args) : rpcLacat(fn, args); }
+/* În probă, baza e în browser (aceleași răspunsuri, aceleași 5 încercări în 15 minute). */
+async function probaLacate(fn, a = {}) {
+  const P = LC.proba, acum = Date.now();
+  LC.gresite = LC.gresite.filter((t) => acum - t < 15 * 60000);
+  const verifica = async (cod) => {
+    if (!P?.h) return { ok: false, motiv: "fara" };
+    if (LC.gresite.length >= 5) return { ok: false, motiv: "asteapta", asteapta: Math.ceil((LC.gresite[0] + 15 * 60000 - acum) / 1000) };
+    if (/^\d{6}$/.test(cod || "") && await amprenta(cod, P.s) === P.h) { LC.gresite = []; return { ok: true }; }
+    LC.gresite.push(acum);
+    return { ok: false, motiv: "gresit", ramase: Math.max(0, 5 - LC.gresite.length) };
+  };
+  if (fn === "catalog_lacate_stare") return { are: !!P?.h, inceput: P?.h ? P.inceput : null, deschise: {} };
+  if (fn === "catalog_lacate_pune") {
+    if (!/^\d{6}$/.test(a.p_cod || "")) return { ok: false, motiv: "cifre" };
+    if (P?.h && a.p_fel !== "parola") { const v = await verifica(a.p_veche); if (!v.ok) return v; }
+    const x = await faAmprenta(a.p_cod);
+    LC.proba = { s: x.s, h: x.h, inceput: a.p_cod.slice(0, 2) };
+    scrieLacate();
+    return { ok: true, are: true, inceput: LC.proba.inceput };
+  }
+  if (fn === "catalog_lacate_scoate") {
+    if (a.p_fel !== "parola") { const v = await verifica(a.p_veche); if (!v.ok) return v; }
+    LC.proba = null;
+    scrieLacate();
+    return { ok: true, are: false };
+  }
+  if (fn === "catalog_coloane_deschide") {
+    if (!a.p_evs?.length || a.p_evs.length > 500) return { ok: false, motiv: "coloane" };
+    const v = await verifica(a.p_cod);
+    return v.ok ? { ok: true, secunde: 43200 } : v;
+  }
+  return { ok: true };
+}
+function motivCod(r) {
+  if (r.motiv === "asteapta") return `Prea multe încercări greșite. Mai încearcă peste ${deMinute(Math.max(1, Math.ceil((r.asteapta || 60) / 60)))}.`;
+  if (r.motiv === "cifre") return "Codul are exact 6 cifre.";
+  if (r.motiv === "la_fel") return "Codul nu poate fi chiar parola catalogului. Alege altul.";
+  if (r.motiv === "fara") return "Nu e pus încă niciun cod pentru lacăte.";
+  if (r.motiv === "coloane") return "Prea multe coloane deodată.";
+  const k = r.ramase ?? 5;
+  const rest = k > 2 ? "" : k === 0 ? " Acum trebuie să aștepți 15 minute." : k === 1 ? " Mai ai o încercare, apoi aștepți 15 minute." : ` Mai ai ${k} încercări, apoi aștepți 15 minute.`;
+  return `${r.motiv === "gresita" ? "Parola catalogului nu e bună." : "Codul nu e bun."}${rest}`;
+}
+/* Cum stă codul în cont: e pus? cu ce cifre începe? */
+async function afla() {
+  if (VEZI) return;
+  if (PROBA) { LC.are = !!LC.proba?.h; LC.inceput = LC.proba?.inceput || ""; return; }
+  try {
+    const st = await rpcLacat("catalog_lacate_stare");
+    if (!st) return;
+    LC.are = !!st.are;
+    LC.inceput = st.inceput || "";
+    if (!LC.are) LC.v = null;
+    scrieLacate();
+  } catch (e) {
+    if (!eRetea(e)) console.warn("lăcățele:", e);
+  }
+}
+/* La pornire (după contul): codul scos între timp de pe alt calculator: lacătele de aici nu mai au rost. */
+async function lacateLaPornire() {
+  await afla();
+  if (LC.are !== false || !S.date || VEZI) return;
+  let k = 0;
+  for (const cl of S.date.clase) for (const ev of cl.evaluari) if (ev.lacat) { delete ev.lacat; k++; }
+  if (!k) return;
+  LC.deschise.clear();
+  sigileaza({ toate: true });
+  randeaza();
+  salveazaCurand();
+  toast(`Codul lacătelor a fost scos (de pe alt calculator), așa că ${k === 1 ? "coloana încuiată s-a deschis" : `cele ${k} coloane încuiate s-au deschis`}.`);
+}
+function lacateLaDeschidere() {
+  LC.deschise.clear();
+  sigileaza({ toate: true });
+  if (PROBA) afla();
+}
+/* ---- fereastra codului ---- */
+const CD = { mod: "", lista: [], apoi: null, ocupat: false };
+function mesajCod(text, fel = "") {
+  const m = $("#codLacatMesaj");
+  m.textContent = text;
+  m.className = "lacat__mesaj" + (fel ? " " + fel : "");
+  $("#codLacatCod").setAttribute("aria-invalid", text && !fel ? "true" : "false");
+}
+function arataIndiciu() {
+  const p = $("#codLacatIndiciu");
+  p.textContent = LC.inceput ? `Codul începe cu ${LC.inceput}. Dacă tot nu-ți amintești, alegi altul din Setări → Lăcățelele coloanelor → „Nu mai știi codul?”${L.are ? ", cu parola catalogului" : ""}.` : "Codul nou îl alegi din Setări → Lăcățelele coloanelor → „Nu mai știi codul?”.";
+  p.hidden = false;
+  $("#codLacatUitat").setAttribute("aria-expanded", "true");
+}
+function arataCodLacat(mod, { lista = [], apoi = null, text = "" } = {}) {
+  const d = $("#codLacat");
+  CD.mod = mod; CD.lista = lista; CD.apoi = apoi; CD.ocupat = false;
+  const titluri = lista.map((x) => clasaDupaId(x.cl)?.evaluari.find((e) => e.id === x.ev)?.titlu).filter(Boolean);
+  const cls = [...new Set(lista.map((x) => clasaDupaId(x.cl)?.nume).filter(Boolean))];
+  $("#codLacatTitlu").textContent = mod === "nou" ? "Alege codul lacătelor" : lista.length > 1 ? "Deschide lacătele" : "Deschide lacătul";
+  $("#codLacatText").textContent = mod === "nou"
+    ? "Un singur cod, de 6 cifre, pentru toate lacătele din catalog, altul decât parola catalogului. Ține-l minte: în Setări vezi doar primele două cifre."
+    : `${text ? text + " " : titluri.length === 1 ? `Coloana „${titluri[0]}”${cls.length === 1 ? ` (${cls[0]})` : ""} are lacăt. ` : `Au lacăt ${titluri.length} coloane${cls.length === 1 ? ` din ${cls[0]}` : ""}: ${ghilimele(titluri.slice(0, 6))}${titluri.length > 6 ? "…" : ""}. `}Scrie codul lacătelor, de 6 cifre.`;
+  $("#codLacatRand2").hidden = mod !== "nou";
+  $("#codLacatOk").textContent = mod === "nou" ? "Pune codul" : lista.length > 1 ? "Deschide-le" : "Deschide";
+  $("#codLacatUitat").hidden = mod === "nou";
+  $("#codLacatIndiciu").hidden = true;
+  $("#codLacatUitat").setAttribute("aria-expanded", "false");
+  for (const id of ["codLacatCod", "codLacatCod2"]) {
+    const inp = $("#" + id);
+    inp.value = "";
+    inp.type = "password";
+    const o = $(`[data-ochi="${id}"]`);
+    o.setAttribute("aria-pressed", "false");
+    o.title = o.ariaLabel = "Arată codul";
+  }
+  mesajCod("");
+  $("#codLacatOk").disabled = false;
+  d.classList.remove("nu");
+  for (const x of $$(":popover-open")) { if (x.id !== "toasturi") { try { x.hidePopover(); } catch { /* nimic */ } } }
+  if (!d.open) d.showModal();
+  $("#codLacatCod").focus();
+}
+/* Deschide coloanele (cu codul; fără cod pus, pe loc). apoi: ce era de făcut, după cod. */
+function deschideLacatele(lista, { apoi = null, text = "" } = {}) {
+  if (VEZI) return;
+  lista = lista.filter((x) => eInchisa(clasaDupaId(x.cl)?.evaluari.find((e) => e.id === x.ev)));
+  if (!lista.length) { apoi?.(); return; }
+  if (LC.are === false) { deschideLocal(lista); toast("Nu e pus niciun cod, așa că am deschis lacătul pe loc."); apoi?.(); return; }
+  arataCodLacat("deschide", { lista, apoi, text });
+}
+function deschideLocal(lista) {
+  const t = Date.now() + DESCHIS_MS;
+  for (const x of lista) LC.deschise.set(x.ev, t);
+  sigileaza();
+  randeaza();
+  if (S.scriere && $("#scriere").open) randeazaScriere({ editor: false });
+}
+async function trimiteCodLacat() {
+  if (CD.ocupat) return;
+  const d = $("#codLacat"), inp = $("#codLacatCod"), inp2 = $("#codLacatCod2"), b = $("#codLacatOk");
+  const cod = inp.value;
+  const gresit = (t, el = inp) => {
+    mesajCod(t);
+    d.classList.remove("nu"); void d.offsetWidth; d.classList.add("nu");
+    el.select();
+  };
+  if (!/^\d{6}$/.test(cod)) { gresit(cod ? "Codul are exact 6 cifre." : "Scrie codul, 6 cifre."); return; }
+  if (CD.mod === "nou" && inp2.value !== cod) {
+    if (inp2.value.length < 6) { mesajCod("Scrie codul încă o dată, mai jos.", "info"); inp2.focus(); return; }
+    gresit("Cele două nu sunt la fel. Scrie-l încă o dată.", inp2);
+    return;
+  }
+  CD.ocupat = true;
+  b.disabled = true;
+  mesajCod(CD.mod === "nou" ? "Pun codul…" : "Verific codul…", "info");
+  try {
+    if (CD.mod === "nou") {
+      const r = await rpcLacate("catalog_lacate_pune", { p_veche: null, p_cod: cod, p_fel: "cod" });
+      if (!r?.ok) { if (r?.motiv === "gresit" || r?.motiv === "asteapta") { await afla(); gresit(r.motiv === "asteapta" ? motivCod(r) : "Între timp s-a pus un cod (de pe alt calculator). Închide fereastra și deschide lacătul cu el."); } else gresit(motivCod(r || {})); return; }
+      LC.are = true;
+      LC.inceput = r.inceput || cod.slice(0, 2);
+      LC.v = await faAmprenta(cod);
+      scrieLacate();
+      const apoi = CD.apoi;
+      CD.apoi = null;
+      d.close();
+      toast(`Am pus codul lacătelor. În Setări vezi doar cu ce începe: ${LC.inceput}.`);
+      apoi?.();
+      return;
+    }
+    const ids = CD.lista.map((x) => x.ev);
+    let r;
+    try { r = await rpcLacate("catalog_coloane_deschide", { p_evs: ids, p_cod: cod }); }
+    catch (e) {
+      if (!eRetea(e)) throw e;
+      if (!LC.v) { mesajCod("Fără internet nu pot verifica codul. Încearcă după ce revine legătura."); return; }
+      if (await amprenta(cod, LC.v.s) !== LC.v.h) { gresit("Codul nu e bun."); arataIndiciu(); return; }
+      LC.deVerificat = cod;
+      r = { ok: true, faraInternet: true };
+    }
+    if (!r?.ok) { gresit(motivCod(r || {})); if (r?.motiv === "gresit") arataIndiciu(); return; }
+    if (!r.faraInternet) { LC.deVerificat = null; faAmprenta(cod).then((v) => { if (v) { LC.v = v; scrieLacate(); } }); }
+    const lista = CD.lista, apoi = CD.apoi;
+    CD.apoi = null;
+    d.close();
+    deschideLocal(lista);
+    const t = lista.map((x) => clasaDupaId(x.cl)?.evaluari.find((e) => e.id === x.ev)?.titlu).filter(Boolean);
+    if (r.faraInternet) toast("Deschis fără internet; când revine legătura, deschid lacătul și în cont, cu același cod.");
+    else if (!apoi) toast(t.length === 1 ? `Lacătul de la „${t[0]}” e deschis. Se închide singur după 15 minute fără nicio schimbare.` : `Lacătele (${t.length}) sunt deschise. Se închid singure după 15 minute fără nicio schimbare.`);
+    if (apoi) apoi();
+    else if (S.ui.vedere === "clasa" && !$("dialog[open]")) focusSel();
+  } catch (e) {
+    console.warn("lacăt:", e);
+    mesajCod(`Nu am putut verifica codul. ${e?.message || ""}`.trim());
+  } finally {
+    CD.ocupat = false;
+    b.disabled = false;
+  }
+}
+/* Închide coloanele deschise (din lacătul din cap, din panou, la 15 minute, când se închide catalogul). */
+function inchideLacatele(ids, { cum = "" } = {}) {
+  ids = ids.filter((k) => LC.deschise.has(k));
+  if (!ids.length) return;
+  if (S.salvare.inAsteptare) salveazaAcum();
+  for (const k of ids) LC.deschise.delete(k);
+  sigileaza();
+  if (S.deschis) {
+    randeaza();
+    if (S.scriere && $("#scriere").open) randeazaScriere({ editor: false });
+  }
+  rpcLacate("catalog_coloane_inchide", { p_evs: ids }).catch(() => { /* fără internet: în cont se închide singur */ });
+  if (cum === "tacut") return;
+  const t = [];
+  for (const cl of S.date?.clase || []) for (const ev of cl.evaluari) if (ids.includes(ev.id)) t.push(ev.titlu);
+  const ce = t.length === 1 ? `Lacătul de la „${t[0]}” s-a închis la loc` : `Lacătele (${t.length}) s-au închis la loc`;
+  toast(cum === "ceas" ? `${ce}, după 15 minute fără nicio schimbare.` : `${ce}.`);
+}
+function inchideLacateleToate({ tacut = true } = {}) {
+  if (LC.deschise.size) inchideLacatele([...LC.deschise.keys()], { cum: tacut ? "tacut" : "" });
+}
+/* Pune lacăt (fără pas de anulare: nu se scoate cu Ctrl+Z). Primul lacăt cere întâi alegerea codului. */
+async function punLacat(lista) {
+  if (VEZI) return;
+  if (LC.are !== true) await afla();
+  if (LC.are !== true) { arataCodLacat("nou", { apoi: () => punLacat(lista) }); return; }
+  const puse = [];
+  for (const x of lista) {
+    const ev = clasaDupaId(x.cl)?.evaluari.find((e) => e.id === x.ev);
+    if (!ev || ev.lacat) continue;
+    ev.lacat = true;
+    LC.deschise.delete(ev.id);
+    puse.push(ev.titlu);
+  }
+  if (!puse.length) return;
+  sigileaza();
+  randeaza();
+  salveazaCurand();
+  toast(puse.length === 1 ? `Am pus lacăt pe „${puse[0]}”: notele, observațiile și datele ei nu se mai pot schimba ori șterge fără cod.` : `Am pus lacăt pe ${puse.length} coloane: ${ghilimele(puse.slice(0, 5))}${puse.length > 5 ? "…" : ""}.`);
+}
+function scoateLacat(cl, ev) {
+  if (VEZI || !cl || !ev?.lacat) return;
+  if (eInchisa(ev)) {
+    deschideLacatele([{ cl: cl.id, ev: ev.id }], { apoi: () => { const c = clasaDupaId(cl.id); scoateLacat(c, c?.evaluari.find((x) => x.id === ev.id)); } });
+    return;
+  }
+  delete ev.lacat;
+  LC.deschise.delete(ev.id);
+  sigileaza();
+  randeaza();
+  salveazaCurand();
+  toast(`Am scos lacătul de pe „${ev.titlu}”. Coloana se schimbă iar liber.`);
+}
+/* Baza n-a primit o coloană încuiată (închisă acolo, deschisă aici fără internet ori din altă filă). */
+async function coloanaBlocata(e) {
+  const ids = String(e?.details || "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (LC.deVerificat) {
+    const cod = LC.deVerificat;
+    try {
+      const r = await rpcLacate("catalog_coloane_deschide", { p_evs: [...new Set([...ids, ...LC.deschise.keys()])], p_cod: cod });
+      LC.deVerificat = null;
+      if (r?.ok) { Cont.reincearca?.(); return; }
+    } catch (err) {
+      if (eRetea(err)) { Cont.stare("local", "Salvat aici; ajunge în cont când revine internetul"); return; }
+      LC.deVerificat = null;
+    }
+  }
+  const lista = [];
+  for (const cl of S.date?.clase || []) for (const ev of cl.evaluari) if (ids.includes(ev.id) && ev.lacat !== undefined) { LC.deschise.delete(ev.id); lista.push({ cl: cl.id, ev: ev.id, titlu: ev.titlu }); }
+  /* În cont, coloana are lacăt, iar aici nu (l-ai scos, dar fără să fie deschis acolo): se deschide tot cu codul. */
+  if (!lista.length) for (const cl of S.date?.clase || []) for (const ev of cl.evaluari) if (ids.includes(ev.id)) lista.push({ cl: cl.id, ev: ev.id, titlu: ev.titlu, fara: true });
+  sigileaza();
+  if (S.deschis) randeaza();
+  Cont.stare("local", "Salvat aici; ajunge în cont după codul lacătului", "În cont, o coloană are lacătul închis. Deschide-l cu codul și schimbările ajung și acolo.");
+  const t = lista.map((x) => x.titlu);
+  const deschide = () => {
+    if (!lista.length) { Cont.reincearca?.(); return; }
+    arataCodLacat("deschide", { lista, apoi: () => Cont.reincearca?.(), text: `Schimbările de la ${t.length === 1 ? `„${t[0]}”` : ghilimele(t)} n-au ajuns în cont: acolo ${t.length === 1 ? "coloana are" : "coloanele au"} lacătul închis.` });
+  };
+  toast(`Schimbările de la ${t.length === 1 ? `„${t[0]}”` : t.length ? ghilimele(t) : "o coloană cu lacăt"} au rămas aici: în cont, lacătul e închis. Deschide-l cu codul și ajung și acolo.`, { cheie: "lacat", ms: 12000, actiune: { text: "Deschide lacătul", fn: deschide } });
+}
+/* Înainte de trimitere, când ce e aici e mai nou: ce e încuiat în cont (pus de pe alt calculator ori schimbat
+   acolo cu codul) se ia de acolo, ca baza să primească restul. */
+function potrivesteLacatele(srv) {
+  if (VEZI || !S.date || !srv?.clase) return;
+  let d;
+  try { d = normalizeaza(structuredClone(srv)); } catch { return; }
+  const titluri = [];
+  let elevi = 0, clase = 0;
+  d.clase.forEach((sc, ci) => {
+    const inchise = sc.evaluari.filter(eInchisa);
+    if (!inchise.length) return;
+    const cl = S.date.clase.find((c) => c.id === sc.id);
+    if (!cl) { S.date.clase.splice(Math.min(ci, S.date.clase.length), 0, sc); clase++; return; }
+    sc.elevi.forEach((se, i) => { if (!cl.elevi.some((x) => x.id === se.id)) { cl.elevi.splice(Math.min(i, cl.elevi.length), 0, se); elevi++; } });
+    for (const se of inchise) {
+      if (proiectieColoana(cl, se.id) === proiectieColoana(sc, se.id)) continue;
+      puneColoana(cl, se, sc.note?.[se.id] || {}, sc.evaluari.indexOf(se));
+      titluri.push(se.titlu);
+    }
+  });
+  if (!titluri.length && !elevi && !clase) return;
+  normalizeaza(S.date);
+  sigileaza({ toate: true });
+  randeaza();
+  scrieInBrowser(deScris(), { copie: false });
+  toast(`Din cont, unde ${titluri.length + clase > 1 ? "sunt încuiate" : "e încuiată"}: ${[titluri.length ? (titluri.length === 1 ? `coloana „${titluri[0]}”` : `coloanele ${ghilimele(titluri)}`) : "", elevi ? plural(elevi, "elev", "elevi") : "", clase ? plural(clase, "clasă", "clase") : ""].filter(Boolean).join(", ")}. Restul a rămas cum e aici.`);
+}
+/* ---- panoul, cartonul, capul coloanei, meniul ---- */
+function avizLacat(cl, ev, fel, cuCat = true) {
+  if (fel === "deschis") return `<div class="aviz-lacat deschis" role="note">${SVG_LACAT_DESCHIS}<span>Lacătul e deschis cu codul: coloana se poate schimba. Se închide singur după 15 minute fără nicio schimbare.</span><button class="mini" type="button" data-lc="inchide" data-lc-ev="${ev.id}" data-lc-cl="${cl.id}">Închide lacătul</button></div>`;
+  return `<div class="aviz-lacat" role="note">${SVG_LACAT}<span>${fel === "carton" ? `„${esc(ev.titlu)}” are lacăt: aici doar te uiți.${cuCat ? " „În catalog” se poate schimba." : ""}` : "Coloana are lacăt: notele, observațiile și datele ei nu se pot schimba ori șterge. Rămân libere „În catalog”, etichetele și numele elevilor."}</span><button class="btn" type="button" data-lc="deschide" data-lc-ev="${ev.id}" data-lc-cl="${cl.id}">${SVG_LACAT_DESCHIS} Deschide lacătul</button></div>`;
+}
+function facDoarCitire(radacina, libere) {
+  for (const x of $$("input, select, textarea, button, camp-bogat", radacina)) {
+    if (x.matches(libere) || x.closest(".aviz-lacat")) continue;
+    x.classList.add("sub-lacat");
+    if (x.matches("camp-bogat")) { x.contentEditable = "false"; x.setAttribute("aria-readonly", "true"); x.tabIndex = -1; }
+    else x.disabled = true;
+  }
+}
+function lacatePanou(cl, evP, undeP) {
+  const p = $("#panou");
+  if (!p || !cl) return;
+  if (evP?.lacat) {
+    const inchisa = eInchisa(evP);
+    const inEvaluare = !!$("[data-pev]", p);
+    if (inchisa || !inEvaluare) {
+      const cap = $(".p-cap", p);
+      const aviz = avizLacat(cl, evP, inchisa ? "panou" : "deschis");
+      if (cap) cap.insertAdjacentHTML("afterend", aviz); else p.insertAdjacentHTML("afterbegin", aviz);
+    }
+    /* Libere și aici: „În catalog”, etichetele, alegerile din coloană, copierea, raportul, numele elevului. */
+    if (inchisa) facDoarCitire(p, '[data-act="cat"], [data-gk="cat"], [data-act="cat-multi"], [data-act="ev-et"], [data-act="ev-copiaza"], [data-act="ev-alege"], [data-act="ev-filtru"], [data-act="filtru-scoate"], [data-act="trecere"], [data-act="ev-toate"], [data-act="multi-scoate"], [data-act="raport-multi"], [data-act="raport"], [data-nk], [data-lc], [data-semn], [data-semn-nou]');
+  }
+  if (undeP === "elev" || undeP === "clasa") {
+    const inchise = cl.evaluari.filter(eInchisa);
+    const b = $(undeP === "elev" ? '[data-act="elev-sterge"]' : '[data-act="clasa-sterge"]', p);
+    if (!inchise.length || !b) return;
+    const k = inchise.length;
+    const lui = elevi(cl)[S.ui.sel.r]?.gen === "f" ? "ei" : "lui";
+    b.disabled = true;
+    b.classList.add("sub-lacat");
+    b.title = undeP === "elev" ? "Elevii unei clase cu coloane încuiate nu se scot din catalog." : "O clasă cu coloane încuiate nu se șterge.";
+    b.insertAdjacentHTML("afterend", `<p class="ajutor-sec">${undeP === "elev" ? `Nu se poate șterge: în ${esc(cl.nume)} ${k === 1 ? "o coloană are" : `${k} coloane au`} lacăt. Numele, sexul și observațiile ${lui} se schimbă liber.` : `Nu se poate șterge: ${k === 1 ? "o coloană are" : `${k} coloane au`} lacăt.`} <button class="link-lacat" type="button" data-lc="clasa" data-lc-cl="${cl.id}">Deschide ${k === 1 ? "lacătul" : "lacătele"}</button></p>`);
+  }
+}
+/* Cartonul de pe ecranul mare, la o coloană încuiată: se vede, dar nu se scrie pe el (doar „În catalog”). */
+function lacatPeCarton(ev) {
+  const card = $("#scCorp .sc-card");
+  const cl = ctxScriere().cl;
+  if (!card || !cl) return;
+  facDoarCitire(card, '[data-sc="inapoi"], [data-sc="urm"], [data-sc="salt"], [data-sc-k="cat"], [data-lc]');
+  $(".tr-nume", card)?.insertAdjacentHTML("afterend", avizLacat(cl, ev, "carton", !!$('[data-sc-k="cat"]', card)));
+  /* Dacă lacătul s-a închis cât scriai, cursorul nu rămâne pe un câmp oprit: trece pe „Elevul următor”. */
+  const d = $("#scriere"), a = document.activeElement;
+  if (d.open && (!a || a === document.body || !d.contains(a) || a.disabled)) $('#scCorp [data-sc="urm"]')?.focus();
+}
+function meniuLacat() {
+  if (VEZI) return "";
+  const ev = evaluari(clasa())[Number(S.ui.coloana)];
+  if (!ev) return "";
+  const b = !ev.lacat ? `<button type="button" data-lc="pune" data-lc-ev="${ev.id}"><span><b>Pune lacăt</b><small>Notele ei nu se mai schimbă din greșeală</small></span></button>`
+    : eInchisa(ev) ? `<button type="button" data-lc="deschide" data-lc-ev="${ev.id}"><span><b>Deschide lacătul</b><small>Cu codul de 6 cifre</small></span></button>`
+    : `<button type="button" data-lc="inchide" data-lc-ev="${ev.id}"><span><b>Închide lacătul</b><small>Altfel, se închide singur după 15 minute fără schimbări</small></span></button>`;
+  return `<hr>${b}`;
+}
+function actiuneLacat(b) {
+  if (VEZI) return;
+  if (b.closest("#meniuColoana")) $("#meniuColoana").hidePopover?.();
+  if (b.dataset.lacatEv) {
+    const cl = clasa(), ev = cl?.evaluari.find((x) => x.id === b.dataset.lacatEv);
+    if (!ev) return;
+    if (eInchisa(ev)) deschideLacatele([{ cl: cl.id, ev: ev.id }]);
+    else inchideLacatele([ev.id]);
+    return;
+  }
+  const act = b.dataset.lc;
+  if (act.startsWith("cod-") || act === "inchide-toate" || act === "pune-trecute") { lacateDinSetari(act, b); return; }
+  const cl = clasaDupaId(b.dataset.lcCl) || clasa();
+  const ev = b.dataset.lcEv ? cl?.evaluari.find((x) => x.id === b.dataset.lcEv) : null;
+  if (!cl) return;
+  if (act === "clasa") { deschideLacatele(cl.evaluari.filter(eInchisa).map((x) => ({ cl: cl.id, ev: x.id }))); return; }
+  if (!ev) return;
+  if (act === "pune") punLacat([{ cl: cl.id, ev: ev.id }]);
+  else if (act === "deschide") deschideLacatele([{ cl: cl.id, ev: ev.id }]);
+  else if (act === "inchide") inchideLacatele([ev.id]);
+  else if (act === "scoate") scoateLacat(cl, ev);
+}
+/* ---- Setări → Lăcățelele coloanelor ---- */
+/* Coloanele cu toate notele trecute în catalog (gata), încă fără lacăt. */
+function coloaneGata() {
+  const r = [];
+  for (const cl of S.date?.clase || []) for (const ev of cl.evaluari) {
+    if (ev.lacat || ev.tip === "notite") continue;
+    const n = Object.values(cl.note?.[ev.id] || {}).flatMap((x) => atomi(ev, x)).filter((x) => finala(x, ev) != null && x.cat !== "nuse");
+    if (n.length && n.every((x) => x.cat === "trecuta")) r.push({ cl: cl.id, ev: ev.id });
+  }
+  return r;
+}
+function htmlLacate() {
+  if (VEZI || (!PROBA && !Cont.pornit)) return "";
+  const camp = (id, et, lat = false) => `<label class="camp${lat ? " lat" : ""}"><span>${et}</span><span class="parola-rand"><input id="${id}" type="password" inputmode="numeric" maxlength="6" autocomplete="off" spellcheck="false" data-cod-lacat><button type="button" class="ochi-parola" data-ochi="${id}" data-ochi-ce="codul" aria-pressed="false" aria-label="Arată codul" title="Arată codul">${SVG_OCHI}</button></span></label>`;
+  const are = LC.are === true;
+  const cap = `<h3>${SVG_LACAT}Lăcățelele coloanelor<span class="stare-parola${are ? "" : " fara"}">${are ? "cod pus" : "fără cod"}</span></h3>`;
+  const mesaj = '<p class="parola-mesaj" id="lacateMesaj" role="alert"></p>';
+  if (!are) return `<section class="parola-sec lacate-sec" data-lc-bloc="pune">${cap}
+      <p class="aj">Pui lacăt pe o coloană din panoul evaluării (clic pe capul ei) ori din meniul de la marginea ei: notele, observațiile și datele ei nu se mai pot schimba ori șterge din greșeală, iar elevii clasei nu se mai pot scoate din catalog. O deschizi cu un cod de 6 cifre, altul decât parola catalogului; îl alegi aici ori la primul lacăt.</p>
+      <div class="parola-campuri">${camp("lcNou", "Codul (6 cifre)")}${camp("lcNou2", "Încă o dată")}</div>
+      ${mesaj}
+      <div class="parola-butoane"><button class="btn btn--plin" type="button" data-lc="cod-pune">Pune codul</button></div>
+    </section>`;
+  const pe = [];
+  for (const cl of S.date?.clase || []) {
+    const l = cl.evaluari.filter((e) => e.lacat);
+    if (l.length) pe.push(`<li><span>${esc(cl.nume)}</span><span>${l.map((e) => `„${esc(e.titlu)}”${eInchisa(e) ? "" : '<span class="eticheta-deschis">deschis</span>'}`).join(", ")}</span></li>`);
+  }
+  const deschise = LC.deschise.size, gata = coloaneGata().length;
+  return `<section class="parola-sec lacate-sec">${cap}
+      <p class="aj">Codul începe cu <b class="cod-inceput">${esc(LC.inceput || "??")}</b>. O coloană cu lacăt nu se schimbă și nu se șterge (nici elevii clasei ei) până nu o deschizi cu codul; deschisă, se închide singură după 15 minute fără nicio schimbare.</p>
+      ${pe.length ? `<ul class="lista-mica">${pe.join("")}</ul>` : '<p class="aj">Încă nicio coloană cu lacăt.</p>'}
+      <div class="parola-butoane">${deschise ? `<button class="btn" type="button" data-lc="inchide-toate">${SVG_LACAT} Închide ${deschise === 1 ? "lacătul deschis" : `lacătele deschise (${deschise})`}</button>` : ""}${gata ? `<button class="btn" type="button" data-lc="pune-trecute">Pune lacăt pe ${gata === 1 ? "coloana" : `cele ${gata} coloane`} cu toate notele trecute în catalog</button>` : ""}</div>
+      <details data-lc-bloc="schimba"><summary>Schimbă ori scoate codul</summary>
+        <div class="parola-campuri">${camp("lcVechi", "Codul de acum", true)}${camp("lcNou", "Codul nou")}${camp("lcNou2", "Codul nou, încă o dată")}</div>
+        ${mesaj}
+        <div class="parola-butoane"><button class="btn btn--plin" type="button" data-lc="cod-schimba">Schimbă codul</button><button class="btn btn--pericol" type="button" data-lc="cod-scoate">Scoate codul și toate lacătele</button></div>
+      </details>
+      <details data-lc-bloc="uitat"><summary>Nu mai știi codul?</summary>
+        <p class="aj">Începe cu ${esc(LC.inceput || "??")}. Dacă tot nu-ți amintești, alegi altul${L.are ? " cu parola catalogului" : ""}; lacătele rămân puse.</p>
+        <div class="parola-campuri">${L.are ? `<label class="camp lat"><span>Parola catalogului</span><span class="parola-rand"><input id="lcParola" type="password" autocomplete="current-password" maxlength="200" spellcheck="false"><button type="button" class="ochi-parola" data-ochi="lcParola" aria-pressed="false" aria-label="Arată parola" title="Arată parola">${SVG_OCHI}</button></span></label>` : ""}${camp("lcUNou", "Codul nou")}${camp("lcUNou2", "Codul nou, încă o dată")}</div>
+        <p class="parola-mesaj" id="lacateMesajU" role="alert"></p>
+        <div class="parola-butoane"><button class="btn btn--plin" type="button" data-lc="cod-uitat">Pune codul nou</button></div>
+      </details>
+    </section>`;
+}
+async function lacateDinSetari(act, b) {
+  const bloc = b.closest("[data-lc-bloc]");
+  const m = act === "cod-uitat" ? $("#lacateMesajU") : $("#lacateMesaj", bloc || document);
+  const msg = (t, el) => {
+    if (m) m.textContent = t;
+    for (const x of $$(".lacate-sec input")) x.removeAttribute("aria-invalid");
+    if (el) { el.setAttribute("aria-invalid", "true"); el.focus(); el.select?.(); }
+  };
+  const c6 = (x) => /^\d{6}$/.test(x?.value || "");
+  if (act === "inchide-toate") { inchideLacateleToate({ tacut: false }); deschideSetari(); return; }
+  if (act === "pune-trecute") { await punLacat(coloaneGata()); if ($("#dialog").open) deschideSetari(); return; }
+  const vechi = $("#lcVechi"), n1 = $(act === "cod-uitat" ? "#lcUNou" : "#lcNou"), n2 = $(act === "cod-uitat" ? "#lcUNou2" : "#lcNou2"), par = $("#lcParola");
+  if ((act === "cod-schimba" || act === "cod-scoate") && !c6(vechi)) return msg("Scrie codul de acum, 6 cifre.", vechi);
+  if (act === "cod-uitat" && par && !par.value) return msg("Scrie parola catalogului.", par);
+  if (act !== "cod-scoate") {
+    if (!c6(n1)) return msg("Codul nou are exact 6 cifre.", n1);
+    if (n1.value !== n2.value) return msg("Cele două nu sunt la fel. Scrie-l încă o dată.", n2);
+  }
+  b.disabled = true;
+  msg("");
+  try {
+    if (act === "cod-scoate") {
+      const r = await rpcLacate("catalog_lacate_scoate", { p_veche: vechi.value, p_fel: "cod" });
+      if (!r?.ok) return msg(motivCod(r || {}), vechi);
+      LC.are = false; LC.inceput = ""; LC.v = null; LC.deVerificat = null;
+      scrieLacate();
+      let k = 0;
+      for (const cl of S.date?.clase || []) for (const ev of cl.evaluari) if (ev.lacat) { delete ev.lacat; k++; }
+      LC.deschise.clear();
+      sigileaza({ toate: true });
+      if (S.date) { randeaza(); salveazaCurand(); }
+      deschideSetari();
+      toast(k ? `Am scos codul și lacătele de pe ${k === 1 ? "o coloană" : `${k} coloane`}.` : "Am scos codul lacătelor.");
+      return;
+    }
+    const r = await rpcLacate("catalog_lacate_pune", { p_veche: act === "cod-schimba" ? vechi.value : act === "cod-uitat" ? (par?.value ?? null) : null, p_cod: n1.value, p_fel: act === "cod-uitat" ? "parola" : "cod" });
+    if (!r?.ok) return msg(motivCod(r || {}), r?.motiv === "gresit" ? (act === "cod-schimba" ? vechi : n1) : r?.motiv === "gresita" ? par : r?.motiv === "asteapta" ? (vechi || par || n1) : n1);
+    const aveaCod = LC.are === true;
+    LC.are = true;
+    LC.inceput = r.inceput || n1.value.slice(0, 2);
+    LC.v = await faAmprenta(n1.value);
+    LC.deVerificat = null;
+    scrieLacate();
+    deschideSetari();
+    toast(aveaCod ? `Am schimbat codul lacătelor. Acum începe cu ${LC.inceput}.` : `Am pus codul lacătelor (începe cu ${LC.inceput}). Pune lacăt pe o coloană din panoul ei ori din meniul capului ei.`);
+  } catch (e) {
+    msg(eRetea(e) ? "Fără internet nu pot schimba codul; încearcă după ce revine legătura." : `Nu am putut: ${e?.message || e}`);
+  } finally {
+    if (b.isConnected) b.disabled = false;
+  }
+}
+if (!VEZI) {
+  const d = $("#codLacat");
+  /* Nimic din ce se apasă aici nu ajunge la tabel (taste, lipire, clicuri). */
+  for (const t of ["keydown", "keyup", "keypress", "paste", "copy", "cut", "input", "pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick", "contextmenu"]) d.addEventListener(t, (e) => e.stopPropagation());
+  d.addEventListener("close", () => { if (d.open) return; CD.apoi = null; CD.lista = []; d.classList.remove("nu"); });
+  const cifre = (inp) => { const v = inp.value.replace(/\D/g, "").slice(0, 6); if (v !== inp.value) inp.value = v; return v; };
+  $("#codLacatCod").addEventListener("input", (e) => {
+    const v = cifre(e.target);
+    if ($("#codLacatMesaj").textContent && !CD.ocupat) mesajCod("");
+    if (v.length < 6) return;
+    if (CD.mod === "nou") { const b = $("#codLacatCod2"); b.focus(); if (b.value.length === 6) trimiteCodLacat(); }
+    else trimiteCodLacat();
+  });
+  $("#codLacatCod2").addEventListener("input", (e) => {
+    const v = cifre(e.target);
+    if ($("#codLacatMesaj").textContent && !CD.ocupat) mesajCod("");
+    if (v.length === 6 && $("#codLacatCod").value.length === 6) trimiteCodLacat();
+  });
+  for (const id of ["#codLacatCod", "#codLacatCod2"]) $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); trimiteCodLacat(); } });
+  $("#codLacatOk").addEventListener("click", trimiteCodLacat);
+  $("#codLacatRenunta").addEventListener("click", () => d.close());
+  $("#codLacatUitat").addEventListener("click", () => { const p = $("#codLacatIndiciu"); if (p.hidden) arataIndiciu(); else { p.hidden = true; $("#codLacatUitat").setAttribute("aria-expanded", "false"); } $("#codLacatCod").focus(); });
+  /* Setări: doar cifre în câmpurile codului; Enter apasă butonul plin al blocului. */
+  $("#dialog").addEventListener("input", (e) => { if (e.target.matches?.("[data-cod-lacat]")) cifre(e.target); });
+  $("#dialog").addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || !e.target.matches?.(".lacate-sec input")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    (e.target.closest("[data-lc-bloc]") || e.target.closest(".lacate-sec"))?.querySelector(".btn--plin")?.click();
+  });
+  /* Coloanele deschise se închid singure după 15 minute fără nicio schimbare. */
+  setInterval(() => {
+    if (!LC.deschise.size) return;
+    const acum = Date.now();
+    const gata = [...LC.deschise].filter(([, t]) => t <= acum).map(([k]) => k);
+    if (gata.length) inchideLacatele(gata, { cum: "ceas" });
+  }, 20000);
 }
 
 (function porneste() {
@@ -9204,7 +10113,7 @@ function descriePatch(p) {
   }
   for (const r of evs.filter((r) => fel(r) === "schimbat").slice(0, 1)) {
     const c = r[0].split("|")[1], a = JSON.parse(r[1]), b = JSON.parse(r[2]);
-    const ce = a.titlu !== b.titlu ? `titlul, din „${a.titlu}”` : a.data !== b.data ? `data ${a.data ? fmtData(a.data) : "–"} → ${b.data ? fmtData(b.data) : "–"}` : a.tip !== b.tip ? "felul" : canon(a.max) !== canon(b.max) ? "punctajul maxim" : canon(a.et) !== canon(b.et) ? "etichetele" : canon(a.semne) !== canon(b.semne) ? "observațiile" : "schimbată";
+    const ce = a.titlu !== b.titlu ? `titlul, din „${a.titlu}”` : a.data !== b.data ? `data ${a.data ? fmtData(a.data) : "–"} → ${b.data ? fmtData(b.data) : "–"}` : a.tip !== b.tip ? "felul" : canon(a.max) !== canon(b.max) ? "punctajul maxim" : canon(a.et) !== canon(b.et) ? "etichetele" : canon(a.semne) !== canon(b.semne) ? "observațiile" : !!a.lacat !== !!b.lacat ? (b.lacat ? "lacăt pus" : "lacăt scos") : "schimbată";
     parti.push(`${clJ(c)?.nume || ""} · evaluarea „${b.titlu}”: ${ce}`);
   }
   for (const r of sts.filter((r) => fel(r) === "schimbat").slice(0, 1)) {
@@ -9457,6 +10366,12 @@ window.atelierEvaluari = { importaDinBuffer, stare: () => S, citesteScris, cont:
 
     let reincerc = null;
     function faraLegatura(e) {
+      /* Baza n-a primit o coloană cu lacăt (0138): ce e aici rămâne și ajunge în cont după cod. */
+      if (C.eColoanaBlocata?.(e)) {
+        clearTimeout(reincerc);
+        C.coloanaBlocata(e);
+        return;
+      }
       /* Baza cere parola catalogului: ce e aici rămâne și ajunge în cont după parolă. */
       if (C.eBlocat(e)) {
         clearTimeout(reincerc);
@@ -9505,6 +10420,8 @@ window.atelierEvaluari = { importaDinBuffer, stare: () => S, citesteScris, cont:
           const json = JSON.stringify(dinCont.date);
           deoparte(json, "cont");
           pune(C.cheieVersiune, dinCont.actualizat);
+          /* Coloanele încuiate în cont rămân cum sunt acolo (lacăt pus ori notă schimbată cu codul, pe celălalt). */
+          C.potrivesteLacatele?.(dinCont.date);
           C.conflict("Am păstrat ce e aici, fiindcă e mai nou; cealaltă variantă e și în Fișier → Copii de siguranță.", json);
           return trimite("", adanc);
         }
@@ -9634,6 +10551,8 @@ window.atelierEvaluari = { importaDinBuffer, stare: () => S, citesteScris, cont:
       C.stare("salvez", "Se potrivește cu contul…");
       await inCoada(() => potriveste());
       asculta();
+      /* Lăcățelele coloanelor: e pus codul? cu ce cifre începe? (0138) */
+      C.lacateLaPornire?.();
     }
 
     supabase.auth.onAuthStateChange((ev) => {
