@@ -11,7 +11,11 @@
 //     simboluri, iar cu mausul pe ele, câte sunt cu cont și câte fără. Ceilalți își
 //     văd doar votul lor. Profesorul nu votează, deci nici nu se numără;
 //   · profesorul: 👍 îl păstrează, 👎 îl scoate din bază și pune pe loc altul
-//     (cu „Anulează” câteva secunde), ↻ trece la următorul.
+//     (cu „Anulează” câteva secunde), ↻ trece la următorul;
+//   · tot doar profesorul vede când a mai stat biletul pe Acasă (migrarea 0135):
+//     pe „Știai că…”, un rând mic sub sursă: „prima apariție”, data și ora celei
+//     de dinainte ori „Apariții 3 · 12 dec., 19:00”; pe colțul cu citatul, un ceas
+//     cu numărul lor. Cu mausul deasupra, toate, cu data și ora.
 // Programul (cine stă pe bilet în fiecare tură) se ține în bază: migrarea 0129.
 // =========================================================
 import { supabase } from "../../shared/scripts/supabase-client.js";
@@ -113,7 +117,49 @@ const ICO = {
   sus: svg('<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>'),
   jos: svg('<path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/>'),
   urm: svg('<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>'),
+  // cu mărimea scrisă în el: cât browserul mai ține stiai-ca.css de dinainte, nu iese uriaș
+  ceas: '<svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
 };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* ---- aparițiile pe site (doar profesorului): când a mai stat biletul pe Acasă ----
+   Baza le trimite ca [{la, pana, acum}], de la cea mai veche la cea de acum; `pana` e
+   ora la care profesorul a trecut la altul (↻, ori „Anulează” după 👎) înainte de capătul turei. */
+const FUS = "Europe/Bucharest";                 // ora României, ca turele
+const CU_ANUL = new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: FUS });
+const FARA_AN = new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: FUS });
+const ANUL = new Intl.DateTimeFormat("ro-RO", { year: "numeric", timeZone: FUS });
+const NUMARATE_DIN = "8 dec. 2026";             // de când se ține programul turelor (0129)
+
+/** „câteva secunde”, „7 min”, „2 h 5 min” */
+function catAStat(ms) {
+  const min = Math.round(ms / 60000);
+  if (min < 1) return "câteva secunde";
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60), m = min % 60;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+
+/** { numar, scurt, lung } pentru profesor; null dacă baza n-a trimis aparițiile */
+function despreAparitii(d) {
+  const ap = Array.isArray(d.aparitii) ? d.aparitii : null;
+  if (!ap || !ap.length) return null;
+  const linii = ap.map((a) => {
+    const la = new Date(a.la);
+    let rand = `· ${CU_ANUL.format(la)}`;
+    if (a.acum) rand += " (acum)";
+    else if (a.pana) rand += ` (a stat ${catAStat(Date.parse(a.pana) - la)})`;
+    return rand;
+  });
+  const trecute = ap.filter((a) => !a.acum);
+  const ultima = trecute.length ? new Date(trecute[trecute.length - 1].la) : null;
+  const data = (t) => (ANUL.format(t) === ANUL.format(new Date()) ? FARA_AN : CU_ANUL).format(t);
+  const scurt = !ultima ? "prima apariție"
+    : trecute.length === 1 ? data(ultima)
+    : `Apariții ${ap.length} · ${data(ultima)}`;
+  const cap = ap.length === 1 ? "O apariție pe site" : `${ap.length} apariții pe site`;
+  return { numar: ap.length, scurt, lung: `${cap}:\n${linii.join("\n")}\n(numărate din ${NUMARATE_DIN})` };
+}
 
 /** „nicio apreciere”, „o apreciere”, „5 aprecieri”, „20 de aprecieri”, „101 aprecieri” */
 function cate(n, unu, multe) {
@@ -135,11 +181,18 @@ export function creeazaBara(tip, aplica) {
   const el = document.createElement("div");
   el.className = "vot";
   el.setAttribute("role", "group");
+  // pe „Știai că…”, aparițiile stau pe un rând al lor, sub sursă (le pune stiai-ca.js);
+  // pe colțul cu citatul nu e loc de scris: acolo sunt un ceas cu număr, în bară
+  const elAp = document.createElement("span");
+  elAp.className = "bilet-aparitii";
   const ce = tip === "citat" ? "citatul" : "biletul";
   let d = null, ocupat = false, votPeDrum = false;
 
   const deseneaza = () => {
-    if (!d) { el.innerHTML = ""; return; }
+    if (!d) { el.innerHTML = ""; elAp.innerHTML = ""; elAp.removeAttribute("title"); return; }
+    const ap = isAdmin() ? despreAparitii(d) : null;
+    elAp.innerHTML = ap && tip !== "citat" ? `${ICO.ceas}<span>${esc(ap.scurt)}</span>` : "";
+    if (ap && tip !== "citat") elAp.title = ap.lung; else elAp.removeAttribute("title");
     el.setAttribute("aria-label", tip === "citat" ? "Părerea despre citat" : "Părerea despre „Știai că…”");
     let h;
     if (isAdmin()) {
@@ -158,6 +211,9 @@ export function creeazaBara(tip, aplica) {
            <button type="button" class="vot__b vot__b--urm" data-act="urmatorul"
               title="${tip === "citat" ? "Următorul citat" : "Următorul „Știai că…”"}"
               aria-label="${tip === "citat" ? "Următorul citat" : "Următorul „Știai că…”"}">${ICO.urm}</button>`;
+      if (ap && tip === "citat") {
+        h += `<span class="vot__ap" role="img" title="${esc(ap.lung)}" aria-label="${esc(ap.lung)}">${ICO.ceas}<span class="vot__n">${ap.numar}</span></span>`;
+      }
     } else {
       h = `<button type="button" class="vot__b vot__b--sus" data-v="1" aria-pressed="${d.votul_meu === 1}"
               title="Îmi place" aria-label="Îmi place">${ICO.sus}</button>
@@ -239,6 +295,7 @@ export function creeazaBara(tip, aplica) {
 
   return {
     el,
+    aparitii: elAp,
     pune(nou) { d = nou; deseneaza(); },
     date: () => d,
   };

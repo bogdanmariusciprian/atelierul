@@ -74,7 +74,9 @@ export function renderStiaiCa() {
       <p class="stiai__text">${esc(f.text)}</p>
       ${sursa || fapt ? `<div class="stiai__jos">${sursa}</div>` : ""}`;
     if (fapt) {
-      bilet.querySelector(".stiai__jos").append(bara.el);
+      // aparițiile (doar la profesor), apoi butoanele. `aparitii` poate lipsi câteva minute
+      // după o urcare, cât browserul mai ține bilete-vot.js de dinainte: atunci, doar butoanele
+      bilet.querySelector(".stiai__jos").append(...[bara.aparitii, bara.el].filter(Boolean));
       bara.pune(fapt);
     }
   };

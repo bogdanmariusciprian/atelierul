@@ -234,6 +234,39 @@ a.stiai__sursa:hover {
 
 .vot.is-ocupat { opacity: 0.55; pointer-events: none; }
 
+/* aparițiile pe site, doar la profesor: pe bilețel, un rând mic sub sursă;
+   pe colțul cu citatul, un ceas cu numărul lor. Cu mausul deasupra, toate. */
+.bilet-aparitii {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font: 500 0.68rem/1.2 var(--font-body, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  color: rgb(63 53 18 / 0.55);
+  cursor: help;
+}
+.bilet-aparitii:empty { display: none; }
+.vot__ap {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 5px;
+  cursor: help;
+}
+.bilet-aparitii svg,
+.vot__ap svg {
+  width: 11px;
+  height: 11px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* pe colțul bannerului: chiar în colț, pe foaia de sub el, sub autor;
    stiai-ca.js le arată doar cât colțul e ridicat */
 .colt-vot { display: none; }
@@ -250,6 +283,7 @@ a.stiai__sursa:hover {
     pointer-events: none;
   }
   .colt-vot .vot__b { height: 20px; min-width: 20px; padding: 0 4px; }
+  .colt-vot .vot__ap { height: 20px; padding: 0 4px; }
   .colt-vot.is-vazut { pointer-events: auto; }
   .colt-vot .vot__b:hover { background: rgb(120 92 40 / 0.1); }
 }
