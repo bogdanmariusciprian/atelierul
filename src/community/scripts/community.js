@@ -101,6 +101,8 @@ import { countNoun, plural } from "../../shared/scripts/format.js";
 
 import { fetchDashboard } from "../../shared/scripts/dashboard-repo.js";
 import { dashboardHtml } from "./admin-dashboard.js";
+import { conturiHtml, stareInitiala as conturiInitiale, tineMinte as tineMinteConturi, notezTrecerea,
+         schimbaSortarea, comutaColoana, filtruValid, PE_PAGINA, PRAGURI } from "./admin-conturi.js";
 import { adminNavHtml, citesteRuta, scrieRuta, PARTI_LECTIE } from "./admin-nav.js";
 import { boardPanelHtml, randuriDinLista, socoteala, cuDe } from "./admin-board.js";
 import { materialulLectiei, felulMaterialului, areTabla } from "../../shared/scripts/board-material.js";
@@ -323,9 +325,10 @@ export function renderCommunity(basePath = "") {
           q: "", fFel: null, fEt: "", fNiv: "", sort: { key: "nou", dir: "desc" } },
     dash: null,           // dashboard aggregates (server-side), null until loaded
     dashSort: "-joined",  // members table: field, „-" prefix = descending
-    adminUserQuery: "",
-    adminUserSort: "points", // "points" | "name"
-    adminUserPage: 1, // 10 per page
+    // Tabelul din Conturi (admin-conturi.js): sortarea, filtrul, câți pe pagină,
+    // coloanele și pragul de inactivitate. Se citesc din browser la prima
+    // deschidere a filei, când contul e sigur cunoscut.
+    conturi: null,
     adminUsers: [], // REAL members (Supabase) for the admin „Utilizatori" list
     contentReports: [], // REAL open reports (posts/comments/test items/exercises)
     reportItems: {},    // id → full test item behind a flagged-item report
@@ -2469,48 +2472,12 @@ export function renderCommunity(basePath = "") {
   }
 
   // ---------- Section: admin dashboard (admin role only) ----------
-  /* DOUĂ DREPTURI, DOUĂ BUTOANE, pe același rând. „Meditații" îl trece pe elev
-     în planificator; „Lecții" îi dă voie să scrie lecții, pe care profesorul le
-     citește și le publică (migrarea 0089). Sunt drepturi de sine stătătoare:
-     un elev poate scrie lecții fără să vină la meditații, iar unul de la
-     meditații nu capătă dreptul de la sine. */
-  function adminUserRow(u, hasAccess, isMe, canLesson) {
-    const li = levelInfo(u.points || 0);
-    return `<div class="cx-adminrow">
-      <span class="cx-adminrow__u">${avatarLink(u.id)} ${userNameLink(u.id, u.name)}${u.email ? `<br><small class="cx-muted cx-adminrow__email">${escapeHtml(u.email)}</small>` : ""}${isMe ? ' <span class="cx-adminchip">tu</span>' : ""}</span>
-      <span>${(u.points || 0).toLocaleString("ro-RO")} <span class="cx-levelchip">Nv ${li.level}${li.prestige ? ` ⭐${li.prestige}` : ""}</span></span>
-      <span class="cx-adminrow__grants">
-        <button type="button" class="cx-toggle${hasAccess ? " on" : ""}" data-action="grant-events" data-uid="${u.id}"
-          title="${hasAccess ? "Are acces la planificatorul de meditații" : "Deschide-i planificatorul de meditații"}">${hasAccess ? "Meditații ✓" : "Acordă meditații"}</button>
-        <button type="button" class="cx-toggle${canLesson ? " on" : ""}" data-action="grant-lessons" data-uid="${u.id}"
-          title="${canLesson ? "Poate scrie lecții; le publici tu, din coada de propuneri" : "Îi dai voie să scrie lecții, pe care le publici tu"}">${canLesson ? "Lecții ✓" : "Acordă lecții"}</button>
-      </span>
-      <span class="cx-crudbtns"><button type="button" class="btn-mini" data-action="admin-view" data-uid="${u.id}">Vezi profil</button></span>
-    </div>`;
-  }
-
-  function adminProfilePreview() {
-    const uid = state.adminViewUser;
-    if (uid === undefined || uid === null) return "";
-    const isMe = uid === CURRENT_USER.id;
-    const u = isMe
-      ? { name: CURRENT_USER.name, points: MY_PROFILE.points, lessons: MY_PROFILE.lessons, streak: MY_PROFILE.streak, status: MY_PROFILE.status }
-      : userById(uid);
-    if (!u) return "";
-    const col = isMe ? CURRENT_USER.color : avatarColor(uid);
-    return `<div class="cx-box cx-adminprofile">
-      <div class="cx-admin__head"><h3>Profil utilizator</h3><button type="button" class="cx-x" data-action="admin-closeview" aria-label="Închide">×</button></div>
-      <div class="cx-adminprofile__row">${userAvatar(uid, "cx-av--lg")}
-        <div><b>${escapeHtml(u.name)}</b><p class="cx-muted">„${escapeHtml(u.status || "—")}”</p></div>
-      </div>
-      <div class="cx-adminprofile__stats">
-        <span><b>${(u.points || 0).toLocaleString("ro-RO")}</b> puncte</span>
-        <span><b>${u.lessons ?? "—"}</b> lecții</span>
-        <span><b>🔥 ${u.streak ?? "—"}</b> streak</span>
-      </div>
-      <p class="cx-muted">Din contul de admin poți vedea complet profilul oricărui utilizator (mockup).</p>
-    </div>`;
-  }
+  /* DOUĂ DREPTURI, DOUĂ BUTOANE, pe același rând (Conturi, coloana „Drepturi”).
+     „Meditații" îl trece pe elev în planificator; „Lecții" îi dă voie să scrie
+     lecții, pe care profesorul le citește și le publică (migrarea 0089). Sunt
+     drepturi de sine stătătoare: un elev poate scrie lecții fără să vină la
+     meditații, iar unul de la meditații nu capătă dreptul de la sine.
+     Tabelul întreg se face în admin-conturi.js. */
 
   // Admin proposal history as a sortable, filterable table. Reused in the
   // "Exerciții" tab AND wrapped in a box for the admin panel (DRY).
@@ -2749,46 +2716,29 @@ export function renderCommunity(basePath = "") {
   }
 
   function adminTabUsers() {
-    const q = state.adminUserQuery.trim().toLowerCase();
-    let users = [...state.adminUsers];
-    if (q) users = users.filter((u) => u.name.toLowerCase().includes(q));
-    users.sort(state.adminUserSort === "name" ? (a, b) => a.name.localeCompare(b.name, "ro") : (a, b) => b.points - a.points);
-
-    // Only MEMBERS are listed — the teacher/admin isn't a member account.
-    // Paginated (10/page) so it stays scannable at any class size.
-    const PER_PAGE = 10;
-    const pages = Math.max(1, Math.ceil(users.length / PER_PAGE));
-    const page = Math.min(state.adminUserPage, pages);
-    const slice = users.slice((page - 1) * PER_PAGE, page * PER_PAGE);
-    const rows = slice.map((u) => {
+    if (!state.conturi) state.conturi = conturiInitiale();
+    const ui = state.conturi;
+    // „De la ultima ta trecere pe aici": se notează abia după ce a venit lista.
+    if (state.adminUsers.length) notezTrecerea(ui);
+    /* Cifrele de activitate vin din Statistici (admin_dashboard_members), care
+       se aduc după restul panoului. Până vin, coloanele lor arată „—". */
+    const activ = new Map((state.dash?.members || []).map((m) => [m.id, m]));
+    // Doar membrii (admin_list_users): profesorul nu e un cont de membru.
+    const membri = state.adminUsers.map((u) => {
       const uuid = uuidForSurrogate(u.id);
-      return adminUserRow(u, state.eventAccessUuids.has(uuid), false,
-                          state.lessonAuthorUuids.has(uuid));
-    }).join("");
-    const pager = pages > 1
-      ? `<div class="cx-pager">
-           <button type="button" class="btn-mini" data-action="admin-user-page" data-dir="-1" ${page === 1 ? "disabled" : ""}>‹</button>
-           <span class="cx-muted">pagina ${page} din ${pages}</span>
-           <button type="button" class="btn-mini" data-action="admin-user-page" data-dir="1" ${page === pages ? "disabled" : ""}>›</button>
-         </div>`
-      : "";
-    const sortBtn = (key, label) =>
-      `<button type="button" class="cx-fchip${state.adminUserSort === key ? " on" : ""}" data-action="admin-user-sort" data-key="${key}">${label}</button>`;
-
-    return `
-      ${adminProfilePreview()}
-      <div class="cx-box">
-        <div class="cx-admin__head"><h3>Utilizatori · ${users.length}</h3></div>
-        <div class="cx-userbar">
-          <input class="cx-input cx-userbar__search" id="cx-admin-usearch" type="search" placeholder="Caută un membru…" value="${escapeHtml(state.adminUserQuery)}" />
-          <span>${sortBtn("points", "După puncte")}${sortBtn("name", "După nume")}</span>
-        </div>
-        <div class="cx-admintable">
-          <div class="cx-adminrow cx-adminrow--head"><span>Utilizator</span><span>Puncte</span><span>Drepturi</span><span>Acțiuni</span></div>
-          ${rows}
-        </div>
-        ${pager}
-      </div>`;
+      const a = activ.get(uuid);
+      return {
+        id: u.id, nume: u.name, email: u.email, puncte: u.points || 0,
+        inscris: u.joinedAt, vazut: u.lastSeen,
+        meditatii: state.eventAccessUuids.has(uuid),
+        lectii: state.lessonAuthorUuids.has(uuid),
+        zile: a ? a.activeDays : null, vizite: a ? a.sessions : null,
+        timp: a ? a.minutesTotal : null, terminate: a ? a.lessons : null,
+        postari: a ? a.posts : null,
+        avatarHtml: avatarLink(u.id), numeHtml: userNameLink(u.id, u.name), href: profileHref(u.id),
+      };
+    });
+    return conturiHtml(membri, ui, { areActivitate: !!state.dash });
   }
 
   function adminTabModeration() {
@@ -3772,6 +3722,10 @@ export function renderCommunity(basePath = "") {
 
   // ---------- Events ----------
   mount.addEventListener("click", (e) => {
+    // Lista „Coloane" din Conturi se închide la un clic în altă parte, ca orice meniu.
+    for (const d of mount.querySelectorAll("details.ct-coloane[open]")) {
+      if (!d.contains(e.target)) d.open = false;
+    }
     // 1) Thread controls, scoped to the post whose comments were clicked.
     const postScope = e.target.closest("[data-post-id]");
     if (postScope) {
@@ -4504,12 +4458,6 @@ export function renderCommunity(basePath = "") {
         });
         return;
       }
-      case "admin-view":
-        state.adminViewUser = Number(btn.dataset.uid);
-        return render();
-      case "admin-closeview":
-        state.adminViewUser = null;
-        return render();
       case "sim-reset":
         state.simLevel = null;
         state.simPrestige = 0;
@@ -4651,14 +4599,28 @@ export function renderCommunity(basePath = "") {
         });
         return;
       }
-      case "admin-user-sort":
-        if (!isAdmin()) return;
-        state.adminUserSort = btn.dataset.key;
-        state.adminUserPage = 1;
+      // ---- admin: tabelul din Conturi (admin-conturi.js) ----
+      case "ct-sort":
+        if (!isAdmin() || !state.conturi) return;
+        schimbaSortarea(state.conturi, btn.dataset.key);
+        tineMinteConturi(state.conturi);
         return render();
-      case "admin-user-page":
-        if (!isAdmin()) return;
-        state.adminUserPage = Math.max(1, state.adminUserPage + Number(btn.dataset.dir));
+      case "ct-filtru":
+        if (!isAdmin() || !state.conturi || !filtruValid(btn.dataset.key)) return;
+        state.conturi.filtru = btn.dataset.key;
+        state.conturi.pagina = 1;
+        tineMinteConturi(state.conturi);
+        return render();
+      case "ct-pagina":
+        if (!isAdmin() || !state.conturi) return;
+        state.conturi.pagina = Math.max(1, state.conturi.pagina + Number(btn.dataset.dir));
+        return render();
+      case "ct-toti":
+        if (!isAdmin() || !state.conturi) return;
+        state.conturi.filtru = "toti";
+        state.conturi.q = "";
+        state.conturi.pagina = 1;
+        tineMinteConturi(state.conturi);
         return render();
 
       // ---- admin: scheduled daily challenges ----
@@ -5255,6 +5217,15 @@ export function renderCommunity(basePath = "") {
   });
 
 
+  // Esc închide și lista „Coloane" din Conturi, cu focusul înapoi pe buton.
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const d = mount.querySelector("details.ct-coloane[open]");
+    if (!d) return;
+    d.open = false;
+    d.querySelector("summary")?.focus();
+  });
+
   // Esc closes the image lightbox; ←/→ walk between the post's images.
   document.addEventListener("keydown", (e) => {
     if (!state.lightbox) return;
@@ -5302,6 +5273,33 @@ export function renderCommunity(basePath = "") {
     }
   }
 
+  /* Selectoarele și bifele din Conturi. „Pe pagină" și pragul de inactivitate
+     redesenează tabelul; o coloană ascunsă ori arătată NU: se schimbă doar
+     atributul tabelului, iar CSS-ul o ascunde. Așa lista „Coloane" rămâne
+     deschisă sub deget și poți bifa mai multe deodată. */
+  function schimbareInConturi(el, ce) {
+    if (!isAdmin() || !state.conturi) return;
+    const ui = state.conturi;
+    if (ce === "ct-pepagina") {
+      const n = Number(el.value);
+      if (!PE_PAGINA.includes(n)) return;
+      ui.pePagina = n;
+      ui.pagina = 1;
+    } else if (ce === "ct-prag") {
+      const n = Number(el.value);
+      if (!PRAGURI.includes(n)) return;
+      ui.pragLuni = n;
+    } else if (ce === "ct-col") {
+      const ascunse = comutaColoana(ui, el.dataset.key, el.checked);
+      tineMinteConturi(ui);
+      const t = mount.querySelector(".ct-wrap");
+      if (t) t.dataset.fara = ascunse.join(" ");
+      return;
+    } else return;
+    tineMinteConturi(ui);
+    render();
+  }
+
   // Live word counter on the profile status, live searches (forum + admin
   // users) and the admin level simulator.
   /* Bifele și selectoarele din tabelul băncii. Un singur ascultător, ca la
@@ -5310,6 +5308,7 @@ export function renderCommunity(basePath = "") {
   mount.addEventListener("change", (e) => {
     const el = e.target;
     const ce = el.dataset ? el.dataset.action : null;
+    if (ce && ce.startsWith("ct-")) return schimbareInConturi(el, ce);
     if (!ce || !ce.startsWith("bk-")) return;
     if (!isAdmin()) return;
 
@@ -5413,8 +5412,9 @@ export function renderCommunity(basePath = "") {
       state.memberQuery = e.target.value;
       return rerenderKeepingFocus("cx-member-search");
     }
-    if (e.target.id === "cx-admin-usearch") {
-      state.adminUserQuery = e.target.value;
+    if (e.target.id === "cx-admin-usearch" && state.conturi) {
+      state.conturi.q = e.target.value;
+      state.conturi.pagina = 1;
       return rerenderKeepingFocus("cx-admin-usearch");
     }
     if (e.target.id === "cx-status") {

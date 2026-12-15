@@ -1653,24 +1653,10 @@
 .cx-admin__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.6rem; }
 .cx-admin__head h3 { margin: 0; }
 
-.cx-admintable { display: flex; flex-direction: column; }
-.cx-adminrow {
-  display: grid;
-  /* Coloana a treia ține acum DOUĂ drepturi („Meditații" și „Lecții", 0089),
-     nu unul: i s-a dat lățimea luată din coloana de acțiuni, care avea un
-     singur buton și aer de prisos. Suma rămâne aceeași, deci rândul nu crește
-     peste vecinii lui. */
-  grid-template-columns: 2fr 0.7fr 1.5fr 1fr;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 0.2rem;
-  border-top: 1px solid var(--color-border);
-  font-size: 0.9rem;
-}
-/* Cele două drepturi stau alături cât e loc, altfel unul sub altul. */
-.cx-adminrow__grants { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-.cx-adminrow--head { border-top: none; font-weight: 800; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-text-muted); }
-.cx-adminrow__u { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; }
+/* Numele din tabelul Conturi: avatarul mic și numele alături.
+   Cele două drepturi stau alături cât e loc, altfel unul sub altul. */
+.cx-adminrow__grants { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem; }
+.cx-adminrow__u { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 0; }
 .cx-adminrow__u .cx-av { width: 1.8rem; height: 1.8rem; font-size: 0.65rem; }
 .cx-toggle {
   border: 1px solid var(--color-border);
@@ -1702,18 +1688,173 @@
 .cx-crudrow { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.4rem 0; border-top: 1px solid var(--color-border); }
 .cx-crudrow:first-child { border-top: none; }
 
-.cx-adminprofile__row { display: flex; align-items: center; gap: 0.8rem; margin: 0.4rem 0 0.6rem; }
-.cx-adminprofile__row b { font-size: 1.05rem; }
-.cx-adminprofile__row p { margin: 0.1rem 0 0; }
-.cx-adminprofile__stats { display: flex; gap: 1.2rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
-.cx-adminprofile__stats b { color: var(--color-primary); }
+/* =========================================================
+   Conturi: tabelul membrilor (admin-conturi.js)
+   Regula tabelelor: capetele centrate pe ambele axe, toate celulele centrate
+   pe verticală, cifrele și datele centrate. Numele stă la stânga, ca într-o listă.
+   ========================================================= */
+.ct-filtre { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 0.6rem; }
+.ct-n { margin-left: 0.35rem; font-weight: 800; opacity: 0.7; }
+.cx-fchip.on .ct-n { opacity: 1; }
+.ct-pp { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--color-text-muted); white-space: nowrap; }
+.ct-select { width: auto; padding: 0.3rem 0.45rem; font-size: 0.85rem; }
+.ct-noi {
+  margin: 0 0 0.7rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-success) 10%, var(--color-bg));
+  font-size: 0.88rem;
+}
 
+.ct-wrap { overflow-x: auto; }
+.ct-tab { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.ct-tab th, .ct-tab td {
+  padding: 0.5rem 0.5rem;
+  border-top: 1px solid var(--color-border);
+  text-align: center;
+  vertical-align: middle;
+}
+.ct-tab thead th {
+  border-top: none;
+  border-bottom: 1.5px solid var(--color-border);
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+  text-wrap: balance;
+}
+.ct-tab tbody th { text-align: left; font-weight: 400; }
+/* Butoanele stau pe un singur rând, alături. Când tabelul nu încape, se
+   derulează în lateral, iar coloana cu numele rămâne lipită la stânga. */
+.ct-tab .cx-toggle, .ct-tab .btn-mini { white-space: nowrap; }
+.ct-tab .cx-adminrow__grants, .ct-tab .cx-crudbtns { flex-wrap: nowrap; justify-content: center; }
+.ct-tab tbody th, .ct-tab thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--color-bg); }
+.ct-tab tbody tr:hover th { background: var(--color-surface); }
+.ct-mesaj { padding-inline: 0.55rem; }
+.ct-tab tbody tr:hover { background: var(--color-surface); }
+.ct-tab td small { display: block; margin-top: 0.1rem; font-size: 0.72rem; color: var(--color-text-muted); white-space: nowrap; }
+.ct-c-inscris, .ct-c-vazut { white-space: nowrap; }
+.ct-puncte { white-space: nowrap; }
+.ct-gol { padding: 1.2rem 0.6rem; color: var(--color-text-muted); }
+
+.ct-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.1rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.ct-sort:hover, .ct-sort.on { color: var(--color-primary); }
+.ct-sageata { font-size: 0.85rem; opacity: 0.35; }
+.ct-sort:hover .ct-sageata, .ct-sort.on .ct-sageata { opacity: 1; }
+
+.ct-numele { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.ct-email { font-size: 0.74rem; color: var(--color-text-muted); }
+.ct-nou {
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  font-style: normal;
+  font-size: 0.66rem;
+  font-weight: 800;
+  vertical-align: middle;
+}
+
+/* Inactivii: gri, dar butoanele rămân de folosit. Fundalul e opac, ca să-l
+   poarte și coloana numelui când rămâne lipită la stânga (pe telefon). */
+.ct-r--inactiv { background: color-mix(in srgb, var(--color-text-muted) 9%, var(--color-bg)); color: var(--color-text-muted); }
+.ct-r--inactiv .cx-av { filter: grayscale(1); opacity: 0.6; }
+.ct-r--inactiv .cx-userlink { color: var(--color-text-muted); }
+.ct-r--inactiv .cx-levelchip { filter: grayscale(1); }
+.ct-r--inactiv:hover { background: color-mix(in srgb, var(--color-text-muted) 14%, var(--color-bg)); }
+.ct-tab .ct-r--inactiv th { background: color-mix(in srgb, var(--color-text-muted) 9%, var(--color-bg)); }
+.ct-tab .ct-r--inactiv:hover th { background: color-mix(in srgb, var(--color-text-muted) 14%, var(--color-bg)); }
+
+.ct-jos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin-top: 0.7rem;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+.ct-legenda { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.ct-mostra {
+  width: 1.2rem;
+  height: 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--color-text-muted) 9%, var(--color-bg));
+}
+.ct-jos__dr { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; }
+.ct-jos .cx-pager { margin-top: 0; }
+
+/* „Coloane": o listă de bife care se deschide sub buton. */
+.ct-coloane { position: relative; }
+.ct-coloane > summary { list-style: none; cursor: pointer; }
+.ct-coloane > summary::-webkit-details-marker { display: none; }
+.ct-coloane > summary::after { content: " ▾"; }
+.ct-coloane__lista {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 16rem;
+  padding: 0.45rem;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-bg);
+  box-shadow: var(--shadow-md);
+}
+.ct-col {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.35rem 0.45rem;
+  border-radius: 8px;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+.ct-col:hover { background: var(--color-surface); }
+.ct-col input { flex: none; accent-color: var(--color-primary); }
+.ct-col small { display: block; font-size: 0.72rem; color: var(--color-text-muted); }
+
+/* Coloanele ascunse din „Coloane" (atributul îl pune admin-conturi.js). */
+.ct-wrap[data-fara~="email"] .ct-email,
+.ct-wrap[data-fara~="inscris"] .ct-c-inscris,
+.ct-wrap[data-fara~="vazut"] .ct-c-vazut,
+.ct-wrap[data-fara~="puncte"] .ct-c-puncte,
+.ct-wrap[data-fara~="zile"] .ct-c-zile,
+.ct-wrap[data-fara~="vizite"] .ct-c-vizite,
+.ct-wrap[data-fara~="timp"] .ct-c-timp,
+.ct-wrap[data-fara~="terminate"] .ct-c-terminate,
+.ct-wrap[data-fara~="postari"] .ct-c-postari,
+.ct-wrap[data-fara~="drepturi"] .ct-c-drepturi,
+.ct-wrap[data-fara~="actiuni"] .ct-c-actiuni { display: none; }
+
+/* Pe ecran îngust tabelul se derulează în lateral, iar numele rămâne lipit
+   la stânga, ca să știi mereu al cui e rândul. */
 @media (max-width: 720px) {
-  /* Pe ecran îngust pică coloana de acțiuni („Vezi profil" e la un click de
-     numele din stânga), iar drepturile primesc locul ei: ele sunt lucrul
-     pentru care se deschide pagina asta. */
-  .cx-adminrow { grid-template-columns: 1.5fr 0.6fr 1.2fr; }
-  .cx-adminrow > :nth-child(4) { display: none; }
+  .ct-tab tbody th { box-shadow: 1px 0 0 var(--color-border); }
+  /* Pe telefon coloana lipită e îngustă: fără avatar, numele pe două rânduri
+     dacă trebuie, iar e-mailul tăiat (întreg, cu degetul ținut pe el). */
+  .ct-tab tbody th .cx-adminrow__u > :first-child { display: none; }
+  .ct-numele { max-width: 9rem; white-space: normal; }
+  .ct-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
 /* =========================================================
@@ -2613,10 +2754,8 @@ button.cx-adminstat:hover { border-color: var(--color-primary); transform: trans
 .cx-side__selltitle { margin: 0; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-muted); }
 .cx-side__sellrow { font-size: 0.82rem; }
 
-/* Admin on mobile: rows wrap instead of breaking. */
+/* Admin on mobile. */
 @media (max-width: 720px) {
-  .cx-adminrow { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-  .cx-adminrow--head { display: none; }
   .cx-week__day { flex-basis: 30%; }
   .cx-pulse__stat { flex: 1 1 45%; text-align: center; }
 }
