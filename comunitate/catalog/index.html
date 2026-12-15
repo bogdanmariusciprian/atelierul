@@ -1713,15 +1713,21 @@ const S = {
 };
 /* Lăcățelele coloanelor (15 dec. 2026, migrarea 0138). are/inceput: e pus codul în cont? cu ce două cifre
    începe? v: amprenta codului, pentru deschiderea fără internet. deschise: coloanele deschise aici cu codul
-   (id → până când). sigilii, elevi, clase: cum erau, la ultima stare bună, coloanele încuiate, elevii și
-   clasele lor, ca să se pună la loc ce s-ar schimba pe altă cale. În probă, codul stă doar în browser. */
+   (id → până când). p0: cum era fiecare coloană deschisă (și grupul deschis odată), ca lacătul să se
+   închidă la loc după prima schimbare; camp: câmpul în care s-a scris ultima dată. sigilii, elevi, clase:
+   cum erau, la ultima stare bună, coloanele încuiate, elevii și clasele lor, ca să se pună la loc ce s-ar
+   schimba pe altă cale. În probă, codul stă doar în browser. */
 const CHEIE_LACATE = PROBA ? "atelier.evaluari.proba.lacate" : "atelier.evaluari.lacate";
-const DESCHIS_MS = 15 * 60000;
-const LC = { are: null, inceput: "", v: null, proba: null, deschise: new Map(), sigilii: new Map(), elevi: new Map(), clase: new Map(), gresite: [], deVerificat: null };
-/* Ce rămâne liber într-o coloană încuiată (la fel ca în baza site-ului, catalog_coloana_sub_lacat). */
-const LIBER_EV = ["obsVizibile", "et", "lat", "rup"];
-const LIBER_NOTA = ["cat", "catInainte", "obsFix", "stil"];
-const LIBER_ITEM = ["cat", "catInainte", "stil"];
+/* Deschisă cu codul și neatinsă, coloana se încuie la loc după 2 minute. */
+const DESCHIS_MS = 2 * 60000;
+const LC = { are: null, inceput: "", v: null, proba: null, deschise: new Map(), p0: new Map(), camp: null, tPandeste: null, inApoi: false, sigilii: new Map(), elevi: new Map(), clase: new Map(), gresite: [], deVerificat: null };
+/* Ce rămâne liber într-o coloană încuiată (la fel ca în baza site-ului, catalog_coloana_sub_lacat, 0139):
+   doar ce ține de privit: lățimea coloanei și bulinele de observații arătate ori ascunse. Restul („În
+   catalog”, etichetele, îngroșarea notei) cere codul, din 15 dec. 2026 („să nu se permită absolut nicio
+   modificare”). */
+const LIBER_EV = ["obsVizibile", "lat", "rup"];
+const LIBER_NOTA = ["obsFix"];
+const LIBER_ITEM = [];
 const SVG_LACAT_DESCHIS = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 7.75-1.4"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor" stroke="none"/></svg>';
 try {
   const x = JSON.parse(localStorage.getItem(CHEIE_LACATE) || "null");
@@ -2580,11 +2586,11 @@ async function salveaza() {
   clearTimeout(S.salvare.t);
   S.salvare.inAsteptare = false;
   /* Ultima pază a lacătelor (15 dec. 2026): ce s-a schimbat pe altă cale într-o coloană încuiată se pune
-     la loc înainte să se scrie ceva. Coloanele deschise rămân deschise încă 15 minute de la schimbare. */
+     la loc înainte să se scrie ceva. O coloană deschisă cu codul se încuie la loc după schimbare. */
   const rau = LC.sigilii.size ? incalcari() : [];
   if (rau.length) { reparaLacatele(S.date, rau); randeaza(); refuzLacat(rau, { partial: true }); }
   sigileaza();
-  if (LC.deschise.size) { const t = Date.now() + DESCHIS_MS; for (const k of LC.deschise.keys()) LC.deschise.set(k, t); }
+  lacateDupaSchimbare();
   S.date.salvatLa = new Date().toISOString();
   const inBrowser = scrieInBrowser(deScris());
   if (inBrowser) S.salvare.aiciLa = Date.now();
@@ -2899,6 +2905,8 @@ function arataAviz() {
    încuiată atinsă: ea rămâne cum era, restul se face; dacă n-a mai rămas nimic, nici pasul de anulare.
    Întoarce false când schimbarea n-a trecut deloc. */
 function fa(eticheta, fn, { toastAnulare = false, randare = true } = {}) {
+  /* O coloană deschisă cu codul, în care s-a făcut deja schimbarea, se încuie la loc înainte de alta. */
+  if (LC.p0.size) lacateDupaSchimbare();
   const poza = instantaneu();
   S.undo.push(poza);
   if (S.undo.length > 80) S.undo.shift();
@@ -2907,6 +2915,8 @@ function fa(eticheta, fn, { toastAnulare = false, randare = true } = {}) {
   fn();
   const rau = LC.sigilii.size ? incalcari() : [];
   if (rau.length) {
+    /* Ce s-ar fi făcut în coloanele încuiate se face după cod (fereastra codului se deschide singură). */
+    const dupaCod = reaplicaLacat(eticheta, instantaneu(), rau, { toastAnulare, randare });
     const tot = rau.some((r) => r.fel !== "coloana") || !reparaLacatele(S.date, rau, normalizeaza(JSON.parse(poza)));
     if (tot) S.date = normalizeaza(JSON.parse(poza));
     if (tot || instantaneu() === poza) {
@@ -2914,18 +2924,20 @@ function fa(eticheta, fn, { toastAnulare = false, randare = true } = {}) {
       S.redo = redo;
       if (!clasa() && S.ui.vedere === "clasa") alegeClasaImplicita();
       dupaSchimbare();
-      refuzLacat(rau);
+      refuzLacat(rau, { apoi: dupaCod });
       return false;
     }
     sigileaza();
     if (randare) dupaSchimbare(); else salveazaCurand();
-    refuzLacat(rau, { partial: true });
+    refuzLacat(rau, { partial: true, apoi: dupaCod });
+    lacateCurand();
     return true;
   }
   sigileaza();
   if (randare) dupaSchimbare();
   else salveazaCurand();
   if (toastAnulare) toast(eticheta, { anuleaza: true });
+  lacateCurand();
   return true;
 }
 function dupaSchimbare({ panou = true } = {}) {
@@ -2957,6 +2969,7 @@ function refa() {
    Coloanele cu lacăt (15 dec. 2026): dacă pasul ar schimba una (ori ar scoate un elev de lângă ea), nu
    se face nimic (false), iar toastul spune de ce, cu „Deschide lacătul”; după cod, pasul se face singur. */
 function intoarce(json, cum, iar = null) {
+  if (LC.p0.size) lacateDupaSchimbare();
   const loc = locSel();
   const acum = S.date;
   const nou = normalizeaza(JSON.parse(json));
@@ -2974,6 +2987,7 @@ function intoarce(json, cum, iar = null) {
   lumineaza(ce);
   toast(ce.text ? `${cum}: ${ce.text}.` : `${cum} ultima schimbare.`);
   if (S.scriere) dupaIntoarcereScriere();
+  lacateCurand();
   return true;
 }
 function locSel() {
@@ -3536,8 +3550,8 @@ function capEvaluare(cl, ev, c) {
      deschide ori îl închide la loc. */
   const inchisa = eInchisa(ev);
   const lac = !ev.lacat ? "" : inchisa
-    ? `<button class="ev-lacat" type="button" data-lacat-ev="${ev.id}" aria-label="Coloana „${esc(ev.titlu)}” are lacăt. Deschide-l cu codul" title="Lacăt: notele, observațiile și datele coloanei nu se pot schimba ori șterge. Clic: îl deschizi cu codul.">${SVG_LACAT}</button>`
-    : `<button class="ev-lacat deschis" type="button" data-lacat-ev="${ev.id}" aria-label="Lacătul coloanei „${esc(ev.titlu)}” e deschis. Închide-l la loc" title="Lacăt deschis cu codul: coloana se poate schimba. Se închide singur după 15 minute fără nicio schimbare. Clic: îl închizi acum.">${SVG_LACAT_DESCHIS}</button>`;
+    ? `<button class="ev-lacat" type="button" data-lacat-ev="${ev.id}" aria-label="Coloana „${esc(ev.titlu)}” are lacăt. Deschide-l cu codul" title="Lacăt: nimic din coloană nu se schimbă fără cod (note, „În catalog”, observații, puncte, date, etichete). Clic: o deschizi cu codul, pentru o schimbare.">${SVG_LACAT}</button>`
+    : `<button class="ev-lacat deschis" type="button" data-lacat-ev="${ev.id}" aria-label="Lacătul coloanei „${esc(ev.titlu)}” e deschis. Închide-l la loc" title="Lacăt deschis cu codul, pentru o schimbare: după ea se închide singur. Clic: îl închizi acum.">${SVG_LACAT_DESCHIS}</button>`;
   return `<th class="ev${ev.tip === "notite" ? " notite" : ""}${S.ui.filtru?.ev === ev.id ? " filtrat" : ""}${et ? " cu-et" : ""}${bul ? " cu-bul" : ""}${lac ? " cu-lacat" : ""}${inchisa ? " sub-lacat" : ""}${c === S.ui.sel.c ? " col-sel" : ""}" scope="col" data-c="${c}"><button class="ev-b" type="button" data-ev="${ev.id}" title="${esc(ev.titlu)}${inchisa ? "\nCu lacăt: nu se schimbă." : ""}${et ? "\nEtichete: " + et : ""}${textSemne ? "\n" + esc(textSemne) : ""}\n\nClic: panoul evaluării · trage: muți coloana · clic dreapta: observație cu semn">${benziEtichete(ev)}<span class="ev-t">${fmtCamp(ev, "titlu")}</span><span class="ev-d">${semne ? `<span class="semne-ev">${semne}</span>` : ""}${dn ? `<span class="ev-dn">note noi pe ${dataScurta(dn).slice(0, 5)}</span>` : esc(d) || "&nbsp;"}</span>${cat}</button>${lac}${bul}${manerColoana(c, ev.titlu)}</th>`;
 }
 function subsolEvaluare(cl, ev, c) {
@@ -3751,7 +3765,7 @@ function panouAjutor() {
       <li><b>Statisticile mediilor</b>: clic pe capul coloanei „Media”. În dreapta vezi media clasei, mediana, cea mai mare și cea mai mică medie, câți elevi au fiecare medie, cine e sub 5 și media fiecărei evaluări; un clic pe un nume ori pe o evaluare te duce la ea.</li>
       <li><b>Copie de siguranță</b>: butonul de sus păstrează în baza site-ului catalogul așa cum e în clipa aceea; dacă vrei, scrii și o notă despre ea. Copiile le găsești în Fișier → Copii de siguranță, de unde le readuci (se poate anula) ori le descarci.</li>
       <li><b>Vezi o copie</b>: în Fișier → Copii de siguranță, „Vezi” deschide copia într-o fereastră, micșorată: tot catalogul de atunci, cu clasele, notele și panourile lui. Te uiți, verifici, apoi ieși cu „Închide” ori <kbd>Esc</kbd>. Acolo nu se poate schimba nimic.</li>
-      <li><b>Lăcățelul</b>: o coloană gata (de pildă, cu toate notele trecute în catalog) o încui din panoul evaluării, cu „Pune lacăt pe coloană”, ori din meniul de la marginea capului ei. Cu lacăt, notele, punctele, observațiile, datele și titlul ei nu se mai pot schimba ori șterge din greșeală, iar elevii clasei nu se mai pot scoate din catalog (numele, sexul și observațiile lor se schimbă liber). Rămân libere „În catalog”, etichetele, bulinele, lățimea și locul coloanei. Lacătul din colțul capului ei o deschide cu codul de 6 cifre (altul decât parola catalogului; în Setări vezi cu ce două cifre începe); deschisă, se închide singură după 15 minute fără nicio schimbare ori cu un clic pe același lacăt. Ctrl+Z nu trece peste un lacăt.</li>
+      <li><b>Lăcățelul</b>: o coloană gata (de pildă, cu toate notele trecute în catalog) o încui din panoul evaluării, cu „Pune lacăt pe coloană”, ori din meniul de la marginea capului ei. Cu lacăt, nimic din ea nu se mai schimbă fără cod: nici notele, nici „În catalog”, nici observațiile, punctele, datele, titlul ori etichetele; iar elevii clasei nu se mai pot scoate din catalog (numele, sexul și observațiile lor se schimbă liber). Rămân doar lucrurile de privit: lățimea și locul coloanei, bulinele de observații. Orice încerci acolo îți cere codul de 6 cifre (altul decât parola catalogului; în Setări vezi cu ce două cifre începe): cu codul bun, schimbarea se face, iar lacătul se închide singur la loc; fără el, nu se face nimic. Ctrl+Z nu trece peste un lacăt.</li>
       <li><b>Parola catalogului</b>: în Setări, sus, pui o parolă pe care catalogul o cere de fiecare dată când deschizi ori reîncarci pagina și din nou după câte minute alegi fără să lucrezi în el (10, la început). Cât lucrezi (o tastă, un clic, mausul mișcat), ceasul o ia de la capăt; fila lăsată în spate ori ascunsă se socotește fără lucru. Lacătul din bară arată cât mai e dacă nu mai lucrezi; un clic pe el îl închide pe loc. Ce scriai rămâne: după parolă, continui de unde ai rămas. Parola stă în baza site-ului: fără ea, nici contul nu ajunge la note.</li>
       <li><b>Greșeli?</b> <kbd>Ctrl</kbd>+<kbd>Z</kbd> anulează orice, oricât de în urmă (<kbd>Ctrl</kbd>+<kbd>Y</kbd> reface). Rămâi pe nota la care erai; jos scrie ce s-a anulat, iar nota atinsă se luminează o clipă.</li>
     </ul></div>`;
@@ -4162,10 +4176,10 @@ function panouEvaluare(cl, ev) {
 function sectiuneLacat(ev) {
   if (VEZI) return "";
   if (!ev.lacat) return `<div class="p-sec sec-lacat"><h3>Lacăt</h3><button class="btn" type="button" data-lc="pune" data-lc-ev="${ev.id}">${SVG_LACAT} Pune lacăt pe coloană</button>
-      <p class="ajutor-sec">Ca să nu se schimbe ori să nu se șteargă din greșeală: nici notele, nici observațiile, nici datele ei; nici elevii clasei. Rămân libere „În catalog”, etichetele, bulinele și lățimea. Se deschide cu codul lacătelor${LC.are === true ? "" : ", pe care îl alegi la primul lacăt"}.</p></div>`;
+      <p class="ajutor-sec">Ca să nu se schimbe ori să nu se șteargă din greșeală nimic din ea (note, „În catalog”, observații, puncte, date, etichete), nici elevii clasei. Orice schimbare îți cere apoi codul lacătelor${LC.are === true ? "" : ", pe care îl alegi la primul lacăt"}.</p></div>`;
   if (eInchisa(ev)) return "";
   return `<div class="p-sec sec-lacat"><h3>Lacăt deschis</h3><div class="butoane-col"><button class="btn btn--plin" type="button" data-lc="inchide" data-lc-ev="${ev.id}">${SVG_LACAT} Închide lacătul la loc</button><button class="btn" type="button" data-lc="scoate" data-lc-ev="${ev.id}">Scoate lacătul de tot</button></div>
-      <p class="ajutor-sec">Se închide și singur, după 15 minute fără nicio schimbare, când se închide catalogul ori când închizi pagina.</p></div>`;
+      <p class="ajutor-sec">E deschis pentru o singură schimbare: după ea se închide singur. Se închide și dacă nu schimbi nimic 2 minute, când se închide catalogul ori când închizi pagina.</p></div>`;
 }
 /* „Pentru media 5 îi trebuie cel puțin 7 la următoarea notă” (și pentru 7 și 9, cât n-a ajuns încă).
    Media e ca în tabel: din notele din catalog (rotunjite), fără cele care nu se trec; ajunge la 5 de la
@@ -7093,7 +7107,7 @@ function actiune(act, btn) {
       const inainte = S.date ? instantaneu() : null;
       if (inainte) S.undo.push(inainte);
       S.date = normalizeaza(dateDeProba());
-      LC.deschise.clear();
+      LC.deschise.clear(); LC.p0.clear();
       sigileaza({ toate: true });
       S.ui.vedere = "panou";
       alegeClasaImplicita();
@@ -7354,7 +7368,7 @@ function actiune(act, btn) {
       $('#panou [data-act="pct-deschide"]')?.focus();
       return;
     }
-    case "ev-sterge": if (opritDeLacat(cl, ev, { text: `Coloana „${ev.titlu}” are lacăt, așa că nu se poate șterge.` })) return; fa(`Am șters evaluarea „${ev.titlu}”.`, () => { cl.evaluari = cl.evaluari.filter((x) => x.id !== ev.id); delete cl.note[ev.id]; }, { toastAnulare: true }); S.ui.panou = "nota"; randeaza(); return;
+    case "ev-sterge": if (opritDeLacat(cl, ev, { text: `Coloana „${ev.titlu}” are lacăt: se șterge doar cu codul.` })) return; fa(`Am șters evaluarea „${ev.titlu}”.`, () => { cl.evaluari = cl.evaluari.filter((x) => x.id !== ev.id); delete cl.note[ev.id]; }, { toastAnulare: true }); S.ui.panou = "nota"; randeaza(); return;
     case "ev-toate": {
       const v = btn.dataset.v;
       const text = v === "trecuta" ? `Toate notele de la „${ev.titlu}” sunt trecute în catalog.` : "Toate: de verificat.";
@@ -8287,7 +8301,7 @@ function deschideSemn(ancora, clId, sId, elId = null, evId = null) {
   const ob = obiectSemn(clId, elId, evId);
   if (!ob) return;
   /* Observațiile unei coloane cu lacăt nu se schimbă (textul lor se vede la trecerea mouse-ului peste cap). */
-  if (evId && opritDeLacat(clasaDupaId(clId), ob, { text: `Coloana „${ob.titlu}” are lacăt: observațiile ei nu se pot schimba.` })) return;
+  if (evId && opritDeLacat(clasaDupaId(clId), ob, { text: `Coloana „${ob.titlu}” are lacăt: observațiile ei se schimbă doar cu codul.` })) return;
   const x = sId ? (ob.semne || []).find((s) => s.id === sId) : null;
   S.ui.semn = { clasa: clId, elev: elId, ev: evId, id: x?.id || null, fel: x?.fel || "atentie" };
   const m = $("#meniuSemn");
@@ -8614,7 +8628,7 @@ $("#alegeJson").addEventListener("change", async (e) => {
     const inainte = S.date ? instantaneu() : null;
     if (inainte) S.undo.push(inainte);
     S.date = normalizeaza(d);
-    LC.deschise.clear();
+    LC.deschise.clear(); LC.p0.clear();
     sigileaza({ toate: true });
     alegeClasaImplicita();
     dupaSchimbare();
@@ -9265,12 +9279,13 @@ if (LACAT_ACTIV) {
 /* ---------- lăcățelele coloanelor (15 dec. 2026, migrarea 0138) ----------
    Profesorul pune lacăt pe o coloană (o evaluare) ca să nu se schimbe ori să nu se șteargă din greșeală:
    nici notele, nici observațiile, punctele, datele, titlul ori observațiile din capul ei; nici elevii
-   clasei ei (numele, sexul, observațiile lor se schimbă liber). Rămân libere: „În catalog”, etichetele,
-   bulinele, lățimea și locul coloanei, formatarea notei (Ctrl+B). Un singur cod de 6 cifre, altul decât
-   parola catalogului, deschide lacătele; în Setări se vede cu ce două cifre începe. Deschisă cu codul, o
-   coloană se închide singură după 15 minute fără nicio schimbare, când se închide catalogul ori când
-   închizi pagina. Baza site-ului ține și ea minte lacătele: nu primește schimbări la o coloană încuiată
-   (de pe alt calculator, dintr-o filă veche) fără cod. */
+   clasei ei (numele, sexul, observațiile lor se schimbă liber). Tot pe 15 dec., după prima probă: „să nu se
+   permită absolut nicio modificare”, deci nici „În catalog”, etichetele ori îngroșarea notei; rămân doar
+   lățimea și locul coloanei și bulinele de observații (de privit). Un singur cod de 6 cifre, altul decât
+   parola catalogului; în Setări se vede cu ce două cifre începe. Orice schimbare oprită cere pe loc codul
+   și, cu el, se face; apoi lacătul se închide singur la loc (după 2 minute, dacă n-ai schimbat nimic). Baza
+   site-ului ține și ea minte lacătele: nu primește schimbări la o coloană încuiată (de pe alt calculator,
+   dintr-o filă veche) fără cod. */
 function scrieLacate() {
   try { localStorage.setItem(CHEIE_LACATE, JSON.stringify({ are: LC.are, inceput: LC.inceput, v: LC.v, ...(PROBA ? { proba: LC.proba } : {}) })); } catch { /* nimic */ }
 }
@@ -9420,6 +9435,60 @@ function deDeschis(rau) {
   if (gr) return (clasaDupaId(gr.cl)?.evaluari.filter(eInchisa) || []).map((e) => ({ cl: gr.cl, ev: e.id }));
   return [...new Map(rau.filter((r) => r.fel === "coloana" || r.fel === "ev").map((r) => [r.ev, { cl: r.cl, ev: r.ev }])).values()];
 }
+/* Schimbarea oprită de lacăt, de făcut după cod: coloanele încuiate iau ce ar fi primit atunci (restul s-a
+   făcut deja). Doar când n-ar fi scos nimic (coloană, elev, clasă): acelea au paza lor, de la intrare. */
+function reaplicaLacat(eticheta, incercat, rau, opt) {
+  if (rau.some((r) => r.fel !== "coloana")) return null;
+  return () => {
+    let d;
+    try { d = JSON.parse(incercat); } catch { return; }
+    fa(eticheta, () => {
+      for (const r of rau) {
+        const cl = clasaDupaId(r.cl), cd = d.clase?.find((c) => c.id === r.cl);
+        const ev = cd?.evaluari.find((e) => e.id === r.ev);
+        if (cl && ev) puneColoana(cl, ev, cd.note?.[r.ev] || {}, cd.evaluari.indexOf(ev), { intreg: true });
+      }
+    }, opt);
+  };
+}
+/* Codul deschide o coloană pentru o singură schimbare („pentru orice modificare, să-mi ceară codul”, 15 dec.
+   2026). Cum s-a făcut, lacătul se închide la loc, cu toate coloanele deschise odată cu ea (la ștergerea
+   unui elev, toate ale clasei); dacă încă scrii în câmpul schimbat, după ce ieși din el. */
+const idsElevi = (cl) => cl.elevi.map((e) => e.id).sort().join(",");
+function seScrieInCamp() {
+  if (S.ui.editeaza) return true;
+  const a = document.activeElement, c = LC.camp;
+  return !!(c && a && a !== document.body && c.isConnected && (c === a || c.contains(a) || a.contains(c)));
+}
+function lacateDupaSchimbare() {
+  if (!LC.p0.size || LC.inApoi || VEZI || !S.date) return;
+  const grupe = new Set();
+  for (const [k, x] of LC.p0) {
+    if (!LC.deschise.has(k)) { LC.p0.delete(k); continue; }
+    const cl = clasaDupaId(x.cl);
+    const ev = cl?.evaluari.find((e) => e.id === k);
+    /* Coloana (ori clasa) ștearsă cu codul: s-a făcut schimbarea. Lacătul scos: nu mai e nimic de închis. */
+    if (!ev) { grupe.add(x.g); LC.deschise.delete(k); LC.p0.delete(k); continue; }
+    if (!ev.lacat) { LC.deschise.delete(k); LC.p0.delete(k); continue; }
+    if (proiectieColoana(cl, k) !== x.p || idsElevi(cl) !== x.e) grupe.add(x.g);
+  }
+  if (!grupe.size) return;
+  if (seScrieInCamp()) { pandeste(); return; }
+  const ids = [...LC.p0].filter(([, x]) => grupe.has(x.g)).map(([k]) => k);
+  if (ids.length) inchideLacatele(ids, { cum: "dupa" });
+}
+/* Încă scrii în câmpul schimbat: lacătul se închide cum ieși din el. */
+function pandeste() {
+  if (LC.tPandeste) return;
+  LC.tPandeste = setInterval(() => {
+    if (LC.p0.size && seScrieInCamp()) return;
+    clearInterval(LC.tPandeste);
+    LC.tPandeste = null;
+    lacateDupaSchimbare();
+  }, 250);
+}
+/* După o schimbare: lacătul se închide imediat după ce se termină ce rulează acum (randarea, focusul). */
+function lacateCurand() { if (LC.p0.size && !LC.inApoi) setTimeout(lacateDupaSchimbare, 0); }
 /* Spune de ce nu s-a făcut (ori ce n-a mers), cu „Deschide lacătul”. Peste o fereastră deschisă (jurnalul,
    copiile), unde butonul din mesaj nu se poate apăsa, cere direct codul. */
 function refuzLacat(rau, { partial = false, cum = "", apoi = null } = {}) {
@@ -9429,35 +9498,39 @@ function refuzLacat(rau, { partial = false, cum = "", apoi = null } = {}) {
   const deCol = cols.length === 1 ? `coloana „${cols[0]}”, care are lacăt` : `coloanele ${ghilimele(cols)}, care au lacăt`;
   let text;
   if (partial) text = `${textRamas(rau)} Restul s-a făcut.`;
-  else if (cum) text = gr?.fel === "clasa" ? `Nu pot ${cum}: ar scoate clasa ${gr.nume}, care are coloane cu lacăt.` : gr?.fel === "elevi" ? `Nu pot ${cum}: ar scoate elevi din ${gr.nume}, unde sunt coloane cu lacăt.` : gr?.fel === "ev" ? `Nu pot ${cum}: ar șterge coloana „${gr.titlu}”, care are lacăt.` : `Nu pot ${cum}: ar schimba ${deCol}.`;
-  else text = gr?.fel === "clasa" ? `Clasa ${gr.nume} are coloane cu lacăt, așa că nu se poate scoate.` : gr?.fel === "elevi" ? `În ${gr.nume} sunt coloane cu lacăt, așa că elevii clasei nu se scot din catalog.` : gr?.fel === "ev" ? `Coloana „${gr.titlu}” are lacăt, așa că nu se poate șterge.` : cols.length === 1 ? `Coloana „${cols[0]}” are lacăt: notele, observațiile și datele ei nu se schimbă.` : `Coloanele ${ghilimele(cols)} au lacăt: notele, observațiile și datele lor nu se schimbă.`;
+  else if (cum) text = gr?.fel === "clasa" ? `${cum === "anula" ? "Anularea" : "Refacerea"} ar scoate clasa ${gr.nume}, care are coloane cu lacăt.` : gr?.fel === "elevi" ? `${cum === "anula" ? "Anularea" : "Refacerea"} ar scoate elevi din ${gr.nume}, unde sunt coloane cu lacăt.` : gr?.fel === "ev" ? `${cum === "anula" ? "Anularea" : "Refacerea"} ar șterge coloana „${gr.titlu}”, care are lacăt.` : `${cum === "anula" ? "Anularea" : "Refacerea"} ar schimba ${deCol}.`;
+  else text = gr?.fel === "clasa" ? `Clasa ${gr.nume} are coloane cu lacăt: se scoate doar cu codul.` : gr?.fel === "elevi" ? `În ${gr.nume} sunt coloane cu lacăt: elevii clasei se scot din catalog doar cu codul.` : gr?.fel === "ev" ? `Coloana „${gr.titlu}” are lacăt: se șterge doar cu codul.` : cols.length === 1 ? `Coloana „${cols[0]}” are lacăt: nimic din ea nu se schimbă fără cod.` : `Coloanele ${ghilimele(cols)} au lacăt: nimic din ele nu se schimbă fără cod.`;
   const lista = deDeschis(rau);
-  const dupa = apoi || (() => toast(lista.length === 1 ? "Lacătul e deschis: acum poți face schimbarea." : "Lacătele sunt deschise: acum poți face schimbarea."));
-  if (!partial && lista.length && eModalDeschis()) { deschideLacatele(lista, { apoi: dupa, text }); return; }
+  const dupa = apoi || (() => toast(lista.length === 1 ? "Lacătul e deschis pentru o schimbare: fă-o acum; după ea se închide singur." : "Lacătele sunt deschise pentru o schimbare: fă-o acum; după ea se închid singure."));
+  /* Orice schimbare oprită cere pe loc codul („pentru orice modificare, să-mi ceară codul”, 15 dec. 2026);
+     fără el, nu se face nimic. Doar când restul s-a făcut, mesajul are butonul. */
+  if (!partial && lista.length) { deschideLacatele(lista, { apoi: dupa, text }); return; }
   toast(text, { cheie: "lacat", ms: 9000, actiune: lista.length ? { text: lista.length === 1 ? "Deschide lacătul" : "Deschide lacătele", fn: () => deschideLacatele(lista, { apoi: dupa }) } : null });
 }
 /* Paza de la intrare: scrisul într-o coloană încuiată nici nu începe. */
 function opritDeLacat(cl, ev, { apoi = null, text = "" } = {}) {
-  if (VEZI || !cl || !eInchisa(ev)) return false;
-  const lista = [{ cl: cl.id, ev: ev.id }];
-  toast(text || `Coloana „${ev.titlu}” are lacăt: notele, observațiile și datele ei nu se pot schimba ori șterge.`, { cheie: "lacat", ms: 9000, actiune: { text: "Deschide lacătul", fn: () => deschideLacatele(lista, { apoi }) } });
+  if (VEZI || !cl || !ev) return false;
+  lacateDupaSchimbare();
+  if (!eInchisa(ev)) return false;
+  deschideLacatele([{ cl: cl.id, ev: ev.id }], { apoi, text });
   return true;
 }
 function opritDeLacateClasa(cl, fel, { apoi = null } = {}) {
   if (VEZI || !cl) return false;
+  lacateDupaSchimbare();
   const inchise = cl.evaluari.filter(eInchisa);
   if (!inchise.length) return false;
   const k = inchise.length;
-  toast(fel === "clasa" ? `Clasa ${cl.nume} are ${k === 1 ? "o coloană" : "coloane"} cu lacăt, așa că nu se poate șterge.` : `În ${cl.nume} ${k === 1 ? "o coloană are" : `${k} coloane au`} lacăt, așa că elevii clasei nu se scot din catalog. Numele, sexul și observațiile lor se schimbă liber.`,
-    { cheie: "lacat", ms: 10000, actiune: { text: k === 1 ? "Deschide lacătul" : "Deschide lacătele", fn: () => deschideLacatele(inchise.map((ev) => ({ cl: cl.id, ev: ev.id })), { apoi }) } });
+  deschideLacatele(inchise.map((ev) => ({ cl: cl.id, ev: ev.id })), { apoi, text: fel === "clasa" ? `Clasa ${cl.nume} are ${k === 1 ? "o coloană" : `${k} coloane`} cu lacăt: se șterge doar cu codul.` : `În ${cl.nume} ${k === 1 ? "o coloană are" : `${k} coloane au`} lacăt: elevii clasei se scot din catalog doar cu codul (numele, sexul și observațiile lor se schimbă liber).` });
   return true;
 }
 function opritDeToateLacatele(inceput, { apoi = null } = {}) {
   if (VEZI || !S.date) return false;
+  lacateDupaSchimbare();
   const toate = [];
   for (const cl of S.date.clase) for (const ev of cl.evaluari) if (eInchisa(ev)) toate.push({ cl: cl.id, ev: ev.id });
   if (!toate.length) return false;
-  toast(`${inceput} ${toate.length === 1 ? "o coloană are lacăt" : `${toate.length} coloane au lacăt`}. Deschide-${toate.length === 1 ? "l" : "le"} întâi.`, { cheie: "lacat", ms: 10000, actiune: { text: toate.length === 1 ? "Deschide lacătul" : "Deschide lacătele", fn: () => deschideLacatele(toate, { apoi }) } });
+  deschideLacatele(toate, { apoi, text: `${inceput} ${toate.length === 1 ? "o coloană are lacăt" : `${toate.length} coloane au lacăt`}.` });
   return true;
 }
 function rpcLacate(fn, args) { return PROBA ? probaLacate(fn, args) : rpcLacat(fn, args); }
@@ -9526,19 +9599,19 @@ async function lacateLaPornire() {
   let k = 0;
   for (const cl of S.date.clase) for (const ev of cl.evaluari) if (ev.lacat) { delete ev.lacat; k++; }
   if (!k) return;
-  LC.deschise.clear();
+  LC.deschise.clear(); LC.p0.clear();
   sigileaza({ toate: true });
   randeaza();
   salveazaCurand();
   toast(`Codul lacătelor a fost scos (de pe alt calculator), așa că ${k === 1 ? "coloana încuiată s-a deschis" : `cele ${k} coloane încuiate s-au deschis`}.`);
 }
 function lacateLaDeschidere() {
-  LC.deschise.clear();
+  LC.deschise.clear(); LC.p0.clear();
   sigileaza({ toate: true });
   if (PROBA) afla();
 }
 /* ---- fereastra codului ---- */
-const CD = { mod: "", lista: [], apoi: null, ocupat: false };
+const CD = { mod: "", lista: [], apoi: null, ocupat: false, inchideDupa: false };
 function mesajCod(text, fel = "") {
   const m = $("#codLacatMesaj");
   m.textContent = text;
@@ -9551,9 +9624,16 @@ function arataIndiciu() {
   p.hidden = false;
   $("#codLacatUitat").setAttribute("aria-expanded", "true");
 }
-function arataCodLacat(mod, { lista = [], apoi = null, text = "" } = {}) {
+function arataCodLacat(mod, { lista = [], apoi = null, text = "", inchideDupa = false } = {}) {
   const d = $("#codLacat");
-  CD.mod = mod; CD.lista = lista; CD.apoi = apoi; CD.ocupat = false;
+  /* Încă o schimbare oprită cât fereastra e deschisă (din același clic): se face și ea, după același cod. */
+  if (d.open && mod === "deschide" && CD.mod === "deschide" && !CD.ocupat) {
+    for (const x of lista) if (!CD.lista.some((y) => y.ev === x.ev)) CD.lista.push(x);
+    const a = CD.apoi;
+    if (apoi) CD.apoi = a ? () => { a(); apoi(); } : apoi;
+    return;
+  }
+  CD.mod = mod; CD.lista = lista; CD.apoi = apoi; CD.ocupat = false; CD.inchideDupa = inchideDupa;
   const titluri = lista.map((x) => clasaDupaId(x.cl)?.evaluari.find((e) => e.id === x.ev)?.titlu).filter(Boolean);
   const cls = [...new Set(lista.map((x) => clasaDupaId(x.cl)?.nume).filter(Boolean))];
   $("#codLacatTitlu").textContent = mod === "nou" ? "Alege codul lacătelor" : lista.length > 1 ? "Deschide lacătele" : "Deschide lacătul";
@@ -9585,12 +9665,24 @@ function deschideLacatele(lista, { apoi = null, text = "" } = {}) {
   if (VEZI) return;
   lista = lista.filter((x) => eInchisa(clasaDupaId(x.cl)?.evaluari.find((e) => e.id === x.ev)));
   if (!lista.length) { apoi?.(); return; }
-  if (LC.are === false) { deschideLocal(lista); toast("Nu e pus niciun cod, așa că am deschis lacătul pe loc."); apoi?.(); return; }
+  if (LC.are === false) { deschideLocal(lista); toast("Nu e pus niciun cod, așa că am deschis lacătul pe loc."); faDupaCod(apoi, lista); return; }
   arataCodLacat("deschide", { lista, apoi, text });
 }
+/* Ce era de făcut, după cod: o singură schimbare (chiar dacă are mai mulți pași), apoi lacătul se închide. */
+function faDupaCod(apoi, lista, inchideDupa = false) {
+  if (!apoi) return;
+  LC.inApoi = true;
+  try { apoi(); } finally { LC.inApoi = false; }
+  if (inchideDupa) inchideLacatele(lista.map((x) => x.ev), { cum: "tacut" });
+  else lacateCurand();
+}
 function deschideLocal(lista) {
-  const t = Date.now() + DESCHIS_MS;
-  for (const x of lista) LC.deschise.set(x.ev, t);
+  const t = Date.now() + DESCHIS_MS, g = id();
+  for (const x of lista) {
+    LC.deschise.set(x.ev, t);
+    const cl = clasaDupaId(x.cl);
+    if (cl) LC.p0.set(x.ev, { cl: x.cl, g, p: proiectieColoana(cl, x.ev), e: idsElevi(cl) });
+  }
   sigileaza();
   randeaza();
   if (S.scriere && $("#scriere").open) randeazaScriere({ editor: false });
@@ -9640,14 +9732,14 @@ async function trimiteCodLacat() {
     }
     if (!r?.ok) { gresit(motivCod(r || {})); if (r?.motiv === "gresit") arataIndiciu(); return; }
     if (!r.faraInternet) { LC.deVerificat = null; faAmprenta(cod).then((v) => { if (v) { LC.v = v; scrieLacate(); } }); }
-    const lista = CD.lista, apoi = CD.apoi;
+    const lista = CD.lista, apoi = CD.apoi, inchideDupa = CD.inchideDupa;
     CD.apoi = null;
     d.close();
     deschideLocal(lista);
     const t = lista.map((x) => clasaDupaId(x.cl)?.evaluari.find((e) => e.id === x.ev)?.titlu).filter(Boolean);
     if (r.faraInternet) toast("Deschis fără internet; când revine legătura, deschid lacătul și în cont, cu același cod.");
-    else if (!apoi) toast(t.length === 1 ? `Lacătul de la „${t[0]}” e deschis. Se închide singur după 15 minute fără nicio schimbare.` : `Lacătele (${t.length}) sunt deschise. Se închid singure după 15 minute fără nicio schimbare.`);
-    if (apoi) apoi();
+    else if (!apoi) toast(t.length === 1 ? `Lacătul de la „${t[0]}” e deschis pentru o schimbare: după ea se închide singur.` : `Lacătele (${t.length}) sunt deschise pentru o schimbare: după ea se închid singure.`);
+    if (apoi) faDupaCod(apoi, lista, inchideDupa);
     else if (S.ui.vedere === "clasa" && !$("dialog[open]")) focusSel();
   } catch (e) {
     console.warn("lacăt:", e);
@@ -9657,15 +9749,20 @@ async function trimiteCodLacat() {
     b.disabled = false;
   }
 }
-/* Închide coloanele deschise (din lacătul din cap, din panou, la 15 minute, când se închide catalogul). */
+/* Închide coloanele deschise (după schimbare, din lacătul din cap, din panou, după 2 minute neatinse,
+   când se închide catalogul). */
 function inchideLacatele(ids, { cum = "" } = {}) {
   ids = ids.filter((k) => LC.deschise.has(k));
   if (!ids.length) return;
   if (S.salvare.inAsteptare) salveazaAcum();
-  for (const k of ids) LC.deschise.delete(k);
+  for (const k of ids) { LC.deschise.delete(k); LC.p0.delete(k); }
   sigileaza();
   if (S.deschis) {
+    /* Ca după orice schimbare: dacă lucrai în tabel, rămâi pe nota pe care erai (tastele merg mai departe). */
+    const a = document.activeElement;
+    const inGrila = !a || a === document.body || a.matches?.("td.c");
     randeaza();
+    if (inGrila && S.ui.vedere === "clasa" && !$("dialog[open]")) focusSel();
     if (S.scriere && $("#scriere").open) randeazaScriere({ editor: false });
   }
   rpcLacate("catalog_coloane_inchide", { p_evs: ids }).catch(() => { /* fără internet: în cont se închide singur */ });
@@ -9673,7 +9770,7 @@ function inchideLacatele(ids, { cum = "" } = {}) {
   const t = [];
   for (const cl of S.date?.clase || []) for (const ev of cl.evaluari) if (ids.includes(ev.id)) t.push(ev.titlu);
   const ce = t.length === 1 ? `Lacătul de la „${t[0]}” s-a închis la loc` : `Lacătele (${t.length}) s-au închis la loc`;
-  toast(cum === "ceas" ? `${ce}, după 15 minute fără nicio schimbare.` : `${ce}.`);
+  toast(cum === "ceas" ? `${ce}: n-ai schimbat nimic 2 minute.` : cum === "dupa" ? `Gata. ${ce}.` : `${ce}.`, { cheie: "lacat-inchis" });
 }
 function inchideLacateleToate({ tacut = true } = {}) {
   if (LC.deschise.size) inchideLacatele([...LC.deschise.keys()], { cum: tacut ? "tacut" : "" });
@@ -9695,7 +9792,7 @@ async function punLacat(lista) {
   sigileaza();
   randeaza();
   salveazaCurand();
-  toast(puse.length === 1 ? `Am pus lacăt pe „${puse[0]}”: notele, observațiile și datele ei nu se mai pot schimba ori șterge fără cod.` : `Am pus lacăt pe ${puse.length} coloane: ${ghilimele(puse.slice(0, 5))}${puse.length > 5 ? "…" : ""}.`);
+  toast(puse.length === 1 ? `Am pus lacăt pe „${puse[0]}”: nimic din ea nu se mai schimbă fără cod.` : `Am pus lacăt pe ${puse.length} coloane: ${ghilimele(puse.slice(0, 5))}${puse.length > 5 ? "…" : ""}.`);
 }
 function scoateLacat(cl, ev) {
   if (VEZI || !cl || !ev?.lacat) return;
@@ -9718,7 +9815,8 @@ async function coloanaBlocata(e) {
     try {
       const r = await rpcLacate("catalog_coloane_deschide", { p_evs: [...new Set([...ids, ...LC.deschise.keys()])], p_cod: cod });
       LC.deVerificat = null;
-      if (r?.ok) { Cont.reincearca?.(); return; }
+      /* Schimbarea făcută aici fără internet ajunge în cont; apoi coloanele se închid și acolo. */
+      if (r?.ok) { Cont.reincearca?.(); setTimeout(() => rpcLacate("catalog_coloane_inchide", { p_evs: ids.filter((k) => !LC.deschise.has(k)) }).catch(() => { /* se închid singure */ }), 8000); return; }
     } catch (err) {
       if (eRetea(err)) { Cont.stare("local", "Salvat aici; ajunge în cont când revine internetul"); return; }
       LC.deVerificat = null;
@@ -9734,7 +9832,7 @@ async function coloanaBlocata(e) {
   const t = lista.map((x) => x.titlu);
   const deschide = () => {
     if (!lista.length) { Cont.reincearca?.(); return; }
-    arataCodLacat("deschide", { lista, apoi: () => Cont.reincearca?.(), text: `Schimbările de la ${t.length === 1 ? `„${t[0]}”` : ghilimele(t)} n-au ajuns în cont: acolo ${t.length === 1 ? "coloana are" : "coloanele au"} lacătul închis.` });
+    arataCodLacat("deschide", { lista, apoi: () => Cont.reincearca?.(), inchideDupa: true, text: `Schimbările de la ${t.length === 1 ? `„${t[0]}”` : ghilimele(t)} n-au ajuns în cont: acolo ${t.length === 1 ? "coloana are" : "coloanele au"} lacătul închis.` });
   };
   toast(`Schimbările de la ${t.length === 1 ? `„${t[0]}”` : t.length ? ghilimele(t) : "o coloană cu lacăt"} au rămas aici: în cont, lacătul e închis. Deschide-l cu codul și ajung și acolo.`, { cheie: "lacat", ms: 12000, actiune: { text: "Deschide lacătul", fn: deschide } });
 }
@@ -9766,9 +9864,9 @@ function potrivesteLacatele(srv) {
   toast(`Din cont, unde ${titluri.length + clase > 1 ? "sunt încuiate" : "e încuiată"}: ${[titluri.length ? (titluri.length === 1 ? `coloana „${titluri[0]}”` : `coloanele ${ghilimele(titluri)}`) : "", elevi ? plural(elevi, "elev", "elevi") : "", clase ? plural(clase, "clasă", "clase") : ""].filter(Boolean).join(", ")}. Restul a rămas cum e aici.`);
 }
 /* ---- panoul, cartonul, capul coloanei, meniul ---- */
-function avizLacat(cl, ev, fel, cuCat = true) {
-  if (fel === "deschis") return `<div class="aviz-lacat deschis" role="note">${SVG_LACAT_DESCHIS}<span>Lacătul e deschis cu codul: coloana se poate schimba. Se închide singur după 15 minute fără nicio schimbare.</span><button class="mini" type="button" data-lc="inchide" data-lc-ev="${ev.id}" data-lc-cl="${cl.id}">Închide lacătul</button></div>`;
-  return `<div class="aviz-lacat" role="note">${SVG_LACAT}<span>${fel === "carton" ? `„${esc(ev.titlu)}” are lacăt: aici doar te uiți.${cuCat ? " „În catalog” se poate schimba." : ""}` : "Coloana are lacăt: notele, observațiile și datele ei nu se pot schimba ori șterge. Rămân libere „În catalog”, etichetele și numele elevilor."}</span><button class="btn" type="button" data-lc="deschide" data-lc-ev="${ev.id}" data-lc-cl="${cl.id}">${SVG_LACAT_DESCHIS} Deschide lacătul</button></div>`;
+function avizLacat(cl, ev, fel) {
+  if (fel === "deschis") return `<div class="aviz-lacat deschis" role="note">${SVG_LACAT_DESCHIS}<span>Lacătul e deschis cu codul, pentru o schimbare: după ea se închide singur (ori după 2 minute fără nicio schimbare).</span><button class="mini" type="button" data-lc="inchide" data-lc-ev="${ev.id}" data-lc-cl="${cl.id}">Închide lacătul</button></div>`;
+  return `<div class="aviz-lacat" role="note">${SVG_LACAT}<span>${fel === "carton" ? `„${esc(ev.titlu)}” are lacăt: aici doar te uiți. Orice schimbare cere codul.` : "Coloana are lacăt: nimic din ea nu se schimbă fără cod (note, „În catalog”, observații, puncte, date, etichete)."}</span><button class="btn" type="button" data-lc="deschide" data-lc-ev="${ev.id}" data-lc-cl="${cl.id}">${SVG_LACAT_DESCHIS} Deschide lacătul</button></div>`;
 }
 function facDoarCitire(radacina, libere) {
   for (const x of $$("input, select, textarea, button, camp-bogat", radacina)) {
@@ -9789,8 +9887,8 @@ function lacatePanou(cl, evP, undeP) {
       const aviz = avizLacat(cl, evP, inchisa ? "panou" : "deschis");
       if (cap) cap.insertAdjacentHTML("afterend", aviz); else p.insertAdjacentHTML("afterbegin", aviz);
     }
-    /* Libere și aici: „În catalog”, etichetele, alegerile din coloană, copierea, raportul, numele elevului. */
-    if (inchisa) facDoarCitire(p, '[data-act="cat"], [data-gk="cat"], [data-act="cat-multi"], [data-act="ev-et"], [data-act="ev-copiaza"], [data-act="ev-alege"], [data-act="ev-filtru"], [data-act="filtru-scoate"], [data-act="trecere"], [data-act="ev-toate"], [data-act="multi-scoate"], [data-act="raport-multi"], [data-act="raport"], [data-nk], [data-lc], [data-semn], [data-semn-nou]');
+    /* Libere aici: doar ce nu schimbă coloana (alegerile din ea, copierea, raportul, numele elevului). */
+    if (inchisa) facDoarCitire(p, '[data-act="ev-copiaza"], [data-act="ev-alege"], [data-act="ev-filtru"], [data-act="filtru-scoate"], [data-act="multi-scoate"], [data-act="raport-multi"], [data-act="raport"], [data-nk], [data-lc], [data-semn], [data-semn-nou]');
   }
   if (undeP === "elev" || undeP === "clasa") {
     const inchise = cl.evaluari.filter(eInchisa);
@@ -9804,13 +9902,13 @@ function lacatePanou(cl, evP, undeP) {
     b.insertAdjacentHTML("afterend", `<p class="ajutor-sec">${undeP === "elev" ? `Nu se poate șterge: în ${esc(cl.nume)} ${k === 1 ? "o coloană are" : `${k} coloane au`} lacăt. Numele, sexul și observațiile ${lui} se schimbă liber.` : `Nu se poate șterge: ${k === 1 ? "o coloană are" : `${k} coloane au`} lacăt.`} <button class="link-lacat" type="button" data-lc="clasa" data-lc-cl="${cl.id}">Deschide ${k === 1 ? "lacătul" : "lacătele"}</button></p>`);
   }
 }
-/* Cartonul de pe ecranul mare, la o coloană încuiată: se vede, dar nu se scrie pe el (doar „În catalog”). */
+/* Cartonul de pe ecranul mare, la o coloană încuiată: se vede, dar nu se scrie nimic pe el. */
 function lacatPeCarton(ev) {
   const card = $("#scCorp .sc-card");
   const cl = ctxScriere().cl;
   if (!card || !cl) return;
-  facDoarCitire(card, '[data-sc="inapoi"], [data-sc="urm"], [data-sc="salt"], [data-sc-k="cat"], [data-lc]');
-  $(".tr-nume", card)?.insertAdjacentHTML("afterend", avizLacat(cl, ev, "carton", !!$('[data-sc-k="cat"]', card)));
+  facDoarCitire(card, '[data-sc="inapoi"], [data-sc="urm"], [data-sc="salt"], [data-lc]');
+  $(".tr-nume", card)?.insertAdjacentHTML("afterend", avizLacat(cl, ev, "carton"));
   /* Dacă lacătul s-a închis cât scriai, cursorul nu rămâne pe un câmp oprit: trece pe „Elevul următor”. */
   const d = $("#scriere"), a = document.activeElement;
   if (d.open && (!a || a === document.body || !d.contains(a) || a.disabled)) $('#scCorp [data-sc="urm"]')?.focus();
@@ -9821,7 +9919,7 @@ function meniuLacat() {
   if (!ev) return "";
   const b = !ev.lacat ? `<button type="button" data-lc="pune" data-lc-ev="${ev.id}"><span><b>Pune lacăt</b><small>Notele ei nu se mai schimbă din greșeală</small></span></button>`
     : eInchisa(ev) ? `<button type="button" data-lc="deschide" data-lc-ev="${ev.id}"><span><b>Deschide lacătul</b><small>Cu codul de 6 cifre</small></span></button>`
-    : `<button type="button" data-lc="inchide" data-lc-ev="${ev.id}"><span><b>Închide lacătul</b><small>Altfel, se închide singur după 15 minute fără schimbări</small></span></button>`;
+    : `<button type="button" data-lc="inchide" data-lc-ev="${ev.id}"><span><b>Închide lacătul</b><small>Altfel, se închide singur după prima schimbare</small></span></button>`;
   return `<hr>${b}`;
 }
 function actiuneLacat(b) {
@@ -9864,7 +9962,7 @@ function htmlLacate() {
   const cap = `<h3>${SVG_LACAT}Lăcățelele coloanelor<span class="stare-parola${are ? "" : " fara"}">${are ? "cod pus" : "fără cod"}</span></h3>`;
   const mesaj = '<p class="parola-mesaj" id="lacateMesaj" role="alert"></p>';
   if (!are) return `<section class="parola-sec lacate-sec" data-lc-bloc="pune">${cap}
-      <p class="aj">Pui lacăt pe o coloană din panoul evaluării (clic pe capul ei) ori din meniul de la marginea ei: notele, observațiile și datele ei nu se mai pot schimba ori șterge din greșeală, iar elevii clasei nu se mai pot scoate din catalog. O deschizi cu un cod de 6 cifre, altul decât parola catalogului; îl alegi aici ori la primul lacăt.</p>
+      <p class="aj">Pui lacăt pe o coloană din panoul evaluării (clic pe capul ei) ori din meniul de la marginea ei: nimic din ea nu se mai schimbă ori șterge din greșeală (note, „În catalog”, observații, puncte, date, etichete), iar elevii clasei nu se mai pot scoate din catalog. Orice schimbare cere apoi un cod de 6 cifre, altul decât parola catalogului; îl alegi aici ori la primul lacăt.</p>
       <div class="parola-campuri">${camp("lcNou", "Codul (6 cifre)")}${camp("lcNou2", "Încă o dată")}</div>
       ${mesaj}
       <div class="parola-butoane"><button class="btn btn--plin" type="button" data-lc="cod-pune">Pune codul</button></div>
@@ -9876,7 +9974,7 @@ function htmlLacate() {
   }
   const deschise = LC.deschise.size, gata = coloaneGata().length;
   return `<section class="parola-sec lacate-sec">${cap}
-      <p class="aj">Codul începe cu <b class="cod-inceput">${esc(LC.inceput || "??")}</b>. O coloană cu lacăt nu se schimbă și nu se șterge (nici elevii clasei ei) până nu o deschizi cu codul; deschisă, se închide singură după 15 minute fără nicio schimbare.</p>
+      <p class="aj">Codul începe cu <b class="cod-inceput">${esc(LC.inceput || "??")}</b>. O coloană cu lacăt nu se schimbă și nu se șterge (nici elevii clasei ei) fără cod: orice schimbare îl cere, iar după ea lacătul se închide singur la loc.</p>
       ${pe.length ? `<ul class="lista-mica">${pe.join("")}</ul>` : '<p class="aj">Încă nicio coloană cu lacăt.</p>'}
       <div class="parola-butoane">${deschise ? `<button class="btn" type="button" data-lc="inchide-toate">${SVG_LACAT} Închide ${deschise === 1 ? "lacătul deschis" : `lacătele deschise (${deschise})`}</button>` : ""}${gata ? `<button class="btn" type="button" data-lc="pune-trecute">Pune lacăt pe ${gata === 1 ? "coloana" : `cele ${gata} coloane`} cu toate notele trecute în catalog</button>` : ""}</div>
       <details data-lc-bloc="schimba"><summary>Schimbă ori scoate codul</summary>
@@ -9920,7 +10018,7 @@ async function lacateDinSetari(act, b) {
       scrieLacate();
       let k = 0;
       for (const cl of S.date?.clase || []) for (const ev of cl.evaluari) if (ev.lacat) { delete ev.lacat; k++; }
-      LC.deschise.clear();
+      LC.deschise.clear(); LC.p0.clear();
       sigileaza({ toate: true });
       if (S.date) { randeaza(); salveazaCurand(); }
       deschideSetari();
@@ -9973,13 +10071,22 @@ if (!VEZI) {
     e.stopPropagation();
     (e.target.closest("[data-lc-bloc]") || e.target.closest(".lacate-sec"))?.querySelector(".btn--plin")?.click();
   });
-  /* Coloanele deschise se închid singure după 15 minute fără nicio schimbare. */
+  /* Câmpul în care scrii (ca lacătul să aștepte să ieși din el) și ieșirea din el. */
+  document.addEventListener("input", (e) => {
+    if (!LC.p0.size || !e.target.closest?.("#panou, #scena, #scriere, dialog") || e.target.closest("#codLacat")) return;
+    const t = e.target.closest("camp-bogat") || e.target;
+    if (t.matches("textarea, camp-bogat, [contenteditable]") || (t.matches("input") && !/^(checkbox|radio|button|submit|range|color|file)$/i.test(t.type))) LC.camp = t;
+  }, true);
+  document.addEventListener("focusout", () => { if (LC.p0.size) setTimeout(lacateDupaSchimbare, 0); }, true);
+  /* Deschise cu codul și neatinse: se închid singure după 2 minute. */
   setInterval(() => {
     if (!LC.deschise.size) return;
+    lacateDupaSchimbare();
+    if (LC.tPandeste) return;
     const acum = Date.now();
     const gata = [...LC.deschise].filter(([, t]) => t <= acum).map(([k]) => k);
     if (gata.length) inchideLacatele(gata, { cum: "ceas" });
-  }, 20000);
+  }, 5000);
 }
 
 (function porneste() {
