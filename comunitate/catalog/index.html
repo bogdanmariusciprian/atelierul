@@ -799,11 +799,28 @@ th.ev.col-sel .ev-t { color: var(--accent-tare); }
 }
 .nota-m input:focus-visible, .nota-m select:focus-visible, .nota-m camp-bogat:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 .nota-m .m-v { padding: 0 4px; text-align: center; font-weight: 700; font-size: 15px; }
-.nota-m input[type="date"] { padding: 0 3px 0 6px; font-size: 12px; }
-.nota-m input[type="date"]::-webkit-calendar-picker-indicator { margin-left: 2px; padding: 0; }
+.nota-m .data-camp { padding-left: 6px; font-size: 12.5px; }
 .nota-m .m-v.n-rosu { color: var(--rosu); }
 .nota-m .m-obs { grid-column: 1 / -1; }
 .nota-m camp-bogat { height: auto; min-height: 30px; padding: 4px 8px; line-height: 20px; }
+/* Câmpurile de dată (15 dec. 2026): „zz.ll.aaaa”, scrise peste de la tastatură; butonul din dreapta
+   deschide calendarul browserului; dedesubt (#indiciuData) se vede data înțeleasă din ce scrii. */
+.data-loc { position: relative; display: block; min-width: 0; }
+.data-loc > .data-camp { width: 100%; padding-right: 30px !important; font-variant-numeric: tabular-nums; }
+.data-loc > .data-camp[aria-invalid="true"] { border-color: var(--rosu) !important; background: var(--rosu-fin) !important; }
+.data-loc > .data-cal { position: absolute; top: 50%; right: 3px; translate: 0 -50%; width: 24px; height: 24px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--sters-2); cursor: pointer; }
+.data-loc > .data-cal:hover { background: var(--accent-fin); color: var(--accent-tare); }
+.data-loc > .data-cal .ic { width: 15px; height: 15px; }
+.data-loc > .data-nativ { position: absolute; right: 0; bottom: 0; width: 30px; height: 100%; min-width: 0; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.indiciu-data { position: fixed; inset: auto; margin: 0; padding: 6px 10px; max-width: min(320px, calc(100vw - 16px)); border: 1px solid var(--linie-tare); border-radius: 8px; background: #fff; color: var(--cerneala); font-size: 12.5px; line-height: 1.45; box-shadow: var(--umbra); pointer-events: none; overflow: visible; }
+.indiciu-data .liber { color: #c2410c; font-weight: 600; }
+.indiciu-data small { display: block; margin-top: 2px; color: var(--sters); font-size: 11.5px; }
+.indiciu-data.gresit { border-color: #f3b4ae; background: var(--rosu-fin); color: var(--rosu); }
+.indiciu-data.gresit small { color: var(--rosu); }
+.ev-dn { color: #c2410c; font-weight: 600; }
+.aviz-dn { margin: 8px 0 0; padding: 7px 10px; border-radius: 8px; background: #fff7ed; color: #9a3412; font-size: 12.5px; line-height: 1.45; text-wrap: pretty; }
+.aviz-dn:empty { display: none; }
+.aviz-dn .mini { margin-left: 4px; }
 /* Câmpurile cu formatare (Ctrl+B, Ctrl+I, Ctrl+U): arată ca un <textarea> ori, cu data-un-rand, ca un <input>. */
 camp-bogat { display: block; box-sizing: border-box; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; text-align: left; }
 camp-bogat:not([data-un-rand]) { overflow: auto; }
@@ -1049,6 +1066,9 @@ table.tr-note td.st { font-size: 14px; }
 /* „Scriu notele, pe ecran mare” (8 dec. 2026): același ecran, cu pașii traseului pe carton și, la
    cerere, traseul de schimbat în dreapta. */
 .sc-tr { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--sters); }
+.sc-tr .data-loc { width: 140px; }
+.sc-tr .data-camp { width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--linie-tare); border-radius: 8px; background: #fff; font: inherit; font-size: 14px; color: var(--cerneala); }
+.sc-tr .data-camp:focus { outline: 2px solid var(--accent-fin); border-color: var(--accent); }
 .sc-tr select { max-width: 280px; padding: 6px 10px; border: 1px solid var(--linie-tare); border-radius: 8px; background: #fff; font: inherit; font-size: 14px; color: var(--cerneala); }
 .sc-rez { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sters); font-size: 13px; }
 .sc-main { flex: 1; min-height: 0; display: flex; }
@@ -1834,6 +1854,127 @@ const fmtData = (iso) => {
   const [, m, d] = iso.split("-").map(Number);
   return `${d} ${LUNI[m - 1]}`;
 };
+/* ---------- datele, scrise de la tastatură (cerut pe 15 dec. 2026) ----------
+   Câmpurile de dată arată „12.09.2026” și se scriu peste: la clic ori Tab, data e aleasă toată, iar ce
+   tastezi o înlocuiește. Se înțeleg „12.09.2026”, „12.9.26”, „12/9”, „12 sept”, „12092026”, „120926”,
+   „9926” (9.09.2026), „1209” (12 septembrie, din anul școlar), „12” (ziua 12 din luna care era scrisă),
+   „azi”, „ieri”, „-7” (cu o săptămână înainte). Cât scrii, sub câmp se vede data înțeleasă, cu ziua
+   săptămânii; se păstrează la Enter, la Tab ori la clic în afară, nu la fiecare tastă (ca să nu sară
+   notele din loc cât scrii). Esc: rămâne cea de dinainte. ↑ ↓: o zi; cu Shift, o săptămână; PageUp,
+   PageDown: o lună. Butonul din dreapta deschide calendarul. Până atunci erau câmpurile de dată ale
+   browserului: anul scris din două cifre ieșea „0026”, iar fiecare cifră schimba deja data. */
+const ZILE_SAPT = ["duminică", "luni", "marți", "miercuri", "joi", "vineri", "sâmbătă"];
+const LUNI_CHEI = ["ian", "feb", "mar", "apr", "mai", "iun", "iul", "aug", "sep", "oct", "no", "dec"];
+const isoData = (y, m, d) => `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+const dataExista = (y, m, d) => [y, m, d].every(Number.isInteger) && y >= 1900 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= new Date(Date.UTC(y, m, 0)).getUTCDate();
+const zileDin = (iso) => { const [y, m, d] = iso.split("-").map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+const dinZile = (z) => { const o = new Date(z * 864e5); return isoData(o.getUTCFullYear(), o.getUTCMonth() + 1, o.getUTCDate()); };
+const adunaZile = (iso, k) => dinZile(zileDin(iso) + k);
+function adunaLuni(iso, k) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const t = y * 12 + m - 1 + k, y2 = Math.floor(t / 12), m2 = t - y2 * 12 + 1;
+  return isoData(y2, m2, Math.min(d, new Date(Date.UTC(y2, m2, 0)).getUTCDate()));
+}
+/* „2026-09-12” → „12.09.2026”, cum se scrie în catalogul de hârtie. */
+const dataScurta = (iso) => (iso ? iso.split("-").reverse().join(".") : "");
+/* Anul în care începe anul școlar al catalogului („2026-2027” → 2026); fără el, din august e cel nou. */
+function inceputAnScolar() {
+  const m = /^(\d{4})\s*[-–]\s*\d{4}$/.exec(S.date?.an || "");
+  if (m) return Number(m[1]);
+  const o = new Date();
+  return o.getMonth() >= 7 ? o.getFullYear() : o.getFullYear() - 1;
+}
+/* Ce dată e textul scris: „aaaa-ll-zz”, "" (câmp gol) ori null (nu e o dată). „ref”: data de dinainte
+   din câmp (ori azi); de la ea se iau luna și anul când scrii doar ziua. Ziua și luna fără an: anul
+   școlar (septembrie–decembrie, primul an; ianuarie–august, al doilea). */
+function citesteData(text, ref = null) {
+  const s = String(text ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  if (!s) return "";
+  const a = azi();
+  ref ||= a;
+  const REL = { azi: 0, astazi: 0, ieri: -1, alaltaieri: -2, maine: 1, poimaine: 2 };
+  if (s in REL) return adunaZile(a, REL[s]);
+  const rel = /^([+\-−–])\s*(\d{1,3})$/.exec(s);
+  if (rel) return adunaZile(ref, (rel[1] === "+" ? 1 : -1) * Number(rel[2]));
+  const s0 = inceputAnScolar();
+  const anLuna = (m) => (m >= 9 ? s0 : s0 + 1);
+  const an = (t) => (t.length <= 2 ? 2000 + Number(t) : t.length === 4 ? Number(t) : NaN);
+  /* Cu luna în litere: „12 sept”, „12 septembrie 2026”, „sept 12”. */
+  const cuv = s.match(/[a-z]+/g);
+  if (cuv) {
+    if (cuv.length !== 1 || cuv[0].length < 3) return null;
+    const m = LUNI_CHEI.findIndex((k) => cuv[0].startsWith(k)) + 1;
+    const c = s.match(/\d+/g) || [];
+    if (!m || !c.length || c.length > 2 || c[0].length > 2) return null;
+    const d = Number(c[0]), y = c[1] ? an(c[1]) : anLuna(m);
+    return dataExista(y, m, d) ? isoData(y, m, d) : null;
+  }
+  const p = s.split(/[^0-9]+/).filter(Boolean);
+  if (!p.length) return null;
+  if (p.length === 3 && p[0].length === 4) { const [y, m, d] = p.map(Number); return dataExista(y, m, d) ? isoData(y, m, d) : null; }
+  if (p.length === 1 || p.length > 3 || p[0].length > 2 || p[1].length > 2) return dataDinCifre(p.join(""), ref, s0, anLuna, a);
+  const d = Number(p[0]), m = Number(p[1]);
+  const y = p.length === 3 ? an(p[2]) : anLuna(m);
+  return dataExista(y, m, d) ? isoData(y, m, d) : null;
+}
+/* Doar cifre: „12092026”, „120926”, „1292026”, „9926”, „1209”, „129”, „12”. Unde se pot citi în mai
+   multe feluri („111”: 11.01 ori 1.11), câștigă data dintr-un an apropiat, apoi cea din anul școlar,
+   apoi cea care nu e în viitor, apoi cea cu ziua din două cifre. Nu se iau în seamă citirile cu anul
+   departe, care vin din greșeli de tastă: „3102” nu e 3.01.2002 (februarie n-are 31), „121926” nu e
+   1.02.1926. Anul din două cifre trebuie să fie la cel mult 3 ani de anul școlar, cel din patru, după 2000. */
+function dataDinCifre(c, ref, s0, anLuna, a) {
+  const n = c.length;
+  if (n > 8) return null;
+  if (n <= 2) {
+    const [ry, rm] = ref.split("-").map(Number);
+    const d = Number(c);
+    if (d <= 31) return dataExista(ry, rm, d) ? isoData(ry, rm, d) : null;
+    const d2 = Number(c[0]), m2 = Number(c[1]);
+    return dataExista(anLuna(m2), m2, d2) ? isoData(anLuna(m2), m2, d2) : null;
+  }
+  const FELURI = { 3: [[2, 1], [1, 2]], 4: [[2, 2], [1, 1, 2]], 5: [[2, 1, 2], [1, 2, 2]], 6: [[2, 2, 2], [1, 1, 4]], 7: [[2, 1, 4], [1, 2, 4]], 8: [[2, 2, 4]] }[n];
+  const inceput = isoData(s0, 9, 1), sfarsit = isoData(s0 + 1, 8, 31);
+  let cea = null, cat = -1;
+  for (const lung of FELURI) {
+    let i = 0;
+    const [d, m, y] = lung.map((l) => c.slice(i, (i += l)));
+    const dd = Number(d), mm = Number(m), yy = y == null ? anLuna(mm) : y.length === 2 ? 2000 + Number(y) : Number(y);
+    if (!dataExista(yy, mm, dd) || (y?.length === 2 && Math.abs(yy - s0) > 3) || (y?.length === 4 && yy < 2000)) continue;
+    const iso = isoData(yy, mm, dd);
+    const scor = (Math.abs(yy - s0) <= 3 ? 4 : 0) + (iso >= inceput && iso <= sfarsit ? 2 : 0) + (iso <= a ? 1 : 0);
+    if (scor > cat) { cea = iso; cat = scor; }
+  }
+  return cea;
+}
+/* De ce nu e o dată ce ai scris („Februarie 2027 are 28 de zile.”, „Luna 13 nu există.”); "" când nu
+   se poate spune. Cifrele fără punct („3102”, „319”) se citesc ca zi și lună. */
+function motivData(text, ref = null) {
+  const s = String(text ?? "").trim();
+  if (/[a-z]/i.test(s)) return "";
+  const [ry, rm] = (ref || azi()).split("-").map(Number);
+  let p = s.split(/[^0-9]+/).filter(Boolean);
+  if (p.length === 1 && p[0].length <= 2) {
+    const z = Number(p[0]);
+    return !z ? "Ziua 0 nu există." : z <= 31 ? `Ziua ${z} nu e în ${LUNI_LUNGI[rm - 1]} ${ry}.` : "";
+  }
+  if (p.length === 1 && p[0].length <= 4) p = [p[0].slice(0, 2), p[0].slice(2)];
+  if (p.length < 2 || p.length > 3 || p[0].length > 2 || p[1].length > 2) return "";
+  const d = Number(p[0]), m = Number(p[1]);
+  if (m < 1 || m > 12) return `Luna ${m} nu există.`;
+  if (!d) return "Ziua 0 nu există.";
+  const s0 = inceputAnScolar();
+  const y = !p[2] ? (m >= 9 ? s0 : s0 + 1) : p[2].length <= 2 ? 2000 + Number(p[2]) : p[2].length === 4 ? Number(p[2]) : 0;
+  if (!y) return "";
+  const n = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return d > n ? `${LUNI_LUNGI[m - 1].replace(/^./, (l) => l.toUpperCase())} ${y} are ${plural(n, "zi", "zile")}.` : "";
+}
+/* Pentru ce se vede sub câmp: ziua săptămânii și cât e de azi („acum 3 luni”, „peste 2 zile”). */
+function despreData(iso) {
+  const z = zileDin(iso), dif = z - zileDin(azi()), k = Math.abs(dif);
+  const w = new Date(z * 864e5).getUTCDay();
+  const cat = k < 14 ? plural(k, "zi", "zile") : k < 61 ? plural(Math.round(k / 7), "săptămână", "săptămâni") : k < 730 ? plural(Math.round(k / 30.44), "lună", "luni") : plural(Math.round(k / 365.25), "an", "ani");
+  return { zi: ZILE_SAPT[w], cand: !dif ? "azi" : dif === -1 ? "ieri" : dif === 1 ? "mâine" : dif < 0 ? `acum ${cat}` : `peste ${cat}`, liber: w === 0 || w === 6 };
+}
 /* 1 elev, 2 elevi, 20 de elevi, 101 elevi, 120 de elevi */
 const plural = (n, unu, multi) => `${n} ${n === 1 ? unu : (n !== 0 && (n % 100 >= 20 || n % 100 === 0) ? "de " : "") + multi}`;
 /* Ordinea alfabetică românească: a, ă, â, b … i, î … s, ș, t, ț … (fără să conteze literele mari).
@@ -3261,6 +3402,8 @@ function capEvaluare(cl, ev, c) {
   } else cat = `<span class="ev-cat">fără note</span>`;
   const d = [fmtData(dataEv(ev)), ev.max ? `din ${fmt(ev.max)} p` : "", ev.tip === "multe" ? "mai multe note" : ev.tip === "tsu" ? "subiect unic" : ev.tip !== "evaluare" && ev.tip !== "notite" ? TIPURI[ev.tip]?.toLowerCase() : ""].filter(Boolean).join(" · ");
   const et = etichete(ev).map((k) => ETICHETE[k]).join(", ");
+  /* „Mai multe note” cu altă dată decât azi pentru notele noi (dataNoua): o arată capul coloanei. */
+  const dn = ev.tip === "multe" && S.ui.dataNoi?.[ev.id] !== azi() ? S.ui.dataNoi?.[ev.id] : null;
   /* Semnele observațiilor evaluării, înaintea datei; clic pe unul: îl schimbi ori îl ștergi. Sunt în
      butonul capului (title="" ca să nu apară peste ele și eticheta lui), iar clicul lor e prins înainte. */
   const semne = (ev.semne || []).map((x) => `<span class="semn semn-${x.fel}" data-semn="${cl.id}|${x.id}||${ev.id}" title="">${SEMNE[x.fel].s}</span>`).join("");
@@ -3268,7 +3411,7 @@ function capEvaluare(cl, ev, c) {
   const cuObs = noteCuObs(cl, ev);
   const toateFix = !!ev.obsVizibile;
   const bul = !cuObs.length && !toateFix ? "" : `<button class="ev-bul${toateFix ? " fix" : ""}" type="button" data-bul-ev="${ev.id}" aria-pressed="${!!toateFix}" title="${toateFix ? "Bulinele de observații din coloană sunt la vedere, și la observațiile pe care le scrii de acum. Clic: se ascund iar (le vezi la trecerea mouse-ului)" : `Clic: bulinele de observații la vedere, la toate notele din coloană (${cuObs.length}) și la cele pe care le scrii de acum`}" aria-label="${toateFix ? "Ascunde" : "Arată"} bulinele de observații din coloana „${esc(ev.titlu)}”"></button>`;
-  return `<th class="ev${ev.tip === "notite" ? " notite" : ""}${S.ui.filtru?.ev === ev.id ? " filtrat" : ""}${et ? " cu-et" : ""}${bul ? " cu-bul" : ""}${c === S.ui.sel.c ? " col-sel" : ""}" scope="col" data-c="${c}"><button class="ev-b" type="button" data-ev="${ev.id}" title="${esc(ev.titlu)}${et ? "\nEtichete: " + et : ""}${textSemne ? "\n" + esc(textSemne) : ""}\n\nClic: panoul evaluării · trage: muți coloana · clic dreapta: observație cu semn">${benziEtichete(ev)}<span class="ev-t">${fmtCamp(ev, "titlu")}</span><span class="ev-d">${semne ? `<span class="semne-ev">${semne}</span>` : ""}${esc(d) || "&nbsp;"}</span>${cat}</button>${bul}${manerColoana(c, ev.titlu)}</th>`;
+  return `<th class="ev${ev.tip === "notite" ? " notite" : ""}${S.ui.filtru?.ev === ev.id ? " filtrat" : ""}${et ? " cu-et" : ""}${bul ? " cu-bul" : ""}${c === S.ui.sel.c ? " col-sel" : ""}" scope="col" data-c="${c}"><button class="ev-b" type="button" data-ev="${ev.id}" title="${esc(ev.titlu)}${et ? "\nEtichete: " + et : ""}${textSemne ? "\n" + esc(textSemne) : ""}\n\nClic: panoul evaluării · trage: muți coloana · clic dreapta: observație cu semn">${benziEtichete(ev)}<span class="ev-t">${fmtCamp(ev, "titlu")}</span><span class="ev-d">${semne ? `<span class="semne-ev">${semne}</span>` : ""}${dn ? `<span class="ev-dn">note noi pe ${dataScurta(dn).slice(0, 5)}</span>` : esc(d) || "&nbsp;"}</span>${cat}</button>${bul}${manerColoana(c, ev.titlu)}</th>`;
 }
 function subsolEvaluare(cl, ev, c) {
   const cs = c === S.ui.sel.c ? ' class="col-sel"' : "";
@@ -3452,7 +3595,8 @@ function panouAjutor() {
       <li><b>Lucrări punctate</b>: scrii punctajul maxim la evaluare (de exemplu 30), apoi punctele; nota iese puncte × 10 / maxim. Punctele le poți scrie și pe bucăți, cu „+”: „0,5+0,25+0,25+1” se adună (2 puncte), iar socoteala trece la observații, cu totalul la coadă; dacă îndrepți suma, cea veche pleacă singură. Într-o sumă, „025” se citește 0,25 (o virgulă uitată). Minusul rămâne text: „8 -1 orto” e nota 8 cu observația „-1 orto”. Cine n-are ce punctaj primi ia direct o notă: scrii <b>n4</b> (ori „nota 4”), în tabel, pe carton ori în panou, la „Notă evaluare”; ce scrii după ea („n4 a lucrat oral”) trece la observații, iar în panou scrie „fără punctaj”. Dacă scrii peste puncte, „4 din 30 p.” pleacă singur din observații.</li>
       <li><b>Temă nepredată</b>: bifezi „Temă nepredată” în panou (sub chenarul notei) ori pe cartonul din „Scriu notele, pe ecran mare”, ori scrii <b>tn</b> în celulă, și elevul ia nota 4, la orice fel de evaluare, și la cele punctate. Nu i se adună puncte (nici cele date clasei), iar în panou, în bulă și în raport scrie „temă nepredată”. Debifată, nota pleacă. Cu mai mulți elevi aleși (<kbd>Ctrl</kbd>+clic), butonul mare „Temă nepredată la toți”, sus în panou, o pune deodată. Nota (4) o schimbi în Setări; cele puse deja rămân cum sunt. Lângă ea e și bifa „Absent la evaluare”.</li>
       <li><b>Catalogul</b>: <kbd>Spațiu</kbd> ori dublu clic pe o notă o marchează „trecută” (în cerc verde); dublu clic dreapta, „nu se trece” (tăiată). Încă o dată, revine cum era. În Panou vezi tot ce mai ai de trecut, cu nota rotunjită.</li>
-      <li><b>Ascultări, activitate</b>: la o coloană cu felul „Mai multe note”, fiecare elev poate avea oricâte note, fiecare cu data și observațiile ei. În tabel scrii nota și apeși <kbd>Enter</kbd>; data și observațiile le schimbi în panou. Dublu clic (stânga ori dreapta) schimbă doar nota pe care dai clic. O coloană doar cu text: felul „Observații”.</li>
+      <li><b>Datele</b> se scriu peste, de la tastatură: clic pe dată (ori <kbd>Tab</kbd>) și tastezi. Merg „12.09.2026”, „12.9.26”, „12.9”, „12092026”, „1209”, „9926” (9 septembrie 2026), „12” (ziua 12, aceeași lună), „azi”, „ieri”, „12 sept”. Dedesubt vezi data înțeleasă și ziua săptămânii; se păstrează la <kbd>Enter</kbd>, <kbd>Tab</kbd> ori clic în afară. <kbd>Esc</kbd>: rămâne cea de dinainte. <kbd>↑</kbd> <kbd>↓</kbd>: o zi (cu <kbd>Shift</kbd>, o săptămână); butonul din dreapta deschide calendarul.</li>
+      <li><b>Ascultări, activitate</b>: la o coloană cu felul „Mai multe note”, fiecare elev poate avea oricâte note, fiecare cu data și observațiile ei. În tabel scrii nota și apeși <kbd>Enter</kbd>; data și observațiile le schimbi în panou. Ca să scrii note mai vechi, alegi o dată la „Data notelor noi” (în panoul evaluării, la „Adaugă o notă nouă” ori sus, pe ecranul mare): o primesc toate notele noi din coloană, și cele scrise în tabel, până închizi pagina. Dublu clic (stânga ori dreapta) schimbă doar nota pe care dai clic. O coloană doar cu text: felul „Observații”.</li>
       <li><b>Ordinea coloanelor</b>: trage de capul unei coloane și las-o unde vrei; celelalte îi fac loc pe loc. Din meniul coloanei (clic pe marginea dreaptă a capului): „La stânga”, „La dreapta” ori „Toate coloanele după dată”.</li>
       <li><b>Lățimea coloanelor</b>: trage de marginea dreaptă a capului de coloană. La sfârșit (ori la un clic pe margine) alegi dacă textul se taie ori trece pe mai multe rânduri.</li>
       <li><b>Formatare, doar pentru tine</b>: <kbd>Ctrl</kbd>+<kbd>B</kbd> îngroașă, <kbd>Ctrl</kbd>+<kbd>I</kbd> înclină, <kbd>Ctrl</kbd>+<kbd>U</kbd> subliniază (încă o dată: înapoi). În observații, nume, titluri și notițe, ce ai selectat; pe o notă din tabel (ori cât o scrii), toată nota. În raport nu apare.</li>
@@ -3804,7 +3948,7 @@ function panouNota(cl, ev, el) {
       <label class="camp"><span>Observații</span>${campBogat('data-k="obs" aria-label="Observații"', n?.obs, n?.fmt?.obs)}</label></div>
     ${deLaNotaPeEcranMare(ev, el)}`;
   }
-  if (ev.tip === "multe") return panouMulte(n, cap, deLaNotaPeEcranMare(ev, el));
+  if (ev.tip === "multe") return panouMulte(n, cap, deLaNotaPeEcranMare(ev, el), ev);
   return `${cap}
     <div class="p-sec">${rezumatNota(n, ev)}${stariNota(n)}</div>
     ${n?.lam ? cutieLam(n) : ""}
@@ -3814,12 +3958,12 @@ function panouNota(cl, ev, el) {
 }
 /* Panoul unei celule din „Mai multe note”: fiecare notă cu data, starea din catalog și observațiile
    ei (se scriu pe loc, data-gk); dedesubt, un rând pentru o notă nouă. */
-function panouMulte(n, cap, ecranMare = "") {
+function panouMulte(n, cap, ecranMare = "", ev = null) {
   const l = [...(n?.lista || [])].sort(dupaData);
   const optCat = (ales) => Object.entries(CATALOG).map(([k, v]) => `<option value="${k}"${ales === k ? " selected" : ""}>${v}</option>`).join("");
   const rand = (it) => `<div class="nota-m" data-gid="${it.id}">
       <input class="m-v ${clsNota(deTrecut(it.v))}${clsStil(it)}" data-gk="v" value="${fmt(it.v)}" inputmode="decimal" autocomplete="off" aria-label="Nota">
-      <input type="date" data-gk="data" value="${esc(it.data || "")}" aria-label="Data notei ${fmt(it.v)}">
+      ${campData(`data-gk="data" aria-label="Data notei ${fmt(it.v)}"`, it.data)}
       <select class="c-${it.cat}" data-gk="cat" aria-label="Nota ${fmt(it.v)} în catalog">${optCat(it.cat)}</select>
       <button type="button" class="x" data-act="m-sterge" data-id="${it.id}" aria-label="Șterge nota ${fmt(it.v)}" title="Șterge nota">×</button>
       ${campBogat(`class="m-obs" data-gk="obs" data-un-rand placeholder="Observații la această notă" aria-label="Observații la nota ${fmt(it.v)}"`, it.obs, it.fmt?.obs)}
@@ -3827,14 +3971,15 @@ function panouMulte(n, cap, ecranMare = "") {
   return `${cap}
     <div class="p-sec"><h3>Notele${l.length ? ` (${l.length})` : ""}</h3>
       <div class="note-m">${l.map(rand).join("") || '<p class="gol-m">Nicio notă încă.</p>'}</div>
+      <p class="aviz-dn" data-aviz-dn>${ev ? avizDataNoua(ev) : ""}</p>
       <div class="nota-m noua" role="group" aria-labelledby="mTitlu">
         <span class="m-titlu" id="mTitlu">Adaugă o notă nouă</span>
         <label class="m-camp"><span>Nota</span><input class="m-v" id="mV" inputmode="decimal" autocomplete="off"></label>
-        <label class="m-camp"><span>Data</span><input type="date" id="mData" value="${azi()}"></label>
+        <label class="m-camp"><span>Data</span>${campData('id="mData" data-gol="azi"', ev ? dataNoua(ev) : azi())}</label>
         <label class="m-camp m-obs"><span>Observații doar la această notă</span>${campBogat('id="mObs" data-un-rand placeholder="de exemplu: ascultare, Eminescu" aria-label="Observații doar la această notă"', "", "")}</label>
         <button class="btn btn--plin m-buton" type="button" data-act="m-adauga">Adaugă nota</button>
       </div>
-      <p class="ajutor-sec">Mai repede, din tabel: scrii nota și apeși <kbd>Enter</kbd>; se adaugă cu data de azi. Dublu clic pe o notă din tabel: trecută în catalog; dublu clic dreapta: nu se trece. <kbd>Spațiu</kbd>: toate notele elevului deodată.</p>
+      <p class="ajutor-sec">Mai repede, din tabel: scrii nota și apeși <kbd>Enter</kbd>; se adaugă cu data ${ev ? textDataNoua(ev) : "de azi"}. Dublu clic pe o notă din tabel: trecută în catalog; dublu clic dreapta: nu se trece. <kbd>Spațiu</kbd>: toate notele elevului deodată.</p>
     </div>
     ${n?.lam ? cutieLam(n) : ""}
     ${n?.obs ? `<div class="p-sec"><label class="camp"><span>Observații (de la nota de dinainte)</span>${campBogat('data-k="obs" aria-label="Observații (de la nota de dinainte)"', n.obs, n.fmt?.obs)}</label></div>` : ""}
@@ -3853,7 +3998,7 @@ function panouEvaluare(cl, ev) {
     <div class="p-sec">
       <label class="camp"><span>Titlu</span>${campBogat('data-ek="titlu" data-un-rand aria-label="Titlu"', ev.titlu, ev.fmt?.titlu)}</label>
       <div class="doua-campuri">
-        ${ev.tip === "multe" ? "" : `<label class="camp"><span>Data</span><input type="date" data-ek="data" value="${esc(ev.data || "")}"></label>`}
+        ${ev.tip === "multe" ? `<label class="camp"><span>Data notelor noi</span>${campData('data-dn="" data-gol="azi"', dataNoua(ev))}</label>` : `<label class="camp"><span>Data</span>${campData('data-ek="data"', ev.data)}</label>`}
         <label class="camp"><span>Fel</span><select data-ek="tip">${Object.entries(TIPURI).map(([k, v]) => `<option value="${k}"${ev.tip === k ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
       </div>
       <div class="camp"><span id="etTitlu">Etichete</span><div class="seg" role="group" aria-labelledby="etTitlu">${Object.entries(ETICHETE).map(([k, v]) => `<button type="button" class="e-${k}" data-act="ev-et" data-v="${k}" aria-pressed="${etichete(ev).includes(k)}"><i class="bz bz-${k}"></i>${v}</button>`).join("")}</div></div>
@@ -4386,6 +4531,7 @@ function randeazaScriere({ carton = true, editor = true } = {}) {
   if (!cl || !ev || !el) { d.close(); toast("Elevul ori evaluarea de pe carton nu mai e în catalog."); return; }
   $("#scSus").innerHTML = `<h2 id="scriereTitlu">Scriu notele</h2>
     <label class="sc-tr"><span>Traseul</span><select id="scTraseu">${S.date.setari.trasee.map((x) => `<option value="${esc(x.id)}"${x.id === t.id ? " selected" : ""}>${esc(x.nume)}</option>`).join("")}</select></label>
+    ${ev.tip === "multe" ? `<label class="sc-tr"><span>Data notelor</span>${campData('id="scDataNoi" data-gol="azi"', dataNoua(ev))}</label>` : ""}
     <button class="btn" type="button" data-sc="editor" aria-expanded="${!!W.editor}" aria-controls="scEd">${W.editor ? "Gata cu traseul" : "Schimbă traseul…"}</button>
     <span class="sc-rez" title="${esc(rezumatTraseu(t))}">${esc(rezumatTraseu(t))}</span>
     <button class="tr-x" type="button" data-sc="inchide" aria-label="Închide (Esc)" title="Închide (Esc)">×</button>`;
@@ -4420,7 +4566,7 @@ function pasHtml(p, nr, cl, ev, el) {
   switch (p.k) {
     case "nota": {
       const et = ev.tip === "notite" ? "Textul din coloană" : ev.tip === "multe" ? "Nota nouă" : ev.max ? `Punctele (din ${fmt(ev.max)})` : "Nota";
-      const aj = ev.tip === "notite" ? "Ce apare în celula elevului." : ev.tip === "multe" ? "Se adaugă la notele lui, cu data de azi. După notă poți scrie și ce a fost („8 ascultare”)." : `„abs”: absent · „7 -> 9”: nota, apoi nota finală · ce mai scrii lângă notă („8 -1 orto”) trece la observații${ev.max ? ` · nota iese puncte × 10 / ${fmt(ev.max)} · „0,5+0,25+1”: punctele se adună, iar socoteala trece la observații · <b>n4</b>: nota 4, fără punctaj` : ""} · <b>tn</b>: temă nepredată (nota ${fmt(notaNepredat())}).`;
+      const aj = ev.tip === "notite" ? "Ce apare în celula elevului." : ev.tip === "multe" ? `Se adaugă la notele lui, cu data <span id="scDataText">${textDataNoua(ev)}</span> (o schimbi sus, la „Data notelor”). După notă poți scrie și ce a fost („8 ascultare”).` : `„abs”: absent · „7 -> 9”: nota, apoi nota finală · ce mai scrii lângă notă („8 -1 orto”) trece la observații${ev.max ? ` · nota iese puncte × 10 / ${fmt(ev.max)} · „0,5+0,25+1”: punctele se adună, iar socoteala trece la observații · <b>n4</b>: nota 4, fără punctaj` : ""} · <b>tn</b>: temă nepredată (nota ${fmt(notaNepredat())}).`;
       const vezi = !veziNota(p, ev) ? "" : asteaptaAlDoilea(p) ? ` Primul <kbd>Enter</kbd> scrie și arată nota, al doilea merge mai departe.` : ` <kbd>Enter</kbd> scrie nota, o lasă la vedere și merge mai departe.`;
       return `${cap(et, "scNota")}<input id="scNota" class="sc-nota${ev.tip === "notite" ? " text" : ""}${ev.tip !== "multe" ? clsStil(n) : ""}" data-sc-k="nota" value="${esc(scrisScurt(n, ev))}" autocomplete="off" spellcheck="false" aria-describedby="scNotaAj"><div class="sc-arat" id="scNotaArat" aria-live="polite" hidden></div>${ev.tip !== "notite" && ev.tip !== "multe" ? `<label class="sc-abs sc-tn"><input type="checkbox" id="scTn" data-sc-k="tn"${n?.st === "nepredat" ? " checked" : ""}><span>Temă nepredată: nota ${fmt(n?.st === "nepredat" ? n.v ?? notaNepredat() : notaNepredat())}</span></label>` : ""}<span class="sc-aj" id="scNotaAj">${aj}${vezi}</span>${gata}`;
     }
@@ -5141,7 +5287,7 @@ function nepredatMulti(cl, ev, els) {
   fa("temă nepredată", () => {
     for (const el of els) {
       const n = asiguraNota(cl, ev.id, el.id);
-      if (ev.tip === "multe") { (n.lista ||= []).push({ id: id(), v, data: azi(), obs: "temă nepredată", cat: "netrecuta" }); k++; continue; }
+      if (ev.tip === "multe") { (n.lista ||= []).push({ id: id(), v, data: dataNoua(ev), obs: "temă nepredată", cat: "netrecuta" }); k++; continue; }
       if (n.st === "nepredat") continue;
       const f = finala(n, ev);
       if (f != null || n.st) peste++;
@@ -5169,7 +5315,7 @@ function scrieMulti(cl, ev, els, text) {
   if (ev.tip === "multe") {
     if (!notaNouaMulte(t, ev)) { toast(`„${t}”: scrie o notă între 1 și 10 (după ea, dacă vrei, o observație).`); return false; }
     fa("notă", () => { for (const el of els) (asiguraNota(cl, ev.id, el.id).lista ||= []).push(notaNouaMulte(t, ev)); });
-    toast(`Am adăugat nota ${fmt(notaNouaMulte(t, ev).v)} la ${plural(els.length, "elev", "elevi")}, cu data de azi.`, { anuleaza: true });
+    toast(`Am adăugat nota ${fmt(notaNouaMulte(t, ev).v)} la ${plural(els.length, "elev", "elevi")}, cu data ${textDataNoua(ev)}.`, { anuleaza: true });
     return true;
   }
   const citita = citesteScris(t, ev);
@@ -5649,12 +5795,13 @@ function puneScris(cl, ev, el, t, citita, stil = null) {
 }
 /* La o sumă care trece de maxim, mesajul spune și cât a ieșit: altfel nu vezi care bucată e de vină. */
 const mesajAfara = (t, citita, ev) => (citita.fin === null && citita.lam?.startsWith("nota finală") ? `„${t}”: nota finală e între 1 și 10.` : citita.lam?.startsWith("punctajul") ? (citita.peste != null ? `„${t}”: suma iese ${fmt(citita.peste)}, peste maximul de ${fmt(ev.max)}.` : `Punctajul trece de maximul de ${fmt(ev.max)}.`) : `„${t}”: nota e între 1 și 10.`);
-/* „Mai multe note”: nota nouă din ce ai scris („8”, „8 răspuns oral”, „tn”), cu data de azi; null dacă nu e o notă. */
+/* „Mai multe note”: nota nouă din ce ai scris („8”, „8 răspuns oral”, „tn”), cu data notelor noi (azi, dacă
+   n-ai ales alta: dataNoua); null dacă nu e o notă. */
 function notaNouaMulte(t, ev, stil = null) {
   const c = citesteScris(t, ev);
   const v = c && !c.afara && (!c.st || c.st === "nepredat") ? c.fin ?? c.v : null;
   if (v == null) return null;
-  return { id: id(), v, data: azi(), obs: c.st === "nepredat" ? "temă nepredată" : c.obs ? t.replace(RE_NOTA_DIRECT, "").replace(/^\d+(?:[.,]\d+)?\s+/, "") : scrisLaObs(t, ev, c), cat: "netrecuta", ...(stil ? { stil } : {}) };
+  return { id: id(), v, data: dataNoua(ev), obs: c.st === "nepredat" ? "temă nepredată" : c.obs ? t.replace(RE_NOTA_DIRECT, "").replace(/^\d+(?:[.,]\d+)?\s+/, "") : scrisLaObs(t, ev, c), cat: "netrecuta", ...(stil ? { stil } : {}) };
 }
 function scrieInCelula(cl, ev, el, text, { randare = true, stil = null } = {}) {
   const vechi = nota(cl, ev.id, el.id);
@@ -6269,7 +6416,7 @@ function optiuniRaportHtml() {
         if (!n) return "";
         return `<p class="nota-mica">${maiMulti(R) ? `La ${plural(n, "elev", "elevi")} nu e ales băiat ori fată, așa că scrie „Elevul(a)”.` : "Încă nu e ales băiat ori fată, așa că scrie „Elevul(a)”."} Se alege ${R.toti ? "la clic pe capul coloanei „Elev”, lângă fiecare nume" : "aici ori la clic pe capul coloanei „Elev”"}, și se ține minte la elev.</p>`;
       })()}
-      <div class="doua-campuri"><label class="camp"><span>Perioada: de la</span><input type="date" data-rc="deLa" value="${esc(c.deLa)}"></label><label class="camp"><span>până la</span><input type="date" data-rc="panaLa" value="${esc(c.panaLa)}"></label></div>
+      <div class="doua-campuri"><label class="camp"><span>Perioada: de la</span>${campData('data-rc="deLa"', c.deLa)}</label><label class="camp"><span>până la</span>${campData('data-rc="panaLa"', c.panaLa)}</label></div>
       <p class="nota-mica">Goală, în text scrie „până la” data raportului și intră toate evaluările bifate. Cu ea, doar cele dintre cele două date.</p>
       ${bifeR(bifaR("litere", "Nota și în litere", c.litere), bifaR("numerotare", "Nr. crt.", c.numerotare), bifaR("data", "Coloana cu data", c.data), bifaR("absenti", "Și absențele", c.absenti), bifaR("director", "Semnătura directorului", c.director), bifaR("ls", "L.S. (loc pentru ștampilă)", c.ls))}
       ${bifeUnaR(bifaR("detalii", "Ce e în spatele fiecărei note", c.detalii))}
@@ -6284,7 +6431,7 @@ function optiuniRaportHtml() {
     <div class="r-grup"><h3>Datele de sus</h3>
       ${campR("scoala", "Școala", c.scoala, "de exemplu: Colegiul Național …")}${campR("disciplina", "Disciplina", c.disciplina)}${campR("profesor", "Profesorul", c.profesor, "de exemplu: prof. Ana Pop")}
       ${bifeUnaR(bifaR("dataRaport", "Cu data raportului", c.dataRaport))}
-      ${c.dataRaport ? `<label class="camp" style="margin-top:6px"><span>Data raportului</span><input type="date" data-rtmp="data" value="${esc(R.data || "")}"></label>` : ""}</div>
+      ${c.dataRaport ? `<label class="camp" style="margin-top:6px"><span>Data raportului</span>${campData('data-rtmp="data" data-gol="azi"', R.data)}</label>` : ""}</div>
     <div class="r-grup"><h3>Cum arată</h3>${randuriR(
       ["Culoarea", `<div class="r-culori">${CULORI_RAPORT.map(([h, nume]) => `<label style="background:${h}" title="${nume}"><input type="radio" name="rCuloare" data-rc="culoare" value="${h}" aria-label="${nume}"${c.culoare === h ? " checked" : ""}></label>`).join("")}<input type="color" data-rc="culoare" value="${c.culoare}" aria-label="Altă culoare" title="Altă culoare${alta ? ` (${alta})` : ""}"></div>`],
       ["Scrisul", segR("font", { modern: "Modern", clasic: "Clasic", simplu: "Simplu" }, c.font)],
@@ -7071,13 +7218,14 @@ function actiune(act, btn) {
     case "elev-sterge": confirmaStergereElev(cl, el); return;
     case "el-st": fa("stare", () => { el.stare = btn.dataset.v; }); return;
     case "cat": fa("catalog", () => { const n = asiguraNota(cl, ev.id, el.id); n.cat = btn.dataset.v; delete n.catInainte; curataNota(cl, ev.id, el.id); }); return;
+    case "dn-azi": puneDataNoua(ev, null); randeazaPanou(); $("#mV")?.focus(); toast("Notele noi de aici primesc iar data de azi."); return;
     case "lamurit": fa("lămurit", () => { const n = nota(cl, ev.id, el.id); n.lam = null; curataNota(cl, ev.id, el.id); }); return;
     case "nota-sterge": stergeSel(); return;
     case "m-adauga": {
       const v = nr($("#mV").value);
       if (v == null || v < 1 || v > 10) { toast("Scrie nota, între 1 și 10."); $("#mV").focus(); return; }
       const mo = $("#mObs");
-      const nou = { id: id(), v, data: $("#mData").value || azi(), obs: mo.value.trim(), cat: "netrecuta" };
+      const nou = { id: id(), v, data: $("#mData")?.dataset.iso || dataNoua(ev), obs: mo.value.trim(), cat: "netrecuta" };
       puneFmt(nou, "obs", fmtPentru(nou.obs, mo.fmt));
       puneStil(nou, [..."biu"].filter((k) => $("#mV").classList.contains(`st-${k}`)).join(""));
       fa("notă", () => { const n = asiguraNota(cl, ev.id, el.id); (n.lista ||= []).push(nou); });
@@ -7339,8 +7487,225 @@ document.addEventListener("change", (e) => {
 $("#dialog").addEventListener("close", () => { const d = $("#dialog"); d._clase = null; d.onchange = null; focusSel(); });
 
 /* Câmpurile din panou: se scriu pe loc, fără să redesenez panoul (ca să nu pierzi cursorul). */
+/* ---------- câmpul de dată (15 dec. 2026; cum se scrie, la citesteData) ----------
+   „attrs”: ale câmpului (data-gk, id, aria-label…); data-gol="azi": gol înseamnă azi. Data aleasă stă
+   în data-iso; pagina află de ea din evenimentul „data-aleasa”, doar la Enter, Tab, clic în afară ori
+   din calendar. Calendarul e cel al browserului, deschis de buton printr-un câmp de dată ascuns. */
+const SVG_CAL = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>';
+function campData(attrs, iso) {
+  return `<span class="data-loc"><input class="data-camp" type="text" ${attrs} value="${dataScurta(iso || "")}" data-iso="${esc(iso || "")}" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="zz.ll.aaaa"><button class="data-cal" type="button" tabindex="-1" aria-label="Alege data din calendar" title="Alege din calendar">${SVG_CAL}</button><input class="data-nativ" type="date" tabindex="-1" aria-hidden="true"></span>`;
+}
+/* Ce se vede sub câmp cât e în el: data înțeleasă din ce scrii, ziua săptămânii (sâmbăta și duminica,
+   portocalii: zi fără ore?) și cât e de azi; la intrare, și câteva feluri de a o scrie. */
+function arataIndiciuData(t) {
+  let b = $("#indiciuData");
+  if (!b) {
+    document.body.insertAdjacentHTML("beforeend", '<div id="indiciuData" class="indiciu-data" popover="manual" role="status"></div>');
+    b = $("#indiciuData");
+  }
+  const scris = t.value.trim();
+  const neatins = scris === dataScurta(t.dataset.iso || "");
+  const iso = citesteData(scris, t.dataset.iso || null);
+  const gol = t.dataset.gol === "azi";
+  let h;
+  if (iso == null) {
+    const de = motivData(scris, t.dataset.iso || null) || (t.getAttribute("aria-invalid") === "true" ? "Nu e o dată." : "Încă nu e o dată.");
+    h = `<b>${esc(de)}</b><small>Merge: 12.09.2026 · 12.9 · 1209 · 9926 · azi</small>`;
+  } else if (!iso) h = `<b>${gol ? `Azi, ${dataScurta(azi())}` : "Fără dată"}</b><small>Scrie data: 12.9 · 1209 · 12092026 · azi</small>`;
+  else {
+    const x = despreData(iso);
+    h = `${neatins ? "" : `<b>${dataScurta(iso)}</b> · `}<span class="${x.liber ? "liber" : ""}">${x.zi}</span> · ${x.cand}${neatins ? "<small>Scrie peste ea: 12.9 · 1209 · 12092026 · azi · ↑ ↓ o zi</small>" : ""}`;
+  }
+  b.innerHTML = h;
+  b.classList.toggle("gresit", iso == null && t.getAttribute("aria-invalid") === "true");
+  t.setAttribute("aria-describedby", "indiciuData");
+  if (b.showPopover) { if (!b.matches(":popover-open")) b.showPopover(); } else b.hidden = false;
+  const r = t.getBoundingClientRect();
+  const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+  b.style.left = `${Math.round(Math.max(8, Math.min(r.left, vw - b.offsetWidth - 8)))}px`;
+  b.style.top = `${Math.round(r.bottom + 6 + b.offsetHeight > vh - 4 ? r.top - b.offsetHeight - 6 : r.bottom + 6)}px`;
+}
+function ascundeIndiciuData() {
+  const b = $("#indiciuData");
+  if (!b) return;
+  if (b.hidePopover) { if (b.matches(":popover-open")) b.hidePopover(); } else b.hidden = true;
+}
+/* Păstrează ce e scris în câmp; false dacă nu e o dată (câmpul rămâne cum l-ai scris, roșu). */
+function pastreazaData(t) {
+  const iso0 = citesteData(t.value, t.dataset.iso || null);
+  if (iso0 == null) { t.setAttribute("aria-invalid", "true"); return false; }
+  const iso = !iso0 && t.dataset.gol === "azi" ? azi() : iso0;
+  const vechi = t.dataset.iso || "";
+  t.dataset.iso = iso;
+  t.value = dataScurta(iso);
+  t.removeAttribute("aria-invalid");
+  if (iso !== vechi) t.dispatchEvent(new CustomEvent("data-aleasa", { bubbles: true, detail: { iso: iso || null } }));
+  return true;
+}
+let atinsData = 0;
+document.addEventListener("touchstart", () => { atinsData = Date.now(); }, { capture: true, passive: true });
+/* Primul clic (cu mouse-ul) alege toată data, ca s-o scrii peste; al doilea pune cursorul între cifre.
+   Butonul calendarului nu ia locul câmpului. */
+document.addEventListener("mousedown", (e) => {
+  if (e.button !== 0) return;
+  if (e.target.closest?.(".data-cal")) { e.preventDefault(); return; }
+  const t = e.target.closest?.(".data-camp");
+  if (!t || document.activeElement === t || Date.now() - atinsData < 1000) return;
+  e.preventDefault();
+  t.focus();
+  t.select();
+}, true);
 document.addEventListener("focusin", (e) => {
-  if (e.target.closest("#panou") && e.target.matches("[data-k], [data-ek], [data-elk], [data-ck], [data-gk], [data-nk]")) S.instantaneuInAsteptare = instantaneu();
+  const t = e.target;
+  if (!t.classList?.contains("data-camp")) return;
+  requestAnimationFrame(() => { if (document.activeElement === t && t.value === dataScurta(t.dataset.iso || "")) t.select(); });
+  arataIndiciuData(t);
+});
+/* Cât scrii, nimic nu se schimbă în catalog (de aceea evenimentul nu merge mai departe): doar ce se
+   vede sub câmp. La fel câmpul ascuns al calendarului. */
+document.addEventListener("input", (e) => {
+  const t = e.target;
+  if (t.classList?.contains("data-nativ")) { e.stopPropagation(); return; }
+  if (!t.classList?.contains("data-camp")) return;
+  e.stopPropagation();
+  t.removeAttribute("aria-invalid");
+  arataIndiciuData(t);
+}, true);
+document.addEventListener("keydown", (e) => {
+  const t = e.target;
+  if (!t.classList?.contains("data-camp") || e.isComposing) return;
+  const k = e.key;
+  if (["ArrowUp", "ArrowDown", "PageUp", "PageDown"].includes(k) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    e.stopPropagation();
+    const baza = citesteData(t.value, t.dataset.iso || null) || t.dataset.iso || azi();
+    const sus = k === "ArrowUp" || k === "PageUp" ? 1 : -1;
+    t.value = dataScurta(k.startsWith("Page") ? adunaLuni(baza, sus) : adunaZile(baza, sus * (e.shiftKey ? 7 : 1)));
+    t.removeAttribute("aria-invalid");
+    t.select();
+    arataIndiciuData(t);
+    return;
+  }
+  /* Esc: întâi se întoarce data de dinainte; încă un Esc face ce făcea (înapoi în tabel, închide fereastra). */
+  if (k === "Escape") {
+    if (t.value === dataScurta(t.dataset.iso || "")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    t.value = dataScurta(t.dataset.iso || "");
+    t.removeAttribute("aria-invalid");
+    t.select();
+    arataIndiciuData(t);
+    return;
+  }
+  if (k !== "Enter" || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!pastreazaData(t)) {
+    e.preventDefault();
+    e.stopPropagation();
+    t.select();
+    arataIndiciuData(t);
+    return;
+  }
+  arataIndiciuData(t);
+  /* Pe ecranul mare: înapoi la carton, la nota elevului. */
+  if (t.closest("#scSus")) { e.preventDefault(); e.stopPropagation(); focusPrimulPas(); }
+}, true);
+/* La ieșire, ce ai scris se păstrează; dacă nu e o dată, rămâne cea de dinainte și afli de ce. */
+document.addEventListener("focusout", (e) => {
+  const t = e.target;
+  if (!t.classList?.contains("data-camp")) return;
+  ascundeIndiciuData();
+  if (t.value === dataScurta(t.dataset.iso || "")) { t.removeAttribute("aria-invalid"); return; }
+  const scris = t.value.trim();
+  if (pastreazaData(t)) return;
+  t.value = dataScurta(t.dataset.iso || "");
+  t.removeAttribute("aria-invalid");
+  const de = motivData(scris, t.dataset.iso || null);
+  toast(`${de ? `„${scris}”: ${de.charAt(0).toLowerCase() + de.slice(1, -1)}` : `Nu am înțeles data „${scris}”`}, așa că a rămas ${t.dataset.iso ? dataScurta(t.dataset.iso) : "fără dată"}. Merge, de pildă: 12.09.2026, 12.9, 1209 ori 9926.`, { ms: 8000 });
+}, true);
+document.addEventListener("scroll", () => {
+  const a = document.activeElement;
+  if (a?.classList?.contains("data-camp") && $("#indiciuData")?.matches(":popover-open")) arataIndiciuData(a);
+}, true);
+document.addEventListener("click", (e) => {
+  const b = e.target.closest?.(".data-cal");
+  if (!b) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const loc = b.closest(".data-loc"), t = loc.querySelector(".data-camp"), n = loc.querySelector(".data-nativ");
+  n.value = citesteData(t.value, t.dataset.iso || null) || t.dataset.iso || azi();
+  try { n.showPicker(); } catch { t.focus(); }
+}, true);
+document.addEventListener("change", (e) => {
+  const n = e.target;
+  if (!n.classList?.contains("data-nativ")) return;
+  e.stopPropagation();
+  const t = n.closest(".data-loc")?.querySelector(".data-camp");
+  if (!t || !n.value) return;
+  t.value = dataScurta(n.value);
+  pastreazaData(t);
+  t.focus();
+  t.select();
+}, true);
+
+/* „Mai multe note”: data cu care se pun notele noi (15 dec. 2026). Azi, dacă n-ai ales alta. Aleasă în
+   panou („Adaugă o notă nouă” ori panoul evaluării) ori pe ecranul mare, ține pentru toată coloana, și
+   pentru notele scrise direct în tabel, până închizi ori reîncarci pagina; capul coloanei o arată. */
+const dataNoua = (ev) => S.ui.dataNoi?.[ev.id] || azi();
+const textDataNoua = (ev) => (dataNoua(ev) === azi() ? "de azi" : `de ${dataScurta(dataNoua(ev))}`);
+function avizDataNoua(ev) {
+  const d = S.ui.dataNoi?.[ev.id];
+  return d && d !== azi() ? `Notele noi de aici primesc data de <b>${dataScurta(d)}</b>, și cele scrise direct în tabel, până închizi pagina. <button class="mini" type="button" data-act="dn-azi">Înapoi la azi</button>` : "";
+}
+function puneDataNoua(ev, iso) {
+  S.ui.dataNoi ||= {};
+  if (iso && iso !== azi()) S.ui.dataNoi[ev.id] = iso;
+  else delete S.ui.dataNoi[ev.id];
+  clearTimeout(tGrila);
+  randeazaGrila();
+  for (const x of $$("[data-aviz-dn]")) x.innerHTML = avizDataNoua(ev);
+  for (const x of $$('#panou .data-camp[data-dn], #panou #mData, #scDataNoi')) if (x !== document.activeElement) { x.dataset.iso = dataNoua(ev); x.value = dataScurta(dataNoua(ev)); }
+}
+/* Data aleasă ajunge în catalog. */
+document.addEventListener("data-aleasa", (e) => {
+  const t = e.target, iso = e.detail.iso;
+  if (t.closest("#raport")) {
+    if (!ctxRaport()) return;
+    if (t.dataset.rc) seteazaRaport(t.dataset.rc, iso || "");
+    else if (t.dataset.rtmp) S.raport.data = iso || azi();
+    randeazaFoaie();
+    return;
+  }
+  if (t.id === "scDataNoi") {
+    const { ev } = ctxScriere();
+    if (!ev) return;
+    puneDataNoua(ev, iso);
+    const x = $("#scDataText");
+    if (x) x.textContent = textDataNoua(ev);
+    return;
+  }
+  if (!t.closest("#panou")) return;
+  const cl = clasa();
+  const ev = cl && evaluari(cl)[S.ui.sel.c];
+  if (!ev) return;
+  if (t.id === "mData" || t.dataset.dn != null) { puneDataNoua(ev, iso); return; }
+  S.instantaneuInAsteptare = null;
+  if (t.dataset.gk === "data") {
+    const it = notaDinLista(t);
+    if (!it) return;
+    fa("data notei", () => { it.data = iso; }, { randare: false });
+    reimprospateazaCelula(S.ui.sel.r, S.ui.sel.c);
+  } else if (t.dataset.ek === "data") {
+    fa("data evaluării", () => { ev.data = iso; }, { randare: false });
+    /* Coloanele stau după dată: selecția merge cu evaluarea. */
+    S.ui.sel.c = evaluari(cl).findIndex((x) => x.id === ev.id);
+    clearTimeout(tGrila);
+    randeazaGrila();
+    const sub = $("#panou [data-pev] .p-cap p");
+    if (sub) sub.innerHTML = `${fmtCamp(cl, "nume")}${dataEv(ev) ? " · " + fmtData(ev.data) : ""}`;
+  }
+});
+document.addEventListener("focusin", (e) => {
+  if (e.target.closest("#panou") && e.target.matches("[data-k], [data-ek], [data-elk], [data-ck], [data-gk], [data-nk]") && !e.target.classList.contains("data-camp")) S.instantaneuInAsteptare = instantaneu();
   if (e.target.matches("#panou [data-nk]")) {
     const el = clasa()?.elevi.find((x) => x.id === e.target.dataset.nk);
     S.numeLaFocus = el ? { id: el.id, nume: el.nume, fmt: el.fmt?.nume } : null;
@@ -7403,8 +7768,7 @@ document.addEventListener("input", (e) => {
         s.value = it.cat;
         s.className = `c-${it.cat}`;
       }
-    } else if (gk === "data") it.data = t.value || null;
-    else if (gk === "cat") { it.cat = t.value; delete it.catInainte; t.className = `c-${it.cat}`; }
+    } else if (gk === "cat") { it.cat = t.value; delete it.catInainte; t.className = `c-${it.cat}`; }
     else { it.obs = t.value; puneFmt(it, "obs", fmtPentru(it.obs, t.fmt)); }
     reimprospateazaCelula(S.ui.sel.r, S.ui.sel.c);
     salveazaCurand();
@@ -7491,9 +7855,6 @@ document.addEventListener("input", (e) => {
       randeaza();
       salveazaCurand();
       return;
-    } else if (ek === "data") {
-      ev.data = t.value || null;
-      S.ui.sel.c = evaluari(cl).findIndex((x) => x.id === ev.id);
     } else {
       ev[ek] = t.value;
       puneFmt(ev, ek, fmtPentru(ev[ek], t.fmt));
@@ -7565,6 +7926,21 @@ document.addEventListener("keydown", (e) => {
     } else if (e.key === "Escape") { e.preventDefault(); tinta.blur(); focusSel(); }
     return;
   }
+  /* Data evaluării ori data notelor noi: Enter te duce la primul elev din coloană, gata de scris nota (ca
+     titlul); Esc, înapoi în tabel. Data s-a păstrat deja (câmpul de dată, la Enter). */
+  if (tinta.matches?.("#panou .data-camp[data-ek], #panou .data-camp[data-dn]")) {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      const c = S.ui.sel.c;
+      tinta.blur();
+      clearTimeout(tGrila);
+      randeazaGrila();
+      selecteaza(0, c);
+      celulaSel()?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      focusSel();
+    } else if (e.key === "Escape") { e.preventDefault(); tinta.blur(); focusSel(); }
+    return;
+  }
   if (tinta.matches('#panou [data-k="reex"]')) {
     if (e.key === "Escape") { e.preventDefault(); inapoiLaTabel(0); }
     else if (e.key === "Enter") {
@@ -7594,6 +7970,8 @@ document.addEventListener("keydown", (e) => {
   if (tinta.closest(".nota-m")) {
     if (e.key === "Escape") { e.preventDefault(); inapoiLaTabel(0); }
     else if (e.key === "Enter" && tinta.closest(".nota-m.noua") && tinta.matches("input, camp-bogat")) { e.preventDefault(); actiune("m-adauga"); }
+    /* Data unei note de acolo: Enter o păstrează și te duce înapoi în tabel, la același elev. */
+    else if (e.key === "Enter" && tinta.matches(".data-camp")) { e.preventDefault(); inapoiLaTabel(0); }
     /* În observațiile unei note de acolo (un singur rând): Enter te duce înapoi în tabel, la elevul următor. */
     else if (e.key === "Enter" && !e.shiftKey && tinta.matches('camp-bogat[data-gk="obs"]')) { e.preventDefault(); inapoiLaTabel(1); }
     return;
