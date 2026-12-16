@@ -2500,7 +2500,7 @@ function bucataLaObs(n, ev, t, tx = textPunct) {
   const singure = new Set([scrisLaObs(scrisScurt(n, ev), ev, n), ...puncteToate(n).map(tx)].filter(Boolean));
   const l = o.split(RE_SEP_OBS);
   let k = 0, p = 0;
-  while (k < l.length && (singure.has(l[k].trim()) || RE_OBS_SINGUR.test(l[k].trim()) || RE_FRAUDA.test(l[k].trim()) || RE_ILIZIBIL.test(l[k].trim()))) { p += l[k].length + SEP_OBS.length; k++; }
+  while (k < l.length && (singure.has(l[k].trim()) || RE_OBS_SINGUR.test(l[k].trim()) || RE_FRAUDA.test(l[k].trim()) || RE_ILIZIBIL.test(l[k].trim()) || RE_OBS_NEPREDAT.test(l[k].trim()))) { p += l[k].length + SEP_OBS.length; k++; }
   if (k === 0) obsInsereaza(n, 0, t + SEP_OBS);
   else obsInsereaza(n, p - SEP_OBS.length, SEP_OBS + t);
 }
@@ -2572,6 +2572,25 @@ function scoateIlizibil(n) {
   delete n.ilizibil;
   obsScoateBucata(n, (x) => RE_ILIZIBIL.test(x));
 }
+/* „Temă nepredată” la observații (cerut pe 16 dec. 2026: „dacă selectez temă nepredată, vreau să apară la
+   observații data și motivul notei”): „15.12 → temă nepredată”, cu data evaluării (fără ea, cea de azi; la
+   „Mai multe note”, data notei). Pleacă odată cu bifa; schimbată data, se îndreaptă și bucata. */
+const RE_OBS_NEPREDAT = /^\d{1,2}\.\d{1,2}(?:\.\d{2,4})? → temă nepredată$/;
+const textNepredat = (iso) => { const [, m, d] = (iso || azi()).split("-"); return `${d}.${m} → temă nepredată`; };
+const areObsNepredat = (x) => (x?.obs || "").split(RE_SEP_OBS).some((y) => RE_OBS_NEPREDAT.test(y.trim()));
+/* Pune bucata ori o îndreaptă (dacă e cu altă dată). x: o notă ori o notă din „Mai multe note”. */
+function puneObsNepredat(x, ev, iso) {
+  const t = textNepredat(iso);
+  const l = (x.obs || "").split(RE_SEP_OBS);
+  const k = l.findIndex((y) => RE_OBS_NEPREDAT.test(y.trim()));
+  if (k < 0) { if (ev) bucataLaObs(x, ev, t); else { x.obs = x.obs?.trim() ? `${t}${SEP_OBS}${x.obs}` : t; if (x.fmt?.obs) puneFmt(x, "obs", fmtPentru(x.obs, x.fmt.obs)); } return; }
+  if (l[k].trim() === t) return;
+  let p = 0;
+  for (let i = 0; i < k; i++) p += l[i].length + SEP_OBS.length;
+  obsTaie(x, p, p + l[k].length);
+  obsInsereaza(x, p, t);
+}
+const scoateObsNepredat = (x) => obsScoateBucata(x, (y) => RE_OBS_NEPREDAT.test(y));
 /* Bucata „7 → 1 (fraudare)” ține pasul cu nota de dinainte. Dacă ai scos-o ori ai schimbat-o tu, rămâne cum
    ai lăsat-o. Întoarce true dacă s-a schimbat. */
 function potrivesteFrauda(n, ev) {
@@ -3895,7 +3914,7 @@ function panouAjutor() {
       <li><b>Bulina de observații</b> (colțul de jos al notei) se vede doar cât ții mouse-ul pe notă. Un clic pe ea și rămâne la vedere; încă un clic o ascunde iar. Bulina din colțul de jos al capului de coloană face asta deodată, la toate notele cu observații din coloană, și la cele pe care le scrii după aceea, până o oprești.</li>
       <li><b>În tabel</b> vezi doar nota de trecut în catalog (nota finală, rotunjită). Ce ai scris, nota finală și observațiile le vezi în panou. Celulele cu fundal gri au nota finală scrisă de mână.</li>
       <li><b>Lucrări punctate</b>: scrii punctajul maxim la evaluare (de exemplu 30), apoi punctele; nota iese puncte × 10 / maxim. Punctele le poți scrie și pe bucăți, cu „+”: „0,5+0,25+0,25+1” se adună (2 puncte), iar socoteala trece la observații, cu totalul la coadă; dacă îndrepți suma, cea veche pleacă singură. Într-o sumă, „025” se citește 0,25 (o virgulă uitată). Minusul rămâne text: „8 -1 orto” e nota 8 cu observația „-1 orto”. Cine n-are ce punctaj primi ia direct o notă: scrii <b>n4</b> (ori „nota 4”), în tabel, pe carton ori în panou, la „Notă evaluare”; ce scrii după ea („n4 a lucrat oral”) trece la observații, iar în panou scrie „fără punctaj”. Dacă scrii peste puncte, „4 din 30 p.” pleacă singur din observații.</li>
-      <li><b>Temă nepredată</b>: bifezi „Temă nepredată” în panou (sub chenarul notei) ori pe cartonul din „Scriu notele, pe ecran mare”, ori scrii <b>tn</b> în celulă, și elevul ia nota 4, la orice fel de evaluare, și la cele punctate. Nu i se adună puncte (nici cele date clasei), iar în panou, în bulă și în raport scrie „temă nepredată”. Debifată, nota pleacă. Cu mai mulți elevi aleși (<kbd>Ctrl</kbd>+clic), butonul mare „Temă nepredată la toți”, sus în panou, o pune deodată. Nota (4) o schimbi în Setări; cele puse deja rămân cum sunt. Lângă ea e și bifa „Absent la evaluare”.</li>
+      <li><b>Temă nepredată</b>: bifezi „Temă nepredată” în panou (sub chenarul notei) ori pe cartonul din „Scriu notele, pe ecran mare”, ori scrii <b>tn</b> în celulă, și elevul ia nota 4, la orice fel de evaluare, și la cele punctate. Nu i se adună puncte (nici cele date clasei), iar la observații apare singur data și motivul: „15.12 → temă nepredată” (data evaluării; la „Mai multe note”, data notei), așa că le vezi și în raport. Dacă schimbi data evaluării, se îndreaptă și la observații. Debifată (ori scrisă altă notă peste), nota pleacă, și bucata de la observații odată cu ea. Cu mai mulți elevi aleși (<kbd>Ctrl</kbd>+clic), butonul mare „Temă nepredată la toți”, sus în panou, o pune deodată. Nota (4) o schimbi în Setări; cele puse deja rămân cum sunt. Lângă ea e și bifa „Absent la evaluare”.</li>
       <li><b>Catalogul</b>: <kbd>Spațiu</kbd> ori dublu clic pe o notă o marchează „trecută” (în cerc verde); dublu clic dreapta, „nu se trece” (tăiată). Încă o dată, revine cum era. În Panou vezi tot ce mai ai de trecut, cu nota rotunjită.</li>
       <li><b>Datele</b> se scriu peste, de la tastatură: clic pe dată (ori <kbd>Tab</kbd>) și tastezi. Merg „12.09.2026”, „12.9.26”, „12.9”, „12092026”, „1209”, „9926” (9 septembrie 2026), „12” (ziua 12, aceeași lună), „azi”, „ieri”, „12 sept”. Dedesubt vezi data înțeleasă și ziua săptămânii; se păstrează la <kbd>Enter</kbd>, <kbd>Tab</kbd> ori clic în afară. <kbd>Esc</kbd>: rămâne cea de dinainte. <kbd>↑</kbd> <kbd>↓</kbd>: o zi (cu <kbd>Shift</kbd>, o săptămână); butonul din dreapta deschide calendarul.</li>
       <li><b>Ascultări, activitate</b>: la o coloană cu felul „Mai multe note”, fiecare elev poate avea oricâte note, fiecare cu data și observațiile ei. În tabel scrii nota și apeși <kbd>Enter</kbd>; data și observațiile le schimbi în panou. Ca să scrii note mai vechi, alegi o dată la „Data notelor noi” (în panoul evaluării, la „Adaugă o notă nouă” ori sus, pe ecranul mare): o primesc toate notele noi din coloană, și cele scrise în tabel, până închizi pagina. Dublu clic (stânga ori dreapta) schimbă doar nota pe care dai clic. O coloană doar cu text: felul „Observații”.</li>
@@ -4245,9 +4264,11 @@ function puneStare(cl, ev, el, st, da, { randare = true } = {}) {
   if ((n0?.st === st) === da) return false;
   fa(st === "absent" ? (da ? "absent" : "prezent") : "temă nepredată", () => {
     const n = asiguraNota(cl, ev.id, el.id);
-    /* Nota temei nepredate venea din bifă: pleacă odată cu ea. */
-    if (n.st === "nepredat") n.v = null;
+    /* Nota temei nepredate venea din bifă: pleacă odată cu ea, și cu „15.12 → temă nepredată” de la observații. */
+    const eraTn = n.st === "nepredat";
+    if (eraTn) n.v = null;
     n.st = da ? st : null;
+    if (eraTn && n.st !== "nepredat") scoateObsNepredat(n);
     curataNota(cl, ev.id, el.id);
   }, { randare });
   return true;
@@ -5788,7 +5809,7 @@ function nepredatMulti(cl, ev, els) {
   fa("temă nepredată", () => {
     for (const el of els) {
       const n = asiguraNota(cl, ev.id, el.id);
-      if (ev.tip === "multe") { (n.lista ||= []).push({ id: id(), v, data: dataNoua(ev), obs: "temă nepredată", cat: "netrecuta" }); k++; continue; }
+      if (ev.tip === "multe") { (n.lista ||= []).push({ id: id(), v, data: dataNoua(ev), obs: textNepredat(dataNoua(ev)), cat: "netrecuta" }); k++; continue; }
       if (n.st === "nepredat") continue;
       const f = finala(n, ev);
       if (f != null || n.st) peste++;
@@ -5796,6 +5817,7 @@ function nepredatMulti(cl, ev, els) {
       if (auto) n.obs = scoateDinObs(n.obs, auto);
       if (n.cat === "trecuta" && f != null && deTrecut(f) !== v) { n.cat = "verificat"; verif++; }
       n.st = "nepredat"; n.v = v; n.p = null; n.fin = null; n.lam = null; delete n.suma;
+      puneObsNepredat(n, ev, dataEv(ev));
       k++;
     }
   });
@@ -6305,6 +6327,7 @@ function scrisLaObs(t, ev, c) {
    alta (a trecut la „de verificat”). */
 function puneScris(cl, ev, el, t, citita, stil = null) {
   const vechi = nota(cl, ev.id, el.id);
+  const eraTn = vechi?.st === "nepredat";
   const inCatalogInainte = vechi?.cat === "trecuta" ? deTrecut(finala(vechi, ev)) : null;
   const obsInainte = vechi ? scrisLaObs(scrisScurt(vechi, ev), ev, vechi) : "";
   const n = asiguraNota(cl, ev.id, el.id);
@@ -6316,6 +6339,9 @@ function puneScris(cl, ev, el, t, citita, stil = null) {
      textul de lângă notă, ori ce se trece singur („23 din 30 p.”). */
   const nou = citita.suma ? [scrisLaObs(t, ev, citita), citita.obs].filter(Boolean).join(SEP_OBS) : citita.obs || scrisLaObs(t, ev, citita);
   n.obs = adaugaLaObs(obsInainte && obsInainte !== nou ? scoateDinObs(n.obs, obsInainte) : n.obs, nou);
+  /* Temă nepredată: la observații, data și motivul; scrisă altă notă peste, bucata pleacă. */
+  if (n.st === "nepredat") puneObsNepredat(n, ev, dataEv(ev));
+  else if (eraTn) scoateObsNepredat(n);
   potrivesteFrauda(n, ev);
   if (inCatalogInainte != null && deTrecut(finala(n, ev)) !== inCatalogInainte) { n.cat = "verificat"; return true; }
   return false;
@@ -6328,7 +6354,7 @@ function notaNouaMulte(t, ev, stil = null) {
   const c = citesteScris(t, ev);
   const v = c && !c.afara && (!c.st || c.st === "nepredat") ? c.fin ?? c.v : null;
   if (v == null) return null;
-  return { id: id(), v, data: dataNoua(ev), obs: c.st === "nepredat" ? "temă nepredată" : c.obs ? t.replace(RE_NOTA_DIRECT, "").replace(/^\d+(?:[.,]\d+)?\s+/, "") : scrisLaObs(t, ev, c), cat: "netrecuta", ...(stil ? { stil } : {}) };
+  return { id: id(), v, data: dataNoua(ev), obs: c.st === "nepredat" ? textNepredat(dataNoua(ev)) : c.obs ? t.replace(RE_NOTA_DIRECT, "").replace(/^\d+(?:[.,]\d+)?\s+/, "") : scrisLaObs(t, ev, c), cat: "netrecuta", ...(stil ? { stil } : {}) };
 }
 function scrieInCelula(cl, ev, el, text, { randare = true, stil = null } = {}) {
   const vechi = nota(cl, ev.id, el.id);
@@ -6353,7 +6379,7 @@ function scrieInCelula(cl, ev, el, text, { randare = true, stil = null } = {}) {
   }
   if (!t) {
     if (!vechi) return false;
-    fa(`Am șters nota lui ${el.nume}.`, () => { const n = asiguraNota(cl, ev.id, el.id); for (const a of puncteToate(n)) punctDinObs(n, a); scoateFrauda(n); scoateIlizibil(n); n.v = n.p = n.fin = null; n.st = null; n.puncte = []; delete n.reex; delete n.stil; delete n.suma; curataNota(cl, ev.id, el.id); }, { toastAnulare: true, randare });
+    fa(`Am șters nota lui ${el.nume}.`, () => { const n = asiguraNota(cl, ev.id, el.id); for (const a of puncteToate(n)) punctDinObs(n, a); scoateFrauda(n); scoateIlizibil(n); if (n.st === "nepredat") scoateObsNepredat(n); n.v = n.p = n.fin = null; n.st = null; n.puncte = []; delete n.reex; delete n.stil; delete n.suma; curataNota(cl, ev.id, el.id); }, { toastAnulare: true, randare });
     return true;
   }
   const citita = citesteScris(t, ev);
@@ -6774,7 +6800,7 @@ function htmlRaport(R) {
     const fin = D.finala && x.f !== x.cat && !(D.obs && scrise.includes(fmt(x.f))) ? `${eTeza(x.ev) ? "nota la teză" : "nota finală"}: ${fmt(x.f)}` : "";
     /* La observații: întâi că nota nu se trece în catalog, apoi plusurile și minusurile, pe un rând,
        apoi nota finală, apoi ce ai scris (cerut pe 5 dec. 2026). */
-    const obs = [D.obs && !x.conteaza && "nu se trece în catalog", D.obs && n.st === "nepredat" && !n.reex && "temă nepredată", o.puncte && `<span class="o-pl-rand">${o.puncte}</span>`, fin && `<span class="o-fin-obs">${fin}</span>`, D.obs && scrise && esc(scrise)].filter(Boolean);
+    const obs = [D.obs && !x.conteaza && "nu se trece în catalog", D.obs && n.st === "nepredat" && !n.reex && !areObsNepredat(n) && "temă nepredată", D.obs && n.frauda && !areBucataFrauda(n) && esc(textFrauda(n, x.ev)), D.obs && n.ilizibil && !(n.obs || "").split(RE_SEP_OBS).some((y) => RE_ILIZIBIL.test(y.trim())) && TEXT_ILIZIBIL, o.puncte && `<span class="o-pl-rand">${o.puncte}</span>`, fin && `<span class="o-fin-obs">${fin}</span>`, D.obs && scrise && esc(scrise)].filter(Boolean);
     if (obs.length) o.obs = obs.join("<br>");
     return o;
   };
@@ -8300,10 +8326,13 @@ document.addEventListener("data-aleasa", (e) => {
   if (t.dataset.gk === "data") {
     const it = notaDinLista(t);
     if (!it) return;
-    fa("data notei", () => { it.data = iso; }, { randare: false });
+    fa("data notei", () => { it.data = iso; if (areObsNepredat(it)) puneObsNepredat(it, null, iso); }, { randare: false });
     reimprospateazaCelula(S.ui.sel.r, S.ui.sel.c);
   } else if (t.dataset.ek === "data") {
-    fa("data evaluării", () => { ev.data = iso; }, { randare: false });
+    fa("data evaluării", () => {
+      ev.data = iso;
+      for (const n of Object.values(cl.note[ev.id] || {})) if (n.st === "nepredat" && areObsNepredat(n)) puneObsNepredat(n, ev, dataEv(ev));
+    }, { randare: false });
     /* Coloanele stau după dată: selecția merge cu evaluarea. */
     S.ui.sel.c = evaluari(cl).findIndex((x) => x.id === ev.id);
     clearTimeout(tGrila);
@@ -8832,7 +8861,7 @@ function continutIndiciuNota(td, bulina) {
     if (!deSpus) return "";
     if (n.st === "absent") mic.push("Absent");
     else if (f != null) {
-      if (n.st === "nepredat") mic.push("temă nepredată");
+      if (n.st === "nepredat" && !areObsNepredat(n)) mic.push("temă nepredată");
       const b = baza(n, ev);
       if (n.frauda) mic.push(areBucataFrauda(n) ? "fraudare" : textFrauda(n, ev));
       else if (n.ilizibil) mic.push("ilizibilitate extremă");
