@@ -33,8 +33,8 @@ const JOCURI = {
   },
   verbgame: {
     nume: "VerbGame", semn: "🚀", stiluri: ["joc-verb.css"],
-    spune: "O călătorie prin timpurile verbului: vezi o formă și îi alegi modul, timpul, persoana și numărul. Ai 3 vieți.",
-    feluri: ["10.000 de forme", "3 niveluri", "Verbul de aur"],
+    spune: "O călătorie prin timpurile verbului: vezi o formă și îi alegi modul și timpul. Ai 3 vieți.",
+    feluri: ["Peste 10.000 de forme", "3 niveluri", "Verbul de aur"],
     aduce: () => import("./joc-verb.js").then((m) => ({
       intra: m.initJocVerb, pleaca: m.plecDinVerb, bilant: m.bilantVerb })),
     profesor: { hash: "verbgame-verbe", nume: "Verbele jocului", pas: "Verbele",

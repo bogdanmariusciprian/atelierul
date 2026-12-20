@@ -108,6 +108,11 @@
 .vrb-op--nivel em.n1 i:nth-child(2), .vrb-op--nivel em.n2 i:nth-child(3) { background: color-mix(in srgb, var(--vrb-v) 80%, transparent); }
 .vrb-op--nivel em.n1 i:nth-child(3) { background: color-mix(in srgb, var(--vrb-aur) 75%, transparent); }
 .vrb-op--nivel em.n1 i:nth-child(4) { background: color-mix(in srgb, #f472b6 70%, transparent); }
+.vrb-bifa { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.6rem; padding: 0.65rem 0.8rem; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--vrb-c) 55%, transparent); line-height: 1.35; cursor: pointer; }
+.vrb-bifa[hidden] { display: none; }
+.vrb-bifa input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--vrb-c); }
+.vrb-bifa small { display: block; font-size: 0.8rem; color: var(--color-text-muted); }
+.vrb-bifa:has(:checked) { border-style: solid; border-color: var(--vrb-c); background: color-mix(in srgb, var(--vrb-c) 12%, transparent); }
 .vrb-spune { margin: 0.6rem 0 0; font-size: 0.84rem; line-height: 1.55; color: var(--color-text-muted); }
 
 /* Bara de pornire rămâne la vedere cât timp alegi. */

@@ -78,7 +78,7 @@ export async function initVerbTabel(mountEl) {
   const venite = await aduVerbele();
   if (!root.querySelector(".vt")) return;
   toate = venite ? venite.map(socoteste) : false;
-  const cerut = Number(new URLSearchParams(location.search).get("verb"));
+  const cerut = Number(new URLSearchParams(location.search).get("verb")) % 100000; // +100000 = a doua formă a căsuței (0147)
   const v = cerut && toate && toate.find((x) => x.joc.some((f) => f.id === cerut));
   if (v) S.fila = "verbe"; // fereastra se deschide din tabelul verbelor
   deseneaza();
@@ -109,7 +109,9 @@ function stareaTinuta() {
 
 const cautat = () => cuPronume(faraSemne(S.q.trim()))[1];
 /* Căsuțele în care forma scrisă e chiar cea căutată: „cânta” e și infinitivul, și imperfectul. */
-const formeleGasite = (x, q) => x.forme.flatMap((f, i) => (f && faraSemne(f).replace(/!$/, "") === q.replace(/!$/, "") ? [i + 1] : []));
+const formeleGasite = (x, q) => x.forme.flatMap((f, i) => (f && faraSemne(f).replace(/!/g, "").split("|").includes(q.replace(/!$/, "")) ? [i + 1] : []));
+/* O căsuță cu două forme bune le are despărțite de „|”. */
+const scris = (f) => f.replace("|", " / ");
 
 /* Un filtru care nu se socotește pe sine: cifrele de pe butoane spun câte ar rămâne dacă
    l-ai apăsa, cu celelalte alegeri așa cum sunt. */
@@ -200,7 +202,7 @@ function celula(key, x) {
     case "verb": {
       const q = cautat(), gasite = q && q !== faraSemne(x.infinitiv) ? formeleGasite(x, q) : [];
       return `<td ${cls}><button type="button" class="fi-deschide" data-vt="deschide" title="Vezi toată conjugarea">a <b>${esc(x.infinitiv)}</b></button>${
-        gasite.length ? `<small>„${esc(x.forme[gasite[0] - 1])}”: ${gasite.slice(0, 3).map((c) => esc(numeleFormei(c))).join("; ")}</small>` : ""}</td>`;
+        gasite.length ? `<small>„${esc(scris(x.forme[gasite[0] - 1]))}”: ${gasite.slice(0, 3).map((c) => esc(numeleFormei(c))).join("; ")}</small>` : ""}</td>`;
     }
     case "conj": return `<td ${cls}>${x.conjugare}</td>`;
     case "timp": return `<td ${cls}><b>${esc(x.nume)}</b></td>`;
@@ -261,8 +263,8 @@ function conjugareaHtml(v, loc, din, forma) {
   const inJoc = new Map(v.joc.map((f) => [f.cod, f]));
   const rand = (cod) => {
     const text = v.forme[cod - 1], f = inJoc.get(cod), pron = PRONUME[persoana(cod)];
-    const cuprins = `${pron ? `<small>${pron}</small> ` : ""}${text ? esc(text) : "—"}`;
-    if (!f) return `<li class="vt-afara"${text ? "" : ` title="Norma primește aici două forme, ori verbul n-are forma aceasta."`}><span>${cuprins}</span></li>`;
+    const cuprins = `${pron ? `<small>${pron}</small> ` : ""}${text ? esc(scris(text)) : "—"}`;
+    if (!f) return `<li class="vt-afara"${text ? "" : ` title="Verbul n-are forma aceasta ori ea se folosește foarte rar."`}><span>${cuprins}</span></li>`;
     return `<li class="${f.id === forma ? "is-ceruta" : ""}"><label><input type="checkbox" value="${f.id}"${f.activ ? " checked" : ""} /><span>${cuprins}</span></label>${f.jucate ? `<span class="vt-cat" title="${countNoun(f.jucate, "răspuns", "răspunsuri")}">${procentHtml(f)}</span>` : ""}</li>`;
   };
   return `<form method="dialog">
@@ -270,7 +272,7 @@ function conjugareaHtml(v, loc, din, forma) {
       <button type="button" class="fi-x" data-d="inchide" aria-label="Închide">✕</button></header>
     <label class="fi-bifa"><input type="checkbox" name="verb"${v.activ ? " checked" : ""} /> verbul apare în joc</label>
     <p class="fi-eroare" role="alert"></p>
-    <p class="fi-ajutor">Formele cu bifă se joacă; scoate bifa, iar forma nu mai apare. Cele fără căsuță nu sunt printre cele 10.000.</p>
+    <p class="fi-ajutor">Formele cu bifă se joacă; scoate bifa, iar forma nu mai apare. Cele fără căsuță nu se joacă. Unde sunt două („așază / așează”), apare când una, când alta.</p>
     <div class="vt-timpuri">${TIMPI.map((g) => {
       const coduri = Array.from({ length: 75 }, (_, i) => i + 1).filter((c) => timpul(c) === g);
       return `<section><h3>${esc(numeleTimpului(g))}</h3><ul>${coduri.map(rand).join("")}</ul></section>`;
