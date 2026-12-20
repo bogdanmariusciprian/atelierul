@@ -360,13 +360,17 @@ export function faMasa({ masa, plan, canvas, plansa, tava, taiere, poza, liniste
 
   // ---------- legăturile cu pagina ----------
 
-  /* Un deget pus pe o piesă n-are voie să deruleze pagina; pus pe lângă, are. „pointerdown” vine
-     înaintea lui „touchstart”, deci piesa e deja în mână aici. */
-  const laAtingere = (e) => { if (mana) e.preventDefault(); };
+  /* Un deget pus pe o piesă n-are voie să deruleze pagina; pus pe lângă, are. De obicei „pointerdown”
+     vine înaintea lui „touchstart”, deci piesa e deja în mână; unde nu, se caută acum. */
+  const laAtingere = (e) => { if (mana || (!serbare && subDeget(...dinEveniment(e.touches[0]), true) != null)) e.preventDefault(); };
   const iese = () => { mouse = null; peste = null; masa.classList.remove("peste-piesa"); trezeste(); };
   const legaturi = [["pointerdown", apuca], ["pointermove", muta], ["pointerup", lasa], ["pointercancel", lasa], ["pointerleave", iese]];
   legaturi.forEach(([ce, f]) => masa.addEventListener(ce, f));
   masa.addEventListener("touchstart", laAtingere, { passive: false });
+  // Întors din altă aplicație, telefonul poate să fi golit pânza: se desenează din nou, și dacă masa dormea.
+  const laIntoarcere = () => { if (!document.hidden) trezeste(); };
+  canvas.addEventListener("webglcontextrestored", laIntoarcere);
+  document.addEventListener("visibilitychange", laIntoarcere);
   const marime = new ResizeObserver(masoara);
   [masa, plansa, tava].forEach((el) => marime.observe(el));
   const vedere = new IntersectionObserver(([x]) => { seVede = x.isIntersecting; if (seVede) trezeste(); });
@@ -385,6 +389,8 @@ export function faMasa({ masa, plan, canvas, plansa, tava, taiere, poza, liniste
       marime.disconnect(); vedere.disconnect();
       legaturi.forEach(([ce, f]) => masa.removeEventListener(ce, f));
       masa.removeEventListener("touchstart", laAtingere);
+      canvas.removeEventListener("webglcontextrestored", laIntoarcere);
+      document.removeEventListener("visibilitychange", laIntoarcere);
       pictor.opreste();
     },
   };
