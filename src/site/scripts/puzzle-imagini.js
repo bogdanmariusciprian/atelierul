@@ -63,7 +63,7 @@ export async function initPuzzleImagini(mountEl) {
         <span class="pi-acte"><a class="btn btn--ghost btn--sm" href="#puzzle">Încearcă masa elevului</a>
           <label class="btn btn--primary btn--sm">+ Adaugă imagini<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-pi="fisiere" /></label></span>
       </div>
-      <p class="pi-spune">Elevul primește câte o piesă după fiecare rundă fără nicio greșeală, la oricare joc. Puzzle-urile vin în ordinea de aici: cine termină unul trece la următorul.</p>
+      <p class="pi-spune">Elevul primește câte o piesă după fiecare rundă fără nicio greșeală, la oricare joc. Puzzle-urile vin în ordinea de aici: cine termină unul trece la următorul. Când adaugi imagini, titlul și ordinea se iau din numele fișierelor: „03 Omul din lună.jpg”.</p>
       <div class="pi-corp"><p class="fi-gol">Se aduc imaginile…</p></div>
     </div>`;
   await reia();
@@ -206,24 +206,31 @@ async function pregateste(fisier) {
   return { blob: await new Promise((gata) => c.toBlob(gata, "image/jpeg", 0.9)), latime: c.width, inaltime: c.height };
 }
 
-/* „balonul-rosu_2.jpg” → „Balonul rosu 2”; un nume numai din cifre nu spune nimic. */
+/* „03 omul-din-lună.jpg” → „Omul din lună”: numărul din față e numai pentru ordine. Un nume fără
+   cuvinte nu spune nimic. */
+const FARA_TITLU = "Fără titlu";
 function titluDinNume(nume) {
-  const t = nume.replace(/\.\w+$/, "").replace(/[-_]+/g, " ").trim();
-  return /\p{L}{3}/u.test(t) ? (t[0].toUpperCase() + t.slice(1)).slice(0, 80) : "Fără titlu";
+  const t = nume.normalize("NFC").replace(/\.\w+$/, "").replace(/[-_]+/g, " ").replace(/^\s*\d+[.)]?\s+(?=\p{L})/u, "").trim();
+  return /\p{L}{3}/u.test(t) ? (t[0].toUpperCase() + t.slice(1)).slice(0, 80) : FARA_TITLU;
 }
 
 async function adauga(fisiere) {
   const buton = root.querySelector(".pi-acte label"), eticheta = buton.firstChild;
   let ordine = Math.max(0, ...(D?.imagini || []).map((i) => i.ordine)), puse = 0;
-  const pe_rand = [...fisiere], picate = [];
+  const pe_rand = [...fisiere].sort((a, b) => a.name.localeCompare(b.name, "ro", { numeric: true }));
+  const sunt = new Set((D?.imagini || []).map((i) => i.titlu)), erau = [], picate = [];
+  let faraTitlu = false;
   buton.classList.add("is-lucru");
   for (const [k, f] of pe_rand.entries()) {
+    const titlu = titluDinNume(f.name);
+    if (sunt.has(titlu) && titlu !== FARA_TITLU) { erau.push(titlu); continue; } // urcată și altă dată
     eticheta.textContent = `Se adaugă ${k + 1} din ${pe_rand.length}…`;
     try {
       const p = await pregateste(f), g = grile(p.inaltime / p.latime)[0];
       if (!g || p.latime < 200) throw new Error("formă nepotrivită");
-      if (!(await adaugaPuzzle({ ...p, titlu: titluDinNume(f.name), coloane: g.coloane, randuri: g.randuri, ordine: ordine + 10 }))) throw new Error("bază");
-      ordine += 10; puse += 1;
+      if (!(await adaugaPuzzle({ ...p, titlu, coloane: g.coloane, randuri: g.randuri, ordine: ordine + 10 }))) throw new Error("bază");
+      ordine += 10; puse += 1; sunt.add(titlu);
+      faraTitlu ||= titlu === FARA_TITLU;
     } catch (e) { console.warn("adauga:", f.name, e.message); picate.push(f.name); }
   }
   buton.classList.remove("is-lucru");
@@ -231,11 +238,12 @@ async function adauga(fisiere) {
   S.stare = "toate";
   await reia();
   if (picate.length) showToast(`N-am putut adăuga: ${picate.slice(0, 3).join(", ")}${picate.length > 3 ? "…" : ""}. Merg JPG, PNG și WebP, de cel puțin 200 de pixeli lățime, nu prea înguste.`, { kind: "error", duration: 6500 });
+  if (erau.length) showToast(`${erau.length === 1 ? "Era deja aici" : "Erau deja aici"}: ${erau.slice(0, 3).map((t) => `„${t}”`).join(", ")}${erau.length > 3 ? "…" : ""}`, { duration: 5000 });
   if (!puse) return;
-  if (!picate.length) showToast(`${countNoun(puse, "imagine adăugată", "imagini adăugate")}. Scrie-le titlurile.`, { kind: "success" });
+  if (!picate.length) showToast(`${countNoun(puse, "imagine adăugată", "imagini adăugate")}.${faraTitlu ? " Scrie titlurile care lipsesc." : ""}`, { kind: "success" });
   const prima = root.querySelectorAll(".pi-titlu")[D.imagini.length - puse];
   prima?.scrollIntoView({ block: "center", behavior: "smooth" });
-  prima?.select();
+  if (faraTitlu) [...root.querySelectorAll(".pi-titlu")].find((t) => t.value === FARA_TITLU)?.select();
 }
 
 // ---------- schimbările ----------
