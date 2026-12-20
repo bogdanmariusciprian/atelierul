@@ -89,7 +89,7 @@
    Runda: bara de sus, bateria, fitilul, foaia
    --------------------------------------------------------- */
 .fls-bara { display: flex; align-items: center; gap: 0.8rem 1.2rem; margin-bottom: 1.4rem; scroll-margin-top: 1rem; }
-.fls-bara .tgame-back { margin: 0; color: var(--tus); }
+.fls-bara .tgame-back { margin: 0; color: var(--tus); white-space: nowrap; }
 .fls .joc-sunet { border: 3px solid var(--tus); color: var(--tus); background: #fff; box-shadow: 3px 3px 0 var(--tus); }
 .fls .joc-sunet:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--tus); }
 .fls .joc-sunet:focus-visible { outline: 3px solid #0b63ce; outline-offset: 3px; }
@@ -189,9 +189,13 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
 .fls-jos .tgame-verdict { margin-bottom: 0.3rem; font: 400 1.6rem/1.25 var(--litera); letter-spacing: 0.03em; }
 .fls-nota { font: 600 0.95rem/1.4 var(--font-sans, inherit); letter-spacing: 0; color: var(--color-text-muted); }
 .fls-explicatie { margin: 0; line-height: 1.65; }
-.fls-mers { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.8rem; margin-top: auto; padding-top: 1rem; }
-.fls-mers .tgame-btn { margin-left: auto; }
+.fls-mers { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 0.8rem; margin-top: auto; padding-top: 1rem; }
+/* Butonul se umple cât mai e până la întrebarea următoare. */
+.fls-inainte { position: relative; overflow: hidden; isolation: isolate; }
+.fls-inainte.se-umple::after { content: ""; position: absolute; inset: 0; z-index: -1; background: rgb(255 255 255 / 0.5); transform-origin: left; animation: fls-umple var(--cat) linear both; }
+@keyframes fls-umple { from { transform: scaleX(0); } }
 .fls .tgame-report { margin: 0; padding-inline: 0; opacity: 0.85; }
+.fls .fls-mers .tgame-report { margin-right: auto; }
 .fls-semnalat { cursor: default; }
 .fls-plus { color: var(--tus, #1a1033); font-family: "Bangers", "Arial Black", sans-serif; font-size: 1.8rem; }
 
@@ -273,6 +277,9 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
   .fls-card { padding: 1.7rem 1.05rem 1.1rem; border-radius: 22px; box-shadow: 6px 6px 0 var(--tus); }
   .fls-fel { font-size: 1.25rem; }
   .fls-taste .tgame-btn { flex: 1; }
+  .fls-mers .fls-inainte { flex: 1 0 auto; }
+  .fls-mers .tgame-btn { padding-inline: 1rem; white-space: nowrap; }
+  .fls-mers:has(.fls-stai:not([hidden])) .tgame-report { display: none; } /* apare după „Stai puțin” */
   .fls-litera { width: 2.5rem; }
   .fls-q { font-size: 1.12rem; }
   .fls-final { flex-direction: column; text-align: center; gap: 2rem; margin-top: 1.6rem; }
