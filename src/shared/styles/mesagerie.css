@@ -49,6 +49,9 @@
   clip-path: inset(0 0 100% 0 round 14px);
 }
 .msj.is-in { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 14px); }
+/* Închisă, fereastra chiar nu e pe pagină. Fără rândul acesta rămâne întinsă și nevăzută, iar
+   la „mișcare redusă”, unde n-o taie clip-path, înghite clicurile (pe telefon, pe tot ecranul). */
+.msj[hidden] { display: none; }
 .msj [hidden] { display: none !important; }
 .msj :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .msj svg { flex: none; }
