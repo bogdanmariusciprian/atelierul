@@ -63,6 +63,10 @@ export function revealGate() {
  * Never throws (any error is treated as "guest" → gated = fail-closed).
  */
 export async function enforceGate() {
+  // Modulele paginii au venit toate, iar poarta întreabă baza. Semnul e pentru plasa de la pornire
+  // (plasa-pornire.js): o eroare fără el înseamnă că pagina n-a pornit deloc.
+  document.documentElement.classList.add("gate-asked");
+
   // The coming-soon page is always allowed. It doesn't call this, but guard
   // against an accidental redirect loop just in case.
   if (location.pathname.startsWith(COMING_SOON_PATH)) return true;

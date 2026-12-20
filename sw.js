@@ -3,6 +3,8 @@
 //   • Online users ALWAYS get fresh content (no staleness after a deploy).
 //   • Successful same-origin GETs are cached as a copy.
 //   • Offline → serve from cache, falling back to the home shell.
+//   • Găzduirea dă 5xx ori 429 (de moment) → copia din cache, dacă există;
+//     altfel, răspunsul primit.
 //   • Cross-origin (Supabase, Google, esm.sh CDN) is left untouched so
 //     auth / data / ES-module loading never go through the cache.
 // =========================================================
@@ -23,6 +25,10 @@ self.addEventListener("activate", (e) => {
   );
 });
 
+/* Necazuri de moment ale găzduirii, nu ale fișierului: 5xx (căzută ori ocupată) și 429 (prea multe
+   cereri deodată, de pildă o clasă întreagă pe același internet). */
+const deMoment = (res) => res.status >= 500 || res.status === 429;
+
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
@@ -36,6 +42,8 @@ self.addEventListener("fetch", (e) => {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
         }
+        // Un singur modul lipsă lasă toată pagina albă: decât eroarea, mai bine copia de data trecută.
+        if (deMoment(res)) return caches.match(req).then((c) => c || res, () => res);
         return res;
       })
       .catch(() => caches.match(req).then((c) => c || caches.match("/")))

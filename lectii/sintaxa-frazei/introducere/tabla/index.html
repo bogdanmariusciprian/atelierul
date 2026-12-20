@@ -11,8 +11,8 @@
      `styles.css` sunt exact fișierele lui Marius.
 
      Singurele adăugiri sunt învelișul de mai jos: `noindex`, ascunderea până
-     se pronunță poarta de prelansare, și modulul care o cheamă. Niciun rând
-     din aplicație nu e atins.
+     se pronunță poarta de prelansare, plasa de la pornire și modulul care
+     cheamă poarta. Niciun rând din aplicație nu e atins.
 
      Fișierele stau AICI, lângă pagina lor, nu în `src/`. Restul site-ului e cod
      pe care îl scriem noi și îl tot schimbăm; ăsta e un întreg terminat, adus
@@ -21,6 +21,7 @@
      încărca într-o pagină obișnuită și i-ar strica așezarea.
      ========================================================= -->
 <style>html:not(.gate-ready) body { visibility: hidden; }</style>
+<script defer src="/src/shared/scripts/plasa-pornire.js"></script>
   <title>Sintaxa FRAZEI</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="styles.css" />

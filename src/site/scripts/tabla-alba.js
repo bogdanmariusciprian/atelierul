@@ -46,6 +46,10 @@ import { puntea } from "../../highschool/scripts/fisa-punte.js";
 import { cePunem } from "../../highschool/scripts/jurnal.js";
 import { cuAcelasiZar } from "../../highschool/scripts/zarul.js";
 
+/* Modulele au venit toate. Semnul, pus de obicei de poartă, îl așteaptă plasa de la
+   pornire (plasa-pornire.js); pagina asta n-are poartă, deci îl pune singură. */
+document.documentElement.classList.add("gate-ready");
+
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const CHEIE_UNDE = "tabla-alba:unde";

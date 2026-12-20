@@ -26,5 +26,8 @@
    renderChrome on each page) confirms an allowed team account and adds
    .gate-ready. Non-team visitors are redirected to /in-curand/ before this
    resolves, so the real site never flashes. Fail-closed: with JS disabled the
-   page stays blank. Remove this rule (and the gate) at public launch. */
+   page stays blank. Remove this rule (and the gate) at public launch.
+   Dacă un modul nu vine, pagina ar rămâne albă: de asta se ocupă
+   scripts/plasa-pornire.js, care ține și o copie a regulii, pentru când nu
+   vine tocmai foaia asta. */
 html:not(.gate-ready) body { visibility: hidden; }

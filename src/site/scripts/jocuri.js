@@ -110,9 +110,10 @@ async function ecranulCuJocuri(root, cat, profesor, acesta) {
     </div>`;
   root.querySelector("[data-cont]")?.addEventListener("click", intoarceAiciDupaConectare);
   // Recordul îl știe fișierul jocului (din cont ori din browser): vine imediat după.
+  // Dacă nu vine, lista rămâne fără record, iar fișierul se mai cere o dată când intri în joc.
   for (const k of chei) {
-    const { bilant } = await JOCURI[k].aduce();
-    const b = await bilant?.();
+    const joc = await JOCURI[k].aduce().catch(() => null);
+    const b = await joc?.bilant?.();
     const loc = acesta === bilet && root.querySelector(`[data-record="${k}"]`);
     if (loc && b) loc.innerHTML = `Recordul tău: <b>${b.record}</b> din 100${b.runde ? ` · ${countNoun(b.runde, "rundă", "runde")}` : ""}`;
   }

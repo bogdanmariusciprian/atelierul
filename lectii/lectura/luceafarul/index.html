@@ -309,7 +309,7 @@
 <!-- =========================================================
      ÎNVELIȘUL SITE-ULUI. Pagina de mai jos e a lui Marius, adusă întreagă din
      `Diverse/Luceafărul` și NEATINSĂ: nici o strofă, nici o culoare, nici un
-     rând de cod din al lui. Aici se adaugă doar cele trei lucruri fără de care
+     rând de cod din al lui. Aici se adaugă doar cele patru lucruri fără de care
      n-ar putea sta pe site:
 
        1. ascunderea până când poarta de prelansare se pronunță (fără ea,
@@ -317,7 +317,9 @@
        2. săgeata de întoarcere, singurul semn al site-ului pe pagină, cerut
           anume așa: „fără titlul paginii, fără navul paginii; pui doar o
           săgeată discretă «Către site»";
-       3. modulul care cheamă poarta, la coadă.
+       3. modulul care cheamă poarta, la coadă;
+       4. plasa de la pornire: dacă modulul acela nu vine (o eroare de moment a
+          găzduirii), pagina nu rămâne albă.
 
      Săgeata își ia culorile din variabilele PAGINII (`--surface`, `--line`,
      `--muted`), nu din ale site-ului: așa merge și pe tema deschisă, și pe cea
@@ -326,6 +328,7 @@
 <style>
   html:not(.gate-ready) body { visibility: hidden; }
 </style>
+<script defer src="/src/shared/scripts/plasa-pornire.js"></script>
 </head>
 <body>
 <div class="foaie">

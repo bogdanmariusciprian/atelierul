@@ -100,15 +100,34 @@ function jocDinHash() {
 }
 let jocuri = null; // jocuri.js, odată adus
 
-async function intraLaJocuri(unde) {
+async function intraLaJocuri(unde, aDoua = false) {
   const intrebarile = unde.endsWith("-intrebari") && adminMode; // tabelul profesorului: pagină deschisă la culoare
   leaveAdminMode();
   const eraJoc = document.body.classList.contains("tgame-active");
   document.body.classList.toggle("tgame-active", !intrebarile);
   stopFloat?.(); stopFloat = null;
   if (!eraJoc) window.scrollTo({ top: 0 }); // din mijlocul paginii clasei, ecranul nou începe de sus
-  jocuri ||= await import("./jocuri.js");
-  if (jocDinHash() === unde) jocuri.arataJocurile(root, cat, unde, { profesor: adminMode });
+  try {
+    jocuri ||= await import("./jocuri.js");
+    if (jocDinHash() === unde) await jocuri.arataJocurile(root, cat, unde, { profesor: adminMode });
+  } catch (e) {
+    /* Fișierele jocurilor se cer abia aici, cu pagina deja deschisă: o eroare de moment a găzduirii
+       ar lăsa mijlocul ei gol. Se mai cer o dată, după o clipă; apoi o spunem. */
+    if (!/module/i.test(e?.message)) throw e; // altă greșeală, nu un fișier care n-a venit
+    if (!aDoua) await new Promise((gata) => setTimeout(gata, 1200));
+    if (jocDinHash() !== unde) return; // ai plecat între timp
+    return aDoua ? nAuVenitJocurile(unde) : intraLaJocuri(unde, true);
+  }
+}
+
+function nAuVenitJocurile(unde) {
+  root.className = "jcr-wrap";
+  root.innerHTML = `<div class="jcr"><header class="jcr__cap" role="alert">
+      <h1 class="jcr__titlu">${unde === "jocuri" ? "Jocurile nu s-au încărcat" : "Jocul nu s-a încărcat"}</h1>
+      <p class="jcr__sub">De obicei e un necaz de câteva clipe. Mai încearcă o dată, iar dacă se repetă, verifică și internetul.</p>
+      <button type="button" class="tgame-btn tgame-btn--primary">Reîncarcă pagina</button>
+    </header></div>`;
+  root.querySelector("button").addEventListener("click", () => location.reload());
 }
 
 function route() {
