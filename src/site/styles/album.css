@@ -131,6 +131,7 @@ body[data-lume="flash"] .alb :is(.alb-cum, .alb-colectia) { box-shadow: 0 0 0 3p
 .alb :is(.alb-cum, .alb-colectia) > p { margin: 0 0 0.7rem; font-size: 0.92rem; line-height: 1.55; color: var(--alb-sters); }
 .alb-colectia > p { margin: 0.7rem 0 0 !important; }
 .alb-cum ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+.alb .alb-cum > p.alb-cum__timp { margin: 0.8rem 0 0; text-align: justify; hyphens: auto; }
 .alb-cum li { display: grid; grid-template-columns: 6.2rem repeat(3, 1fr); align-items: center; gap: 0.4rem; font-size: 0.84rem; font-weight: 700; }
 .alb-cum li > a { font: 900 0.95rem/1.2 var(--litera); }
 .alb-cum li > span { display: grid; justify-items: center; gap: 0.1rem; text-align: center; white-space: nowrap; }

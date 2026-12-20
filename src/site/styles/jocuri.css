@@ -254,6 +254,25 @@ body.tcat-page.tgame-active[data-lume]:not(.tg-mode) .page-crumbs { font-weight:
 /* Scânteile și cioburile (joc-simt.js) zboară peste pagină. */
 .joc-strat { position: fixed; inset: 0; z-index: 900; overflow: hidden; pointer-events: none; }
 .joc-strat > i { position: absolute; display: block; }
+/* Timpul rămas, care curge în puncte: stele la FlashGame, picături de neon la VerbGame. */
+.joc-strat:is(.joc-strat--flash, .joc-strat--verb) > i { left: 0; top: 0; }
+.joc-strat--flash > i { clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.joc-strat--verb > i { border-radius: 50%; box-shadow: 0 0 10px 3px currentColor; }
+
+/* ---------------------------------------------------------
+   Rezervorul (joc-rezervor.js): vasul și două rânduri lângă el. Fiecare joc îl îmbracă în culorile lui.
+   --------------------------------------------------------- */
+.joc-rez { display: flex; align-items: center; gap: 0.85rem; margin: 1rem 0 0; text-align: left; }
+.joc-rez__vas { flex: none; width: 3.5rem; height: auto; overflow: visible; }
+.joc-rez__vas .nivel { transform: translateY(calc((1 - var(--n, 0)) * var(--inalt))); }
+.joc-rez__nume { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.6rem; margin: 0; }
+.joc-rez__nume span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.joc-rez__jos { margin: 0.2rem 0 0; font-size: 0.9rem; line-height: 1.5; text-align: justify; hyphens: auto; }
+.joc-rez .licar { transform-box: fill-box; transform-origin: center; animation: joc-licar 1.7s ease-in-out calc(var(--i) * -0.29s) infinite; }
+@keyframes joc-licar { 50% { opacity: 0.3; transform: scale(0.6) rotate(25deg); } }
+.joc-rez.e-plin .joc-rez__vas { animation: joc-plin 0.95s ease-out; }
+@keyframes joc-plin { 18% { transform: scale(1.14) rotate(-4deg); filter: brightness(1.8) drop-shadow(0 0 16px #fff3a1); } 40% { transform: scale(1.06) rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .joc-rez *, .joc-rez { animation: none !important; } }
 
 /* ---------------------------------------------------------
    „Semnalează o greșeală”, la toate jocurile

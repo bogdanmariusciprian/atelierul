@@ -38,14 +38,15 @@ export async function aduRunda(domeniu = null, vazute = [], ceas = 0) {
 
 /** Serverul hotărăște și abia acum spune răspunsul. `raspuns`: numărul variantei
  *  (0–3) ori cuvântul scris; gol = timpul a trecut. `runda`: cea din cont, dacă se
- *  salvează. null = n-a mers.
+ *  salvează; `ms`: cât a stat întrebarea pe ecran. null = n-a mers.
  *  `trimis` e răspunsul scris în cont: altul decât `raspuns` numai când primul a
- *  ajuns, dar verdictul lui s-a pierdut pe drum. `final` vine după ultima întrebare:
- *  { punctaj, corecte, bonus, record }, cu recordul de dinainte, socotit cu bonus. */
-export async function verificaRaspuns(id, raspuns, runda = null) {
+ *  ajuns, dar verdictul lui s-a pierdut pe drum. `viteza`: punctele pentru timpul rămas, cum le-a
+ *  socotit serverul; null fără cont. `final` vine după ultima întrebare: { punctaj, corecte, bonus,
+ *  viteza, rezervor, record }, cu recordul de dinainte, socotit cu tot cu bonus și viteză. */
+export async function verificaRaspuns(id, raspuns, runda = null, ms = 0) {
   const p = { p_id: id, p_raspuns: String(raspuns ?? "") };
   let { data, error } = runda
-    ? await supabase.rpc("flash_raspunde", { ...p, p_runda: runda })
+    ? await supabase.rpc("flash_da", { ...p, p_runda: runda, p_cu: { ms } })
     : await supabase.rpc("flash_raspuns", p);
   // A ieșit din cont între timp (din altă filă): runda merge mai departe, nesalvată.
   if (runda && error?.code === "42501") ({ data, error } = await supabase.rpc("flash_raspuns", p));
@@ -54,7 +55,7 @@ export async function verificaRaspuns(id, raspuns, runda = null) {
   return {
     bun: !!data.bun, varianta: data.varianta ?? null,
     raspuns: data.raspuns || "", explicatie: data.explicatie || "",
-    salvat: !!data.salvat, trimis: data.salvat ? data.r ?? "" : p.p_raspuns, final: data.final || null,
+    salvat: !!data.salvat, viteza: data.salvat ? data.z || 0 : null, trimis: data.salvat ? data.r ?? "" : p.p_raspuns, final: data.final || null,
   };
 }
 

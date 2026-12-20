@@ -132,13 +132,14 @@ export function urcaCifra(el, pana, { dela = 0, cat = 900, laPas } = {}) {
 }
 
 /** ALBUMUL cu piese se deschide din orice joc. Jocul pune cutia goală ALBUM unde vrea butonul, iar pe
- *  ecranul de la sfârșitul unei runde perfecte și RASPLATA; după ce s-a desenat ecranul, cheamă
- *  arataAlbumul. `perfecta`: { cate piese aduce, salvata în cont? }, ori null. Restul: album-buton.js. */
+ *  ecranul de la sfârșitul unei runde care aduce piese și RASPLATA; după ce s-a desenat ecranul, cheamă
+ *  arataAlbumul. `aduse`: { cate piese pentru runda fără greșeală, pline: câte din rezervor, vas: cum îi
+ *  zice, asteapta: până se umple, salvata în cont? }, ori null. Restul: album-buton.js. */
 export const ALBUM = `<div class="joc-album" data-album hidden></div>`;
 export const RASPLATA = `<div data-rasplata></div>`;
-export function arataAlbumul(root, perfecta = null) {
+export function arataAlbumul(root, aduse = null) {
   const loc = root.querySelector("[data-album]"), rand = root.querySelector("[data-rasplata]");
-  import("./album-buton.js").then((m) => { if (loc) m.puneButonul(loc); if (rand && perfecta) m.dupaRunda(rand, perfecta); }).catch((e) => console.warn("albumul:", e.message));
+  import("./album-buton.js").then((m) => { if (loc) m.puneButonul(loc); if (rand && aduse) m.dupaRunda(rand, aduse); }).catch((e) => console.warn("albumul:", e.message));
 }
 
 /** Fereastra „Ce nu e în regulă?”. `trimite(motiv)` întoarce dacă a mers; `gata` se

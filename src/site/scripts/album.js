@@ -251,7 +251,8 @@ function cumHtml() {
   const rand = (joc, ...x) => `<li><a href="#${joc.toLowerCase()}">${joc}</a>${x.map((t, i) => `<span>${t}${n(i + 1)}</span>`).join("")}</li>`;
   const randuri = [rand("VerbGame", "Ușor", "Mediu", "Greu"), rand("FlashGame", "Fără ceas", "45 s", "25 s")];
   if (document.body.dataset.lume === "flash") randuri.reverse();
-  return `<section class="alb-cum"><h3>Cum primești piese</h3><p>Fă o rundă fără nicio greșeală. Cu cât e mai grea, cu atât primești mai multe.</p><ul>${randuri.join("")}</ul></section>`;
+  return `<section class="alb-cum"><h3>Cum primești piese</h3><p>Fă o rundă fără nicio greșeală. Cu cât e mai grea, cu atât primești mai multe.</p><ul>${randuri.join("")}</ul>
+    <p class="alb-cum__timp">Și timpul rămas la răspunsurile bune se strânge: în borcanul cu scântei la FlashGame, în rezervorul navei la VerbGame. Plin, aduce o piesă, chiar dacă ai și greșeli.</p></section>`;
 }
 
 /* Imaginile terminate, cu titlul lor, și ramele goale ale celor care urmează. La profesor, toate, de ales. */

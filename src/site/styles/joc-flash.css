@@ -106,6 +106,10 @@
 .fls-puncte { white-space: nowrap; font-weight: 700; }
 .fls-puncte b { display: inline-block; min-width: 1.9ch; padding: 0 0.35rem; text-align: center; border: 3px solid var(--tus); border-radius: 12px; background: #fff; box-shadow: 3px 3px 0 var(--tus); font: 400 1.7rem/1.35 var(--litera); }
 
+.fls-puncte em.sc { display: inline-flex; align-items: center; gap: 0.1rem; background: #7fe3ff; }
+.fls-puncte em.sc svg { width: 1rem; fill: #fff; stroke: var(--tus); stroke-width: 2.5; stroke-linejoin: round; overflow: visible; }
+.fls-puncte em.sc.is-gol { visibility: hidden; }
+.fls-puncte em.sc.vine { animation: fls-trosc 0.42s cubic-bezier(0.2, 1.6, 0.4, 1); }
 .fls-puncte em { display: inline-block; margin-left: 0.5rem; padding: 0 0.4rem; border: 3px solid var(--tus); border-radius: 12px; color: var(--tus); background: #ffc21a; box-shadow: 3px 3px 0 var(--tus); font: 400 1.35rem/1.4 var(--litera); }
 
 .fls-masa { display: grid; grid-template-columns: 5.4rem minmax(0, 1fr); gap: 1.7rem; align-items: stretch; }
@@ -140,6 +144,7 @@
 .fls-ceas.is-putin i { background: #e01146; }
 .fls-ceas.is-oprit { opacity: 0.4; }
 .fls-ceas.is-oprit::after { display: none; }
+.fls-ceas.e-golit i { transform: scaleX(0) !important; transition: transform 0.5s ease-in; } /* ce a rămas s-a făcut scântei */
 
 .fls-card { position: relative; display: flex; flex-direction: column; padding: 2rem 1.7rem 1.3rem; background: #fffdf3; border: 4px solid var(--tus); border-radius: 28px; box-shadow: 9px 9px 0 var(--tus); }
 /* Foaia și mascota (joc-mascota.css): pe ecran lat stă în picioare, lângă foaie, și rămâne la vedere
@@ -235,6 +240,8 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
 .fls-jos { flex: 1; min-height: 8.8rem; margin-top: 1.3rem; display: flex; flex-direction: column; }
 .fls-indemn { margin: 0; font-weight: 600; color: var(--color-text-muted); }
 .fls-jos .tgame-verdict { margin-bottom: 0.3rem; font: 400 1.6rem/1.25 var(--litera); letter-spacing: 0.03em; }
+.fls-scantei { display: inline-flex; align-items: center; gap: 0.2rem; margin-left: 0.3rem; padding: 0 0.5rem; border: 2.5px solid var(--tus); border-radius: 9px; vertical-align: 0.15em; color: var(--tus); background: #7fe3ff; font: 400 1.05rem/1.45 var(--litera); letter-spacing: 0.03em; }
+.fls-scantei svg { width: 0.95rem; fill: #fff; stroke: var(--tus); stroke-width: 2.5; stroke-linejoin: round; overflow: visible; }
 .fls-nota { font: 600 0.95rem/1.4 var(--font-body); letter-spacing: 0; color: var(--color-text-muted); }
 .fls-explicatie { margin: 0; line-height: 1.65; text-align: justify; hyphens: auto; }
 .fls-mers { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 0.8rem; margin-top: auto; padding-top: 1rem; }
@@ -265,6 +272,20 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
 .fls-scor__n { font: 400 4.6rem/1 var(--litera); }
 .fls-scor span { font-weight: 700; }
 .fls-scor__bonus { position: absolute; right: -1.6rem; top: -0.4rem; padding: 0 0.7rem; border: 4px solid var(--tus); border-radius: 16px; color: var(--tus); background: #ffc21a; box-shadow: 4px 4px 0 var(--tus); transform: rotate(9deg); font: 400 2.2rem/1.25 var(--litera); animation: fls-trosc 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) 0.9s both; }
+.fls-scor__scantei { position: absolute; right: -2.2rem; bottom: 0.6rem; display: flex; align-items: center; gap: 0.15rem; padding: 0 0.6rem; border: 4px solid var(--tus); border-radius: 16px; color: var(--tus); background: #7fe3ff; box-shadow: 4px 4px 0 var(--tus); transform: rotate(-7deg); font: 400 1.9rem/1.25 var(--litera); animation: fls-trosc 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) 0.75s both; }
+.fls-scor__scantei svg { width: 1.35rem; fill: #fff; stroke: var(--tus); stroke-width: 2.5; stroke-linejoin: round; overflow: visible; }
+/* Borcanul cu scântei (joc-rezervor.js) */
+.fls .joc-rez .sticla { fill: #e6f6ff; }
+.fls .joc-rez .plinul { fill: #ffe34d; }
+.fls .joc-rez .licar { fill: #fff; stroke: var(--tus); stroke-width: 1.3; stroke-linejoin: round; }
+.fls .joc-rez .contur { fill: none; stroke: var(--tus); stroke-width: 4; stroke-linejoin: round; }
+.fls .joc-rez .luciu { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; }
+.fls .joc-rez .semne { stroke: var(--tus); stroke-width: 3; stroke-linecap: round; }
+.fls .joc-rez .capac { fill: #ff5a94; stroke: var(--tus); stroke-width: 4; }
+.fls .joc-rez__nume b { font: 400 1.3rem/1.25 var(--litera); letter-spacing: 0.03em; }
+.fls .joc-rez__nume span { padding: 0 0.45rem; border: 2.5px solid var(--tus); border-radius: 9px; background: #fff; font-weight: 800; }
+.fls .joc-rez__jos { font-weight: 600; }
+.fls-gata .joc-rez { max-width: 36rem; padding: 0.7rem 1.1rem 0.7rem 0.8rem; border: 4px solid var(--tus); border-radius: 18px; background: #fffdf3; box-shadow: 5px 5px 0 var(--tus); }
 .fls-gata .fls-titlu { font-size: clamp(1.9rem, 4.4vw, 2.9rem); }
 .fls-recordnou { padding: 0 0.5rem; border: 3px solid var(--tus); border-radius: 10px; background: #ff5a94; font: 400 1.25rem/1.4 var(--litera); letter-spacing: 0.03em; }
 .fls-final__acte { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 1.1rem; }
@@ -337,6 +358,10 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
   .fls-fel { left: 0.9rem; font-size: 1.25rem; }
   .fls-special { right: 0.9rem; top: -1.3rem; padding-inline: 0.6rem; font-size: 1.15rem; }
   .fls-puncte em { margin-left: 0.3rem; font-size: 1.1rem; }
+  .fls-puncte em.sc svg { width: 0.8rem; }
+  .fls-puncte { font-size: 0; } /* numai cifrele: „Punctaj” nu mai încape */
+  .fls-scor__scantei { right: -1.6rem; font-size: 1.6rem; }
+  .fls-gata .joc-rez { margin-inline: auto; }
   .fls-taste .tgame-btn { flex: 1; }
   .fls-mers .fls-inainte { flex: 1 0 auto; }
   .fls-mers .tgame-btn { padding-inline: 1rem; white-space: nowrap; }

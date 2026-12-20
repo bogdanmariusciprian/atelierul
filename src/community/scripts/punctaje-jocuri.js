@@ -1,5 +1,5 @@
 // =========================================================
-// PUNCTAJELE LA JOCURI, rundă cu rundă (jocuri_runde, migrările 0143 și 0145).
+// PUNCTAJELE LA JOCURI, rundă cu rundă (jocuri_runde, migrările 0143, 0145 și 0154).
 //
 // Același ecran în trei locuri din Comunitate, după ale cui runde le arată:
 //   • Spațiul meu → Jocuri: rundele elevului conectat;
@@ -62,6 +62,7 @@ const COLOANE = [
   { key: "durata", cap: "Durata", prima: 1, desc: "de la prima întrebare la ultimul răspuns", v: (r) => r.durata },
   { key: "corecte", cap: "Corecte", prima: -1, v: (r) => r.corecte },
   { key: "puncte", cap: "Puncte", prima: -1, desc: "numai la VerbGame: după nivel, câte corecte la rând și câte vieți rămase", v: (r) => r.puncte },
+  { key: "viteza", cap: "Viteză", prima: -1, desc: "puncte pentru timpul rămas la răspunsurile bune (la FlashGame, scântei); la VerbGame sunt cuprinse și în Puncte", v: (r) => r.viteza },
   { key: "punctaj", cap: "Punctaj", fixa: true, prima: -1, desc: "din 100: cât la sută din rundă a fost corect; cu plus, bonusul de la întrebările speciale din FlashGame", v: (r) => r.punctaj + r.bonus },
   { key: "vezi", cap: "Runda", fixa: true },
 ];
@@ -222,7 +223,8 @@ function cifreHtml(lista) {
     [n, n === 1 ? "rundă terminată" : "runde terminate"],
     cine === TOTI ? [elevi, elevi === 1 ? "elev" : "elevi"] : null,
     [medie, "media, din 100"],
-    cine === TOTI ? null : [n ? Math.max(...lista.map((r) => (puncte ? r.puncte : r.punctaj + r.bonus))) : "—", puncte ? "recordul, în puncte" : cuBonus ? "recordul, cu bonus" : "recordul, din 100"],
+    cine === TOTI ? null : [n ? Math.max(...lista.map((r) => (puncte ? r.puncte : r.punctaj + r.bonus + (r.joc === "flashgame" ? r.viteza : 0)))) : "—",
+      puncte ? "recordul, în puncte" : cuBonus || lista.some((r) => r.viteza) ? "recordul, cu bonus și scântei" : "recordul, din 100"],
     // Pe ale lui, elevul ajunge de aici la albumul cu piese.
     puzzle?.piese ? [puzzle.piese, pieseHtml()] : null,
   ].filter(Boolean);
@@ -272,6 +274,7 @@ function celula(key, r, capDeRand) {
     durata: () => durata(r.durata),
     corecte: () => `${r.corecte} din ${r.total}`,
     puncte: () => r.puncte ?? "—",
+    viteza: () => (r.viteza ? `+${r.viteza}` : "—"),
     punctaj: () => `<b>${r.punctaj}</b>${r.bonus ? `<small>+${r.bonus} bonus</small>` : ""}`,
     vezi: () => `<button type="button" class="btn-mini" data-pj="vezi" data-v="${r.id}">Vezi</button>`,
   }[key]();
@@ -312,7 +315,7 @@ async function arataRunda(r) {
   dlg.className = "pj-dlg";
   const numele = eu ? "" : persoana(r.elev)?.nume || "", verbe = r.joc === "verbgame";
   dlg.innerHTML = `<header class="pj-dlg__cap">
-      <div><h2>${numele ? `${esc(numele)}: ` : ""}${verbe ? `${countNoun(r.puncte, "punct", "puncte")}, ` : ""}${r.punctaj} din 100${r.bonus ? ` și ${r.bonus} bonus` : ""}</h2>
+      <div><h2>${numele ? `${esc(numele)}: ` : ""}${verbe ? `${countNoun(r.puncte, "punct", "puncte")}, ` : ""}${r.punctaj} din 100${r.bonus ? `, ${r.bonus} bonus` : ""}${r.viteza ? `, ${verbe ? `${r.viteza} din viteză` : countNoun(r.viteza, "scânteie", "scântei")}` : ""}</h2>
         <p>${[numeJoc(r), numeNivel(r), numeTema(cheiaTemei(r)), dataLunga(r.cand), durata(r.durata),
           verbe ? (r.vieti ? countNoun(r.vieti, "viață rămasă", "vieți rămase") : "fără vieți la sfârșit") : ""].filter(Boolean).map(esc).join(" · ")}</p></div>
       <button type="button" class="pj-dlg__x" data-inchide aria-label="Închide">×</button>
@@ -350,8 +353,12 @@ function intrebareHtml(q) {
       ${completare ? "" : `<p>${q.tip === "intrus" ? "Intrusul" : "Corect"}: <b>${text(q.raspuns)}</b></p>`}
       ${q.bun ? "" : `<p class="pj-q__ales">${q.ales ? `${facut}: ${text(q.ales)}` : `N-${eu ? "ai" : "a"} răspuns la timp.`}</p>`}
       ${q.explicatie ? `<p class="pj-q__de-ce">${text(q.explicatie)}</p>` : ""}
+      ${timpHtml(q, "scântei")}
     </li>`;
 }
+
+/* Cât a durat răspunsul și ce a adus timpul rămas. */
+const timpHtml = (q, ce) => (q.ms == null ? "" : `<p class="pj-q__timp">Răspuns în ${(q.ms / 1000).toLocaleString("ro-RO", { maximumFractionDigits: 1 })} s${q.z ? `: +${q.z} ${ce}` : ""}</p>`);
 
 /* Un verb din VerbGame: forma, numele ei și, dacă a greșit, ce a ales. La verbul de aur
    se alegea forma, la celelalte numele. */
@@ -363,6 +370,7 @@ function verbHtml(q) {
   return `<li class="pj-q ${q.bun ? "ok" : "no"}">
       <p>${pron ? `${pron} ` : ""}<b>${esc(verb)}</b>${q.aur ? ` <span title="Verbul de aur: se dădea numele și se alegea forma">★</span>` : ""} · ${esc(numeleFormei(q.cod))}</p>
       ${q.bun ? "" : `<p class="pj-q__ales">${ales}</p><p class="pj-q__de-ce">${esc(TIMPURI[timpul(q.cod)].regula)}</p>`}
+      ${timpHtml(q, "viteză")}
     </li>`;
 }
 

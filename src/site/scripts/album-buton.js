@@ -1,5 +1,6 @@
 // =========================================================
-// BUTONUL ALBUMULUI din ecranele jocurilor și ce se întâmplă după o rundă fără greșeală.
+// BUTONUL ALBUMULUI din ecranele jocurilor și ce se întâmplă după o rundă care aduce piese: fiindcă a fost
+// fără greșeală, fiindcă s-a umplut rezervorul (joc-rezervor.js) ori din amândouă.
 //
 // Pe buton, imaginea la care lucrează elevul, în mic: luminate, locurile pieselor câștigate. Fereastra
 // (album.js, cu desenul 3D cu tot) se aduce abia când o deschide cineva.
@@ -42,13 +43,15 @@ export async function puneButonul(loc) {
   return arata();
 }
 
-/** După o rundă perfectă: rândul de pe ecranul de la sfârșit și, pentru elev, albumul, în care piesele cad
- *  singure. `loc`: cutia goală; `cate`: câte piese aduce runda; `salvata`: a intrat în cont? */
-export async function dupaRunda(loc, { cate, salvata }) {
+/** După o rundă cu piese: rândul de pe ecranul de la sfârșit și, pentru elev, albumul, în care piesele cad
+ *  singure. `loc`: cutia goală; `cate`: câte aduce runda fără greșeală; `pline`: câte, rezervorul; `vas`:
+ *  cum îi zice; `asteapta`: se împlinește când s-a văzut umplându-se; `salvata`: a intrat în cont? */
+export async function dupaRunda(loc, { cate, pline = 0, vas = "rezervorul", asteapta, salvata }) {
   const main = loc.closest("main"), dela = performance.now();
   const scrie = (html) => { if (loc.isConnected) { loc.className = "alb-rand"; loc.innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 10h6.2a3.6 3.6 0 1 1 6.6 0H24v6.2a3.6 3.6 0 1 1 0 6.6V29H5z"/></svg><p>${html}</p>`; } };
   const buton = loc.parentElement.querySelector("[data-album]"), reia = () => buton?.dispatchEvent(new Event("album:nou"));
   if (!eElev()) {
+    if (!cate) return;
     const piese = `${cateva(cate)} pentru album`;
     scrie(isAdmin() ? `Fără nicio greșeală: un elev ar fi primit acum ${piese}. <button type="button">Arată-mi</button>`
       : `Fără nicio greșeală! Cu un cont, primeai acum ${piese}. <a href="/comunitate/login/">Intră în cont</a> <button type="button">Vezi cum e</button>`);
@@ -57,11 +60,13 @@ export async function dupaRunda(loc, { cate, salvata }) {
     return;
   }
   if (!salvata) return;
-  const a = await albumul(), noi = deVazut(a);
-  if (!a) return scrie(`Fără nicio greșeală! Ai primit piese: te așteaptă în album.`);
+  const a = await albumul(), noi = deVazut(a), Vas = vas[0].toUpperCase() + vas.slice(1);
+  const pentruCe = cate && pline ? `Fără nicio greșeală și cu ${vas} plin` : cate ? "Fără nicio greșeală" : `${Vas} s-a umplut`;
+  if (pline) await asteapta; // întâi se vede umplându-se
+  if (!a) return scrie(`${pentruCe}! Ai primit piese: te așteaptă în album.`);
   if (!a.total) return;
-  if (!noi) return scrie("Fără nicio greșeală! Ai deja toate imaginile din album.");
-  scrie(`Fără nicio greșeală: ai primit ${cateva(cate)} pentru album.`);
+  if (!noi) return scrie(`${pentruCe}! Ai deja toate imaginile din album.`);
+  scrie(`${pentruCe}: ai primit ${cateva(cate + pline)} pentru album.`);
   // Întâi se văd punctajul și bucuria mascotei; albumul vine după ele.
   await somn(Math.max(0, 2700 - (performance.now() - dela)));
   if (loc.isConnected && !document.querySelector("dialog[open]")) deschide({ main, dupaRunda: true, date: a, laInchidere: reia });

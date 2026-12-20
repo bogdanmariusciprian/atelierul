@@ -86,6 +86,7 @@
   font: italic 900 1rem/1 var(--litera); color: var(--vrb-c); border: 2px solid var(--vrb-c); box-shadow: 0 0 12px -3px var(--vrb-c), inset 0 0 10px -4px var(--vrb-c);
 }
 .vrb-cum .vrb-cum__piesa::before { content: "🧩" / ""; font-size: 0.95rem; }
+.vrb-cum .vrb-cum__timp::before { content: "⚡" / ""; font-size: 0.95rem; color: #5cf2ff; }
 .vrb-cum .vrb-cum__aur::before { content: "★" / ""; color: var(--vrb-aur); border-color: var(--vrb-aur); box-shadow: 0 0 12px -3px var(--vrb-aur), inset 0 0 10px -4px var(--vrb-aur); }
 
 .vrb-proba { padding: 1.1rem; border-radius: 26px; background: var(--color-surface); border: 1.5px solid var(--color-border); }
@@ -289,6 +290,7 @@
 .vrb-total { position: relative; }
 .vrb-total .vrb-mascota { right: -2rem; top: -5.6rem; width: var(--msc); --msc: 9.6rem; aspect-ratio: 240 / 262; }
 .vrb-total .msc-balon { left: auto; right: 80%; border-radius: 16px 16px 4px; }
+.vrb-plus--timp { color: #5cf2ff !important; text-shadow: 0 0 16px #5cf2ff !important; font-size: 1.35rem !important; }
 .vrb-plus { color: #ffe27a; font: italic 900 1.7rem/1 "Exo 2", "Segoe UI", sans-serif; text-shadow: 0 0 16px #ff8a5c; }
 
 /* ---------------------------------------------------------
@@ -356,6 +358,25 @@
 .vrb-verdict .tgame-verdict em { margin-right: 0.3rem; font-style: normal; font-size: 1rem; color: var(--color-text); }
 .vrb-verdict .tgame-verdict span { font-size: 0.9rem; font-weight: 700; color: var(--color-text-muted); }
 .vrb-verdict .tgame-verdict .vrb-viata { color: #ffa3b8; }
+.vrb-verdict .tgame-verdict .vrb-timp { padding: 0.05rem 0.5rem; border-radius: 999px; color: #06283a; background: #5cf2ff; box-shadow: 0 0 14px -2px #5cf2ff; white-space: nowrap; }
+.vrb-ceas.e-golit i { transform: scaleX(0) !important; transition: transform 0.45s ease-in; } /* ce a rămas s-a făcut puncte */
+/* Rezervorul navei (joc-rezervor.js) */
+.vrb .joc-rez .sticla { fill: rgb(20 4 47 / 0.8); }
+.vrb .joc-rez .plinul { animation: vrb-val 2.2s linear infinite; }
+@keyframes vrb-val { to { transform: translateX(40px); } }
+.vrb .joc-rez .licar { fill: rgb(255 255 255 / 0.7); }
+.vrb .joc-rez .contur { fill: none; stroke: var(--vrb-c); stroke-width: 3; filter: drop-shadow(0 0 4px var(--vrb-c)); }
+.vrb .joc-rez .luciu { fill: none; stroke: rgb(255 255 255 / 0.55); stroke-width: 3; stroke-linecap: round; }
+.vrb .joc-rez .semne { stroke: var(--vrb-c); stroke-width: 2; opacity: 0.75; }
+.vrb .joc-rez .talpi { fill: none; stroke: var(--vrb-c); stroke-width: 3; stroke-linecap: round; }
+.vrb .joc-rez__nume b { color: var(--color-text); }
+.vrb .joc-rez__nume span, .vrb .joc-rez__nume span b { font-weight: 800; color: var(--vrb-aur); }
+.vrb .joc-rez__jos { color: var(--color-text-muted); }
+.vrb-record .joc-rez { margin: 0 auto 0 0; gap: 0.55rem; }
+.vrb-record .joc-rez__vas { width: 2.3rem; }
+.vrb-record .joc-rez__jos { margin: 0; font-size: 0.82rem; }
+.vrb-gata .joc-rez { max-width: 30rem; margin: 1rem 0 0; padding: 0.7rem 1rem 0.7rem 0.8rem; border-radius: 18px; background: #2a0d63; box-shadow: inset 0 0 0 1.5px var(--color-border); }
+.vrb-socoteala .e-timp dd:last-child { color: #5cf2ff; }
 .vrb-indemn { color: var(--color-text-muted); text-align: center; }
 @media (hover: none) { .vrb-taste { display: none; } }
 .vrb-ales { color: var(--tc-no); }

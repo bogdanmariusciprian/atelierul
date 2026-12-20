@@ -1,5 +1,5 @@
 // =========================================================
-// Punctajele la jocuri, din contul elevului (tabelul jocuri_runde, migrările 0143, 0145).
+// Punctajele la jocuri, din contul elevului (tabelul jocuri_runde, migrările 0143, 0145, 0154).
 //
 // Aici doar se CITESC. De scris, le scrie serverul, pe măsură ce elevul răspunde
 // (flash-repo.js, verb-repo.js): pagina nu trimite niciodată un punctaj. Baza îi dă
@@ -7,6 +7,8 @@
 //
 // PUNCTAJUL e la orice joc din 100: cât la sută din rundă a fost corect. PUNCTELE sunt
 // numai la VerbGame (nivel, șir, vieți), iar BONUSUL, numai la FlashGame (întrebările speciale, 0151).
+// VITEZA e la amândouă: puncte pentru timpul rămas la răspunsurile bune (0154). Ele umplu și REZERVORUL,
+// care aduce o piesă pentru album.
 // =========================================================
 import { supabase } from "./supabase-client.js";
 import { TEME_VERB } from "./verb-coduri.js";
@@ -32,9 +34,9 @@ export const JOCURI_SALVATE = {
   verbgame: { nume: "VerbGame", teme: TEME_VERB, toate: "Toate modurile" },
 };
 
-/** Ce am eu la fiecare joc: { flashgame: { runde, medie, record, recorduri, puncte } }.
- *  `recorduri` e pe teme („toate” = din toate), cu tot cu bonus; `puncte`, numai la VerbGame: cele
- *  mai multe, pe niveluri. null = n-a mers. */
+/** Ce am eu la fiecare joc: { flashgame: { runde, medie, record, recorduri, puncte, rezervor } }.
+ *  `recorduri` e pe teme („toate” = din toate), cu tot cu bonus și viteză; `puncte`, numai la VerbGame: cele
+ *  mai multe, pe niveluri; `rezervor`: { are, din }. null = n-a mers. */
 export async function jocurileMele() {
   const { data, error } = await supabase.rpc("jocurile_mele");
   if (error) { console.warn("jocurileMele:", error.message); return null; }
@@ -48,14 +50,14 @@ export async function aduRundele(elev = null) {
   const toate = [];
   for (let de = 0; ; de += 1000) {
     let q = supabase.from("jocuri_runde")
-      .select("id, user_id, joc, tema, ceas, total, corecte, punctaj, bonus, inceputa, terminata, nivel, puncte, vieti")
+      .select("id, user_id, joc, tema, ceas, total, corecte, punctaj, bonus, viteza, inceputa, terminata, nivel, puncte, vieti")
       .not("terminata", "is", null);
     if (elev) q = q.eq("user_id", elev);
     const { data, error } = await q.order("terminata", { ascending: false }).order("id").range(de, de + 999);
     if (error) { console.warn("aduRundele:", error.message); return null; }
     toate.push(...(data || []).map((r) => ({
       id: r.id, elev: r.user_id, joc: r.joc, tema: r.tema, ceas: r.ceas, total: r.total,
-      corecte: r.corecte, punctaj: r.punctaj, bonus: r.bonus || 0, nivel: r.nivel, puncte: r.puncte, vieti: r.vieti,
+      corecte: r.corecte, punctaj: r.punctaj, bonus: r.bonus || 0, viteza: r.viteza || 0, nivel: r.nivel, puncte: r.puncte, vieti: r.vieti,
       cand: Date.parse(r.terminata), durata: Math.max(0, Date.parse(r.terminata) - Date.parse(r.inceputa)),
     })));
     if ((data || []).length < 1000) return toate;

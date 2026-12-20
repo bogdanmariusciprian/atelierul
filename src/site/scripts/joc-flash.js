@@ -11,6 +11,10 @@
 // aduce BONUS puncte peste sută; una greșită nu schimbă nimic: nici punctajul, nici șirul, nici runda
 // fără greșeală. Vin cu anunț, pagina se face mov, iar în baterie au locul lor, ca stele.
 //
+// SCÂNTEILE (0154): la un răspuns bun, timpul rămas se face scântei, până la 10 de întrebare la cronometrul
+// cel mai scurt. Intră în punctaj și în record, iar în cont se strâng într-un borcan: la 100, o piesă pentru
+// album, chiar dacă runda a avut greșeli (joc-rezervor.js). Le socotește serverul, care măsoară și el timpul.
+//
 // TEXTELE STUDIATE (0152): pe ecranul de pornire e raftul lor. Elevul citește prezentarea unui text,
 // apoi joacă o rundă numai despre el (J.text). La orice întrebare despre un text se poate deschide
 // prezentarea: fără cronometru, și înainte de răspuns; cu cronometru, numai după. joc-flash-text.js.
@@ -39,6 +43,7 @@
 // =========================================================
 import { aduRunda, verificaRaspuns, semnaleazaIntrebarea, aduTextele } from "../../shared/scripts/flash-repo.js";
 import { jocurileMele, TEME_FLASH } from "../../shared/scripts/jocuri-repo.js";
+import { puncteViteza, celMultViteza, anuntaIntrebarea, rezervorDeProba, REZERVOR, INTRA_DE_LA } from "../../shared/scripts/joc-viteza.js";
 import { piesePeRunda } from "../../shared/scripts/puzzle-repo.js";
 import { iaLocal, punLocal, isLoggedIn, isAdmin } from "../../shared/scripts/session.js";
 import { intoarceAiciDupaConectare } from "../../shared/scripts/auth.js";
@@ -50,6 +55,7 @@ import { efect, fanfara, muzica, intensitate, butoaneSunet, pregatesteSunetul } 
 import { tresare, impinge, incetinitor, sparge, poza, vibreaza } from "./joc-simt.js";
 import { faMascota } from "./joc-mascota.js";
 import { raftHtml, citeste, CARTE } from "./joc-flash-text.js";
+import { rezervorHtml, arataRezervorul, umpleRezervorul, curge } from "./joc-rezervor.js";
 
 const fara = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
@@ -81,6 +87,7 @@ const CEASURI = [
 ];
 
 const BRAVO = ["Corect!", "Exact!", "Așa e!", "Foarte bine!"];
+const SCANTEIE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 7.1 7.4 3.4-7.4 3.4L12 22.5l-2.6-7.1L2 12l7.4-3.4z"/></svg>`;
 const STEA = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3.5L24.7 14.5L36.6 15.6L27.6 23.5L30.3 35.2L20 29L9.7 35.2L12.4 23.5L3.4 15.6L15.3 14.5z"/></svg>`;
 
 /* Strigătele (joc-strigate.js) vin cât stă jucătorul pe ecranul de pornire. */
@@ -101,6 +108,8 @@ const J = {
   seVerifica: false,
   bilet: 0,            // a câta rundă cerută: un răspuns întârziat al alteia nu se mai ia în seamă
   ramas: 0,            // milisecunde rămase la întrebarea de acum
+  deLa: 0,             // de când se numără timpul ei, și fără cronometru
+  anuntat: null,       // i s-a spus și serverului că e pe ecran (numai la o rundă din cont)
   anunt: null,         // ceasul unei întrebări speciale pornește după ce trece anunțul
   tic: null,
   singur: null,        // trecerea automată la întrebarea următoare
@@ -148,6 +157,7 @@ const cuCont = () => isLoggedIn() && !isAdmin(); // numai elevilor li se salveaz
 /* Recordurile contului, pe teme. undefined = încă se aduc; null = fără cont ori nu
    s-au putut aduce, și atunci rămân cele din browser. */
 let alContului;
+let borcan = { are: 0, din: REZERVOR.flashgame }; // câte scântei s-au strâns în cont
 const dinBrowser = () => iaLocal(CHEIE_RECORD, {}) || {};
 /* Din ce e runda: cum o știu serverul și recordurile. null = din toate. */
 const temaRundei = () => (J.text ? `text:${J.text}` : J.domeniu);
@@ -157,6 +167,8 @@ const recordulTemei = () => recorduri()[temaRundei() || "toate"] ?? null;
 async function aduRecordurile() {
   const mele = cuCont() ? await jocurileMele() : null;
   alContului = mele && (mele.flashgame?.recorduri || {});
+  if (mele?.flashgame) borcan = mele.flashgame.rezervor;
+  if (J.ecran === "start") arataRezervorul(root, borcan);
   const loc = J.ecran === "start" && root.querySelector(".fls-record");
   if (loc) loc.innerHTML = subPornireHtml();
   puneRaftul();
@@ -225,7 +237,9 @@ const sirul = () => J.runda.slice(0, J.loc + 1).reduce((n, q) => (q.raspuns?.bun
 /* Zece puncte de întrebare. Dacă din tema aleasă au rămas sub zece întrebări
    active, runda e mai scurtă, dar punctajul se dă tot din 100. */
 const punctaj = () => obisnuite().length === 10 ? bune() * PUNCTE : Math.round((bune() / obisnuite().length) * 100);
-const cuBonus = () => punctaj() + bonus(); // recordul se ține cu tot cu bonus
+/* Scânteile: timpul rămas la răspunsurile bune. */
+const scanteile = () => J.runda.reduce((n, q) => n + (q.raspuns?.viteza || 0), 0);
+const cuBonus = () => punctaj() + bonus() + scanteile(); // recordul se ține cu tot cu ele
 /* La o întrebare specială e de gândit mai mult: 70 de secunde în loc de 45, 40 în loc de 25. */
 const secunde = (q) => (q?.special ? Math.round((J.ceas * 1.6) / 10) * 10 : J.ceas);
 /* A câta dintre cele zece e întrebarea de pe ecran. */
@@ -271,13 +285,15 @@ async function raspunde({ i = null, scris = "", expirat = false }) {
   const q = J.runda[J.loc];
   if (J.ecran !== "joc" || !q || q.raspuns || J.seVerifica) return;
   J.seVerifica = true;
+  const ms = J.deLa ? Math.round(performance.now() - J.deLa) : 0;
   opresteCeasul();
   const card = root.querySelector(".fls-card");
   card?.classList.add("is-verific");
   card?.querySelector(`[data-i="${i}"]`)?.classList.add("opt-picked");
   const bilet = J.bilet;
   const trimis = expirat ? "" : q.tip === "completare" ? scris.trim() : String(i);
-  const v = await verificaRaspuns(q.id, trimis, J.id);
+  await Promise.race([J.anuntat, new Promise((gata) => setTimeout(gata, 1500))]); // întâi să afle că a apărut
+  const v = await verificaRaspuns(q.id, trimis, J.id, ms);
   if (bilet !== J.bilet) return;
   J.seVerifica = false;
   if (!v) {
@@ -293,7 +309,7 @@ async function raspunde({ i = null, scris = "", expirat = false }) {
     expirat = v.trimis === "";
     if (q.tip === "completare") scris = v.trimis; else i = expirat ? null : Number(v.trimis);
   }
-  q.raspuns = { ...v, i, scris: scris.trim(), expirat };
+  q.raspuns = { ...v, i, scris: scris.trim(), expirat, viteza: v.viteza ?? (v.bun ? puncteViteza("flashgame", J.ceas, ms, q.special) : 0) };
   if (v.final) J.final = v.final;
   tineMinteVazuta(q.id);
   arataVerdictul(q);
@@ -312,7 +328,11 @@ function maiDeparte() {
   const inainte = J.final ? J.final.record : recordulTemei();
   // O rundă de elev care nu s-a putut salva nu se laudă cu record: în cont n-ar fi.
   J.recordNou = inainte != null && acum > inainte && (!!J.final || !cuCont());
-  if (J.final) alContului = { ...alContului, [cheie]: Math.max(acum, inainte ?? 0) };
+  if (J.final) {
+    const { inainte: era, plus, din } = J.final.rezervor;
+    alContului = { ...alContului, [cheie]: Math.max(acum, inainte ?? 0) };
+    borcan = { are: (era + plus) % din, din };
+  }
   punLocal(CHEIE_RECORD, { ...dinBrowser(), [cheie]: Math.max(acum, dinBrowser()[cheie] ?? 0) });
   J.ecran = "gata";
   deseneaza();
@@ -328,9 +348,11 @@ function opresteCeasul() {
 
 function pornesteCeasul(ms = secunde(J.runda[J.loc]) * 1000) {
   opresteCeasul();
-  J.ramas = ms;
-  if (!J.ceas) return;
   const tot = secunde(J.runda[J.loc]) * 1000;
+  J.ramas = ms;
+  J.deLa = performance.now() - (tot - ms);
+  if (ms === tot) J.anuntat = J.id && anuntaIntrebarea(J.id, J.loc + 1);
+  if (!J.ceas) return;
   const capat = performance.now() + ms;
   const bara = root.querySelector(".fls-ceas");
   let secunda = Math.ceil(ms / 1000);
@@ -363,6 +385,7 @@ function anunta() {
   strigate.striga(a, { langa: root.querySelector(".fls-card"), masa: root.querySelector(".fls-masa") });
   opresteCeasul();
   J.ramas = secunde(J.runda[J.loc]) * 1000;
+  J.deLa = 0; J.anuntat = null;
   J.anunt = setTimeout(() => pornesteCeasul(), cat - 250);
 }
 
@@ -408,7 +431,8 @@ function deseneaza() {
     efect(punctaj() >= 50 ? "fanfara" : "pierdut");
     urcaPunctajul();
     if (punctaj() === 100 || J.recordNou) confetti(root.querySelector(".fls-scor"));
-    arataAlbumul(root, { cate: piesePeRunda.flash(J.ceas), salvata: !!J.final });
+    const rez = rezervorulRundei(), plin = umpleRezervorul(root, root.querySelector(".fls-scor__scantei"), rez);
+    arataAlbumul(root, { cate: p === 100 ? piesePeRunda.flash(J.ceas) : 0, pline: rez.piese, vas: "borcanul", asteapta: plin, salvata: !!J.final });
   }
 }
 
@@ -446,6 +470,7 @@ function panouHtml() {
         <h2 class="tgame-cfg-lab" id="fls-ceasul">Cu cronometru la fiecare întrebare?</h2>
         <div class="tgame-chips">${pastile(CEASURI, "ceas", J.ceas, (c) => c.s)}</div>
         <p class="fls-piese">O baterie plină, fără nicio greșeală, aduce <b>${["o piesă", "două piese", "trei piese"][piesePeRunda.flash(J.ceas) - 1]}</b> pentru album.</p>
+        ${rezervorHtml("flash", borcan, `Timpul rămas la un răspuns bun se face scântei, cel mult ${celMultViteza("flashgame", J.ceas)} la fiecare întrebare. Borcanul plin aduce și el o piesă, chiar dacă ai și greșeli.${cuCont() || isAdmin() ? "" : " Se strâng numai în cont."}`)}
       </section>
     </div>
     <div class="fls-pornire">
@@ -486,7 +511,7 @@ function baraHtml() {
       <a class="tgame-back" href="#jocuri" data-fls="iesire">← Ieși</a>
       <span class="fls-bara__nume">${tema ? `<i>FlashGame · </i>${esc(tema)}` : "FlashGame"}</span>
       ${butoaneSunet()}
-      <span class="fls-puncte">Punctaj <b>${bune() * PUNCTE}</b>${bonus() ? `<em title="Bonus, din întrebările speciale">+${bonus()}</em>` : ""}</span>
+      <span class="fls-puncte">Punctaj <b>${bune() * PUNCTE}</b>${bonus() ? `<em title="Bonus, din întrebările speciale">+${bonus()}</em>` : ""}${scanteile() ? `<em class="sc" title="Scântei, din timpul rămas">${SCANTEIE}<span>${scanteile()}</span></em>` : ""}</span>
     </div>`;
 }
 
@@ -581,6 +606,7 @@ function verdictHtml(q) {
   } else if (r.expirat) spus = "A trecut timpul.";
   else if (q.tip === "completare") spus = `Nu e „${esc(r.scris)}”.`;
   else spus = q.tip === "intrus" ? "Nu aceasta era intrusul." : "Nu e varianta corectă.";
+  if (r.viteza) spus += ` <span class="fls-scantei" title="Pentru timpul rămas">${SCANTEIE}+${countNoun(r.viteza, "scânteie", "scântei")}</span>`;
   if (q.special && !r.bun) spus += ` <span class="fls-nota">Punctajul rămâne neatins.</span>`;
   return `<p class="tgame-verdict ${r.bun ? "ok" : "no"}">${spus}</p>
     ${r.explicatie ? `<p class="fls-explicatie">${text(r.explicatie)}</p>` : ""}
@@ -633,6 +659,7 @@ function arataVerdictul(q) {
   impinge(masa);
   if (J.loc === J.runda.length - 1 && !J.runda.some((x) => !x.raspuns.bun && !x.special)) setTimeout(() => incetinitor(900), 260); // ultima, și nicio greșeală
   plusPuncte(joc.querySelector(".fls-puncte"), `+${q.special ? BONUS : PUNCTE}`, "fls-plus");
+  if (q.raspuns.viteza) strangeScanteile(joc, q.raspuns.viteza);
   if (q.tip === "intrus") rupeInDoua(tinta);
   // Mascota trimite fulgerul: întâi lovește varianta, apoi trece în baterie.
   const [x, y] = mijlocul(tinta), celula = joc.querySelectorAll(".fls-baterie i")[J.loc];
@@ -644,6 +671,23 @@ function arataVerdictul(q) {
     trasneste(...mijlocul(tinta), ...mijlocul(celula));
     celula.classList.add("vine");
   }, 230);
+}
+
+/* Ce a rămas din fitil se face scântei și curge lângă punctaj. Fără cronometru, curg din verdict. */
+function strangeScanteile(joc, cate) {
+  const loc = joc.querySelector(".fls-puncte .sc"), cifra = loc.lastElementChild, fitil = joc.querySelector(".fls-ceas"), toate = scanteile();
+  cifra.textContent = toate - cate;
+  loc.classList.toggle("is-gol", toate === cate); // primele: locul lor apare odată cu ele
+  setTimeout(() => {
+    if (!loc.isConnected) return;
+    curge(fitil ? fitil.firstElementChild : joc.querySelector(".fls-scantei"), loc, { lume: "flash", cate: 5 + cate, laSosire() {
+      loc.classList.remove("is-gol");
+      loc.classList.add("vine");
+      efect("timp");
+      urcaCifra(cifra, toate, { dela: toate - cate, cat: 340 });
+    } });
+    fitil?.classList.add("e-golit");
+  }, 560);
 }
 
 /* Oprește trecerea automată, dacă e pornită. */
@@ -683,6 +727,18 @@ function rupeInDoua(opt) {
 }
 
 // ---------- ecranul de la sfârșit ----------
+
+/* Ce a făcut runda cu borcanul: socoteala serverului ori, fără cont, aceeași, pornind de la gol. */
+const rezervorulRundei = () => J.final?.rezervor || rezervorDeProba("flashgame", scanteile(), bune(), obisnuite().length);
+function borcanulHtml() {
+  if (cuCont() && !J.final) return ""; // runda nu s-a salvat: nu se știe ce e în el
+  const rez = rezervorulRundei(), deLa = Math.ceil((obisnuite().length * INTRA_DE_LA) / 10);
+  const spus = !rez.intra ? `Scânteile rundei intră în borcan numai de la ${deLa} răspunsuri bune în sus.`
+    : !rez.plus ? "Timpul rămas se face scântei: răspunde mai repede și borcanul se umple."
+    : rez.piese ? "S-a umplut! Ce a trecut peste margine rămâne pentru data viitoare."
+    : `${countNoun(rez.plus, "scânteie", "scântei")} din runda aceasta. Borcanul plin aduce o piesă pentru album.`;
+  return rezervorHtml("flash", { are: rez.inainte, din: rez.din }, spus + (J.final ? "" : isAdmin() ? " La elevi se adună de la o rundă la alta." : " Cu un cont, scânteile se adună de la o rundă la alta."));
+}
 
 function vorbaDeLaSfarsit(p) {
   if (p === 100) return bonus() ? "Perfect, și cu bonus!" : "Fără nicio greșeală!";
@@ -734,19 +790,20 @@ function salvareHtml() {
 }
 
 function gataHtml() {
-  const p = punctaj(), b = bonus(), speciale = J.runda.filter((q) => q.special);
+  const p = punctaj(), b = bonus(), sc = scanteile(), speciale = J.runda.filter((q) => q.special);
   const gresite = J.runda.filter((q) => !q.raspuns.bun);
   const corecte = J.runda.filter((q) => q.raspuns.bun);
   const rec = recordulTemei();
+  const aduse = [`${bune()} ${plural(bune(), "răspuns corect", "răspunsuri corecte")} din ${obisnuite().length}`, b && `${b} de puncte bonus`, sc && countNoun(sc, "scânteie", "scântei")].filter(Boolean);
   return `<div class="fls fls-gata">
     <header class="fls-final">
-      <div class="fls-scor" style="--p:${p}" role="img" aria-label="Punctaj: ${p} din 100${b ? `, plus ${b} bonus` : ""}">
-        <b class="fls-scor__n">${p}</b><span>din 100</span>${b ? `<i class="fls-scor__bonus">+${b}</i>` : ""}
+      <div class="fls-scor" style="--p:${p}" role="img" aria-label="Punctaj: ${p} din 100${b ? `, plus ${b} bonus` : ""}${sc ? `, plus ${countNoun(sc, "scânteie", "scântei")}` : ""}">
+        <b class="fls-scor__n">${p}</b><span>din 100</span>${b ? `<i class="fls-scor__bonus">+${b}</i>` : ""}${sc ? `<i class="fls-scor__scantei">${SCANTEIE}+${sc}</i>` : ""}
         <div class="fls-mascota"></div>
       </div>
       <div class="fls-final__spus">
         <h1 class="fls-titlu">${vorbaDeLaSfarsit(p)}</h1>
-        <p class="fls-sub">${bune()} ${plural(bune(), "răspuns corect", "răspunsuri corecte")} din ${obisnuite().length}${b ? ` și ${b} de puncte bonus: ${countNoun(p + b, "punct", "puncte")} în total` : ""}.
+        <p class="fls-sub">${aduse.length > 1 ? `${aduse.slice(0, -1).join(", ")} și ${aduse.at(-1)}: <b>${countNoun(p + b + sc, "punct", "puncte")}</b> în total` : aduse[0]}.
           ${J.recordNou ? `<b class="fls-recordnou">Record nou!</b>` : rec != null ? `Recordul tău aici: ${rec}.` : ""}</p>
         <div class="fls-final__acte">
           <button type="button" class="tgame-btn tgame-btn--primary" data-fls="porneste">Încă o rundă</button>
@@ -754,7 +811,8 @@ function gataHtml() {
           <button type="button" class="tgame-btn" data-fls="acasa">${J.text ? "Alt text" : "Schimbă tema"}</button>
         </div>
         ${salvareHtml()}
-        ${p === 100 ? RASPLATA : ""}${ALBUM}
+        ${borcanulHtml()}
+        ${p === 100 || rezervorulRundei().piese ? RASPLATA : ""}${ALBUM}
       </div>
     </header>
     <div class="fls-socoteli">
