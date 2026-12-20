@@ -28,6 +28,7 @@ import { showToast } from "../../shared/scripts/toast.js";
 import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { plural, countNoun } from "../../shared/scripts/format.js";
 import { esc, calm, inRunda, aduSus, scrieAltundeva, amesteca, plusPuncte, confetti, urcaCifra, drumDeFulger, cereSemnalarea } from "./joc-comun.js";
+import { efect, muzica, butoaneSunet, pregatesteSunetul } from "./joc-sunet.js";
 
 const fara = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
@@ -58,6 +59,7 @@ const CEASURI = [
 
 const BRAVO = ["Corect!", "Exact!", "Așa e!", "Foarte bine!"];
 const BUM = { grila: "ZAP!", completare: "BUM!", intrus: "HAȚ!" };
+const SUNA = { grila: "zap", completare: "bum", intrus: "hat" };
 
 let root = null;
 let legat = false;
@@ -88,12 +90,14 @@ export function initJocFlash(mountEl) {
   J.domeniu = TEME_FLASH.some((d) => d.key === tinute.domeniu) ? tinute.domeniu : null;
   J.ceas = CEASURI.some((c) => c.s === tinute.ceas) ? tinute.ceas : 0;
   J.ecran = "start";
+  pregatesteSunetul("flash");
   deseneaza();
   aduRecordurile();
 }
 
 export function plecDinFlash() {
   opresteCeasul();
+  muzica(null);
   J.bilet += 1;
   J.ecran = "start";
   J.runda = [];
@@ -149,11 +153,13 @@ function tineMinteVazuta(id) {
 async function pornesteRunda() {
   const bilet = ++J.bilet;
   opresteCeasul();
+  efect("pornit");
+  muzica("flash");
   J.ecran = "incarc";
   deseneaza();
   const noua = await aduRunda(J.domeniu, iaLocal(CHEIE_VAZUTE, []) || [], J.ceas);
   if (bilet !== J.bilet) return;
-  if (!noua?.intrebari.length) { J.ecran = "eroare"; return deseneaza(); }
+  if (!noua?.intrebari.length) { J.ecran = "eroare"; muzica(null); return deseneaza(); }
   J.runda = noua.intrebari.map((q) => ({ ...q, ordine: q.variante ? amesteca([0, 1, 2, 3]) : null, raspuns: null }));
   J.id = noua.id;
   J.final = null;
@@ -227,12 +233,16 @@ function pornesteCeasul(ms = J.ceas * 1000) {
   if (!J.ceas) return;
   const capat = performance.now() + ms;
   const bara = root.querySelector(".fls-ceas");
+  let secunda = Math.ceil(ms / 1000);
   const pas = () => {
     J.ramas = Math.max(0, capat - performance.now());
     if (!bara?.isConnected) return opresteCeasul();
     bara.firstElementChild.style.transform = `scaleX(${J.ramas / (J.ceas * 1000)})`;
     bara.style.setProperty("--k", J.ramas / (J.ceas * 1000)); // unde e scânteia fitilului
     bara.classList.toggle("is-putin", J.ramas < 8000);
+    const s = Math.ceil(J.ramas / 1000);
+    if (s < secunda && s <= 5 && s > 0) efect("tic");
+    secunda = s;
     if (J.ramas <= 0) raspunde({ scris: root.querySelector(".fls-camp")?.value || "", expirat: true });
   };
   pas();
@@ -258,6 +268,8 @@ function deseneaza() {
   } else {
     root.innerHTML = gataHtml();
     window.scrollTo({ top: 0 });
+    muzica(null);
+    efect(punctaj() >= 50 ? "fanfara" : "pierdut");
     urcaPunctajul();
     if (punctaj() === 100 || J.recordNou) confetti(root.querySelector(".fls-scor"));
   }
@@ -301,6 +313,7 @@ function startHtml() {
       <div class="fls-pornire">
         <button type="button" class="tgame-btn tgame-btn--primary tgame-btn--lg" data-fls="porneste">Începe runda</button>
         <p class="fls-record">${subPornireHtml()}</p>
+        ${butoaneSunet()}
       </div>
     </div>
   </div>`;
@@ -319,6 +332,7 @@ function baraHtml() {
   return `<div class="fls-bara">
       <a class="tgame-back" href="#jocuri" data-fls="iesire">← Ieși</a>
       <span class="fls-bara__nume">FlashGame${tema?.key ? ` · ${esc(tema.nume)}` : ""}</span>
+      ${butoaneSunet()}
       <span class="fls-puncte">Punctaj <b>${bune() * PUNCTE}</b></span>
     </div>`;
 }
@@ -432,6 +446,7 @@ function arataVerdictul(q) {
   joc.querySelector(".fls-ceas")?.classList.add("is-oprit");
   const buton = joc.querySelector('[data-fls="urmatoarea"]');
   buton?.focus({ preventScroll: true });
+  efect(q.raspuns.bun ? SUNA[q.tip] : "of");
   // Pe telefon verdictul poate cădea sub marginea ecranului.
   joc.querySelector(".fls-jos")?.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
   if (calm()) return;

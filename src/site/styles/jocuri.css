@@ -234,6 +234,21 @@ body.tcat-page.tgame-active[data-lume]:not(.tg-mode) .page-crumbs { font-weight:
 }
 
 /* ---------------------------------------------------------
+   Butoanele „Sunet” și „Muzică” (joc-sunet.js); fiecare joc le îmbracă în culorile lui
+   --------------------------------------------------------- */
+.joc-sunete { display: inline-flex; gap: 0.45rem; }
+.joc-sunet {
+  display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.3rem; padding: 0.2rem 0.8rem; border-radius: 999px;
+  border: 2px solid var(--color-border); background: var(--tc-row); color: var(--color-text); font: inherit; font-size: 0.84rem; font-weight: 700; line-height: 1.2; cursor: pointer;
+}
+.joc-sunet svg { flex: none; width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.joc-sunet__nu { opacity: 0; stroke-width: 2.4; }
+.joc-sunet[aria-pressed="false"] svg { opacity: 0.75; }
+.joc-sunet[aria-pressed="false"] span { text-decoration: line-through; text-decoration-thickness: 2px; opacity: 0.75; }
+.joc-sunet[aria-pressed="false"] .joc-sunet__nu { opacity: 1; }
+.joc-sunet[aria-pressed="false"] .joc-sunet__da { opacity: 0; }
+
+/* ---------------------------------------------------------
    „Semnalează o greșeală”, la toate jocurile
    --------------------------------------------------------- */
 .joc-dlg {

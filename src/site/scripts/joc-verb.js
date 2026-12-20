@@ -36,9 +36,9 @@ import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { countNoun } from "../../shared/scripts/format.js";
 import { esc, calm, inRunda, aduSus, scrieAltundeva, plusPuncte, confetti, urcaCifra, cereSemnalarea } from "./joc-comun.js";
 import { faOrizontul, lumeaTimpului } from "./joc-orizont.js";
+import { efect, muzica, butoaneSunet, pregatesteSunetul, sunetPornit } from "./joc-sunet.js";
 
 const CHEIE_ALEGERI = "verb:alegeri"; // { tema, nivel (cel ales, 1–3), persoane, ceas }
-const CHEIE_SUNET = "verb:sunet";     // false = oprit
 const CHEIE_RECORD = "verb:record";   // { "1": 420, … }: cele mai multe puncte, pe niveluri
 const CHEIE_VAZUTE = "verb:vazute";   // numerele formelor jucate, de la cea mai veche
 const CHEIE_GRESITE = "verb:gresite"; // cele greșite ultima oară: se întorc
@@ -54,7 +54,7 @@ let legat = false;
 let cer = null; // orizontul de pe ecran, ca să se oprească la plecare
 const J = {
   ecran: "start",      // start | incarc | eroare | joc | gata
-  tema: null, ceas: 0, sunet: true,
+  tema: null, ceas: 0,
   ales: 1, persoane: false, // nivelul ales (1–3) și bifa de la Greu
   nivel: 1,                 // ce iese din ele: 1–4 (NIVELURI)
   runda: [],           // verbele, fiecare cu `raspuns` după ce s-a ales
@@ -89,7 +89,7 @@ export function initJocVerb(mountEl) {
   J.persoane = t.persoane === true;
   asazaNivelul();
   J.ceas = CEASURI.some((c) => c.s === t.ceas) ? t.ceas : 0;
-  J.sunet = iaLocal(CHEIE_SUNET, true) !== false;
+  pregatesteSunetul("verb");
   J.ecran = "start";
   deseneaza();
   aduRecordurile();
@@ -99,6 +99,7 @@ export function plecDinVerb() {
   opresteCeasul();
   clearTimeout(J.singur);
   cer?.opreste(); cer = null;
+  muzica(null);
   J.bilet += 1;
   J.ecran = "start";
   J.runda = [];
@@ -130,45 +131,10 @@ export async function bilantVerb() {
 
 const cuDe = (n) => countNoun(n, "punct", "puncte");
 
-// ---------- sunetele: făcute pe loc, nimic de descărcat ----------
-
-let ctx = null;
-/* [frecvența, când începe (s), cât ține (s), felul undei] */
-const SUNETE = {
-  start: [[330, 0, 0.1], [440, 0.1, 0.1], [660, 0.2, 0.18]],
-  rau: [[196, 0, 0.16, "sawtooth"], [131, 0.13, 0.26, "sawtooth"]],
-  aur: [[784, 0, 0.09], [988, 0.09, 0.09], [1175, 0.18, 0.09], [1568, 0.27, 0.26]],
-  treapta: [[523, 0, 0.07], [659, 0.06, 0.07], [784, 0.12, 0.07], [1047, 0.18, 0.2]],
-  tic: [[1250, 0, 0.04]],
-  capat: [[523, 0, 0.12], [659, 0.12, 0.12], [784, 0.24, 0.12], [1047, 0.36, 0.34]],
-  pierdut: [[392, 0, 0.18], [330, 0.18, 0.18], [262, 0.36, 0.36]],
-};
-function canta(ce) {
-  if (!J.sunet) return;
-  try {
-    ctx ||= new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state === "suspended") ctx.resume();
-    // La fiecare răspuns bun la rând, sunetul urcă o treaptă: șirul se și aude.
-    const urca = 2 ** (Math.min(J.sir, 12) / 12);
-    for (const [f, cand, cat, unda = "triangle"] of SUNETE[ce] || [[587 * urca, 0, 0.09], [880 * urca, 0.08, 0.16]]) {
-      const t = ctx.currentTime + cand, o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = unda;
-      o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(unda === "sawtooth" ? 0.05 : 0.11, t + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + cat);
-      o.connect(g).connect(ctx.destination);
-      o.start(t);
-      o.stop(t + cat + 0.02);
-    }
-  } catch { /* fără sunet se joacă la fel */ }
-}
+/* Telefonul tresare la o greșeală, dacă sunetul e pornit. */
 function vibreaza(model) {
-  if (J.sunet && !calm()) navigator.vibrate?.(model);
+  if (sunetPornit() && !calm()) navigator.vibrate?.(model);
 }
-
-const sunetHtml = () => `<button type="button" class="vrb-sunet" data-vrb="sunet" aria-pressed="${J.sunet}">
-    <span aria-hidden="true">${J.sunet ? "🔊" : "🔇"}</span> <span class="vrb-sunet__t">Sunet ${J.sunet ? "pornit" : "oprit"}</span></button>`;
 
 // ---------- runda ----------
 
@@ -176,13 +142,14 @@ async function pornesteRunda() {
   const bilet = ++J.bilet;
   opresteCeasul();
   clearTimeout(J.singur);
-  canta("start"); // pe clic: de aici încolo browserul lasă și celelalte sunete
+  efect("start");
+  muzica("verb");
   J.ecran = "incarc";
   deseneaza();
   const noua = await aduRundaVerb({ tema: J.tema, nivel: J.nivel, ceas: J.ceas,
     vazute: iaLocal(CHEIE_VAZUTE, []) || [], gresite: iaLocal(CHEIE_GRESITE, []) || [] });
   if (bilet !== J.bilet) return;
-  if (!noua?.verbe.length) { J.ecran = "eroare"; return deseneaza(); }
+  if (!noua?.verbe.length) { J.ecran = "eroare"; muzica(null); return deseneaza(); }
   if (noua.verbe[0].variante.length !== NIVELURI[J.nivel].variante && await reinnoieste()) return;
   Object.assign(J, { runda: noua.verbe.map((q) => ({ ...q, raspuns: null })), id: noua.id, final: null, loc: 0,
     vieti: VIETI, sir: 0, sirMax: 0, puncte: 0, bonus: 0, seVerifica: false, ecran: "joc" });
@@ -289,7 +256,7 @@ function pornesteCeasul(ms = J.ceas * 1000) {
     bara.firstElementChild.style.transform = `scaleX(${J.ramas / (J.ceas * 1000)})`;
     bara.classList.toggle("is-putin", J.ramas < 5000);
     const s = Math.ceil(J.ramas / 1000);
-    if (s < secunda && s <= 5 && s > 0) canta("tic");
+    if (s < secunda && s <= 5 && s > 0) efect("tic");
     secunda = s;
     if (J.ramas <= 0) raspunde(null);
   };
@@ -327,7 +294,8 @@ function deseneaza() {
     root.innerHTML = gataHtml();
     window.scrollTo({ top: 0 });
     urcaCifra(root.querySelector(".vrb-total b"), J.puncte, { cat: 1100 });
-    canta(J.vieti ? "capat" : "pierdut");
+    muzica(null);
+    efect(J.vieti ? "capat" : "pierdut");
     if (J.vieti === VIETI || J.recordNou) confetti(root.querySelector(".vrb-total"), { cate: 64, culori: AUR });
   }
 }
@@ -384,7 +352,7 @@ function startHtml() {
         <button type="button" class="vrb-leg" data-vrb="schimba">Schimbă</button></p>
       <button type="button" class="tgame-btn tgame-btn--primary tgame-btn--lg" data-vrb="porneste">Pornește</button>
     </div>
-    <p class="vrb-record"><span data-spune="record"></span> ${sunetHtml()}</p>
+    <p class="vrb-record"><span data-spune="record"></span> ${butoaneSunet()}</p>
   </div>`;
 }
 
@@ -447,7 +415,7 @@ function jocHtml() {
         <div class="vrb-bord">
           <a class="tgame-back" href="#jocuri" data-vrb="iesire">← Ieși</a>
           <span class="vrb-bord__nume"><span>VerbGame · </span>${esc(NIVELURI[J.nivel].nume)}</span>
-          ${sunetHtml()}
+          ${butoaneSunet()}
           <span class="vrb-vieti" role="img"></span>
           <span class="vrb-sir"></span>
           <span class="vrb-puncte">Puncte <b>${J.puncte}</b></span>
@@ -615,13 +583,14 @@ function arataVerdictul(q) {
 
   const puncte = joc.querySelector(".vrb-puncte b");
   if (r.bun) {
-    canta(q.aur ? "aur" : r.urcat ? "treapta" : "bun");
+    // La fiecare răspuns bun la rând, sunetul urcă o treaptă: șirul se și aude.
+    if (q.aur || r.urcat) efect(q.aur ? "aur" : "treapta"); else efect("bun", J.sir);
     urcaCifra(puncte, J.puncte, { dela: J.puncte - r.castigat, cat: 500 });
     plusPuncte(joc.querySelector(".vrb-puncte"), `+${r.castigat}`, "vrb-plus");
     if (q.aur) confetti(scena, { cate: 30, culori: AUR });
     if (r.urcat) arataTreapta(scena);
   } else {
-    canta("rau");
+    efect("rau");
     vibreaza([40, 60, 90]);
     if (!calm()) joc.classList.add("is-zguduit");
     setTimeout(() => joc.classList.remove("is-zguduit"), 500);
@@ -779,12 +748,6 @@ function peApasare(e) {
     case "urmatorul": return maiDeparte();
     case "stai": return stai();
     case "semnaleaza": stai(); return intreabaCeNuEBine(Number(b.dataset.id));
-    case "sunet":
-      J.sunet = !J.sunet;
-      punLocal(CHEIE_SUNET, J.sunet);
-      b.outerHTML = sunetHtml();
-      root.querySelector('[data-vrb="sunet"]').focus();
-      return canta("treapta");
     case "cont": return intoarceAiciDupaConectare(); // legătura își vede de drum
     case "iesire":
       if (!raspunse().length) return; // nimic de pierdut: merge legătura

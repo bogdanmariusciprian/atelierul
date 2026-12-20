@@ -85,6 +85,9 @@
    --------------------------------------------------------- */
 .fls-bara { display: flex; align-items: center; gap: 0.8rem 1.2rem; margin-bottom: 1.4rem; scroll-margin-top: 1rem; }
 .fls-bara .tgame-back { margin: 0; color: var(--tus); }
+.fls .joc-sunet { border: 3px solid var(--tus); color: var(--tus); background: #fff; box-shadow: 3px 3px 0 var(--tus); }
+.fls .joc-sunet:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--tus); }
+.fls .joc-sunet:focus-visible { outline: 3px solid #0b63ce; outline-offset: 3px; }
 .fls-bara__nume { margin: 0 auto; font: 400 1.5rem/1.2 var(--litera); letter-spacing: 0.04em; }
 .fls-puncte { white-space: nowrap; font-weight: 700; }
 .fls-puncte b { display: inline-block; min-width: 1.9ch; padding: 0 0.35rem; text-align: center; border: 3px solid var(--tus); border-radius: 12px; background: #fff; box-shadow: 3px 3px 0 var(--tus); font: 400 1.7rem/1.35 var(--litera); }
@@ -240,6 +243,8 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
 .fls-recap__e { color: var(--color-text-muted); font-size: 0.95rem; }
 
 @media (max-width: 860px) {
+  .fls-bara .joc-sunet { width: 2.4rem; min-height: 2.4rem; padding: 0; justify-content: center; }
+  .fls-bara .joc-sunet span { display: none; }
   .fls-panou { grid-template-columns: 1fr; padding: 1.3rem 1.1rem 1.5rem; }
   .fls-pornire { justify-self: center; max-width: none; }
   .fls-masa { grid-template-columns: 1fr; gap: 0.4rem; }
@@ -268,7 +273,8 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
   .fls-final__acte { justify-content: center; }
   .fls-socoteli { grid-template-columns: 1fr; }
   .fls-bara { margin-bottom: 1rem; }
-  .fls-bara__nume { font-size: 1.1rem; }
+  .fls-bara { gap: 0.6rem; }
+  .fls-bara__nume { margin: 0 auto 0 0; font-size: 1.1rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fls-trasnet path:nth-child(1) { stroke-width: 13; }
   .fls-trasnet path:nth-child(2) { stroke-width: 7; }
   .fls-bum { width: 10.4rem; height: 7.6rem; margin: -3.8rem 0 0 -5.2rem; font-size: 2.2rem; }
