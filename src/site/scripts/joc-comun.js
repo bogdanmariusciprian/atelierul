@@ -1,6 +1,6 @@
 // =========================================================
 // Ce au în comun jocurile (FlashGame, VerbGame): câteva unelte mici, efectele de pe
-// ecran și fereastra „Semnalează o greșeală”. Stilurile: joc-flash.css și tests.css.
+// ecran și fereastra „Semnalează o greșeală”. Stilurile: jocuri.css și tests.css.
 // =========================================================
 import { showToast } from "../../shared/scripts/toast.js";
 
@@ -9,6 +9,17 @@ export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
 
 /** A cerut, din setările dispozitivului, mai puțină mișcare? */
 export const calm = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/** Cât ține runda, antetul site-ului se retrage (jocuri.css): ecranul e al jocului. */
+export const inRunda = (da) => document.body.classList.toggle("joc-in-runda", da);
+
+/** Bordul jocului, în capul ecranului: altfel antetul ar acoperi viețile ori bateria, iar pe
+ *  telefon n-ar încăpea variantele. */
+export function aduSus(bord) {
+  const y = bord.getBoundingClientRect().top;
+  if (y < 0 || y > 60) bord.scrollIntoView({ block: "start", behavior: "instant" });
+  else window.scrollTo({ top: window.scrollY, behavior: "instant" }); // oprește coborârea lină spre verdict, dacă încă ține
+}
 
 /** Scrie într-un câmp din altă parte a paginii (mesaje, căutare)? Atunci tastele nu sunt
  *  ale jocului. */
@@ -51,6 +62,18 @@ export function confetti(dinCe, { cate = 44, culori = ["#facc15", "#4ade80", "#6
   }
   document.body.appendChild(strat);
   setTimeout(() => strat.remove(), 1800);
+}
+
+/** Un fulger frânt, de la un punct la altul, ca drum de SVG. */
+export function drumDeFulger(x0, y0, x1, y1) {
+  const dx = x1 - x0, dy = y1 - y0, lung = Math.hypot(dx, dy) || 1;
+  const n = Math.min(9, Math.max(4, Math.round(lung / 60))), lat = Math.min(34, lung * 0.15) / lung;
+  let d = `M${x0.toFixed(1)} ${y0.toFixed(1)}`;
+  for (let i = 1; i < n; i++) {
+    const k = (i + (Math.random() - 0.5) * 0.5) / n, s = (i % 2 ? 1 : -1) * (0.5 + Math.random() * 0.5) * lat;
+    d += `L${(x0 + dx * k - dy * s).toFixed(1)} ${(y0 + dy * k + dx * s).toFixed(1)}`;
+  }
+  return `${d}L${x1.toFixed(1)} ${y1.toFixed(1)}`;
 }
 
 /** O cifră care urcă de la 0 (ori de la `dela`) la cât e. `laPas` primește valoarea de pe ecran. */

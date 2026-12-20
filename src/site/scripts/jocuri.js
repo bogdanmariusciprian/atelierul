@@ -6,9 +6,10 @@
 //   #flashgame-intrebari, #verbgame-verbe tabelul lui, numai pentru profesor
 //
 // UN JOC NOU = un rând în JOCURI (cum arată cartonașul și ce fișier îl pornește),
-// cheia lui în `jocuri` la categoria din test-categories.js și, dacă se salvează,
-// numele și temele lui în jocuri-repo.js. Fiecare joc stă în fișierul lui și se aduce
-// abia când intri în el: paginile fără jocuri nu încarcă nimic în plus.
+// cheia lui în `jocuri` la categoria din test-categories.js, lumea lui de culori și
+// cartonașul în jocuri.css, demonstrația în jocuri-demo.js și, dacă se salvează, numele și
+// temele lui în jocuri-repo.js. Fiecare joc stă în fișierul lui și se aduce abia când intri
+// în el: paginile fără jocuri nu încarcă nimic în plus.
 //
 // PUNCTAJELE rămân în contul elevului (jocuri_runde, 0143) și se văd în Comunitate:
 // elevul la „Jocuri”, profesorul la Useri → Jocuri și pe profilul fiecăruia.
@@ -18,11 +19,12 @@ import { intoarceAiciDupaConectare } from "../../shared/scripts/auth.js";
 import { esc } from "./joc-comun.js";
 
 /* `aduce`: fișierul jocului. `intra(root)` îl desenează, `pleaca()` îi oprește ceasul,
-   `bilant()` dă recordul, ca HTML. `stiluri`: foile lui, pe lângă joc-flash.css.
+   `bilant()` dă recordul, ca HTML. `lume`: culorile paginii cât ești în el (jocuri.css).
+   `font`: litera titlurilor lui. `stiluri`: foile lui, pe lângă jocuri.css.
    `profesor`: tabelul lui; `pas` e numele din drumul paginii. */
 const JOCURI = {
   flashgame: {
-    nume: "FlashGame", semn: "⚡",
+    nume: "FlashGame", lume: "flash", font: "Bangers", stiluri: ["joc-flash.css"],
     spune: "10 întrebări rapide din gramatică și din textul literar: narativ, liric, dramatic.",
     feluri: ["Grilă", "Completare", "Eliminarea intrusului"],
     aduce: () => import("./joc-flash.js").then((m) => ({
@@ -32,7 +34,7 @@ const JOCURI = {
       aduce: () => import("./flash-intrebari.js").then((m) => m.initFlashIntrebari) },
   },
   verbgame: {
-    nume: "VerbGame", semn: "🚀", stiluri: ["joc-verb.css"],
+    nume: "VerbGame", lume: "verb", font: "Exo+2:ital,wght@0,700;1,500;1,900", stiluri: ["joc-verb.css"],
     spune: "O călătorie prin timpurile verbului: vezi o formă și îi alegi modul și timpul. Ai 3 vieți.",
     feluri: ["Peste 10.000 de forme", "3 niveluri", "Verbul de aur"],
     aduce: () => import("./joc-verb.js").then((m) => ({
@@ -63,6 +65,27 @@ function puneStilul(fisier) {
   });
 }
 
+/* Litera jocului. Nu se așteaptă: până vine, titlurile stau în litera site-ului. */
+function puneLitera(...fonturi) {
+  for (const f of fonturi) {
+    const href = `https://fonts.googleapis.com/css2?family=${f}&display=swap`;
+    if (document.querySelector(`link[href="${href}"]`)) continue;
+    document.head.appendChild(Object.assign(document.createElement("link"), { rel: "stylesheet", href }));
+  }
+}
+
+/* Lumea de culori a ecranului. null = a paginii, cum era. */
+function puneLumea(lume) {
+  if (lume) document.body.dataset.lume = lume; else delete document.body.dataset.lume;
+}
+
+/* Demonstrațiile din cartonașe, cât ești pe ecranul cu jocuri. */
+let demonstratii = [];
+function opresteDemonstratiile() {
+  demonstratii.forEach((opreste) => opreste());
+  demonstratii = [];
+}
+
 /* „Acasă › Teste › Clasa a 8-a › Jocuri › FlashGame”: drumul de sus al paginii se
    lungește cu ecranul jocurilor și revine cum era când pleci de acolo. */
 let drumulPaginii = null;
@@ -82,10 +105,12 @@ export async function arataJocurile(root, cat, unde, { profesor = false } = {}) 
   const acesta = ++bilet;
   if (peEcran && peEcran !== unde) window.scrollTo({ top: 0, behavior: "instant" });
   peEcran = unde;
+  opresteDemonstratiile();
   const alSau = profesor && (cat.jocuri || []).find((k) => JOCURI[k]?.profesor?.hash === unde);
   if (alSau) {
     const { nume, profesor: tabel } = JOCURI[alSau];
     pleacaDinJoc();
+    puneLumea(null);
     drumul(cat, [alSau, nume], ["", tabel.pas]);
     const [deschideTabelul] = await Promise.all([tabel.aduce(), ...tabel.stiluri.map(puneStilul)]);
     if (acesta === bilet) deschideTabelul(root);
@@ -95,14 +120,16 @@ export async function arataJocurile(root, cat, unde, { profesor = false } = {}) 
   if (!cheie) {
     pleacaDinJoc();
     drumul(cat);
-    await puneStilul("joc-flash.css");
-    if (acesta === bilet) await ecranulCuJocuri(root, cat, profesor, acesta);
+    await puneStilul("jocuri.css");
+    if (acesta === bilet) { puneLumea("hol"); await ecranulCuJocuri(root, cat, profesor, acesta); }
     return;
   }
   drumul(cat, [cheie, JOCURI[cheie].nume]);
-  const { aduce, stiluri = [] } = JOCURI[cheie];
-  const [joc] = await Promise.all([aduce(), ...["joc-flash.css", ...stiluri].map(puneStilul)]);
+  const { aduce, stiluri, lume, font } = JOCURI[cheie];
+  puneLitera(font);
+  const [joc] = await Promise.all([aduce(), ...["jocuri.css", ...stiluri].map(puneStilul)]);
   if (acesta !== bilet) return;
+  puneLumea(lume);
   // Același joc, desenat din nou (s-a aflat cine e conectat): runda începută rămâne.
   if (deschis?.cheie !== cheie) pleacaDinJoc();
   deschis = { cheie, joc };
@@ -114,6 +141,8 @@ export function pleacaDeLaJocuri() {
   bilet += 1;
   peEcran = null;
   drumul(null);
+  opresteDemonstratiile();
+  puneLumea(null);
   pleacaDinJoc();
 }
 
@@ -130,16 +159,23 @@ async function ecranulCuJocuri(root, cat, profesor, acesta) {
   const chei = (cat.jocuri || []).filter((k) => JOCURI[k]);
   root.innerHTML = `<div class="jcr">
       <header class="jcr__cap">
-        <h1 class="jcr__titlu">Jocuri</h1>
+        <h1 class="jcr__titlu jcr__cuburi" aria-label="Jocuri">${[..."Jocuri"].map((l, i) => `<span style="--i:${i}" aria-hidden="true">${l}</span>`).join("")}</h1>
         <p class="jcr__sub">Alege un joc. ${salvare}</p>
       </header>
       <ul class="jcr__lista">
         ${chei.map((k) => cartonas(k, JOCURI[k], profesor)).join("")}
-        <li class="jcr__card jcr__card--urmeaza"><span aria-hidden="true">🎲</span><p>Urmează și alte jocuri.</p></li>
       </ul>
+      <p class="jcr__urmeaza">Urmează și alte jocuri.</p>
       ${profesor ? `<p class="jcr__prof">Numai pentru tine: <a href="/comunitate/#admin/jocuri">punctajele elevilor</a> · <a href="#joc">grila de itemi a categoriei</a></p>` : ""}
     </div>`;
   root.querySelector("[data-cont]")?.addEventListener("click", intoarceAiciDupaConectare);
+  puneLitera(...chei.map((k) => JOCURI[k].font));
+  // Demonstrațiile vin după: cartonașele sunt bune de apăsat și fără ele.
+  import("./jocuri-demo.js").then(({ pornesteDemo }) => {
+    if (acesta !== bilet) return;
+    opresteDemonstratiile();
+    demonstratii = chei.map((k) => pornesteDemo(k, root.querySelector(`[data-demo="${k}"]`)));
+  }).catch(() => {});
   // Recordul îl știe fișierul jocului (din cont ori din browser): vine imediat după.
   // Dacă nu vine, lista rămâne fără record, iar fișierul se mai cere o dată când intri în joc.
   for (const k of chei) {
@@ -151,15 +187,17 @@ async function ecranulCuJocuri(root, cat, profesor, acesta) {
 }
 
 function cartonas(cheie, j, profesor) {
-  return `<li class="jcr__card">
-      <span class="jcr__semn" aria-hidden="true">${j.semn}</span>
+  return `<li class="jcr__card jcr__card--${cheie}">
+      <div class="jcr__ecran" data-demo="${cheie}" aria-hidden="true"></div>
       <div class="jcr__corp">
-        <h2 class="jcr__nume"><a href="#${cheie}">${esc(j.nume)}</a></h2>
-        <p class="jcr__spune">${esc(j.spune)}</p>
-        <p class="jcr__feluri">${j.feluri.map((f) => `<span>${esc(f)}</span>`).join("")}</p>
-        <p class="jcr__record" data-record="${cheie}"></p>
+        <div class="jcr__text">
+          <h2 class="jcr__nume"><a href="#${cheie}">${esc(j.nume)}</a></h2>
+          <p class="jcr__spune">${esc(j.spune)}</p>
+          <p class="jcr__feluri">${j.feluri.map((f) => `<span>${esc(f)}</span>`).join("")}</p>
+          <p class="jcr__record" data-record="${cheie}"></p>
+        </div>
+        <span class="jcr__joaca" aria-hidden="true">Joacă</span>
+        ${profesor && j.profesor ? `<a class="jcr__intrebari" href="#${j.profesor.hash}">🛠️ ${esc(j.profesor.nume)}</a>` : ""}
       </div>
-      <span class="tgame-btn tgame-btn--primary jcr__joaca" aria-hidden="true">Joacă</span>
-      ${profesor && j.profesor ? `<a class="jcr__intrebari" href="#${j.profesor.hash}">🛠️ ${esc(j.profesor.nume)}</a>` : ""}
     </li>`;
 }

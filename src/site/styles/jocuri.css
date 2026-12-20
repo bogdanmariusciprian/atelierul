@@ -1,0 +1,252 @@
+/* =========================================================
+   Teste → Clasa a 8-a: ecranul „Jocuri” (.jcr), cu cartonașele lui animate, și lumile
+   jocurilor.
+
+   FIECARE JOC ARE LUMEA LUI. Pagina de teste e o consolă întunecată (tests.css), cu culorile
+   ținute în variabile. Aici, după `data-lume` de pe <body> (pus de jocuri.js), variabilele
+   se schimbă cu totul, deci butoanele, textele și verdictele comune se îmbracă singure:
+     hol    holul cu jocuri: luminos, cu pete de culoare;
+     flash  FlashGame: bandă desenată, galben cu tuș (joc-flash.css);
+     verb   VerbGame: apus peste drumul timpului (joc-verb.css).
+   Un joc nou își face lumea lui aici, cu un rând de variabile.
+
+   Demonstrațiile din cartonașe (.dmf, .dmv) le joacă jocuri-demo.js.
+   ========================================================= */
+body.tcat-page.tgame-active[data-lume]:not(.tg-mode) main.container {
+  position: relative; isolation: isolate; overflow: clip; background: var(--lume, var(--tc-deep));
+}
+body.tcat-page.tgame-active[data-lume="hol"]:not(.tg-mode) main.container {
+  --tc-deep: #fffaf0; --tc-panel: #ffffff; --tc-row: #ffffff; --tc-accent: #6d28d9; --tc-ink: #ffffff;
+  --tc-ok: #15803d; --tc-no: #be123c; --tc-pts: #6d28d9;
+  --color-border: #e0d4f3; --color-text: #221a3d; --color-text-muted: #574d74;
+  --lume:
+    radial-gradient(36rem 24rem at 4% 0%, rgb(255 214 10 / 0.42), transparent 70%),
+    radial-gradient(40rem 28rem at 100% 8%, rgb(255 122 178 / 0.36), transparent 70%),
+    radial-gradient(48rem 30rem at 42% 108%, rgb(64 203 255 / 0.4), transparent 70%),
+    #fffaf0;
+}
+body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) main.container {
+  --tus: #1a1033;
+  --tc-deep: #ffd60a; --tc-panel: #fffdf3; --tc-row: #ffffff; --tc-accent: #ff5a94; --tc-ink: #1a1033;
+  --tc-ok: #0a7337; --tc-no: #c00f3c; --tc-pts: #1a1033;
+  --color-border: #1a1033; --color-text: #1a1033; --color-text-muted: #463a66;
+  --lume:
+    radial-gradient(circle at 50% 50%, rgb(255 122 31 / 0.34) 0 24%, transparent 26%) 0 0 / 16px 16px,
+    repeating-conic-gradient(from 3deg at 50% -8rem, #ffe34d 0 7deg, #ffd60a 7deg 14deg);
+  border: 4px solid var(--tus);
+}
+body.tcat-page.tgame-active[data-lume="verb"]:not(.tg-mode) main.container {
+  --tc-deep: #1c0a4f; --tc-panel: rgb(30 9 78 / 0.62); --tc-row: rgb(66 26 138 / 0.72); --tc-accent: #5cf2ff; --tc-ink: #1b0638;
+  --tc-ok: #8affb4; --tc-no: #ffb3c0; --tc-pts: #ffe27a;
+  --color-border: rgb(214 170 255 / 0.34); --color-text: #ffffff; --color-text-muted: #dccbff;
+  --lume:
+    radial-gradient(60rem 34rem at 50% 102%, rgb(240 80 138 / 0.34), transparent 72%),
+    linear-gradient(180deg, #1c0a4f 0%, #3d1287 45%, #63188f 100%);
+}
+/* Cât ține runda, antetul site-ului și bara cu nivelul se retrag: ecranul e al jocului. */
+body.joc-in-runda :is(.site-header, .xp) { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.25s ease, visibility 0.25s; }
+/* Rândul „Acasă › Teste…” ia textul lumii în care stă. */
+body.tcat-page.tgame-active[data-lume]:not(.tg-mode) .page-crumbs { font-weight: 600; }
+
+/* ---------------------------------------------------------
+   Holul cu jocuri
+   --------------------------------------------------------- */
+.jcr { --color-primary: var(--tc-accent, #6d28d9); max-width: 1120px; margin: 1.2rem auto 0; }
+.jcr__cap { text-align: center; margin-bottom: 2.2rem; }
+.jcr__titlu { margin: 0 0 0.8rem; font-size: clamp(1.6rem, 3.5vw, 2.2rem); }
+/* „Jocuri”, din șase cuburi: sar în pagină, apoi câte unul, din când în când. */
+.jcr__cuburi { display: flex; justify-content: center; gap: 0.12em; font: 400 clamp(2.5rem, 9vw, 4.6rem)/1 "Bangers", "Arial Black", sans-serif; }
+.jcr__cuburi span {
+  --l: #ff3d7f;
+  display: grid; place-items: center; width: 1.12em; height: 1.22em; border-radius: 0.26em; color: #fff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--l) 82%, #fff), var(--l) 45%);
+  box-shadow: 0 0.09em 0 color-mix(in srgb, var(--l) 62%, #1a1033), 0 0.2em 0.3em rgb(34 26 61 / 0.2);
+  text-shadow: 0 0.04em 0 rgb(0 0 0 / 0.22);
+  animation: jcr-vine 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--i) * 70ms) both, jcr-sare 6s ease-in-out calc(1.4s + var(--i) * 130ms) infinite;
+}
+.jcr__cuburi span:nth-child(2) { --l: #ff8a1f; }
+.jcr__cuburi span:nth-child(3) { --l: #eab308; }
+.jcr__cuburi span:nth-child(4) { --l: #22a55b; }
+.jcr__cuburi span:nth-child(5) { --l: #1597e5; }
+.jcr__cuburi span:nth-child(6) { --l: #8b46ff; }
+@keyframes jcr-vine { from { opacity: 0; translate: 0 -1.6em; rotate: -14deg; } }
+@keyframes jcr-sare { 0%, 9%, 100% { transform: none; } 3.5% { transform: translateY(-0.28em) rotate(5deg); } 6.5% { transform: translateY(0.02em) scaleY(0.94); } }
+.jcr__sub { margin: 0; color: var(--color-text-muted); text-wrap: balance; }
+.jcr__cap .tgame-btn { margin-top: 1.1rem; } /* „Reîncarcă pagina”, când jocurile n-au venit */
+.jcr__sub a { font-weight: 700; color: var(--tc-accent, #6d28d9); text-decoration: underline; text-underline-offset: 3px; }
+
+.jcr__lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr)); gap: 2rem 1.8rem; }
+.jcr__card { position: relative; display: flex; flex-direction: column; min-width: 0; transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1), box-shadow 0.25s ease; }
+/* Tot cartonașul e apăsabil, dar legătura e una singură: numele jocului. */
+.jcr__nume { margin: 0; }
+.jcr__nume a { color: inherit; text-decoration: none; outline: none; }
+.jcr__nume a::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; }
+.jcr__card:has(.jcr__nume a:focus-visible) { outline: 3px solid var(--tc-accent, #6d28d9); outline-offset: 5px; }
+.jcr__corp { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0.5rem 1.2rem; }
+.jcr__text { min-width: 0; }
+.jcr__spune { margin: 0.35rem 0 0.8rem; font-size: 0.96rem; line-height: 1.55; }
+.jcr__feluri { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; }
+.jcr__feluri span { padding: 0.15rem 0.65rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+.jcr__record { margin: 0.75rem 0 0; font-size: 0.88rem; }
+.jcr__record:empty { display: none; }
+.jcr__joaca { display: inline-block; white-space: nowrap; }
+.jcr__intrebari { position: relative; z-index: 3; grid-column: 1 / -1; justify-self: start; font-size: 0.84rem; font-weight: 700; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.jcr__ecran { position: relative; overflow: hidden; }
+.jcr__urmeaza { margin: 2.2rem 0 0; text-align: center; font-size: 0.95rem; color: var(--color-text-muted); }
+.jcr__prof { margin: 1rem 0 0; text-align: center; font-size: 0.88rem; color: var(--color-text-muted); }
+.jcr__prof a { color: var(--tc-accent, #6d28d9); font-weight: 700; }
+
+/* ---- FlashGame: o pagină de bandă desenată, puțin strâmbă ---- */
+.jcr__card--flashgame {
+  --tus: #1a1033;
+  padding: 1.2rem 1.2rem 1.3rem; border-radius: 26px; color: var(--tus); border: 4px solid var(--tus); box-shadow: 9px 9px 0 var(--tus);
+  background:
+    radial-gradient(circle at 50% 50%, rgb(255 122 31 / 0.36) 0 24%, transparent 26%) 0 0 / 15px 15px,
+    repeating-conic-gradient(from 2deg at 50% 30%, #ffe34d 0 9deg, #ffd60a 9deg 18deg);
+  transform: rotate(-0.9deg);
+}
+.jcr__card--flashgame:has(.jcr__nume a:hover) { transform: rotate(0.3deg) translate(-3px, -3px); box-shadow: 13px 13px 0 var(--tus); }
+.jcr__card--flashgame .jcr__ecran { overflow: visible; }
+.jcr__card--flashgame .jcr__corp { margin-top: 1rem; }
+.jcr__card--flashgame .jcr__nume {
+  font: 400 clamp(2.3rem, 6vw, 3.1rem)/1 "Bangers", "Arial Black", sans-serif; letter-spacing: 0.03em; color: #fff;
+  -webkit-text-stroke: 7px var(--tus); paint-order: stroke fill; filter: drop-shadow(3px 3px 0 #ff3d7f);
+}
+.jcr__card--flashgame .jcr__spune { font-weight: 600; }
+.jcr__card--flashgame .jcr__feluri span { background: #fff; border: 2px solid var(--tus); }
+.jcr__card--flashgame .jcr__joaca {
+  padding: 0.5rem 1.5rem; border-radius: 16px; border: 4px solid var(--tus); background: #ff5a94; box-shadow: 5px 5px 0 var(--tus);
+  font: 400 1.7rem/1.2 "Bangers", "Arial Black", sans-serif; letter-spacing: 0.04em; transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.jcr__card--flashgame:has(.jcr__nume a:hover) .jcr__joaca { transform: rotate(-3deg) scale(1.06); }
+
+/* ---- VerbGame: cerul ține tot cartonașul, iar textul stă pe drum ---- */
+.jcr__card--verbgame {
+  justify-content: flex-end; min-height: 27rem; padding: 1.3rem 1.5rem 1.5rem; border-radius: 34px; overflow: hidden; color: #fff; background: #1c0a4f;
+  box-shadow: 0 26px 50px -20px rgb(76 23 145 / 0.75), inset 0 0 0 2px rgb(255 190 240 / 0.35);
+}
+.jcr__card--verbgame:has(.jcr__nume a:hover) { transform: translateY(-5px); box-shadow: 0 34px 60px -20px rgb(161 32 154 / 0.8), inset 0 0 0 2px #5cf2ff; }
+.jcr__card--verbgame .jcr__ecran { position: absolute; inset: 0; }
+.jcr__card--verbgame .jcr__corp { position: relative; z-index: 1; }
+.jcr__card--verbgame .jcr__nume {
+  font: italic 900 clamp(2rem, 5.4vw, 2.8rem)/1.05 "Exo 2", "Segoe UI", sans-serif; letter-spacing: -0.02em;
+  text-shadow: 0 0 22px rgb(92 242 255 / 0.75), 0 2px 0 rgb(28 10 79 / 0.8);
+}
+.jcr__card--verbgame .jcr__spune { color: #f1e6ff; }
+.jcr__card--verbgame .jcr__feluri span { background: rgb(92 242 255 / 0.14); box-shadow: inset 0 0 0 1.5px rgb(92 242 255 / 0.6); }
+.jcr__card--verbgame .jcr__joaca {
+  padding: 0.75rem 1.7rem; border-radius: 999px; color: #2a0636; font: italic 900 1.1rem/1.2 "Exo 2", "Segoe UI", sans-serif;
+  background: linear-gradient(100deg, #ffe27a, #ff8a5c 55%, #ff6fae); box-shadow: 0 0 26px -4px #ff8a5c;
+}
+
+@media (max-width: 560px) {
+  .jcr__cap { margin-bottom: 1.5rem; }
+  .jcr__corp { grid-template-columns: 1fr; }
+  .jcr__joaca { justify-self: stretch; text-align: center; }
+  .jcr__card--flashgame { padding: 0.9rem 0.9rem 1.1rem; box-shadow: 6px 6px 0 var(--tus); }
+  .jcr__card--verbgame { min-height: 29rem; padding: 1.1rem; border-radius: 28px; }
+}
+
+/* ---------------------------------------------------------
+   Demonstrația FlashGame (.dmf): bateria, foaia cu întrebarea, fulgerul
+   --------------------------------------------------------- */
+.dmf {
+  --tus: #1a1033;
+  container-type: inline-size; position: relative; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: 0.8rem; height: 15rem; padding: 0.4rem 0.3rem 0.5rem;
+  font-weight: 700; line-height: 1.25; text-align: left; user-select: none;
+}
+.dmf__bat { position: relative; display: flex; flex-direction: column-reverse; gap: 3px; margin-top: 0.5rem; padding: 4px; border: 3px solid var(--tus); border-radius: 11px; background: #fff; }
+.dmf__bat::before { content: ""; position: absolute; left: 28%; right: 28%; top: -0.62rem; height: 0.5rem; border-radius: 4px 4px 0 0; background: var(--tus); }
+.dmf__bat i { flex: 1; border-radius: 4px; background: #e9e3d2; transition: background 0.2s ease; }
+.dmf__bat i.on { background: linear-gradient(90deg, #4cd964, #a8f06a); }
+.dmf__bat i.vine { animation: dmf-celula 0.5s ease-out; }
+.dmf__bat.plina { animation: dmf-plina 0.5s ease-in-out 3; }
+@keyframes dmf-celula { 0% { transform: scale(1.5, 1.9); background: #fff; box-shadow: 0 0 18px 6px #fff27a; } }
+@keyframes dmf-plina { 50% { transform: scale(1.06) rotate(-2deg); box-shadow: 0 0 24px 6px #fff27a; } }
+.dmf__foaie { position: relative; display: grid; grid-template-rows: auto 1fr; align-content: start; gap: 0.6rem; padding: 1.3rem 0.8rem 0.8rem; border: 3px solid var(--tus); border-radius: 16px; background: #fffdf3; box-shadow: 4px 4px 0 var(--tus); }
+.dmf__foaie.vine { animation: dmf-foaie 0.4s cubic-bezier(0.3, 1.5, 0.5, 1); }
+@keyframes dmf-foaie { from { transform: scale(0.86) rotate(2.5deg); } }
+.dmf__fel { position: absolute; left: 0.8rem; top: -0.75rem; padding: 0.05rem 0.7rem; border: 2.5px solid var(--tus); border-radius: 9px; background: var(--f, #8fe6fb); transform: rotate(-3deg); font: 400 1.05rem/1.3 "Bangers", "Arial Black", sans-serif; letter-spacing: 0.03em; }
+.dmf__q { margin: 0; font-size: clamp(0.92rem, 4.3cqi, 1.1rem); text-wrap: balance; }
+.dmf__q u { display: inline-block; min-width: 6.4em; height: 1.3em; padding: 0 0.3em; vertical-align: -0.28em; text-align: center; text-decoration: none; border-bottom: 3px solid #ff3d7f; border-radius: 6px 6px 0 0; background: #ffe3ee; }
+.dmf__q u.bun { background: #bdf27d; border-color: #0a7337; }
+.dmf__ops { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; align-content: center; }
+.dmf__ops span { position: relative; display: grid; place-items: center; min-height: 2.5rem; padding: 0.2rem 0.4rem; text-align: center; font-size: clamp(0.8rem, 3.6cqi, 0.95rem); border: 2.5px solid var(--tus); border-radius: 11px; background: var(--o); box-shadow: 3px 3px 0 var(--tus); transition: opacity 0.2s ease, background 0.2s ease, transform 0.12s ease, box-shadow 0.12s ease; }
+.dmf__ops span:nth-child(1) { --o: #ff9dbd; } .dmf__ops span:nth-child(2) { --o: #8fe6fb; } .dmf__ops span:nth-child(3) { --o: #ffe873; } .dmf__ops span:nth-child(4) { --o: #bdf27d; }
+.dmf__ops.vine span { animation: dmf-op 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--i) * 70ms + 0.15s) both; }
+@keyframes dmf-op { from { opacity: 0; transform: scale(0.4); } }
+.dmf__ops span.apasat { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--tus); }
+.dmf__ops span.bun { background: #5be37d; }
+.dmf__ops.ales span:not(.bun) { opacity: 0.4; }
+.dmf__ops span.taiat { border-color: transparent; background: none; box-shadow: none; color: transparent; }
+.dmf__ops span.taiat::before, .dmf__ops span.taiat::after {
+  content: attr(data-t); position: absolute; inset: -2.5px; display: grid; place-items: center; color: var(--tus); border: 2.5px solid var(--tus); border-radius: 11px; background: var(--o);
+  animation: dmf-cade 0.85s cubic-bezier(0.5, 0, 0.9, 0.6) 0.05s both;
+}
+.dmf__ops span.taiat::before { --x: -1rem; --r: -24deg; clip-path: polygon(0 0, 56% 0, 44% 100%, 0 100%); }
+.dmf__ops span.taiat::after { --x: 1rem; --r: 30deg; clip-path: polygon(57% 0, 100% 0, 100% 100%, 45% 100%); }
+@keyframes dmf-cade { 15% { transform: translateX(calc(var(--x) * 0.25)) rotate(calc(var(--r) * 0.12)); opacity: 1; } 100% { transform: translate(var(--x), 7rem) rotate(var(--r)); opacity: 0; } }
+.dmf__fulger { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.dmf__fulger path { fill: none; stroke-linejoin: round; stroke-linecap: round; opacity: 0; }
+.dmf__fulger path:nth-child(1) { stroke: #1a1033; stroke-width: 11; }
+.dmf__fulger path:nth-child(2) { stroke: #fff27a; stroke-width: 6; }
+.dmf__fulger path:nth-child(3) { stroke: #ffffff; stroke-width: 2; }
+.dmf__fulger.da path { animation: dmf-fulger 0.5s linear; }
+@keyframes dmf-fulger { 0%, 18%, 34%, 62% { opacity: 1; } 10%, 26%, 44% { opacity: 0.25; } 100% { opacity: 0; } }
+.dmf__bum {
+  position: absolute; z-index: 4; left: var(--x, 60%); top: var(--y, 40%); width: 7.4rem; height: 5.4rem; margin: -2.7rem 0 0 -3.7rem; display: grid; place-items: center; opacity: 0;
+  font: 400 1.75rem/1 "Bangers", "Arial Black", sans-serif; color: var(--tus); pointer-events: none;
+}
+.dmf__bum::before, .dmf__bum::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--tus); clip-path: polygon(50% 0, 60% 20%, 78% 6%, 76% 28%, 99% 25%, 84% 45%, 100% 62%, 78% 64%, 82% 92%, 60% 76%, 48% 100%, 38% 76%, 16% 94%, 22% 66%, 0 64%, 17% 47%, 2% 24%, 25% 28%, 22% 5%, 41% 20%); }
+.dmf__bum::after { inset: 5px; background: #ff5a94; }
+.dmf__bum.da { animation: dmf-bum 1.1s cubic-bezier(0.2, 1.4, 0.4, 1); }
+@keyframes dmf-bum { 0% { opacity: 0; transform: scale(0.2) rotate(-25deg); } 22% { opacity: 1; transform: scale(1.12) rotate(-7deg); } 78% { opacity: 1; transform: scale(1) rotate(-7deg); } 100% { opacity: 0; transform: scale(1.1) rotate(-3deg); } }
+.dmf__litere { grid-template-columns: repeat(5, 2.4rem); justify-content: center; }
+.dmf__litere span { --o: #fff !important; font-size: 1.1rem; }
+.dm__mana { position: absolute; z-index: 5; left: 0; top: 0; width: 1.5rem; height: 1.9rem; opacity: 0; filter: drop-shadow(2px 3px 2px rgb(0 0 0 / 0.35)); transform: translate(var(--mx, 11rem), var(--my, 13rem)); transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1), scale 0.12s ease, opacity 0.25s ease; pointer-events: none; }
+.dm__mana.e { opacity: 1; }
+.dm__mana.apasa { scale: 0.8; }
+
+/* ---------------------------------------------------------
+   Demonstrația VerbGame (.dmv): verbul vine de la orizont, porțile se aprind
+   --------------------------------------------------------- */
+.dmv { container-type: inline-size; position: absolute; inset: 0; color: #fff; text-align: center; user-select: none; }
+.dmv canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dmv::after { content: ""; position: absolute; inset: 42% 0 0; background: linear-gradient(180deg, transparent, rgb(24 6 66 / 0.88) 46%); }
+.dmv__sus { position: absolute; z-index: 1; left: 1rem; right: 1rem; top: 1.2rem; display: grid; justify-items: center; gap: 0.7rem; }
+.dmv__verb { margin: 0; min-height: 1.25em; font: italic 500 clamp(1.6rem, 9.4cqi, 2.7rem)/1.2 "Exo 2", "Segoe UI", sans-serif; letter-spacing: -0.02em; text-shadow: 0 2px 3px rgb(28 10 79 / 0.85), 0 0 24px rgb(28 10 79 / 0.9); }
+.dmv__verb b { font-weight: 900; }
+.dmv__verb.vine { animation: dmv-vine 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
+@keyframes dmv-vine { from { opacity: 0; transform: translateY(5rem) scale(0.12); filter: blur(5px); } }
+.dmv__porti { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; width: min(100%, 25rem); }
+.dmv__porti span { padding: 0.45rem 0.5rem; border-radius: 999px; font-size: clamp(0.74rem, 3.4cqi, 0.9rem); font-weight: 800; background: rgb(36 9 82 / 0.86); box-shadow: inset 0 0 0 2px rgb(92 242 255 / 0.5); transition: background 0.2s ease, color 0.2s ease, opacity 0.25s ease, box-shadow 0.2s ease, transform 0.2s ease; }
+.dmv__porti.vine span { animation: dmv-poarta 0.4s ease-out calc(0.25s + var(--i) * 90ms) both; }
+@keyframes dmv-poarta { from { opacity: 0; transform: translateY(1.6rem) scale(0.8); } }
+.dmv__porti span.bun { color: #06331a; background: #8affb4; box-shadow: 0 0 26px #8affb4; transform: scale(1.05); }
+.dmv__porti.ales span:not(.bun) { opacity: 0.3; }
+.dmv__lume { padding: 0.25rem 0.9rem; border-radius: 999px; font: italic 900 1.05rem/1.2 "Exo 2", "Segoe UI", sans-serif; color: #2a0636; background: #ffe27a; box-shadow: 0 0 24px #ffe27a; opacity: 0; }
+.dmv__lume.da { animation: dmv-lume 1.7s ease-out; }
+@keyframes dmv-lume { 0% { opacity: 0; transform: scale(0.3) rotate(-12deg); } 16% { opacity: 1; transform: scale(1.18) rotate(4deg); } 30%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-0.6rem); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .jcr *, .jcr *::before, .jcr *::after { animation: none !important; transition: none !important; }
+  .jcr__card { transform: none !important; }
+}
+
+/* ---------------------------------------------------------
+   „Semnalează o greșeală”, la toate jocurile
+   --------------------------------------------------------- */
+.joc-dlg {
+  --color-primary: var(--tc-accent, #6d28d9);
+  width: min(32rem, calc(100% - 2rem)); margin: auto; padding: 0; border: 1px solid var(--color-border); border-radius: 18px;
+  background: var(--tc-deep, var(--color-surface)); color: var(--color-text); box-shadow: var(--shadow-md);
+}
+.joc-dlg::backdrop { background: rgb(0 0 0 / 0.55); }
+.joc-dlg form { padding: 1.4rem; }
+.joc-dlg h2 { margin: 0 0 0.4rem; font-size: 1.1rem; }
+.joc-dlg p { margin: 0 0 0.8rem; font-size: 0.9rem; color: var(--color-text-muted); }
+.joc-dlg textarea {
+  width: 100%; font: inherit; line-height: 1.6; padding: 0.6rem 0.75rem; border-radius: 10px; resize: vertical;
+  border: 1.5px solid var(--color-border); background: var(--color-bg); color: var(--color-text);
+}
+.joc-dlg menu { display: flex; justify-content: flex-end; gap: 0.6rem; margin: 0.9rem 0 0; padding: 0; }

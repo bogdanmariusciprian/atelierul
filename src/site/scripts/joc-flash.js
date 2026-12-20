@@ -15,6 +15,9 @@
 // orice dispozitiv. Elevul le vede la Comunitate → Jocuri, profesorul pe ale tuturor.
 // Fără cont, recordul și ultimele întrebări jucate stau numai în browser.
 //
+// DESENUL e de bandă desenată: fiecare răspuns bun aduce un fulger, care trece prin variantă
+// și încarcă o celulă a bateriei. Intrusul nimerit se rupe în două. Cronometrul e un fitil.
+//
 // Stilurile: joc-flash.css. Ecranul cu toate jocurile: jocuri.js.
 // =========================================================
 import { aduRunda, verificaRaspuns, semnaleazaIntrebarea } from "../../shared/scripts/flash-repo.js";
@@ -24,7 +27,7 @@ import { intoarceAiciDupaConectare } from "../../shared/scripts/auth.js";
 import { showToast } from "../../shared/scripts/toast.js";
 import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { plural, countNoun } from "../../shared/scripts/format.js";
-import { esc, calm, scrieAltundeva, amesteca, plusPuncte, confetti, urcaCifra, cereSemnalarea } from "./joc-comun.js";
+import { esc, calm, inRunda, aduSus, scrieAltundeva, amesteca, plusPuncte, confetti, urcaCifra, drumDeFulger, cereSemnalarea } from "./joc-comun.js";
 
 const fara = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
@@ -38,10 +41,14 @@ const NUME_DOMENIU = { gramatica: "Gramatică", narativ: "Textul narativ", liric
 
 /** Cele trei feluri de întrebări. */
 const FELURI = {
-  grila: { nume: "Grilă", semn: "🎯", indemn: "Alege varianta corectă." },
-  completare: { nume: "Completare", semn: "✏️", indemn: "Scrie cuvântul care lipsește." },
-  intrus: { nume: "Intrusul", semn: "✂️", indemn: "Trei variante se potrivesc, una nu. Apasă pe cea pe care o elimini." },
+  grila: { nume: "Grilă", indemn: "Alege varianta corectă.", scurt: "o variantă corectă din patru",
+    desen: `<i></i><i></i><i></i><i></i>` },
+  completare: { nume: "Completare", indemn: "Scrie cuvântul care lipsește.", scurt: "un singur cuvânt lipsește",
+    desen: `cuv<u><span>â</span></u>nt` },
+  intrus: { nume: "Intrusul", indemn: "Trei variante se potrivesc, una nu. Apasă pe cea pe care o elimini.", scurt: "elimini varianta care nu se potrivește",
+    desen: `<i></i><i></i><i class="x"></i><i></i>` },
 };
+const FULGER = `<svg viewBox="0 0 60 96" aria-hidden="true"><path d="M36 3 6 54h19l-7 39 37-55H35L47 3z" fill="#fff27a" stroke="#1a1033" stroke-width="7" stroke-linejoin="round"/></svg>`;
 
 const CEASURI = [
   { s: 0, nume: "Fără" },
@@ -50,6 +57,7 @@ const CEASURI = [
 ];
 
 const BRAVO = ["Corect!", "Exact!", "Așa e!", "Foarte bine!"];
+const BUM = { grila: "ZAP!", completare: "BUM!", intrus: "HAȚ!" };
 
 let root = null;
 let legat = false;
@@ -89,6 +97,7 @@ export function plecDinFlash() {
   J.bilet += 1;
   J.ecran = "start";
   J.runda = [];
+  inRunda(false);
 }
 
 // ---------- recordurile ----------
@@ -222,6 +231,7 @@ function pornesteCeasul(ms = J.ceas * 1000) {
     J.ramas = Math.max(0, capat - performance.now());
     if (!bara?.isConnected) return opresteCeasul();
     bara.firstElementChild.style.transform = `scaleX(${J.ramas / (J.ceas * 1000)})`;
+    bara.style.setProperty("--k", J.ramas / (J.ceas * 1000)); // unde e scânteia fitilului
     bara.classList.toggle("is-putin", J.ramas < 8000);
     if (J.ramas <= 0) raspunde({ scris: root.querySelector(".fls-camp")?.value || "", expirat: true });
   };
@@ -233,20 +243,21 @@ function pornesteCeasul(ms = J.ceas * 1000) {
 
 function deseneaza() {
   root.className = "fls-wrap";
+  inRunda(J.ecran === "joc");
   if (J.ecran === "start") root.innerHTML = startHtml();
-  else if (J.ecran === "incarc") root.innerHTML = `<div class="fls fls-stare" role="status"><span class="fls-fulger" aria-hidden="true">⚡</span><p>Se amestecă întrebările…</p></div>`;
+  else if (J.ecran === "incarc") root.innerHTML = `<div class="fls fls-stare" role="status"><span class="fls-fulger">${FULGER}</span><p>Se amestecă întrebările…</p></div>`;
   else if (J.ecran === "eroare") root.innerHTML = eroareHtml();
   else if (J.ecran === "joc") {
-    root.innerHTML = `<div class="fls fls-joc">${baraHtml()}${J.ceas ? `<div class="fls-ceas" aria-hidden="true"><i></i></div>` : ""}${cardHtml(J.runda[J.loc], true)}</div>`;
+    root.innerHTML = `<div class="fls fls-joc">${baraHtml()}<div class="fls-masa">${baterieHtml()}
+      <div>${J.ceas ? `<div class="fls-ceas" aria-hidden="true"><i></i></div>` : ""}${cardHtml(J.runda[J.loc], true)}</div></div></div>`;
     pornesteCeasul();
-    // De la o întrebare lungă la una scurtă, pagina poate rămâne derulată prea jos.
-    const sus = root.querySelector(".fls-bara");
-    if (sus.getBoundingClientRect().top < 0) sus.scrollIntoView({ block: "start" });
+    aduSus(root.querySelector(".fls-bara"));
     /* Pe telefon, tastatura să nu sară singură peste întrebare: acolo câmpul
        așteaptă atingerea. Cu mouse și tastatură, cursorul e deja în el. */
     if (window.matchMedia?.("(pointer: fine)").matches) root.querySelector(".fls-camp")?.focus({ preventScroll: true });
   } else {
     root.innerHTML = gataHtml();
+    window.scrollTo({ top: 0 });
     urcaPunctajul();
     if (punctaj() === 100 || J.recordNou) confetti(root.querySelector(".fls-scor"));
   }
@@ -270,27 +281,27 @@ function startHtml() {
       data-fls="${ce}" data-v="${val(x) ?? ""}">${esc(x.nume)}</button>`).join("");
   return `<div class="fls fls-start">
     <header class="fls-cap">
-      <span class="fls-fulger" aria-hidden="true">⚡</span>
-      <h1 class="fls-titlu">FlashGame</h1>
-      <p class="fls-sub">10 întrebări, câte ${PUNCTE} puncte fiecare. După fiecare răspuns vezi și explicația.</p>
+      <h1 class="fls-titlu" aria-label="FlashGame"><span>Flash</span><i>${FULGER}</i><span>Game</span></h1>
+      <p class="fls-sub">10 întrebări. Fiecare răspuns bun încarcă bateria cu ${PUNCTE}, iar după fiecare vezi și explicația.</p>
     </header>
-    <ul class="fls-feluri">${Object.values(FELURI).map((f) => `
-      <li><span aria-hidden="true">${f.semn}</span><b>${esc(f.nume)}</b><small>${esc(
-        f === FELURI.grila ? "o variantă corectă din patru"
-        : f === FELURI.completare ? "un singur cuvânt lipsește"
-        : "elimini varianta care nu se potrivește")}</small></li>`).join("")}
+    <ul class="fls-feluri">${Object.entries(FELURI).map(([k, f]) => `
+      <li><span class="fls-mini fls-mini--${k}" aria-hidden="true">${f.desen}</span><b>${esc(f.nume)}</b><small>${esc(f.scurt)}</small></li>`).join("")}
     </ul>
-    <section class="fls-alegere" aria-labelledby="fls-tema">
-      <h2 class="tgame-cfg-lab" id="fls-tema">Din ce joci</h2>
-      <div class="tgame-chips">${pastile(TEME_FLASH, "domeniu", J.domeniu, (d) => d.key)}</div>
-    </section>
-    <section class="fls-alegere" aria-labelledby="fls-ceasul">
-      <h2 class="tgame-cfg-lab" id="fls-ceasul">Cronometru la fiecare întrebare</h2>
-      <div class="tgame-chips">${pastile(CEASURI, "ceas", J.ceas, (c) => c.s)}</div>
-    </section>
-    <div class="fls-pornire">
-      <button type="button" class="tgame-btn tgame-btn--primary tgame-btn--lg" data-fls="porneste">Începe runda</button>
-      <p class="fls-record">${subPornireHtml()}</p>
+    <div class="fls-panou">
+      <div>
+        <section class="fls-alegere" aria-labelledby="fls-tema">
+          <h2 class="tgame-cfg-lab" id="fls-tema">Din ce joci?</h2>
+          <div class="tgame-chips">${pastile(TEME_FLASH, "domeniu", J.domeniu, (d) => d.key)}</div>
+        </section>
+        <section class="fls-alegere" aria-labelledby="fls-ceasul">
+          <h2 class="tgame-cfg-lab" id="fls-ceasul">Cu cronometru la fiecare întrebare?</h2>
+          <div class="tgame-chips">${pastile(CEASURI, "ceas", J.ceas, (c) => c.s)}</div>
+        </section>
+      </div>
+      <div class="fls-pornire">
+        <button type="button" class="tgame-btn tgame-btn--primary tgame-btn--lg" data-fls="porneste">Începe runda</button>
+        <p class="fls-record">${subPornireHtml()}</p>
+      </div>
     </div>
   </div>`;
 }
@@ -302,20 +313,21 @@ function eroareHtml() {
   </div>`;
 }
 
-/* Sus: ieșirea, punctajul și zece liniuțe, câte una de întrebare. */
+/* Sus: ieșirea, numele și punctajul. */
 function baraHtml() {
   const tema = TEME_FLASH.find((d) => d.key === J.domeniu);
-  const raspunse = J.runda.filter((q) => q.raspuns).length;
   return `<div class="fls-bara">
-      <div class="fls-bara__sus">
-        <a class="tgame-back" href="#jocuri" data-fls="iesire">← Ieși</a>
-        <span class="fls-bara__nume"><span aria-hidden="true">⚡</span> FlashGame${tema?.key ? ` · ${esc(tema.nume)}` : ""}</span>
-        <span class="fls-puncte">Punctaj <b>${bune() * PUNCTE}</b></span>
-      </div>
-      <div class="fls-liniute" role="img" aria-label="Întrebarea ${J.loc + 1} din ${J.runda.length}. ${bune()} ${plural(bune(), "corectă", "corecte")} din ${raspunse}.">
-        ${J.runda.map((q, i) => `<i class="${[
-          q.raspuns ? (q.raspuns.bun ? "ok" : "no") : "", i === J.loc ? "acum" : ""].filter(Boolean).join(" ")}"></i>`).join("")}
-      </div>
+      <a class="tgame-back" href="#jocuri" data-fls="iesire">← Ieși</a>
+      <span class="fls-bara__nume">FlashGame${tema?.key ? ` · ${esc(tema.nume)}` : ""}</span>
+      <span class="fls-puncte">Punctaj <b>${bune() * PUNCTE}</b></span>
+    </div>`;
+}
+
+/* Bateria: o celulă de fiecare întrebare. */
+function baterieHtml() {
+  const raspunse = J.runda.filter((q) => q.raspuns).length;
+  return `<div class="fls-baterie" role="img" aria-label="Întrebarea ${J.loc + 1} din ${J.runda.length}. ${bune()} ${plural(bune(), "corectă", "corecte")} din ${raspunse}.">
+      ${J.runda.map((q, i) => `<i class="${q.raspuns ? (q.raspuns.bun ? "ok" : "no") : i === J.loc ? "acum" : ""}"></i>`).join("")}
     </div>`;
 }
 
@@ -331,7 +343,7 @@ function cardHtml(q, noua = false) {
   const r = q.raspuns;
   return `<article class="tgame-card fls-card${noua ? " is-noua" : ""}${r ? (r.bun ? " is-bun" : " is-gresit") : ""}">
       <div class="fls-meta">
-        <span class="fls-fel fls-fel--${q.tip}"><span aria-hidden="true">${f.semn}</span> ${esc(f.nume)}</span>
+        <span class="fls-fel fls-fel--${q.tip}">${esc(f.nume)}</span>
         <span class="fls-tema">${esc(q.tema)}</span>
         <span class="fls-nr">${J.loc + 1} din ${J.runda.length}</span>
       </div>
@@ -356,7 +368,7 @@ function variantaHtml(q) {
         if (intrus) eticheta = "se potrivea";
       } else cls.push("is-stinsa");
     } else if (intrus) cls.push("fls-opt--taie");
-    return `<button type="button" class="${cls.join(" ")}" data-fls="alege" data-i="${i}"${r ? " disabled" : ""}>
+    return `<button type="button" class="${cls.join(" ")}" style="--i:${k}" data-fls="alege" data-i="${i}"${r ? " disabled" : ""}>
         <span class="tgame-opt__k">${k + 1}</span>
         <span class="tgame-opt__t">${text(q.variante[i])}</span>
         ${eticheta ? `<span class="fls-opt__spune">${eticheta}</span>` : ""}
@@ -413,15 +425,65 @@ function arataVerdictul(q) {
   const joc = root.querySelector(".fls-joc");
   if (!joc) return;
   joc.querySelector(".fls-bara").outerHTML = baraHtml();
+  joc.querySelector(".fls-baterie").outerHTML = baterieHtml();
+  const inalta = joc.querySelector(".fls-card").offsetHeight; // foaia nu se scurtează când pleacă literele
   joc.querySelector(".fls-card").outerHTML = cardHtml(q);
+  joc.querySelector(".fls-card").style.minHeight = `${inalta}px`;
   joc.querySelector(".fls-ceas")?.classList.add("is-oprit");
   const buton = joc.querySelector('[data-fls="urmatoarea"]');
   buton?.focus({ preventScroll: true });
   // Pe telefon verdictul poate cădea sub marginea ecranului.
   joc.querySelector(".fls-jos")?.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
   if (calm()) return;
-  if (q.raspuns.bun) plusPuncte(joc.querySelector(".fls-puncte"), `+${PUNCTE}`, "fls-plus");
-  else joc.querySelector(".fls-card").classList.add("tgame-shake");
+  const card = joc.querySelector(".fls-card"), tinta = card.querySelector(q.raspuns.bun ? ".opt-correct, .fls-cuvant" : ".opt-wrong, .fls-cuvant") || card;
+  if (!q.raspuns.bun) { card.classList.add("tgame-shake"); return bum(q.raspuns.expirat ? "TIC!" : "OF!", tinta, true); }
+  plusPuncte(joc.querySelector(".fls-puncte"), `+${PUNCTE}`, "fls-plus");
+  if (q.tip === "intrus") rupeInDoua(tinta);
+  bum(BUM[q.tip], tinta);
+  // Întâi lovește varianta, apoi trece în baterie.
+  const [x, y] = mijlocul(tinta), celula = joc.querySelectorAll(".fls-baterie i")[J.loc];
+  trasneste(x + 60, -20, x, y);
+  setTimeout(() => {
+    if (!celula.isConnected) return;
+    trasneste(...mijlocul(tinta), ...mijlocul(celula));
+    celula.classList.add("vine");
+  }, 230);
+}
+
+const mijlocul = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+
+function trasneste(x0, y0, x1, y1) {
+  const d = drumDeFulger(x0, y0, x1, y1);
+  document.body.insertAdjacentHTML("beforeend", `<svg class="fls-trasnet" aria-hidden="true">${`<path d="${d}"/>`.repeat(3)}</svg>`);
+  const s = document.body.lastElementChild;
+  setTimeout(() => s.remove(), 560);
+}
+
+/* „ZAP!”, lângă ce s-a apăsat, fără să iasă din ecran. */
+function bum(ce, langa, rau = false) {
+  const r = langa.getBoundingClientRect(), n = document.createElement("b"), la = (v, min, max) => Math.min(max, Math.max(min, v));
+  n.className = `fls-bum${rau ? " fls-bum--rau" : ""}`;
+  n.setAttribute("aria-hidden", "true");
+  n.textContent = ce;
+  n.style.left = `${la(r.right - 40, 90, innerWidth - 100)}px`;
+  n.style.top = `${la(r.top - 8, 80, innerHeight - 80)}px`;
+  document.body.appendChild(n);
+  setTimeout(() => n.remove(), 1080);
+}
+
+/* Intrusul nimerit: două copii, tăiate pieziș, cad de pe foaie. */
+function rupeInDoua(opt) {
+  for (const parte of ["st", "dr"]) {
+    const c = opt.cloneNode(true);
+    c.querySelector(".fls-opt__spune")?.remove();
+    c.classList.remove("opt-correct", "is-scoasa");
+    c.classList.add("fls-jumatate", `fls-jumatate--${parte}`);
+    c.setAttribute("aria-hidden", "true");
+    c.removeAttribute("data-fls");
+    c.style.cssText += `;--o:${getComputedStyle(opt).getPropertyValue("--o")};left:${opt.offsetLeft}px;top:${opt.offsetTop}px;width:${opt.offsetWidth}px;height:${opt.offsetHeight}px`;
+    opt.closest(".fls-card").appendChild(c);
+    setTimeout(() => c.remove(), 1150);
+  }
 }
 
 // ---------- ecranul de la sfârșit ----------
