@@ -18,10 +18,10 @@ export function initTestsHub(mountEl) {
 
   mountEl.className = "tests-grid";
   mountEl.innerHTML = TEST_CATEGORIES.map((c) => `
-    <a class="test-card${c.live ? " is-live" : ""}" id="${c.slug}" href="${c.slug}/" style="--card-color:${c.color}">
+    <a class="test-card${c.live || c.jocuri ? " is-live" : ""}" id="${c.slug}" href="${c.slug}/" style="--card-color:${c.color}">
       <span class="test-card__icon" aria-hidden="true">${c.icon}</span>
       <h2 class="test-card__title">${esc(c.title)}</h2>
       <p class="test-card__desc">${esc(c.desc)}</p>
-      ${c.live ? `<span class="test-card__go">Deschide →</span>` : `<span class="test-card__soon">în curând</span>`}
+      ${c.live || c.jocuri ? `<span class="test-card__go">Deschide →</span>` : `<span class="test-card__soon">în curând</span>`}
     </a>`).join("");
 }

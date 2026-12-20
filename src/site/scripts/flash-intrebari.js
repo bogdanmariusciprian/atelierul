@@ -1,0 +1,387 @@
+// =========================================================
+// ÎNTREBĂRILE FLASHGAME, tabelul profesorului (Jocuri → „Întrebările jocului”).
+//
+// Aici se caută, se filtrează, se sortează și se îndreaptă întrebările, se scot din
+// joc ori se adaugă altele. Ce schimbi se vede la runda următoare, la toată lumea.
+// „Jucată” și „Nimerită” spun cât de grea e fiecare; răspunsurile profesorului nu se
+// numără.
+//
+// Alegerile (sortarea, filtrele, coloanele, câte pe pagină) se țin minte în browser.
+// ?intrebare=123 în adresă deschide direct întrebarea 123 (așa vine din Moderare).
+// Baza lasă la tabelul acesta numai profesorul; pagina doar nu-l arată altcuiva.
+// =========================================================
+import { aduIntrebarile, schimbaIntrebarea, adaugaIntrebare } from "../../shared/scripts/flash-repo.js";
+import { iaLocal, punLocal } from "../../shared/scripts/session.js";
+import { showToast } from "../../shared/scripts/toast.js";
+import { plural } from "../../shared/scripts/format.js";
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fara = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const text = (t) => esc(t).replace(/\{([^{}]+)\}/g, "<u>$1</u>");
+
+const CHEIE = "flash:intrebari";
+const PE_PAGINA = [25, 50, 100, 0]; // 0 = toate
+const FEL = { grila: "Grilă", completare: "Completare", intrus: "Intrusul" };
+const DOMENIU = { gramatica: "Gramatică", narativ: "Narativ", liric: "Liric", dramatic: "Dramatic" };
+const PUTINE = 5; // sub atâtea răspunsuri, procentul nu spune încă nimic
+
+const procent = (q) => (q.jucate ? Math.round((q.corecte / q.jucate) * 100) : null);
+const raspunsul = (q) => (q.tip === "completare" ? q.raspunsuri[0] : q.variante?.[q.corect]) || "";
+
+const STARI = [
+  { key: "toate", nume: "Toate", cine: () => true },
+  { key: "active", nume: "În joc", cine: (q) => q.activ },
+  { key: "oprite", nume: "Scoase din joc", cine: (q) => !q.activ },
+  { key: "grele", nume: "Greșite des", desc: `cel puțin ${PUTINE} răspunsuri, iar corecte sub jumătate`,
+    cine: (q) => q.jucate >= PUTINE && procent(q) < 50 },
+];
+
+/* prima: direcția la primul clic pe cap (1 = crescător). ascunsa: nu se vede până
+   nu o alegi. fixa: nu se poate ascunde. */
+const COLOANE = [
+  { key: "nr", cap: "Nr.", fixa: true, prima: 1, v: (q) => q.nr },
+  { key: "tip", cap: "Fel", prima: 1, v: (q) => FEL[q.tip] },
+  { key: "tema", cap: "Temă", prima: 1, v: (q) => q.tema },
+  { key: "enunt", cap: "Întrebarea", fixa: true, prima: 1, v: (q) => q.enunt },
+  { key: "raspuns", cap: "Răspunsul", prima: 1, v: raspunsul },
+  { key: "explicatie", cap: "Explicația", prima: 1, ascunsa: true, v: (q) => q.explicatie },
+  { key: "jucate", cap: "Jucată", prima: -1, desc: "de câte ori a răspuns cineva la ea (fără tine)", v: (q) => q.jucate },
+  { key: "procent", cap: "Nimerită", prima: 1, desc: "cât la sută au răspuns corect", v: procent },
+  { key: "schimbata", cap: "Schimbată", prima: -1, ascunsa: true, desc: "ultima schimbare", v: (q) => q.updated_at || "" },
+  { key: "activ", cap: "În joc", prima: 1, v: (q) => (q.activ ? 1 : 0) },
+];
+const IMPLICIT = {
+  sort: "nr", tip: "", domeniu: "", tema: "", stare: "toate", pePagina: 50,
+  ascunse: COLOANE.filter((c) => c.ascunsa).map((c) => c.key),
+};
+
+let root = null;
+let legat = false;
+let toate = null;   // null = încă nu au venit
+let S = null;       // alegerile + căutarea și pagina (care nu se țin minte)
+
+export async function initFlashIntrebari(mountEl) {
+  root = mountEl;
+  puneStilurile();
+  if (!legat) { leagaEvenimente(); legat = true; }
+  if (!S) S = stareaTinuta();
+  root.className = "fi-wrap";
+  root.innerHTML = `<div class="fi">
+      <div class="fi-cap">
+        <h1>Întrebările FlashGame</h1>
+        <input type="search" class="fi-cauta" placeholder="Caută în întrebări, variante, explicații ori după număr" aria-label="Caută" value="${esc(S.q)}" />
+        <button type="button" class="btn btn--primary btn--sm" data-fi="noua">+ Întrebare nouă</button>
+      </div>
+      <div class="fi-corp"><p class="fi-gol">Se aduc întrebările…</p></div>
+    </div>`;
+  toate = await aduIntrebarile();
+  if (!root.querySelector(".fi")) return;
+  deseneaza();
+  const nr = Number(new URLSearchParams(location.search).get("intrebare"));
+  const ceruta = nr && toate?.find((q) => q.nr === nr);
+  if (ceruta) deschide(ceruta);
+}
+
+function puneStilurile() {
+  if (document.querySelector("link[data-fi-css]")) return;
+  const l = document.createElement("link");
+  l.rel = "stylesheet";
+  l.href = new URL("../styles/flash-intrebari.css", import.meta.url).href;
+  l.setAttribute("data-fi-css", "");
+  document.head.appendChild(l);
+}
+
+function stareaTinuta() {
+  const s = { ...IMPLICIT, ...(iaLocal(CHEIE, {}) || {}), q: "", pagina: 1 };
+  if (!PE_PAGINA.includes(s.pePagina)) s.pePagina = IMPLICIT.pePagina;
+  if (!STARI.some((x) => x.key === s.stare)) s.stare = IMPLICIT.stare;
+  if (!Array.isArray(s.ascunse)) s.ascunse = IMPLICIT.ascunse;
+  if (!COLOANE.some((c) => c.key === String(s.sort).replace(/^-/, ""))) s.sort = IMPLICIT.sort;
+  return s;
+}
+function tineMinte() {
+  const { sort, tip, domeniu, tema, stare, pePagina, ascunse } = S;
+  punLocal(CHEIE, { sort, tip, domeniu, tema, stare, pePagina, ascunse });
+}
+
+// ---------- ce se vede ----------
+
+/* Un filtru care nu se socotește pe sine: cifrele de pe butoane spun câte ar rămâne
+   dacă l-ai apăsa, cu celelalte alegeri așa cum sunt. */
+function potrivite(fara_ = "") {
+  const q = fara(S.q.trim());
+  const nr = /^#?\d+$/.test(q) ? Number(q.replace("#", "")) : null;
+  const stare = STARI.find((x) => x.key === S.stare);
+  return (toate || []).filter((x) =>
+    (fara_ === "tip" || !S.tip || x.tip === S.tip)
+    && (fara_ === "domeniu" || !S.domeniu || x.domeniu === S.domeniu)
+    && (fara_ === "tema" || !S.tema || x.tema === S.tema)
+    && (fara_ === "stare" || stare.cine(x))
+    && (!q || x.nr === nr || (nr == null && deCautat(x).includes(q))));
+}
+const deCautat = (x) => (x._c ||= fara([x.enunt, ...(x.variante || []), ...x.raspunsuri, x.explicatie, x.tema].join(" ")).replace(/[{}]/g, ""));
+
+function sortate(lista) {
+  const dir = S.sort.startsWith("-") ? -1 : 1;
+  const c = COLOANE.find((x) => x.key === S.sort.replace(/^-/, ""));
+  return [...lista].sort((a, b) => {
+    const x = c.v(a), y = c.v(b);
+    if ((x == null) !== (y == null)) return x == null ? 1 : -1; // cele fără cifră, mereu la coadă
+    if (x == null) return a.nr - b.nr;
+    return (typeof x === "string" ? x.localeCompare(y, "ro", { sensitivity: "base" }) : x - y) * dir || a.nr - b.nr;
+  });
+}
+
+function deseneaza() {
+  const corp = root.querySelector(".fi-corp");
+  if (!corp) return;
+  if (!toate) {
+    corp.innerHTML = `<p class="fi-gol">N-am putut aduce întrebările. <button type="button" class="btn-mini" data-fi="reia">Încearcă din nou</button></p>`;
+    return;
+  }
+  const lista = sortate(potrivite());
+  const pagini = S.pePagina ? Math.max(1, Math.ceil(lista.length / S.pePagina)) : 1;
+  S.pagina = Math.min(Math.max(1, S.pagina), pagini);
+  const de = S.pePagina ? (S.pagina - 1) * S.pePagina : 0;
+  const felia = S.pePagina ? lista.slice(de, de + S.pePagina) : lista;
+  const col = COLOANE.filter((c) => !S.ascunse.includes(c.key));
+  corp.innerHTML = `${filtreHtml()}
+    <div class="fi-rezultat">
+      <p>${lista.length} ${plural(lista.length, "întrebare", "întrebări")}${lista.length === toate.length ? "" : ` din ${toate.length}`}</p>
+      ${sePoateGoli() ? `<button type="button" class="btn-mini" data-fi="goleste">Scoate filtrele</button>` : ""}
+      <span class="fi-dreapta">
+        <label>Pe pagină <select data-fi="pe-pagina">${PE_PAGINA.map((n) => `<option value="${n}"${n === S.pePagina ? " selected" : ""}>${n || "toate"}</option>`).join("")}</select></label>
+        <details class="fi-coloane"><summary class="btn-mini">Coloane</summary>
+          <div role="group" aria-label="Coloanele tabelului">${COLOANE.filter((c) => !c.fixa).map((c) => `<label><input type="checkbox" data-fi="coloana" data-v="${c.key}"${S.ascunse.includes(c.key) ? "" : " checked"} /> ${esc(c.cap)}</label>`).join("")}</div>
+        </details>
+      </span>
+    </div>
+    ${felia.length ? `<div class="fi-tabel"><table>
+      <thead><tr>${col.map(capHtml).join("")}</tr></thead>
+      <tbody>${felia.map((q) => `<tr class="${q.activ ? "" : "is-oprita"}" data-id="${q.id}">${col.map((c) => celula(c.key, q)).join("")}</tr>`).join("")}</tbody>
+    </table></div>` : `<p class="fi-gol">Nicio întrebare nu se potrivește.</p>`}
+    ${pagini > 1 ? paginiHtml(pagini) : ""}`;
+}
+
+const sePoateGoli = () => S.tip || S.domeniu || S.tema || S.stare !== "toate" || S.q.trim();
+
+function pastile(ce, optiuni) {
+  return `<div class="fi-pastile" role="group">${optiuni.map((o) => `<button type="button" class="fi-pastila${o.on ? " on" : ""}" aria-pressed="${!!o.on}" data-fi="${ce}" data-v="${esc(o.v)}"${o.desc ? ` title="${esc(o.desc)}"` : ""}>${esc(o.nume)} <b>${o.n}</b></button>`).join("")}</div>`;
+}
+
+function filtreHtml() {
+  const cate = (lista, f) => lista.filter(f).length;
+  const pTip = potrivite("tip"), pDom = potrivite("domeniu"), pTema = potrivite("tema"), pStare = potrivite("stare");
+  const teme = [...new Set(toate.filter((q) => !S.domeniu || q.domeniu === S.domeniu).map((q) => q.tema))];
+  return `<div class="fi-filtre">
+      ${pastile("tip", [{ v: "", nume: "Toate felurile", n: pTip.length, on: !S.tip },
+        ...Object.entries(FEL).map(([k, nume]) => ({ v: k, nume, n: cate(pTip, (q) => q.tip === k), on: S.tip === k }))])}
+      ${pastile("domeniu", [{ v: "", nume: "Din toate", n: pDom.length, on: !S.domeniu },
+        ...Object.entries(DOMENIU).map(([k, nume]) => ({ v: k, nume, n: cate(pDom, (q) => q.domeniu === k), on: S.domeniu === k }))])}
+      ${pastile("stare", STARI.map((s) => ({ v: s.key, nume: s.nume, desc: s.desc, n: cate(pStare, s.cine), on: S.stare === s.key })))}
+      <label class="fi-tema">Tema <select data-fi="tema">
+        <option value="">toate (${pTema.length})</option>
+        ${teme.map((t) => `<option value="${esc(t)}"${t === S.tema ? " selected" : ""}>${esc(t)} (${cate(pTema, (q) => q.tema === t)})</option>`).join("")}
+      </select></label>
+    </div>`;
+}
+
+function capHtml(c) {
+  const on = S.sort.replace(/^-/, "") === c.key, jos = S.sort.startsWith("-");
+  return `<th scope="col" class="fi-c-${c.key}"${on ? ` aria-sort="${jos ? "descending" : "ascending"}"` : ""}${c.desc ? ` title="${esc(c.desc)}"` : ""}>
+    <button type="button" data-fi="sorteaza" data-v="${c.key}" class="${on ? "on" : ""}">${esc(c.cap)} <span aria-hidden="true">${on ? (jos ? "↓" : "↑") : "↕"}</span></button></th>`;
+}
+
+function celula(key, q) {
+  const cls = `class="fi-c-${key}"`;
+  switch (key) {
+    case "nr": return `<th scope="row" ${cls}>${q.nr}</th>`;
+    case "tip": return `<td ${cls}><span class="fi-fel fi-fel--${q.tip}">${FEL[q.tip]}</span></td>`;
+    case "tema": return `<td ${cls}>${esc(q.tema)}</td>`;
+    case "enunt": return `<td ${cls}><button type="button" class="fi-deschide" data-fi="deschide" title="Schimbă întrebarea">${text(q.enunt)}</button></td>`;
+    case "raspuns": {
+      const rest = q.tip === "completare" ? q.raspunsuri.slice(1) : q.variante.filter((_, i) => i !== q.corect);
+      return `<td ${cls}><b>${text(raspunsul(q))}</b>${rest.length ? `<small>${q.tip === "completare" ? "se acceptă și: " : ""}${rest.map(text).join(" · ")}</small>` : ""}</td>`;
+    }
+    case "explicatie": return `<td ${cls}>${text(q.explicatie)}</td>`;
+    case "jucate": return `<td ${cls}>${q.jucate || "—"}</td>`;
+    case "procent": {
+      const p = procent(q);
+      return `<td ${cls}>${p == null ? "—" : `<span class="${q.jucate >= PUTINE && p < 50 ? "fi-greu" : ""}">${p}%</span>`}</td>`;
+    }
+    case "schimbata": return `<td ${cls}>${q.updated_at ? new Date(q.updated_at).toLocaleDateString("ro-RO", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—"}</td>`;
+    default: return `<td ${cls}><button type="button" class="fi-comuta${q.activ ? " on" : ""}" role="switch" aria-checked="${q.activ}" data-fi="comuta" title="${q.activ ? "Apare în joc. Apasă ca s-o scoți." : "Nu apare în joc. Apasă ca s-o pui la loc."}">${q.activ ? "da" : "nu"}</button></td>`;
+  }
+}
+
+function paginiHtml(pagini) {
+  const p = S.pagina;
+  const de_aratat = [...new Set([1, p - 1, p, p + 1, pagini])].filter((n) => n >= 1 && n <= pagini);
+  return `<nav class="fi-pagini" aria-label="Paginile">
+      <button type="button" class="btn-mini" data-fi="pagina" data-v="${p - 1}"${p === 1 ? " disabled" : ""}>‹ Înapoi</button>
+      ${de_aratat.map((n, i) => `${i && n - de_aratat[i - 1] > 1 ? "<span>…</span>" : ""}<button type="button" class="btn-mini${n === p ? " on" : ""}" data-fi="pagina" data-v="${n}"${n === p ? ' aria-current="page"' : ""}>${n}</button>`).join("")}
+      <button type="button" class="btn-mini" data-fi="pagina" data-v="${p + 1}"${p === pagini ? " disabled" : ""}>Înainte ›</button>
+    </nav>`;
+}
+
+// ---------- schimbarea unei întrebări ----------
+
+const GOALA = { id: null, nr: null, tip: "grila", domeniu: "gramatica", tema: "", enunt: "", variante: ["", "", "", ""], corect: 0, raspunsuri: [], explicatie: "", activ: true };
+
+function deschide(q) {
+  const ordine = sortate(potrivite()).map((x) => x.id); // „următoarea” = cea de sub ea în tabel
+  const dlg = document.createElement("dialog");
+  dlg.className = "fi-dlg";
+  document.body.appendChild(dlg);
+  dlg.addEventListener("close", () => dlg.remove());
+  const arata = (x) => { q = x; dlg.innerHTML = formularHtml(q, ordine.indexOf(q.id), ordine.length); potriveste(dlg); };
+  arata(q);
+
+  dlg.addEventListener("change", (e) => { if (e.target.name === "tip") potriveste(dlg); });
+  dlg.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-d]");
+    if (!b) return;
+    if (b.dataset.d === "inchide") return dlg.close();
+    const salvata = await salveaza(dlg, q);
+    if (!salvata) return;
+    if (b.dataset.d === "salveaza") return dlg.close();
+    const urm = toate.find((x) => x.id === ordine[ordine.indexOf(salvata.id) + Number(b.dataset.pas)]);
+    if (urm) arata(urm); else dlg.close();
+  });
+  dlg.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); dlg.querySelector('[data-d="salveaza"]').click(); }
+  });
+  dlg.showModal();
+}
+
+function formularHtml(q, loc, din) {
+  const optiuni = (o, ales) => Object.entries(o).map(([k, n]) => `<option value="${k}"${k === ales ? " selected" : ""}>${n}</option>`).join("");
+  const teme = [...new Set((toate || []).map((x) => x.tema))];
+  const v = q.variante || ["", "", "", ""];
+  return `<form onsubmit="return false">
+    <header><h2>${q.nr ? `Întrebarea ${q.nr}` : "Întrebare nouă"}</h2>
+      ${q.jucate ? `<span>jucată de ${q.jucate} ori, nimerită ${procent(q)}%</span>` : ""}
+      <button type="button" class="fi-x" data-d="inchide" aria-label="Închide">✕</button></header>
+    <div class="fi-rand">
+      <label>Felul <select name="tip">${optiuni(FEL, q.tip)}</select></label>
+      <label>Din <select name="domeniu">${optiuni(DOMENIU, q.domeniu)}</select></label>
+      <label class="fi-lat">Tema <input name="tema" value="${esc(q.tema)}" maxlength="60" list="fi-teme" /></label>
+      <datalist id="fi-teme">${teme.map((t) => `<option value="${esc(t)}"></option>`).join("")}</datalist>
+    </div>
+    <label>Întrebarea <textarea name="enunt" rows="3" maxlength="400">${esc(q.enunt)}</textarea></label>
+    <p class="fi-ajutor">{cuvânt} = subliniat<span data-doar="completare">; ___ (trei liniuțe) = locul gol</span></p>
+    <fieldset data-doar="variante"><legend></legend>${v.map((x, i) => `
+      <div class="fi-varianta"><input type="radio" name="corect" value="${i}"${i === (q.corect ?? 0) ? " checked" : ""} aria-label="Varianta ${i + 1}" />
+        <input name="v${i}" value="${esc(x)}" maxlength="200" aria-label="Textul variantei ${i + 1}" /></div>`).join("")}</fieldset>
+    <label data-doar="completare">Răspunsul <input name="raspunsuri" value="${esc(q.raspunsuri.join("; "))}" maxlength="200" />
+      <small>Dacă merg mai multe, desparte-le cu „;”. Primul se arată ca răspuns corect. Diacriticele și literele mari nu contează.</small></label>
+    <label>Explicația <textarea name="explicatie" rows="2" maxlength="400">${esc(q.explicatie)}</textarea></label>
+    <label class="fi-bifa"><input type="checkbox" name="activ"${q.activ ? " checked" : ""} /> apare în joc</label>
+    <p class="fi-eroare" role="alert"></p>
+    <footer>
+      ${loc >= 0 && din > 1 ? `<button type="button" class="btn btn--ghost btn--sm" data-d="mergi" data-pas="-1"${loc === 0 ? " disabled" : ""}>‹ Salvează și înapoi</button>
+      <button type="button" class="btn btn--ghost btn--sm" data-d="mergi" data-pas="1"${loc === din - 1 ? " disabled" : ""}>Salvează și următoarea ›</button>` : ""}
+      <button type="button" class="btn btn--primary btn--sm" data-d="salveaza" title="Ctrl + Enter">Salvează</button>
+    </footer>
+  </form>`;
+}
+
+/* Câmpurile potrivite felului: variante (grilă, intrus) ori răspunsuri (completare). */
+function potriveste(dlg) {
+  const tip = dlg.querySelector('[name="tip"]').value;
+  dlg.querySelectorAll("[data-doar]").forEach((x) => { x.hidden = (x.dataset.doar === "completare") !== (tip === "completare"); });
+  dlg.querySelector("legend").textContent = tip === "intrus"
+    ? "Variantele: bifează intrusul, cea care se elimină" : "Variantele: bifează-o pe cea corectă";
+}
+
+async function salveaza(dlg, q) {
+  const f = new FormData(dlg.querySelector("form"));
+  const ia = (n) => String(f.get(n) || "").trim().replace(/\s+/g, " ");
+  const tip = f.get("tip"), completare = tip === "completare";
+  const variante = [0, 1, 2, 3].map((i) => ia(`v${i}`));
+  const raspunsuri = ia("raspunsuri").split(";").map((x) => x.trim()).filter(Boolean);
+  const enunt = ia("enunt");
+  const spune = (t) => { dlg.querySelector(".fi-eroare").textContent = t; return null; };
+  if (!enunt) return spune("Scrie întrebarea.");
+  if (completare && enunt.split("___").length !== 2) return spune("Pune ___ o singură dată, acolo unde lipsește cuvântul.");
+  if (completare && !raspunsuri.length) return spune("Scrie răspunsul.");
+  if (!completare && variante.some((x) => !x)) return spune("Scrie toate cele patru variante.");
+  if (!completare && new Set(variante.map((x) => x.toLowerCase())).size < 4) return spune("Două variante sunt la fel.");
+  const campuri = {
+    tip, domeniu: f.get("domeniu"), tema: ia("tema"), enunt, explicatie: ia("explicatie"), activ: f.get("activ") === "on",
+    variante: completare ? null : variante, corect: completare ? null : Number(f.get("corect")),
+    raspunsuri: completare ? raspunsuri : [],
+  };
+  // Neschimbată: se trece mai departe, fără scriere în bază.
+  if (q.id && Object.keys(campuri).every((k) => JSON.stringify(campuri[k]) === JSON.stringify(q[k]))) return q;
+  const rand = q.id ? await schimbaIntrebarea(q.id, campuri) : await adaugaIntrebare(campuri);
+  if (!rand) return spune("N-am putut salva. Mai încearcă o dată.");
+  const i = toate.findIndex((x) => x.id === rand.id);
+  if (i >= 0) toate[i] = rand; else toate.push(rand);
+  deseneaza();
+  showToast(q.id ? `Întrebarea ${rand.nr}, salvată` : `Am adăugat întrebarea ${rand.nr}`, { kind: "success" });
+  return rand;
+}
+
+async function comuta(q) {
+  const rand = await schimbaIntrebarea(q.id, { activ: !q.activ });
+  if (!rand) return void showToast("N-am putut schimba. Mai încearcă o dată.", { kind: "error" });
+  toate[toate.findIndex((x) => x.id === q.id)] = rand;
+  deseneaza();
+  showToast(`Întrebarea ${rand.nr} ${rand.activ ? "apare din nou în joc" : "nu mai apare în joc"}`);
+}
+
+// ---------- evenimente ----------
+
+function alege(campuri) {
+  Object.assign(S, { pagina: 1 }, campuri);
+  tineMinte();
+  deseneaza();
+}
+
+function leagaEvenimente() {
+  root.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-fi]");
+    if (!b || !root.querySelector(".fi")) return;
+    const v = b.dataset.v;
+    const q = toate?.find((x) => x.id === b.closest("[data-id]")?.dataset.id);
+    switch (b.dataset.fi) {
+      case "tip": return alege({ tip: v });
+      case "domeniu": return alege({ domeniu: v, tema: "" });
+      case "stare": return alege({ stare: v });
+      case "sorteaza": {
+        const acum = S.sort.replace(/^-/, ""), jos = S.sort.startsWith("-");
+        const c = COLOANE.find((x) => x.key === v);
+        return alege({ sort: acum === v ? (jos ? v : `-${v}`) : c.prima === -1 ? `-${v}` : v });
+      }
+      case "pagina": S.pagina = Number(v); deseneaza(); return root.querySelector(".fi-rezultat")?.scrollIntoView({ block: "center" });
+      case "goleste": {
+        root.querySelector(".fi-cauta").value = "";
+        return alege({ tip: "", domeniu: "", tema: "", stare: "toate", q: "" });
+      }
+      case "reia": return void initFlashIntrebari(root);
+      case "noua": return deschide({ ...GOALA, tip: S.tip || GOALA.tip, domeniu: S.domeniu || GOALA.domeniu, tema: S.tema });
+      case "deschide": return q && deschide(q);
+      case "comuta": return q && void comuta(q);
+      default: return;
+    }
+  });
+  root.addEventListener("change", (e) => {
+    const b = e.target.closest("[data-fi]");
+    if (!b) return;
+    if (b.dataset.fi === "tema") return alege({ tema: b.value });
+    if (b.dataset.fi === "pe-pagina") return alege({ pePagina: Number(b.value) });
+    if (b.dataset.fi === "coloana") {
+      const rest = S.ascunse.filter((k) => k !== b.dataset.v);
+      alege({ ascunse: b.checked ? rest : [...rest, b.dataset.v] });
+      root.querySelector(".fi-coloane").open = true; // rămâne deschisă, ca să bifezi mai multe
+    }
+  });
+  root.addEventListener("input", (e) => {
+    if (!e.target.matches(".fi-cauta")) return;
+    S.q = e.target.value;
+    S.pagina = 1;
+    deseneaza();
+  });
+}

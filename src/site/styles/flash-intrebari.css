@@ -1,0 +1,104 @@
+/* =========================================================
+   Întrebările FlashGame: tabelul profesorului (flash-intrebari.js).
+   Pagină deschisă la culoare, ca restul administrării, nu consola jocului.
+   Tabelul: capetele centrate, celulele centrate pe verticală, cifrele centrate,
+   textul lung mic și aliniat pe ambele margini.
+   ========================================================= */
+main.container:has(.fi) { max-width: 1400px; }
+
+.fi { margin-block: var(--space-md) var(--space-lg); }
+.fi-cap { display: flex; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 1rem; }
+.fi-cap h1 { margin: 0; font-size: 1.5rem; }
+.fi-cauta {
+  flex: 1 1 18rem; font: inherit; font-size: 0.95rem; padding: 0.55rem 0.9rem; border-radius: 999px;
+  border: 1.5px solid var(--color-border); background: #fff; color: var(--color-text);
+}
+.fi-cauta:focus { outline: none; border-color: var(--color-primary); }
+.fi-gol { padding: 2rem 0; text-align: center; color: var(--color-text-muted); }
+
+.fi-filtre { display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; align-items: center; margin-bottom: 0.9rem; }
+.fi-pastile { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.fi-pastila {
+  padding: 0.3rem 0.75rem; border-radius: 999px; font-size: 0.84rem; font-weight: 600;
+  border: 1.5px solid var(--color-border); background: #fff; color: var(--color-text);
+}
+.fi-pastila b { font-weight: 700; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.fi-pastila:hover { border-color: var(--color-primary); }
+.fi-pastila.on { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.fi-pastila.on b { color: inherit; opacity: 0.85; }
+.fi :is(select), .fi-dlg :is(select, input:not([type="radio"], [type="checkbox"]), textarea) {
+  font: inherit; font-weight: 400; color: var(--color-text); background: #fff; border: 1.5px solid var(--color-border); border-radius: 10px;
+  padding: 0.4rem 0.6rem;
+}
+.fi :is(select) { font-size: 0.86rem; }
+.fi-tema { font-size: 0.84rem; color: var(--color-text-muted); }
+.fi-tema select { max-width: 20rem; }
+
+.fi-rezultat { display: flex; align-items: center; flex-wrap: wrap; gap: 0.7rem; margin-bottom: 0.6rem; font-size: 0.88rem; color: var(--color-text-muted); }
+.fi-rezultat p { margin: 0; font-weight: 700; color: var(--color-text); }
+.fi-dreapta { margin-left: auto; display: inline-flex; align-items: center; gap: 0.7rem; }
+.fi-coloane { position: relative; }
+.fi-coloane summary { list-style: none; cursor: pointer; }
+.fi-coloane summary::-webkit-details-marker { display: none; }
+.fi-coloane > div {
+  position: absolute; right: 0; z-index: 5; margin-top: 0.35rem; padding: 0.7rem 0.9rem; display: grid; gap: 0.45rem; width: max-content;
+  background: #fff; color: var(--color-text); border: 1px solid var(--color-border); border-radius: 12px; box-shadow: var(--shadow-md);
+}
+
+.fi-tabel { overflow-x: auto; border: 1px solid var(--color-border); border-radius: 14px; background: #fff; }
+.fi-tabel table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.fi-tabel :is(th, td) { padding: 0.55rem 0.6rem; vertical-align: middle; border-bottom: 1px solid var(--color-border); }
+.fi-tabel tbody tr:last-child > * { border-bottom: 0; }
+.fi-tabel thead th { text-align: center; background: var(--color-surface); white-space: nowrap; }
+.fi-tabel thead button { border: 0; background: none; font-weight: 800; font-size: 0.8rem; color: var(--color-text); }
+.fi-tabel thead button span { color: var(--color-text-muted); }
+.fi-tabel thead button.on, .fi-tabel thead button.on span { color: var(--color-primary); }
+.fi-tabel tbody tr:hover { background: color-mix(in srgb, var(--color-primary) 5%, transparent); }
+.fi-tabel tbody :is(.fi-c-nr, .fi-c-tip, .fi-c-jucate, .fi-c-procent, .fi-c-schimbata, .fi-c-activ) { text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fi-tabel tbody .fi-c-nr { color: var(--color-text-muted); font-weight: 700; }
+.fi-tabel tbody .fi-c-tema { min-width: 7.5rem; text-align: center; font-size: 0.8rem; color: var(--color-text-muted); }
+.fi-tabel tbody .fi-c-enunt { min-width: 20rem; width: 44%; }
+.fi-tabel tbody :is(.fi-c-raspuns, .fi-c-explicatie) { min-width: 14rem; text-align: justify; font-size: 0.82rem; line-height: 1.5; }
+.fi-tabel .fi-c-raspuns small { display: block; margin-top: 0.15rem; color: var(--color-text-muted); font-size: 0.76rem; }
+.fi-deschide { width: 100%; border: 0; background: none; padding: 0; text-align: justify; font-size: 0.85rem; line-height: 1.5; color: var(--color-text); }
+.fi-deschide:hover { color: var(--color-primary); }
+.fi-fel { padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: #e0f2fe; color: #075985; }
+.fi-fel--completare { background: #fef3c7; color: #854d0e; }
+.fi-fel--intrus { background: #fce7f3; color: #9d174d; }
+.fi-greu { font-weight: 800; color: #b91c1c; }
+.is-oprita > :not(.fi-c-activ) { opacity: 0.45; }
+.fi-comuta { min-width: 2.8rem; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; border: 1.5px solid var(--color-border); background: #fff; color: var(--color-text-muted); }
+.fi-comuta.on { border-color: var(--color-success); color: var(--color-success); }
+
+.fi-pagini { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 0.4rem; margin-top: 1rem; }
+.fi-pagini .on { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+
+/* Fereastra în care se schimbă o întrebare */
+.fi-dlg { width: min(46rem, calc(100% - 2rem)); margin: auto; padding: 0; border: 0; border-radius: 18px; background: var(--color-bg); color: var(--color-text); box-shadow: 0 20px 60px rgb(0 0 0 / 0.3); }
+.fi-dlg::backdrop { background: rgb(0 0 0 / 0.4); }
+.fi-dlg form { display: grid; gap: 0.8rem; padding: 1.3rem 1.5rem; }
+.fi-dlg header { display: flex; align-items: baseline; gap: 0.8rem; }
+.fi-dlg h2 { margin: 0; font-size: 1.2rem; }
+.fi-dlg header span { font-size: 0.84rem; color: var(--color-text-muted); }
+.fi-x { margin-left: auto; border: 0; background: none; font-size: 1.05rem; color: var(--color-text-muted); }
+.fi-dlg label { display: grid; gap: 0.25rem; font-size: 0.82rem; font-weight: 700; }
+.fi-dlg :is(input, textarea, select) { font-size: 0.95rem !important; }
+.fi-dlg textarea { resize: vertical; line-height: 1.55; }
+.fi-dlg small, .fi-ajutor { font-weight: 400; font-size: 0.78rem; color: var(--color-text-muted); }
+.fi-ajutor { margin: -0.5rem 0 0; }
+.fi-rand { display: flex; flex-wrap: wrap; gap: 0.8rem; }
+.fi-rand .fi-lat { flex: 1 1 14rem; }
+.fi-dlg fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.fi-dlg legend { padding: 0; margin-bottom: 0.3rem; font-size: 0.82rem; font-weight: 700; }
+.fi-varianta { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.6rem; }
+.fi-varianta:has([type="radio"]:checked) input:not([type="radio"]) { border-color: var(--color-success); background: #f0fdf4; }
+.fi-dlg .fi-bifa { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; }
+.fi-dlg [hidden] { display: none; }
+.fi-eroare { margin: 0; color: var(--color-danger); font-size: 0.88rem; font-weight: 600; }
+.fi-eroare:empty { display: none; }
+.fi-dlg footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+
+@media (max-width: 700px) {
+  .fi-dreapta { margin-left: 0; }
+  .fi-tabel tbody .fi-c-enunt { min-width: 15rem; }
+}

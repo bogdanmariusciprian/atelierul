@@ -8,7 +8,10 @@
 export const TEST_CATEGORIES = [
   { slug: "clasa-6", icon: "📘", color: "#0284c7", live: false,
     title: "Clasa a 6-a", desc: "Evaluarea Națională la clasa a VI-a — limbă și comunicare." },
-  { slug: "clasa-8", icon: "📗", color: "#15803d", live: false,
+  /* `jocuri`: bila nu mai duce la grila de itemi, ci la ecranul cu jocuri
+     (jocuri.js), deschis tuturor. Lista spune ce jocuri are categoria; `live`
+     rămâne despre banca de itemi, care aici încă nu e gata. */
+  { slug: "clasa-8", icon: "📗", color: "#15803d", live: false, jocuri: ["flashgame"],
     title: "Clasa a 8-a", desc: "Evaluarea Națională — limba și literatura română." },
   { slug: "clasa-12", icon: "🎓", color: "#6d28d9", live: false,
     title: "Clasa a 12-a", desc: "Bacalaureat — proba de limba și literatura română." },

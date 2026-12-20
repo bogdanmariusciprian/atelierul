@@ -2565,8 +2565,8 @@ export function renderCommunity(basePath = "") {
       if (r.targetType !== "test_item") {
         return `<div class="cx-moditem">
             <div class="cx-moditem__body">
-              <p class="cx-moditem__text"><b>${RTYPE[r.targetType] || escapeHtml(r.targetType)}</b>${r.reason ? ` — „${escapeHtml(r.reason)}”` : ""}</p>
-              <p class="cx-moditem__meta">${who}</p>
+              <p class="cx-moditem__text"><b>${r.meta.flash ? "întrebare din joc" : RTYPE[r.targetType] || escapeHtml(r.targetType)}</b>${r.reason ? ` — „${escapeHtml(r.reason)}”` : ""}</p>
+              <p class="cx-moditem__meta">${who}${r.meta.flash ? `${r.meta.raspuns ? ` <span class="cx-muted">· răspunsese „${escapeHtml(r.meta.raspuns)}”</span>` : ""} · <a href="${basePath}teste/clasa-8/?intrebare=${Number(r.meta.flash)}#flashgame-intrebari">deschide întrebarea ↗</a>` : ""}</p>
             </div>
             <span class="cx-moditem__act"><button type="button" class="btn-mini btn-mini--ok" data-action="report-resolve" data-id="${r.id}">✓ Rezolvă</button></span>
           </div>`;

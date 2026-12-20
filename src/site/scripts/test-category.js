@@ -12,6 +12,8 @@
 //       (chemările spre Supabase) stă în test-repo.js, unde îi e locul.
 //       ADMIN         → the item grid (tests-admin-grid.js)
 //     A ?item=<uuid> deep link (from a flagged report) goes straight there.
+//   • #jocuri (și #flashgame…): ecranul cu jocuri, la categoriile care au
+//     `jocuri` în test-categories.js. Acolo duce bila. Vezi jocuri.js.
 // Content Romanian, identifiers English.
 // =========================================================
 import { TEST_CAT_BY_SLUG } from "./test-categories.js";
@@ -54,7 +56,7 @@ export function initTestCategory(mountEl, slug) {
     .then(([rows, url]) => {
       downloads = rows;
       folderUrl = url;
-      if (!wantsPractice()) renderIntro();
+      if (!wantsPractice() && !jocDinHash()) renderIntro();
     });
 }
 
@@ -88,7 +90,31 @@ const JOCURI = {
 };
 const joculPentru = (slug) => JOCURI[slug] || initTestGame;
 
+/* JOCURILE. Adresa lor (#jocuri, #flashgame, #flashgame-intrebari), dacă ea cere
+   un joc și categoria are jocuri; altfel null. Fișierul lor se aduce abia atunci,
+   deci paginile fără jocuri nu încarcă nimic în plus. */
+function jocDinHash() {
+  const h = (location.hash || "").replace(/^#/, "");
+  const ale = cat.jocuri || [];
+  return ale.length && (h === "jocuri" || ale.some((j) => h === j || h.startsWith(`${j}-`))) ? h : null;
+}
+let jocuri = null; // jocuri.js, odată adus
+
+async function intraLaJocuri(unde) {
+  const intrebarile = unde.endsWith("-intrebari") && adminMode; // tabelul profesorului: pagină deschisă la culoare
+  leaveAdminMode();
+  const eraJoc = document.body.classList.contains("tgame-active");
+  document.body.classList.toggle("tgame-active", !intrebarile);
+  stopFloat?.(); stopFloat = null;
+  if (!eraJoc) window.scrollTo({ top: 0 }); // din mijlocul paginii clasei, ecranul nou începe de sus
+  jocuri ||= await import("./jocuri.js");
+  if (jocDinHash() === unde) jocuri.arataJocurile(root, cat, unde, { profesor: adminMode });
+}
+
 function route() {
+  const joc = jocDinHash();
+  if (joc) return void intraLaJocuri(joc);
+  jocuri?.pleacaDeLaJocuri();
   const play = poateIntra() && wantsPractice();
   document.body.classList.toggle("tgame-active", play); // shrink the page hero while playing
   if (play) { stopFloat?.(); stopFloat = null; }        // leaving the intro → drop the loop
@@ -518,6 +544,7 @@ function ballGlobe(word, reps = 2) {
 // there isn't — rather than a link that's disabled, which still invites the
 // click and then refuses it.
 function ballHtml() {
+  if (cat.jocuri) return bilaDeJocuri();
   const intra = poateIntra();                  // profesorul intră și la categoria închisă
   const doarProf = adminMode && !cat.live;     // închisă elevilor, deschisă lui
   /* Cuvântul de pe bilă are o lungime de respectat: literele se împart în jurul
@@ -547,6 +574,20 @@ function ballHtml() {
         <span class="tcat__ball__more">${body}</span>
       </span>
     </${tag}>`;
+}
+
+/* Bila care duce la jocuri, aceeași pentru toată lumea. */
+function bilaDeJocuri() {
+  return `<a class="tcat__ball" href="#jocuri" aria-label="Jocuri: gramatică și literatură">
+      <span class="tcat__ball__globe">${ballGlobe("Jocuri")}</span>
+      <span class="tcat__ball__shade" aria-hidden="true"></span>
+      <span class="tcat__ball__in">
+        <span class="tcat__ball__ic" aria-hidden="true">🎮</span>
+        <span class="tcat__ball__title" aria-hidden="true">Jocuri</span>
+        <span class="tcat__ball__more"><b>Gramatică și literatură.</b> Primul joc: FlashGame,
+          10 întrebări rapide, cu punctajul la final.</span>
+      </span>
+    </a>`;
 }
 
 function renderIntro() {
@@ -588,7 +629,7 @@ function renderIntro() {
            come back. What changes is only what it says and whether it leads
            anywhere — a ball that isn't a link can't promise a game that
            doesn't exist yet. -->
-      <aside class="tcat__tank${poateIntra() ? "" : " is-soon"}">
+      <aside class="tcat__tank${poateIntra() || cat.jocuri ? "" : " is-soon"}">
         <span class="tcat__shadow" aria-hidden="true"></span>
         ${ballHtml()}
       </aside>
