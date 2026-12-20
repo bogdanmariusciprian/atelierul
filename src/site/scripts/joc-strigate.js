@@ -14,7 +14,7 @@
 // Stilurile: joc-strigate.css.
 // =========================================================
 import { calm, amesteca, drumDeFulger, puneStilul } from "./joc-comun.js";
-import { BUNE, GRESITE, EXPIRATE, SPECIALE, SPECIALE_GRESITE, OBIECTE } from "./joc-strigate-lista.js";
+import { BUNE, GRESITE, EXPIRATE, ANUNTURI, SPECIALE, SPECIALE_GRESITE, OBIECTE } from "./joc-strigate-lista.js";
 
 puneStilul("joc-strigate.css")?.catch(() => {});
 
@@ -340,15 +340,16 @@ function dinPunga(cheie, lista) {
 }
 
 /** Strigătul următor. `sir`: a câta întrebare bună la rând ar fi (1, 2, 3…); `fel`: „bun”, „gresit”,
- *  „expirat”, „special”, „special-gresit”. Întoarce rețeta: { cuvant, k, scena, sunet, tarie, rau }. */
+ *  „expirat”, „anunt” (vine una specială), „special”, „special-gresit”. Întoarce rețeta: { cuvant, k,
+ *  scena, sunet, tarie, rau, cat }. */
 export function alegeStrigatul(fel, sir = 1) {
-  const k = la(sir, 1, BUNE.length), [cheie, lista, treapta] = { bun: [k, BUNE[k - 1], k], gresit: ["g", GRESITE, 2], expirat: ["e", EXPIRATE, 2], special: ["s", SPECIALE, Math.max(7, k)], "special-gresit": ["sg", SPECIALE_GRESITE, 3] }[fel];
+  const k = la(sir, 1, BUNE.length), [cheie, lista, treapta] = { bun: [k, BUNE[k - 1], k], gresit: ["g", GRESITE, 2], expirat: ["e", EXPIRATE, 2], anunt: ["a", ANUNTURI, 5], special: ["s", SPECIALE, Math.max(7, k)], "special-gresit": ["sg", SPECIALE_GRESITE, 3] }[fel];
   const [cuvant, scena, sunet, tarie] = dinPunga(cheie, lista);
-  return { cuvant, k: treapta, scena, sunet, tarie, rau: /gresit|expirat/.test(fel) };
+  return { cuvant, k: treapta, scena, sunet, tarie, rau: /gresit|expirat/.test(fel), cat: fel === "anunt" ? 1450 : 0 };
 }
 
 /** Cât ține scena unui strigăt, în ms; 0 pentru cine a cerut mai puțină mișcare. */
-export const catTine = ({ k, rau }) => (calm() ? 0 : rau ? 1350 : 1080 + k * 130);
+export const catTine = ({ k, rau, cat }) => (calm() ? 0 : cat || (rau ? 1350 : 1080 + k * 130));
 
 let deAcum = null; // scena care ține: { loc, stinge }
 

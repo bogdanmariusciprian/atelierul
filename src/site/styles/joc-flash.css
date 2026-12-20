@@ -49,11 +49,12 @@
 .fls-cap .joc-album { position: absolute; right: -0.4rem; top: -0.6rem; margin: 0; transform: rotate(4deg); }
 .fls-piese { margin: 0.9rem 0 0; font-weight: 600; }
 .fls-piese b { padding: 0 0.35rem; border-radius: 6px; background: #ffe34d; box-shadow: 0 0 0 2px var(--tus); white-space: nowrap; }
-.fls-feluri { list-style: none; padding: 0; margin: 2rem 0 2.2rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4rem; }
+.fls-feluri { list-style: none; padding: 0; margin: 2rem 0 2.2rem; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2rem; }
 .fls-feluri li { display: grid; justify-items: center; gap: 0.15rem; padding: 1rem 0.8rem 1.1rem; text-align: center; border: 4px solid var(--tus); border-radius: 20px; box-shadow: var(--umbra); background: var(--o2); }
 .fls-feluri li:nth-child(1) { transform: rotate(-1.4deg); }
 .fls-feluri li:nth-child(2) { background: var(--o1); transform: translateY(0.5rem) rotate(0.8deg); }
 .fls-feluri li:nth-child(3) { background: var(--o4); transform: rotate(1.6deg); }
+.fls-feluri li.fls-feluri__speciala { color: #fff; background: #5a2fd0 radial-gradient(circle at 50% 50%, rgb(255 227 77 / 0.28) 0 22%, transparent 24%) 0 0 / 13px 13px; transform: translateY(0.4rem) rotate(-0.9deg); }
 .fls-feluri b { font: 400 1.6rem/1.2 var(--litera); letter-spacing: 0.03em; }
 .fls-feluri small { font-size: 0.9rem; font-weight: 600; line-height: 1.4; }
 /* Desenele din casete: fiecare își joacă, pe rând, felul de întrebare. */
@@ -76,6 +77,13 @@
 .fls-mini--intrus i.x::after { --x: 0.7rem; --r: 46deg; clip-path: polygon(63% 0, 100% 0, 100% 100%, 39% 100%); }
 @keyframes fls-taie { 0%, 36% { opacity: 1; transform: none; } 42% { transform: translateX(calc(var(--x) * 0.35)); } 62%, 94% { opacity: 0; transform: translate(var(--x), 3rem) rotate(var(--r)); } 95% { opacity: 0; transform: none; } 100% { opacity: 1; transform: none; } }
 
+.fls-mini--speciala { position: relative; }
+.fls-mini--speciala svg { display: block; width: 4.3rem; overflow: visible; animation: fls-stea 4s ease-in-out infinite; }
+.fls-mini--speciala path { fill: #ffc21a; stroke: var(--tus); stroke-width: 3; stroke-linejoin: round; }
+.fls-mini--speciala u { position: absolute; left: 62%; top: 4%; padding: 0 0.4rem; border: 2.5px solid var(--tus); border-radius: 9px; color: var(--tus); background: #fff; text-decoration: none; font: 400 1.25rem/1.3 var(--litera); animation: fls-plus20 4s ease-in-out infinite; }
+@keyframes fls-stea { 0%, 24%, 100% { transform: none; } 32% { transform: scale(0.82) rotate(-12deg); } 42%, 78% { transform: scale(1.12) rotate(8deg); } }
+@keyframes fls-plus20 { 0%, 34% { opacity: 0; transform: translateY(1rem) scale(0.3); } 46%, 84% { opacity: 1; transform: rotate(7deg); } 94%, 100% { opacity: 0; transform: translateY(-0.8rem); } }
+
 .fls-panou {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.4rem 2.2rem; align-items: center; padding: 1.6rem 1.8rem;
   background: #fffdf3; border: 4px solid var(--tus); border-radius: 26px; box-shadow: 8px 8px 0 var(--tus);
@@ -97,6 +105,8 @@
 .fls-puncte { white-space: nowrap; font-weight: 700; }
 .fls-puncte b { display: inline-block; min-width: 1.9ch; padding: 0 0.35rem; text-align: center; border: 3px solid var(--tus); border-radius: 12px; background: #fff; box-shadow: 3px 3px 0 var(--tus); font: 400 1.7rem/1.35 var(--litera); }
 
+.fls-puncte em { display: inline-block; margin-left: 0.5rem; padding: 0 0.4rem; border: 3px solid var(--tus); border-radius: 12px; color: var(--tus); background: #ffc21a; box-shadow: 3px 3px 0 var(--tus); font: 400 1.35rem/1.4 var(--litera); }
+
 .fls-masa { display: grid; grid-template-columns: 5.4rem minmax(0, 1fr); gap: 1.7rem; align-items: stretch; }
 .fls-baterie {
   position: relative; display: flex; flex-direction: column-reverse; gap: 5px; margin-top: 1.1rem; padding: 8px;
@@ -109,6 +119,15 @@
 .fls-baterie i.ok { background: linear-gradient(90deg, #3ccc5c, #a3ef62); }
 .fls-baterie i.no { color: #c00f3c; background: repeating-linear-gradient(135deg, #f6c9d4 0 6px, #fbe3e9 6px 12px); }
 .fls-baterie i.no::before { content: "✗" / ""; }
+/* Cele speciale au locul lor între celule: câte o stea. */
+.fls-baterie i.stea { flex: 0 0 1.8rem; min-height: 0; background: none; box-shadow: none; animation: none; }
+.fls-baterie i.stea::before { content: none; }
+.fls-baterie .stea svg { width: 1.8rem; height: 1.8rem; overflow: visible; }
+.fls-baterie .stea path { fill: #ece6d5; stroke: var(--tus); stroke-width: 3; stroke-linejoin: round; }
+.fls-baterie .stea.acum svg { animation: fls-tresare 0.9s ease-in-out infinite; }
+.fls-baterie .stea.acum path { fill: #ffe34d; }
+.fls-baterie .stea.ok path { fill: #ffb800; }
+.fls-baterie .stea.no path { fill: #fff; stroke-dasharray: 5 4; }
 .fls-baterie i.vine { animation: fls-incarca 0.55s ease-out; }
 @keyframes fls-incarca { 0% { transform: scale(1.35, 1.7); background: #fff; box-shadow: 0 0 30px 12px #fff27a; } }
 
@@ -128,11 +147,25 @@
 @keyframes fls-trantit { from { opacity: 0; transform: scale(0.86) rotate(3deg); } }
 .fls .tgame-card.tgame-shake { border-color: var(--tus); box-shadow: 9px 9px 0 #e01146; }
 .fls-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem 0.8rem; margin-bottom: 0.9rem; font-size: 0.88rem; font-weight: 700; color: var(--color-text-muted); }
+/* O întrebare specială: pagina trece în mov, iar cartea în auriu. */
+body.tcat-page.tgame-active[data-lume="flash"][data-moment="special"]:not(.tg-mode) main.container {
+  --lume:
+    radial-gradient(circle at 50% 50%, rgb(255 227 77 / 0.22) 0 22%, transparent 24%) 0 0 / 16px 16px,
+    repeating-conic-gradient(from 3deg at 50% -8rem, #5a2fd0 0 7deg, #431da8 7deg 14deg);
+}
+[data-moment="special"] .fls-bara :is(.tgame-back, .fls-bara__nume, .fls-puncte) { color: #fff; }
+[data-moment="special"] .fls-puncte b { color: var(--tus); }
+[data-moment="special"] .fls-ceas { background: rgb(255 255 255 / 0.3); }
+.fls .fls-card.is-speciala { background: radial-gradient(90% 60% at 50% 0, #ffeda0, #fffdf3 75%); box-shadow: 0 0 0 6px #ffc21a, 0 0 0 10px var(--tus), 12px 14px 0 8px rgb(18 7 58 / 0.6), 0 0 70px 18px rgb(255 214 10 / 0.45); }
+.fls-special { position: absolute; right: 1.3rem; top: -1.45rem; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.12rem 0.9rem; border: 4px solid var(--tus); border-radius: 14px; color: var(--tus); background: #ffc21a; transform: rotate(2.5deg); font: 400 1.5rem/1.3 var(--litera); letter-spacing: 0.04em; }
+.fls-special b { font-weight: 400; }
+.fls-special svg { width: 1.35rem; overflow: visible; }
+:is(.fls-special, .fls-recap__s) path { fill: #fff; stroke: var(--tus); stroke-width: 4; stroke-linejoin: round; }
 .fls-fel { position: absolute; left: 1.3rem; top: -1.25rem; padding: 0.12rem 1.1rem; border: 4px solid var(--tus); border-radius: 14px; color: var(--tus); background: var(--o2); transform: rotate(-3deg); font: 400 1.5rem/1.3 var(--litera); letter-spacing: 0.04em; }
 .fls-fel--completare { background: var(--o1); }
 .fls-fel--intrus { background: var(--o4); }
 .fls-nr { margin-left: auto; font-variant-numeric: tabular-nums; }
-.fls-q { margin-bottom: 1.2rem; font-size: 1.28rem; font-weight: 700; line-height: 1.6; text-wrap: pretty; }
+.fls-q { margin-bottom: 1.2rem; font-size: 1.28rem; font-weight: 700; line-height: 1.6; text-align: justify; text-wrap: pretty; }
 .fls-q u { text-decoration-color: #ff3d7f; text-decoration-thickness: 4px; text-underline-offset: 4px; text-decoration-skip-ink: none; }
 
 .fls-variante { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 1rem; }
@@ -188,7 +221,7 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
 .fls-indemn { margin: 0; font-weight: 600; color: var(--color-text-muted); }
 .fls-jos .tgame-verdict { margin-bottom: 0.3rem; font: 400 1.6rem/1.25 var(--litera); letter-spacing: 0.03em; }
 .fls-nota { font: 600 0.95rem/1.4 var(--font-body); letter-spacing: 0; color: var(--color-text-muted); }
-.fls-explicatie { margin: 0; line-height: 1.65; }
+.fls-explicatie { margin: 0; line-height: 1.65; text-align: justify; hyphens: auto; text-wrap: pretty; }
 .fls-mers { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 0.8rem; margin-top: auto; padding-top: 1rem; }
 /* Butonul se umple cât mai e până la întrebarea următoare. */
 .fls-inainte { position: relative; overflow: hidden; isolation: isolate; }
@@ -216,6 +249,7 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
 .fls-scor::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%; border: 5px solid var(--tus); background: radial-gradient(closest-side, #fffdf3 74%, transparent 75%), conic-gradient(#ff5a94 calc(var(--p) * 1%), #ffe34d 0); }
 .fls-scor__n { font: 400 4.6rem/1 var(--litera); }
 .fls-scor span { font-weight: 700; }
+.fls-scor__bonus { position: absolute; right: -1.6rem; top: -0.4rem; padding: 0 0.7rem; border: 4px solid var(--tus); border-radius: 16px; color: var(--tus); background: #ffc21a; box-shadow: 4px 4px 0 var(--tus); transform: rotate(9deg); font: 400 2.2rem/1.25 var(--litera); animation: fls-trosc 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) 0.9s both; }
 .fls-gata .fls-titlu { font-size: clamp(1.9rem, 4.4vw, 2.9rem); }
 .fls-recordnou { padding: 0 0.5rem; border: 3px solid var(--tus); border-radius: 10px; background: #ff5a94; font: 400 1.25rem/1.4 var(--litera); letter-spacing: 0.03em; }
 .fls-final__acte { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 1.1rem; }
@@ -237,12 +271,17 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
 .fls-lista > ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
 .fls-recap { padding: 0.9rem 1.2rem; border: 3px solid var(--tus); border-left-width: 12px; border-radius: 16px; background: #fffdf3; border-left-color: #e01146; }
 .fls-recap.ok { border-left-color: #2bb455; }
-.fls-recap p { margin: 0 0 0.3rem; line-height: 1.6; }
+.fls-recap p { margin: 0 0 0.3rem; line-height: 1.6; text-align: justify; hyphens: auto; text-wrap: pretty; }
+.fls-recap p.fls-recap__s { display: flex; align-items: center; gap: 0.35rem; width: fit-content; margin-bottom: 0.45rem; padding: 0 0.6rem; border: 2.5px solid var(--tus); border-radius: 9px; background: #ffc21a; font: 400 1.05rem/1.5 var(--litera); letter-spacing: 0.03em; }
+.fls-recap__s svg { width: 1rem; overflow: visible; }
 .fls-recap__q { font-weight: 700; }
 .fls-recap__r b { color: var(--tc-ok); }
 .fls-recap__t { font-weight: 600; color: var(--tc-no); }
 .fls-recap__e { color: var(--color-text-muted); font-size: 0.95rem; }
 
+@media (max-width: 980px) {
+  .fls-feluri { grid-template-columns: 1fr 1fr; }
+}
 @media (max-width: 860px) {
   .fls-cap .joc-album { position: static; margin-top: 1rem; transform: none; }
   .fls-bara .joc-sunet { width: 2.4rem; min-height: 2.4rem; padding: 0; justify-content: center; }
@@ -253,6 +292,8 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
   .fls-baterie { flex-direction: row; gap: 4px; margin: 0 0.7rem 0 0; padding: 5px; border-radius: 14px; }
   .fls-baterie::before { left: auto; right: -1rem; top: 22%; bottom: 22%; width: 0.7rem; height: auto; border-radius: 0 6px 6px 0; }
   .fls-baterie i { min-height: 1.25rem; border-radius: 6px; font-size: 0.8rem; }
+  .fls-baterie i.stea { flex: 0 0 1.35rem; }
+  .fls-baterie .stea svg { width: 1.35rem; height: 1.35rem; }
   .fls-ceas { margin: 0.9rem 0.3rem 0; }
   .fls-masa .fls-card { margin-top: 1.7rem; }
 }
@@ -262,18 +303,22 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
   .fls-mini { grid-row: 1 / 3; justify-self: center; height: 3.9rem; margin: 0; }
   .fls-mini--intrus { grid-template-columns: repeat(4, 1.45rem); gap: 0.3rem; }
   .fls-mini--intrus i { width: 1.45rem; height: 1.45rem; }
+  .fls-mini--speciala svg { width: 3.6rem; }
+  .fls-mini--completare { font-size: 1.7rem; }
   .fls-feluri b { align-self: end; }
   .fls-feluri small { align-self: start; }
   .fls-variante { grid-template-columns: 1fr; gap: 0.65rem; }
   .fls .fls-opt { min-height: 3.3rem; padding: 0.55rem 0.8rem; }
   .fls-card { padding: 1.7rem 1.05rem 1.1rem; border-radius: 22px; box-shadow: 6px 6px 0 var(--tus); }
-  .fls-fel { font-size: 1.25rem; }
+  .fls-fel { left: 0.9rem; font-size: 1.25rem; }
+  .fls-special { right: 0.9rem; top: -1.3rem; padding-inline: 0.6rem; font-size: 1.15rem; }
+  .fls-puncte em { margin-left: 0.3rem; font-size: 1.1rem; }
   .fls-taste .tgame-btn { flex: 1; }
   .fls-mers .fls-inainte { flex: 1 0 auto; }
   .fls-mers .tgame-btn { padding-inline: 1rem; white-space: nowrap; }
   .fls-mers:has(.fls-stai:not([hidden])) .tgame-report { display: none; } /* apare după „Stai puțin” */
   .fls-litera { width: 2.5rem; }
-  .fls-q { font-size: 1.12rem; }
+  .fls-q { font-size: 1.12rem; text-align: left; } /* coloană îngustă, literă mare: s-ar face goluri */
   .fls-final { flex-direction: column; text-align: center; gap: 2rem; margin-top: 1.6rem; }
   .fls-final__acte { justify-content: center; }
   .fls-socoteli { grid-template-columns: 1fr; }

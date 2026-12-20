@@ -70,6 +70,9 @@ main.container:has(.fi) { max-width: 1400px; }
 .is-oprita > :not(.fi-c-activ) { opacity: 0.45; }
 .fi-comuta { min-width: 2.8rem; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; border: 1.5px solid var(--color-border); background: #fff; color: var(--color-text-muted); }
 .fi-comuta.on { border-color: var(--color-success); color: var(--color-success); }
+.fi-stea { width: 2.2rem; height: 2.2rem; border: 0; border-radius: 50%; background: none; font-size: 1.25rem; line-height: 1; color: var(--color-text-muted); }
+.fi-stea:hover { background: rgb(217 119 6 / 0.12); }
+.fi-stea.on { color: #b45309; }
 
 .fi-pagini { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 0.4rem; margin-top: 1rem; }
 .fi-pagini .on { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
@@ -85,7 +88,7 @@ main.container:has(.fi) { max-width: 1400px; }
 .fi-dlg label { display: grid; gap: 0.25rem; font-size: 0.82rem; font-weight: 700; }
 .fi-dlg :is(input, textarea, select) { font-size: 0.95rem !important; }
 .fi-dlg textarea { resize: vertical; line-height: 1.55; }
-.fi-dlg small, .fi-ajutor { font-weight: 400; font-size: 0.78rem; color: var(--color-text-muted); }
+.fi-dlg small, .fi-ajutor { font-weight: 400; font-size: 0.78rem; color: var(--color-text-muted); text-align: justify; hyphens: auto; }
 .fi-ajutor { margin: -0.5rem 0 0; }
 .fi-rand { display: flex; flex-wrap: wrap; gap: 0.8rem; }
 .fi-rand .fi-lat { flex: 1 1 14rem; }
@@ -102,4 +105,19 @@ main.container:has(.fi) { max-width: 1400px; }
 @media (max-width: 700px) {
   .fi-dreapta { margin-left: 0; }
   .fi-tabel tbody .fi-c-enunt { min-width: 15rem; }
+}
+
+/* Textele studiate (flash-texte.js) */
+.fi-dlg--texte { width: min(66rem, calc(100% - 2rem)); }
+.fi-texte { display: grid; gap: 0.8rem; padding: 1.3rem 1.5rem; }
+.fi-texte .fi-ajutor { margin: 0; }
+.fi-texte .fi-tabel :is(td, tbody th) { text-align: center; }
+.fi-texte .fi-tabel tbody th .fi-deschide { text-align: left; font-weight: 700; }
+.fi-doua { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.fi-doua > div > span { display: block; margin-bottom: 0.25rem; font-size: 0.82rem; font-weight: 700; }
+.fi-cum { max-height: 27rem; overflow-y: auto; padding: 0.2rem 1rem 0.8rem; border: 1.5px dashed var(--color-border); border-radius: 10px; background: #fff; font-size: 0.92rem; line-height: 1.6; }
+.fi-cum h3 { margin: 0.9rem 0 0.2rem; font-size: 1rem; }
+.fi-cum p { margin: 0 0 0.5rem; text-align: justify; hyphens: auto; }
+@media (max-width: 700px) {
+  .fi-doua { grid-template-columns: 1fr; }
 }

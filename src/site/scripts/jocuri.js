@@ -30,9 +30,9 @@ import { esc, puneStilul, puneLitera } from "./joc-comun.js";
    `profesor`: tabelul lui; `pas` e numele din drumul paginii. */
 const JOCURI = {
   flashgame: {
-    nume: "FlashGame", lume: "flash", font: "Bangers", stiluri: ["joc-flash.css", "album.css"],
-    spune: "10 întrebări rapide din gramatică și din textul literar: narativ, liric, dramatic.",
-    feluri: ["Grilă", "Completare", "Eliminarea intrusului"],
+    nume: "FlashGame", lume: "flash", font: "Bangers", stiluri: ["joc-flash.css", "joc-flash-text.css", "album.css"],
+    spune: "10 întrebări rapide din gramatică, din textul literar și din textele studiate la clasă.",
+    feluri: ["Peste 12.000 de întrebări", "3 feluri", "Speciale, cu bonus"],
     aduce: () => import("./joc-flash.js").then((m) => ({
       intra: m.initJocFlash, pleaca: m.plecDinFlash, bilant: m.bilantFlash })),
     profesor: { hash: "flashgame-intrebari", nume: "Întrebările jocului", pas: "Întrebările",
