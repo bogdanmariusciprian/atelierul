@@ -16,19 +16,28 @@
 //   profesor   alege o imagine și vede cum cad piesele, exact ca elevul.
 // La ultimele două nu se salvează nimic.
 //
-// Planșa și zborul pieselor: album-plansa.js. Butonul din jocuri: album-buton.js. Stilurile: album.css.
+// Planșa și zborul pieselor: album-plansa.js. Imaginea mare, cu povestea ei: album-mare.js. Butonul din
+// jocuri: album-buton.js. Stilurile: album.css.
 // =========================================================
 import { albumul, amVazut, aduBucata, aduImaginea, tabelulPuzzle } from "../../shared/scripts/puzzle-repo.js";
 import { isLoggedIn, isAdmin } from "../../shared/scripts/session.js";
 import { intoarceAiciDupaConectare } from "../../shared/scripts/auth.js";
 import { countNoun } from "../../shared/scripts/format.js";
-import { esc, calm, amesteca, puneStilul } from "./joc-comun.js";
+import { esc, calm, amesteca, sarit, puneStilul } from "./joc-comun.js";
 import { efect, muzica, butoaneSunet, sunetPornit } from "./joc-sunet.js";
 import { taie, drum, cutia } from "./puzzle-piese.js";
 import { scena } from "./puzzle-scena.js";
 import { faPlansa, faPlansaSimpla } from "./album-plansa.js";
 
-const SCENA = { id: 0, coloane: 5, randuri: 4, cate: 20, raport: 0.8, titlu: "Balonul de la răsărit", piese: [], scena: true };
+const SCENA = { id: 0, coloane: 5, randuri: 4, cate: 20, raport: 0.8, titlu: "Balonul de la răsărit", piese: [], scena: true, poveste: {
+  spune: "Zorii au prins un balon în dungi deasupra munților. Dedesubt, un râu șerpuiește printre case, iar satul încă doarme.",
+  repere: [
+    { ce: "Balonul", inseamna: "curiozitatea", text: "Se ridică fiindcă e cald înăuntru, nu fiindcă îl împinge cineva. Și tu înveți mai ușor ce te încălzește: caută în fiecare lecție ceva care te miră.", x: 61, y: 30 },
+    { ce: "Munții", inseamna: "lecțiile grele", text: "De jos par un zid. De sus se văd trecătorile. Când o lecție te blochează, ridică-te puțin: recitește titlul, fă o schemă, întreabă.", x: 37, y: 50 },
+    { ce: "Râul", inseamna: "repetiția", text: "N-a săpat valea într-o zi. Puțin, în fiecare zi, duce mai departe decât mult, o singură dată.", x: 62, y: 84 },
+  ],
+  gand: "Răsăritul vine pentru toți. Balonul se ridică la cine aprinde focul.",
+} };
 const PIESA = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 10h6.2a3.6 3.6 0 1 1 6.6 0H24v6.2a3.6 3.6 0 1 1 0 6.6V29H5z"/></svg>`;
 /* Litera pieselor, ca să se vadă și pe spatele lor. Fiecare joc și-a adus-o deja. */
 const LITERE = { verb: `"Exo 2", "Segoe UI", sans-serif`, flash: `"Bangers", "Arial Black", sans-serif` };
@@ -211,12 +220,6 @@ async function trecePesteTot() {
 
 // ---------- ce se vede ----------
 
-/* Textul, literă cu literă; rândul se rupe numai între cuvinte. */
-function sarit(t) {
-  let i = 0;
-  return `<span class="alb-ascuns">${esc(t)}</span><span aria-hidden="true">${t.split(" ").map((c) => `<span class="alb-cuvant">${[...c].map((l) => `<span style="--i:${i++}">${esc(l)}</span>`).join("")}</span>`).join(" ")}</span>`;
-}
-
 function fereastraHtml(p) {
   const h = p.raport * 1000, al = F.lista.indexOf(p) + 1, m = 1000 / p.coloane;
   return `<div class="alb-in">
@@ -300,7 +303,7 @@ function scrie() {
   const acte = $(".alb-acte"), tinea = acte.contains(document.activeElement);
   acte.innerHTML = F.vin ? "" : [
     F.gata && urmeaza && `<button type="button" class="alb-btn alb-btn--da" data-alb="alege" data-id="${urmeaza.id}">${noile(urmeaza).length ? `Mai ai ${cateva(noile(urmeaza).length)}: imaginea următoare` : "Imaginea următoare"}</button>`,
-    F.gata && `<button type="button" class="alb-btn" data-alb="mare" data-id="${p.id}">Vezi-o mare</button>`,
+    (F.gata || mod === "profesor") && `<button type="button" class="alb-btn" data-alb="mare" data-id="${p.id}">Vezi-o mare${p.poveste ? ", cu povestea ei" : ""}</button>`,
     proba && !F.gata && `<button type="button" class="alb-btn alb-btn--da" data-alb="cade">Arată-mi cum cad ${raman < 3 ? "ultimele" : "trei piese"}</button>`,
     proba && raman > 3 && `<button type="button" class="alb-btn" data-alb="umple">Umple-o, fără ultima</button>`,
     proba && F.gata && `<button type="button" class="alb-btn" data-alb="alege" data-id="${p.id}">De la capăt</button>`,
@@ -309,16 +312,13 @@ function scrie() {
   if (tinea) acte.querySelector("button")?.focus({ preventScroll: true });
 }
 
-async function arataMare(id) {
-  const p = F.lista.find((x) => x.id === id), poza = p.scena ? await scena() : await aduImaginea(p.fisier);
-  if (!poza || !F) return;
-  const d = document.createElement("dialog");
-  d.className = "alb-mare";
-  d.innerHTML = `<img src="${poza.url}" alt="${esc(p.titlu || "Imaginea terminată")}" /><p>${esc(p.titlu || "")}</p><button type="button" class="alb-x" aria-label="Închide" data-inchide>×</button>`;
-  F.d.appendChild(d); // în album, ca să ia culorile jocului
-  d.addEventListener("close", (e) => { e.stopPropagation(); d.remove(); });
-  d.addEventListener("click", (e) => { e.stopPropagation(); if (e.target === d || e.target.closest("[data-inchide]")) d.close(); });
-  d.showModal();
+/* Imaginea întreagă, pe tot ecranul, cu povestea ei; crește de unde a fost apăsată. */
+async function arataMare(id, de) {
+  const p = F.lista.find((x) => x.id === id), f = F;
+  const [poza, { deschideMare }] = await Promise.all([p.scena ? scena() : aduImaginea(p.fisier), import("./album-mare.js")]);
+  if (!poza || F !== f) return;
+  deschideMare({ gazda: F.d, titlu: p.titlu || "", url: poza.url, latime: poza.harta.width, inaltime: poza.harta.height, poveste: p.poveste,
+    de: de.matches(".alb-tablou") ? de.querySelector("img") : $(".alb-plansa") });
 }
 
 function peApasare(e) {
@@ -329,7 +329,7 @@ function peApasare(e) {
     case "cont": return intoarceAiciDupaConectare(); // legătura își vede de drum
     case "inchide": return inchide();
     case "reia": return void incarca();
-    case "mare": return void arataMare(id);
+    case "mare": return void arataMare(id, b);
     case "alege": return void pagina(F.lista.find((x) => x.id === id));
     case "cade": return void cadPiese(lipsa().slice(0, 3));
     case "umple": {

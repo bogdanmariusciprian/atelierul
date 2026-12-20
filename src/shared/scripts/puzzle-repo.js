@@ -5,7 +5,7 @@
 // greșeală. De aici se află ce are elevul și i se spune bazei pe care le-a văzut căzând în album.
 //
 // Imaginile stau într-un loc privat. Elevul poate aduce numai bucățile pieselor lui, fiecare un
-// fișier; imaginea întreagă și titlul, abia când le are pe toate.
+// fișier; imaginea întreagă, titlul și povestea ei, abia când le are pe toate.
 // =========================================================
 import { supabase } from "./supabase-client.js";
 
@@ -17,7 +17,7 @@ export const piesePeRunda = { verb: (nivel) => Math.min(3, nivel), flash: (ceas)
 
 const caImagine = (p) => ({
   id: p.id, coloane: p.col, randuri: p.rand, cate: p.col * p.rand, latime: p.l, inaltime: p.h, raport: p.h / p.l,
-  dosar: p.dosar || null, fisier: p.fisier || null, titlu: p.titlu || null, gata: p.gata ? Date.parse(p.gata) : null,
+  dosar: p.dosar || null, fisier: p.fisier || null, titlu: p.titlu || null, poveste: p.poveste || null, gata: p.gata ? Date.parse(p.gata) : null,
   piese: (p.piese || []).map(([i, vazuta]) => ({ i, noua: !vazuta })),
 });
 
@@ -106,7 +106,7 @@ export async function urcaBucatile(im, bucati) {
   return bune.every(Boolean);
 }
 
-/** Titlul, grila (numai cât nu s-a dat nicio piesă), ordinea, dacă e în joc ori dacă e tăiată. */
+/** Titlul, povestea, grila (numai cât nu s-a dat nicio piesă), ordinea, dacă e în joc ori dacă e tăiată. */
 export async function schimbaPuzzle(id, campuri) {
   const { data, error } = await supabase.from("puzzle_imagini").update(campuri).eq("id", id).select("id");
   if (error) console.warn("schimbaPuzzle:", error.message);

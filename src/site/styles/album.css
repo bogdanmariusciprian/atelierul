@@ -6,12 +6,12 @@
    bandă desenată la FlashGame. Pânza pe care zboară piesele (.alb-panza, desenată de album-plansa.js)
    acoperă primul ecran al ferestrei, peste tot ce e în ea.
    ========================================================= */
-.alb, .alb-buton, .alb-rand {
+.alb, .alb-buton, .alb-rand, .alb-mare {
   --litera: "Segoe UI", sans-serif;
   --alb-fond: linear-gradient(180deg, #fffaf0, #efe3ff); --alb-hartie: #fff; --alb-text: #221a3d; --alb-sters: #574d74; --alb-tare: #6d28d9; --alb-pe-tare: #fff;
   --alb-linie: #d9cbf2; --alb-da: #2e9d63; --alb-gol: #ece4fa; --alb-gol-linie: #c9b8ea; --alb-nr: #a893d6; --alb-val: rgb(255 250 240 / 0.94); --alb-raza: rgb(255 190 40 / 0.45);
 }
-body[data-lume="verb"] :is(.alb, .alb-buton, .alb-rand) {
+body[data-lume="verb"] :is(.alb, .alb-buton, .alb-rand, .alb-mare) {
   --litera: "Exo 2", "Segoe UI", sans-serif;
   --alb-fond:
     radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent), radial-gradient(1.5px 1.5px at 31% 7%, #cfe9ff, transparent), radial-gradient(2px 2px at 47% 23%, #fff, transparent), radial-gradient(1.5px 1.5px at 66% 11%, #ffe9b8, transparent),
@@ -21,7 +21,7 @@ body[data-lume="verb"] :is(.alb, .alb-buton, .alb-rand) {
   --alb-linie: rgb(92 242 255 / 0.42); --alb-da: #5cf2ff; --alb-gol: #190852; --alb-gol-linie: rgb(120 210 255 / 0.34); --alb-nr: rgb(170 205 255 / 0.42);
   --alb-val: radial-gradient(60rem 42rem at 50% 50%, rgb(88 30 150 / 0.93), rgb(16 5 54 / 0.95)); --alb-raza: rgb(255 226 122 / 0.34);
 }
-body[data-lume="flash"] :is(.alb, .alb-buton, .alb-rand) {
+body[data-lume="flash"] :is(.alb, .alb-buton, .alb-rand, .alb-mare) {
   --litera: "Bangers", "Arial Black", sans-serif;
   --alb-fond: radial-gradient(circle at 50% 50%, rgb(255 122 31 / 0.34) 0 24%, transparent 26%) 0 0 / 16px 16px, repeating-conic-gradient(from 3deg at 30% 45%, #ffe34d 0 7deg, #ffd60a 7deg 14deg);
   --alb-hartie: #fffdf3; --alb-text: #1a1033; --alb-sters: #463a66; --alb-tare: #ff5a94; --alb-pe-tare: #1a1033;
@@ -64,6 +64,7 @@ body[data-lume="flash"] .alb-rand { border-width: 4px; }
    --------------------------------------------------------- */
 .alb { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; color: var(--alb-text); background: var(--alb-fond); }
 .alb[open] { animation: alb-vine 0.35s ease both; }
+html:has(.alb[open]) { overflow: hidden; } /* altfel s-ar vedea două bare de derulare */
 .alb::backdrop { background: transparent; }
 @keyframes alb-vine { from { opacity: 0; transform: scale(1.03); } }
 .alb-in { position: relative; height: 100%; overflow: hidden auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-color: var(--alb-linie) transparent; }
@@ -76,14 +77,14 @@ body[data-lume="flash"] .alb-rand { border-width: 4px; }
 .alb-stare p { margin: 0; max-width: 34rem; line-height: 1.6; }
 .alb h2 { margin: 0; font: 900 clamp(1.5rem, 3.4vw, 2.1rem)/1.1 var(--litera); letter-spacing: 0.01em; }
 .alb h3 { margin: 0 0 0.6rem; font: 900 1.15rem/1.25 var(--litera); }
-.alb h3 small { margin-left: 0.35rem; font: 700 0.85rem/1 var(--font-sans, inherit); color: var(--alb-sters); }
+.alb h3 small { margin-left: 0.35rem; font: 700 0.85rem/1 var(--font-body); color: var(--alb-sters); }
 body[data-lume="verb"] .alb :is(h2, h3) { font-style: italic; }
 body[data-lume="flash"] .alb :is(h2, h3) { font-weight: 400; letter-spacing: 0.04em; }
 body[data-lume="flash"] .alb h3 { font-size: 1.35rem; }
 
 .alb-cap { display: flex; align-items: center; gap: 0.5rem 1.1rem; max-width: 78rem; height: 4rem; margin: 0 auto; padding: 0 1.6rem; }
 .alb-a-cata { margin: 0 auto 0 0; font-weight: 700; color: var(--alb-sters); }
-.alb-x { flex: none; display: grid; place-items: center; width: 2.7rem; height: 2.7rem; padding: 0; border: 2px solid var(--alb-linie); border-radius: 50%; background: var(--alb-hartie); color: var(--alb-text); font: 400 1.7rem/1 var(--font-sans, sans-serif); cursor: pointer; }
+.alb-x { flex: none; display: grid; place-items: center; width: 2.7rem; height: 2.7rem; padding: 0; border: 2px solid var(--alb-linie); border-radius: 50%; background: var(--alb-hartie); color: var(--alb-text); font: 400 1.7rem/1 var(--font-body); cursor: pointer; }
 .alb .joc-sunet { border: 2px solid var(--alb-linie); background: var(--alb-hartie); color: var(--alb-text); }
 
 .alb-carte { display: grid; grid-template-columns: auto minmax(17rem, 30rem); justify-content: center; align-items: start; gap: 1.2rem 3.2rem; padding: 0.6rem 1.6rem 3rem; }
@@ -116,7 +117,7 @@ body[data-lume="flash"] .alb-nume { font-weight: 400; letter-spacing: 0.03em; }
 .alb-cuvant span { display: inline-block; animation: alb-litera 0.55s cubic-bezier(0.3, 1.8, 0.5, 1) calc(var(--i) * 32ms) both; }
 @keyframes alb-litera { from { opacity: 0; transform: translateY(1em) rotate(-20deg) scale(0.4); } }
 .alb-acte { display: flex; flex-wrap: wrap; gap: 0.7rem; min-height: 2.9rem; }
-.alb-btn { padding: 0.6rem 1.25rem; border: 2px solid var(--alb-linie); border-radius: 14px; background: var(--alb-hartie); color: var(--alb-text); font: 800 1rem/1.3 var(--font-sans, inherit); cursor: pointer; transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease; }
+.alb-btn { padding: 0.6rem 1.25rem; border: 2px solid var(--alb-linie); border-radius: 14px; background: var(--alb-hartie); color: var(--alb-text); font: 800 1rem/1.3 var(--font-body); cursor: pointer; transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease; }
 .alb-btn--da { border-color: transparent; background: var(--alb-tare); color: var(--alb-pe-tare); }
 .alb-btn:hover { transform: translateY(-2px); filter: brightness(1.07); }
 .alb-btn:active { transform: translateY(2px); }
@@ -138,7 +139,7 @@ body[data-lume="flash"] .alb :is(.alb-cum, .alb-colectia) { box-shadow: 0 0 0 3p
 body[data-lume="flash"] .alb-cum li svg { stroke: var(--alb-linie); stroke-width: 3; paint-order: stroke; overflow: visible; }
 
 .alb-colectia ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); gap: 0.8rem 0.7rem; }
-.alb-tablou { display: grid; gap: 0.35rem; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: 700 0.76rem/1.3 var(--font-sans, inherit); text-align: center; cursor: pointer; transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.alb-tablou { display: grid; gap: 0.35rem; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: 700 0.76rem/1.3 var(--font-body); text-align: center; cursor: pointer; transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1); }
 button.alb-tablou:hover { transform: scale(1.06) rotate(-1.5deg); }
 .alb-tablou__poza { display: grid; place-items: center; aspect-ratio: 1 / var(--r, 1.4); overflow: hidden; border-radius: 8px; background: var(--alb-gol); box-shadow: 0 0 0 2.5px var(--alb-linie); }
 .alb-tablou__poza img { width: 100%; height: 100%; object-fit: cover; }
@@ -165,17 +166,75 @@ button.alb-tablou:hover { transform: scale(1.06) rotate(-1.5deg); }
 .alb-val__spus { position: absolute; left: 0; top: 0; z-index: 5; display: grid; align-content: start; justify-items: center; gap: 0.4rem; width: 100%; height: 100dvh; padding: clamp(1.2rem, 7dvh, 4.5rem) 1rem 0; text-align: center; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0.3s; }
 .alb.e-val .alb-val__spus { opacity: 1; visibility: visible; }
 .alb-val__titlu { margin: 0; font: 900 clamp(2.1rem, 8.4vw, 4.6rem)/1.05 var(--litera); color: var(--alb-tare); text-wrap: balance; }
-.alb-val__sub { margin: 0; font: 700 clamp(1.05rem, 3.2vw, 1.45rem)/1.35 var(--font-sans, inherit); }
+.alb-val__sub { margin: 0; font: 700 clamp(1.05rem, 3.2vw, 1.45rem)/1.35 var(--font-body); }
 body[data-lume="verb"] .alb-val__titlu { font-style: italic; color: #ffe27a; text-shadow: 0 0 34px rgb(255 138 92 / 0.8), 0 3px 0 #7a1f6b; }
 body[data-lume="flash"] .alb-val__titlu { font-weight: 400; letter-spacing: 0.03em; color: #ffe34d; -webkit-text-stroke: 0.15em var(--alb-linie); paint-order: stroke fill; filter: drop-shadow(5px 5px 0 var(--alb-linie)); }
 body[data-lume="flash"] .alb-val__sub { padding: 0.15rem 1rem; border: 3px solid var(--alb-linie); border-radius: 12px; background: #fff; }
 
-.alb-mare { max-width: min(96vw, 64rem); margin: auto; padding: 0.8rem 0.8rem 0.5rem; border: 0; border-radius: 18px; overflow: visible; color: var(--alb-text); background: #fff; box-shadow: 0 0 0 3px var(--alb-linie), 0 30px 80px rgb(0 0 0 / 0.7); }
-body[data-lume="verb"] .alb-mare { background: #1c0a4f; }
-.alb-mare::backdrop { background: rgb(10 4 30 / 0.84); }
-.alb-mare img { display: block; max-width: 100%; max-height: calc(100dvh - 7.5rem); margin: auto; border-radius: 8px; }
-.alb-mare p { margin: 0.55rem 0 0.2rem; text-align: center; font: 900 1.3rem/1.3 var(--litera); }
-.alb-mare .alb-x { position: absolute; right: -0.7rem; top: -0.9rem; background: var(--alb-tare); color: var(--alb-pe-tare); }
+/* ---------------------------------------------------------
+   Imaginea mare, cu povestea ei (album-mare.js): la stânga imaginea, prin care se plimbă o cameră, la
+   dreapta ce se vede și ce înseamnă. Pe telefon, imaginea rămâne sus, iar textul curge sub ea.
+   --------------------------------------------------------- */
+.alb-mare { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; color: var(--alb-text); background: var(--alb-fond); }
+.alb-mare[open] { animation: alb-vine 0.3s ease both; }
+.alb-mare::backdrop { background: transparent; }
+.alm { position: relative; display: grid; font-size: clamp(1rem, 0.25rem + 0.8vw, 1.35rem); grid-template-columns: auto minmax(20rem, 40em); justify-content: center; align-content: center; align-items: center; gap: 3rem; box-sizing: border-box; height: 100%; padding: 1.4rem 4.6rem 1.4rem 2rem; overflow: hidden; }
+.alm > .alb-x { position: absolute; right: 1.2rem; top: 1.2rem; z-index: 3; }
+.alm-rama { padding: 0.7rem; border-radius: 20px; background: var(--alb-hartie); box-shadow: 0 0 0 2px var(--alb-linie), 0 30px 60px -26px rgb(0 0 0 / 0.75); }
+.alm-scena { position: relative; overflow: hidden; isolation: isolate; width: min(52vw, (100dvh - 4.8rem) / var(--raport)); aspect-ratio: 1 / var(--raport); border-radius: 10px; background: #0c0626; }
+.alm-umplut { position: absolute; inset: -2rem; background: center / cover; filter: blur(22px) brightness(0.55); }
+.alm-cam { position: absolute; left: 0; top: 0; transform-origin: 0 0; transition: transform 1.05s cubic-bezier(0.22, 0.8, 0.25, 1); }
+.alm-cam img { display: block; width: 100%; height: 100%; }
+/* Când camera e aproape, se vede bine numai locul despre care e vorba. */
+.alm-umbra { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), transparent var(--r, 9rem), rgb(8 3 28 / 0.6) calc(var(--r, 9rem) * 2.1)); transition: opacity 0.5s ease; }
+.e-aproape .alm-umbra { opacity: 1; }
+.alm-punct { position: absolute; width: 0; height: 0; transform: scale(var(--k, 1)); cursor: pointer; transition: opacity 0.35s ease, transform 1.05s cubic-bezier(0.22, 0.8, 0.25, 1); }
+.alm-punct b { position: absolute; left: -1.05rem; top: -1.05rem; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border: 2.5px solid #fff; border-radius: 50%; color: var(--alb-pe-tare); background: var(--alb-tare); font: 900 1rem/1 var(--litera); box-shadow: 0 3px 12px rgb(0 0 0 / 0.5); animation: alm-iese 0.5s cubic-bezier(0.3, 1.9, 0.5, 1) calc(0.75s + var(--i) * 0.16s) both; }
+.alm-punct::before { content: ""; position: absolute; left: -1.05rem; top: -1.05rem; width: 2.1rem; height: 2.1rem; border-radius: 50%; box-shadow: 0 0 0 2px #fff; opacity: 0; animation: alm-unda 2.8s ease-out calc(1.6s + var(--i) * 0.5s) infinite; }
+.alm-punct:hover b { filter: brightness(1.12); scale: 1.12; }
+.e-aproape .alm-punct { opacity: 0.45; }
+.alm-punct.e-acum { opacity: 0; } /* ar acoperi tocmai ce arată */
+@keyframes alm-iese { from { scale: 0; } }
+@keyframes alm-unda { 0% { opacity: 0.9; scale: 1; } 60%, 100% { opacity: 0; scale: 2.1; } }
+
+.alm-text { max-height: calc(100dvh - 2.8rem); overflow: hidden auto; padding: 0.4rem 0.6rem 0.6rem 0.4rem; scrollbar-width: thin; scrollbar-color: var(--alb-linie) transparent; }
+.alm-text h2 { margin: 0 0 0.26em; font: 900 max(1.5rem, 2.1em)/1.12 var(--litera); text-wrap: balance; }
+.alm-text h3 { margin: 0.95em 0 0.5em; font: 900 1.15em/1.25 var(--litera); color: var(--alb-sters); }
+.alm-text :is(p, li) { line-height: 1.6; }
+.alm-lipit { white-space: nowrap; }
+.alm-spune { margin: 0; font-size: 1.04em; font-weight: 500; text-wrap: pretty; }
+.alm-text ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6em; }
+.alm-text li { padding: 0.65em 0.95em 0.75em; border-radius: 16px; background: var(--alb-hartie); box-shadow: 0 0 0 1.5px var(--alb-linie); transition: box-shadow 0.2s ease, translate 0.25s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.alm-text li:has(.e-acum) { box-shadow: 0 0 0 3px var(--alb-tare); translate: -0.35rem 0; }
+.alm-text li p { margin: 0.2em 0 0 2.68em; font-size: 0.95em; text-wrap: pretty; }
+.alm-reper { display: grid; grid-template-columns: 1.85em 1fr; align-items: center; gap: 0.7em; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: 1.35; text-align: left; cursor: pointer; }
+.alm-reper b { display: grid; place-items: center; width: 1.95em; height: 1.95em; border-radius: 50%; color: var(--alb-pe-tare); background: var(--alb-tare); font: 900 0.95em/1 var(--litera); }
+.alm-reper strong { font-weight: 800; }
+.alm-reper i { margin: 0 0.15rem; font-style: normal; color: var(--alb-sters); }
+.alm-reper em { font-style: normal; font-weight: 800; color: var(--alm-inseamna, var(--alb-tare)); }
+.alb-mare :is(button):focus-visible { outline: 3px solid var(--alb-tare); outline-offset: 3px; border-radius: 8px; }
+.alb-mare .alb-x:focus-visible { border-radius: 50%; }
+.alm-gand { margin: 0.75em 0 0; font: 900 1.35em/1.35 var(--litera) !important; text-wrap: balance; }
+.alm-gand small { display: block; margin-bottom: 0.15em; font: 700 0.64em/1.4 var(--font-body); color: var(--alb-sters); }
+.alm-text > :not(h2, ol), .alm-text li { animation: alm-text 0.5s ease calc(0.22s + var(--i, 0) * 0.11s) both; }
+@keyframes alm-text { from { opacity: 0; transform: translateX(1.2rem); } } /* din lateral: de jos ar face loc de derulat */
+body[data-lume="verb"] .alb-mare { --alm-inseamna: #ffe27a; }
+body[data-lume="verb"] .alm-text :is(h2, h3), body[data-lume="verb"] .alm-gand { font-style: italic; }
+body[data-lume="verb"] .alm-text h2 { color: #ffe27a; }
+body[data-lume="verb"] .alm-gand { color: #8ef6ff; }
+body[data-lume="verb"] .alm-rama { border-radius: 24px; box-shadow: 0 0 0 2px var(--alb-tare), 0 0 46px -8px var(--alb-tare), 0 30px 60px -26px #000; }
+body[data-lume="flash"] .alb-mare { --alm-inseamna: #c00f55; --alb-fond: repeating-conic-gradient(from 3deg at 26% 45%, #ffe34d 0 7deg, #ffd60a 7deg 14deg); }
+body[data-lume="flash"] .alm-rama { box-shadow: 0 0 0 4px var(--alb-linie), 10px 10px 0 3px var(--alb-linie); }
+body[data-lume="flash"] .alm-text { padding: 1.1em 1.3em 1.2em; border: 4px solid var(--alb-linie); border-radius: 22px; background: #fffdf3; box-shadow: 8px 8px 0 var(--alb-linie); }
+body[data-lume="flash"] .alm-text :is(h2, h3), body[data-lume="flash"] .alm-gand { font-weight: 400 !important; letter-spacing: 0.03em; }
+body[data-lume="flash"] .alm-text h3 { font-size: 1.35em; }
+body[data-lume="flash"] .alm-text li { background: #fff; box-shadow: 0 0 0 2.5px var(--alb-linie); }
+body[data-lume="flash"] .alm-text li:has(.e-acum) { box-shadow: 0 0 0 2.5px var(--alb-linie), 5px 5px 0 2px var(--alb-tare); }
+body[data-lume="flash"] :is(.alm-punct, .alm-reper) b { border: 3px solid var(--alb-linie); font-weight: 400; }
+/* Fără poveste: numai imaginea și titlul. */
+.alm--simpla { grid-template-columns: auto; gap: 1rem; }
+.alm--simpla .alm-scena { width: min(88vw, (100dvh - 9rem) / var(--raport)); }
+.alm--simpla .alm-text { text-align: center; padding: 0 1rem; overflow: visible; border: 0 !important; background: none !important; box-shadow: none !important; }
 
 /* Telefon și tabletă, în picioare: planșa întreagă pe primul ecran, restul dedesubt. */
 @media (max-width: 860px) and (min-height: 561px), (max-width: 599px) {
@@ -200,6 +259,19 @@ body[data-lume="verb"] .alb-mare { background: #1c0a4f; }
   .alb-cum li { grid-template-columns: 5.4rem repeat(3, 1fr); font-size: 0.78rem; }
   .alb-btn { flex: 1 1 auto; }
 }
+@media (max-height: 800px) and (min-width: 861px) { .alm { font-size: 0.94rem; } } /* laptop mic: textul să încapă tot */
+/* Imaginea mare, pe telefon și pe tabletă în picioare: imaginea rămâne sus, textul curge sub ea. */
+@media (max-width: 860px) and (min-height: 561px), (max-width: 599px) {
+  .alm:not(.alm--simpla) { display: block; padding: 0; overflow: hidden auto; overscroll-behavior: contain; scroll-padding-top: 46dvh; }
+  .alm:not(.alm--simpla) .alm-rama { position: sticky; top: 0; z-index: 2; padding: 0; border-radius: 0; box-shadow: 0 10px 24px -8px rgb(0 0 0 / 0.6); }
+  .alm:not(.alm--simpla) .alm-scena { width: 100%; height: 46dvh; aspect-ratio: auto; border-radius: 0; }
+  .alm:not(.alm--simpla) > .alb-x { position: fixed; right: 0.8rem; top: 0.8rem; }
+  .alm:not(.alm--simpla) .alm-text { max-height: none; overflow: visible; padding: 1.1rem 1.1rem 2rem; }
+  body[data-lume="flash"] .alm:not(.alm--simpla) .alm-text { border: 0; border-radius: 0; box-shadow: none; }
+  .alm--simpla { padding: 1rem; }
+  .alm-text li:has(.e-acum) { translate: none; }
+  .alm-text li p { margin-left: 0; }
+}
 /* Telefon îngust: titlul rămâne scurt, ca să încapă butoanele. */
 @media (max-width: 440px) { .alb-cap h2 .alb-lung { display: none; } }
 @media (max-width: 340px) { .alb-cap h2 span { display: none; } }
@@ -214,7 +286,12 @@ body[data-lume="verb"] .alb-mare { background: #1c0a4f; }
   .alb-cate b { font-size: 1.8rem; }
   .alb-val__spus { padding-top: 0.8rem; }
   .alb-val__titlu { font-size: 2rem; }
+  .alm { gap: 1.2rem; padding: 0.5rem 3.6rem 0.5rem 0.8rem; grid-template-columns: auto minmax(16rem, 36rem); font-size: 1rem; }
+  .alm-rama { padding: 0.35rem; border-radius: 12px; }
+  .alm-scena { width: min(46vw, (100dvh - 1.9rem) / var(--raport)); }
+  .alm-text { max-height: calc(100dvh - 1rem); }
+  .alm > .alb-x { right: 0.7rem; top: 0.7rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .alb, .alb *, .alb *::before, .alb-buton { animation: none !important; transition: none !important; }
+  .alb, .alb *, .alb *::before, .alb-buton, .alb-mare, .alb-mare *, .alb-mare *::before { animation: none !important; transition: none !important; }
 }

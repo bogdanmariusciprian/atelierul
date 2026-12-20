@@ -187,7 +187,7 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
 .fls-jos { flex: 1; min-height: 8.8rem; margin-top: 1.3rem; display: flex; flex-direction: column; }
 .fls-indemn { margin: 0; font-weight: 600; color: var(--color-text-muted); }
 .fls-jos .tgame-verdict { margin-bottom: 0.3rem; font: 400 1.6rem/1.25 var(--litera); letter-spacing: 0.03em; }
-.fls-nota { font: 600 0.95rem/1.4 var(--font-sans, inherit); letter-spacing: 0; color: var(--color-text-muted); }
+.fls-nota { font: 600 0.95rem/1.4 var(--font-body); letter-spacing: 0; color: var(--color-text-muted); }
 .fls-explicatie { margin: 0; line-height: 1.65; }
 .fls-mers { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 0.8rem; margin-top: auto; padding-top: 1rem; }
 /* Butonul se umple cât mai e până la întrebarea următoare. */

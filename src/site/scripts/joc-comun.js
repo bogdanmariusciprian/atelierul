@@ -60,6 +60,12 @@ export function amesteca(xs) {
   return a;
 }
 
+/** Un titlu care sosește literă cu literă (album.css); rândul se rupe numai între cuvinte. */
+export function sarit(t) {
+  let i = 0;
+  return `<span class="alb-ascuns">${esc(t)}</span><span aria-hidden="true">${t.split(" ").map((c) => `<span class="alb-cuvant">${[...c].map((l) => `<span style="--i:${i++}">${esc(l)}</span>`).join("")}</span>`).join(" ")}</span>`;
+}
+
 /** „+10” care se ridică de lângă punctaj. */
 export function plusPuncte(langa, textul, cls = "") {
   if (!langa || calm()) return;
