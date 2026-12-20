@@ -98,11 +98,12 @@ export function deStiut(cod, infinitiv, forma = "") {
 export const VERBE_PE_RUNDA = 20;
 export const VIETI = 3;
 
-/** Nivelul e numărul de variante: cu cât mai multe, cu atât mai greu. */
+/** Nivelurile. La Ușor sunt cele mai multe variante, dar bine deosebite, deci se pot elimina
+ *  pe rând; la Greu rămân două, tocmai cele care se confundă (_verb_variante, 0146). */
 export const NIVELURI = {
-  1: { nume: "Ușor", variante: 2 },
-  2: { nume: "Mediu", variante: 3 },
-  3: { nume: "Greu", variante: 4 },
+  1: { nume: "Ușor", variante: 4, spune: "Variantele sunt bine deosebite: le poți elimina pe rând." },
+  2: { nume: "Mediu", variante: 3, spune: "Una dintre variantele greșite seamănă mult cu cea bună." },
+  3: { nume: "Greu", variante: 2, spune: "Rămân numai două variante, tocmai cele care se confundă." },
 };
 
 /** Ce verbe intră în rundă. `key: null` = din toate; `la`: cum se spune în rezumat. */

@@ -2,9 +2,10 @@
 // VERBGAME (Teste → Clasa a 8-a → bila „Jocuri” → VerbGame).
 //
 // O rundă = 20 de verbe. Apare o formă, cu pronumele în față dacă e la un mod personal,
-// iar elevul îi alege numele (modul, timpul, persoana, numărul) din 2, 3 ori 4 variante:
-// câte variante, atât de greu. Fiecare al cincilea e VERBUL DE AUR, întors pe dos: se dă
-// numele și se alege forma; aduce puncte duble și o viață înapoi.
+// iar elevul îi alege numele (modul, timpul, persoana, numărul) din 4, 3 ori 2 variante:
+// ușor, mediu, greu. La greu rămân două, tocmai cele care se confundă. Fiecare al cincilea e
+// VERBUL DE AUR, întors pe dos: se dă numele și se alege forma; aduce puncte duble și o
+// viață înapoi.
 //
 // VIEȚI: 3. O greșeală ori timpul trecut ia una; la zero, runda se încheie.
 // PUNCTE: după nivel, cu cât mai multe la rând, cu atât se înmulțesc (verb-coduri.js).
@@ -397,8 +398,8 @@ function startHtml() {
       <div class="vrb-regie__rand">
         <fieldset><legend><i>1</i> Cât de greu?</legend>
           <div class="vrb-ops vrb-ops--niveluri">${Object.entries(NIVELURI).map(([n, x]) => optiune("nivel", Number(n), J.nivel,
-            `<b>${x.nume}</b><em aria-hidden="true">${"<i></i>".repeat(x.variante)}</em><small>${x.variante} variante</small><small>${n * 10} de puncte</small>`.replace("10 de puncte", "10 puncte"), "vrb-op--nivel")).join("")}</div>
-          <p class="vrb-spune">Cu cât mai multe variante, cu atât mai greu și mai multe puncte la fiecare răspuns bun.</p>
+            `<b>${x.nume}</b><em class="n${n}" aria-hidden="true">${"<i></i>".repeat(x.variante)}</em><small>${x.variante} variante</small><small>${n * 10} de puncte</small>`.replace("10 de puncte", "10 puncte"), "vrb-op--nivel")).join("")}</div>
+          <p class="vrb-spune" data-spune="nivel"></p>
         </fieldset>
         <fieldset><legend><i>2</i> Ce verbe?</legend>
           <div class="vrb-ops">${TEME_VERB.map((t) => optiune("tema", t.key, J.tema, esc(t.nume))).join("")}</div>
@@ -425,6 +426,7 @@ const CONT = `<a href="/comunitate/login/" data-vrb="cont">Intră în cont</a>`;
 function subPornire() {
   const spune = (ce, html) => { const el = root.querySelector(`[data-spune="${ce}"]`); if (el) el.innerHTML = html; };
   const tema = TEME_VERB.find((t) => t.key === J.tema), c = CEASURI.find((x) => x.s === J.ceas);
+  spune("nivel", esc(NIVELURI[J.nivel].spune));
   spune("tema", esc(tema.spune));
   spune("ceas", c.s ? `Atât ai la fiecare verb. În schimb, fiecare răspuns bun aduce ${c.bonus} puncte în plus.` : "Te gândești cât vrei.");
   const rec = recordul();
@@ -435,22 +437,22 @@ function subPornire() {
   spune("rezumat", `<b>${VERBE_PE_RUNDA} de verbe</b> ${tema.la}, cu câte ${NIVELURI[J.nivel].variante} variante, ${c.s ? `${c.nume} la fiecare` : "fără cronometru"}.`);
 }
 
-/* Proba: un verb din tema aleasă, cu atâtea variante câte are nivelul ales. Nu cere
-   serverului nimic și nu se numără. Greșelile: în ordinea în care se adaugă. */
+/* Proba: un verb din tema aleasă, cu variantele nivelului ales. Nu cere serverului nimic
+   și nu se numără. `gresite`: pe niveluri, ca în joc; de la bine deosebite la cea vecină. */
 const PROBE = {
-  toate: { forma: "noi cântaserăm", cod: 28, gresite: [10, 22, 16] },
-  indicativ: { forma: "ea va pleca", cod: 33, gresite: [39, 3, 57] },
-  trecut: { forma: "eu citeam", cod: 7, gresite: [19, 25, 13] },
-  personale: { forma: "tu să fi plecat", cod: 50, gresite: [44, 38, 62] },
-  nepersonale: { forma: "scriind", cod: 73, gresite: [74, 71, 75] },
+  toate: { forma: "noi cântaserăm", cod: 28, gresite: { 1: [34, 58, 46], 2: [22, 34], 3: [22] } },
+  indicativ: { forma: "ea va pleca", cod: 33, gresite: { 1: [9, 27, 3], 2: [39, 9], 3: [39] } },
+  trecut: { forma: "eu citeam", cod: 7, gresite: { 1: [13, 25, 31], 2: [19, 13], 3: [19] } },
+  personale: { forma: "tu să fi plecat", cod: 50, gresite: { 1: [2, 32, 8], 2: [44, 32], 3: [44] } },
+  nepersonale: { forma: "scriind", cod: 73, gresite: { 1: [71, 75, 7], 2: [74, 71], 3: [74] } },
 };
 let proba = null; // { q, ales }
 
 function arataProba(ales = null) {
   const loc = root.querySelector(".vrb-proba__loc");
   if (!loc) return;
-  const p = PROBE[J.tema || "toate"];
-  const variante = [p.gresite[0], p.cod, ...p.gresite.slice(1)].slice(0, NIVELURI[J.nivel].variante);
+  const p = PROBE[J.tema || "toate"], [prima, ...rest] = p.gresite[J.nivel];
+  const variante = [prima, p.cod, ...rest];
   const q = { forma: p.forma, cod: null, aur: false, variante,
     raspuns: ales == null ? null : { bun: variante[ales] === p.cod, cod: p.cod, forma: p.forma, i: ales, ales: null } };
   proba = { variante };
