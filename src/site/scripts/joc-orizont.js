@@ -181,5 +181,9 @@ export function faOrizontul(canvas, { liniste = false, orizont = (h) => h * 0.74
   };
 }
 
+const hex = (rgb) => `#${rgb.split(",").map((x) => Number(x).toString(16).padStart(2, "0")).join("")}`;
+/** Lumina unei lumi, pentru astronaut: cerul de sus, orizontul, podeaua și cele două lumini de contur (soarele, liniile). */
+export const luminaLumii = (cheie) => { const t = TEME[cheie] || TEME.apus; return { sus: t.cer[1], orizont: t.cer[4], jos: t.jos[0], rim1: t.soare[1], rim2: hex(t.linii) }; };
+
 /** Lumea unui timp (1–17, ca în verb-coduri.js). */
 export const lumeaTimpului = (g) => (g === 1 ? "acum" : g <= 5 ? "trecut" : g <= 7 ? "viitor" : g <= 11 ? "poate" : g === 12 ? "ordin" : "fara");

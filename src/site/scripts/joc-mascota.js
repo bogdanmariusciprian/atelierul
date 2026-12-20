@@ -18,9 +18,10 @@
 // schimbând poziția și expresia, fără nicio mișcare. Fără WebGL, jocul merge la fel, fără ele.
 // =========================================================
 import { calm, timp, amesteca } from "./joc-comun.js";
+import { calitate } from "./joc-calitate.js";
 import { ritm } from "./joc-sunet.js";
 import { faMotorul, culoare, inmulteste, inversa, muta, punct, directie, aduna, unu } from "./joc-mascota-corp.js";
-import { picteaza, expresia, STILURI } from "./joc-mascota-fata.js";
+import { picteaza, picteazaIrisul, expresia, STILURI } from "./joc-mascota-fata.js";
 import { MASURI, FORMELE, schelet, astronaut, fulger, faMantia, primeste, pregateste, areForma } from "./joc-mascota-trup.js";
 import { tintaMainii } from "./joc-mascota-maini.js";
 import { GESTURI, STARI, MARUNTE } from "./joc-mascota-gesturi.js";
@@ -38,7 +39,8 @@ const VP = (() => { const t = D / (HU / 2), n = 1, f = 20; return inmulteste([t 
 
 /* `intins`: cât de departe ajunge mâna când arată ceva; `deget`: cât mai e de la palmă la vârf. */
 const FELUL = {
-  verb: { deseneaza: astronaut, stil: 0, contur: 1.3, tus: "#2b0b66", intins: 0.6, deget: 0.16, gura: [0, -0.15, 0.25] },
+  verb: { deseneaza: astronaut, stil: 0, contur: 1.3, tus: "#2b0b66", intins: 0.6, deget: 0.16, gura: [0, -0.15, 0.25], umbre: true,
+    lumina: { sus: "#4c1791", orizont: "#ffb062", jos: "#3a0f73", rim1: "#ff4d8d", rim2: "#5cf2ff" } }, // apusul, până spune jocul altă lume
   flash: { deseneaza: fulger, stil: 1, contur: 2.2, tus: "#1a1033", intins: 0.72, deget: 0.25, gura: [-0.07, -0.25, 0.3] },
 };
 
@@ -55,6 +57,11 @@ const ARCF = {
   si: [7.5, 0.62], se: [7.5, 0.62], sq: [8, 0.75], ps: [11, 0.85], pi: [8, 0.8], pu: [7, 0.8], gx: [15, 0.86], gy: [15, 0.86], pup: [3.2, 0.9], stral: [4, 0.8], co: [7, 0.62], lat: [7, 0.62], sus: [7, 0.7], desc: [8.5, 0.62], asim: [7, 0.7],
   ds: [10, 0.95], dj: [10, 0.95], cl: [10, 0.95], li: [9, 0.9], lc: [7, 0.8], bot: [7, 0.8], mus: [7, 0.8], rosu: [1.1, 1], pal: [1.8, 1], lac: [0.9, 1], nas: [8, 0.8],
 };
+/* De unde vine lumina: din stânga, de sus, din față (aceeași ca în joc-mascota-corp.js). */
+const LUMINA = [-0.56, 0.74, 0.5];
+const amestec = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+/** Lumina unei lumi, gata de dat plăcii video: cerul de sus, orizontul, podeaua și cele două lumini de contur. */
+const lumineaza = (l) => ({ rim1: amestec(culoare(l.rim1), [1, 1, 1], 0.3), rim2: culoare(l.rim2), cer: [culoare(l.sus), culoare(l.orizont), culoare(l.jos)] });
 const grupa = (n) => (ARC[n] ? n : ARC[n.slice(0, 2)] ? n.slice(0, 2) : n[0]);
 const grupaF = (n) => (ARCF[n] ? n : n.slice(0, -1));
 
@@ -146,10 +153,10 @@ const rezerva = {};
 function panzele(cine) {
   const r = rezerva[cine];
   if (r) { rezerva[cine] = null; r.semne.width = r.semne.width; return r; }
-  const fa = (cls) => Object.assign(document.createElement("canvas"), { className: cls }), gl = fa("msc-gl"), semne = fa("msc-semne"), fata = document.createElement("canvas");
+  const fa = (cls) => Object.assign(document.createElement("canvas"), { className: cls }), gl = fa("msc-gl"), semne = fa("msc-semne"), fata = document.createElement("canvas"), iris = document.createElement("canvas");
   let motor = null;
   try { motor = faMotorul(gl); } catch (e) { console.warn("mascota:", e.message); }
-  return { gl, semne, fata, motor };
+  return { gl, semne, fata, iris, motor };
 }
 
 // ---------- mascota ----------
@@ -162,8 +169,16 @@ export function faMascota(loc, cine, { manual = false } = {}) {
   const atinge = Object.assign(document.createElement("span"), { className: "msc-atinge" });
   const umbra = Object.assign(document.createElement("span"), { className: "msc-umbra" });
   el.append(umbra, gl, ps, atinge);
+  const ir = S.ochi3d ? { canvas: lucruri.iris, f: null, ochi: [0, 1].map(() => ({ canvas: lucruri.iris, loc: [0, 0, 1, 1], noua: true })) } : null; // irisul ochilor adevărați
   const linistita = calm(), semne = faSemnele(ps, cine), gs = fp.getContext("2d"), mantie = cine === "flash" ? faMantia() : null, poza = { canvas: fp, loc: S.loc, noua: true };
-  const culori = { tus: culoare(fel.tus), rim1: culoare("#ff8ad0"), rim2: culoare("#8ff3ff") }, aer = cine === "verb" ? 1 : 0;
+  const culori = { tus: culoare(fel.tus), rim1: culoare("#ff8ad0"), rim2: culoare("#8ff3ff"), cer: null, ...(fel.lumina ? lumineaza(fel.lumina) : {}) }, aer = cine === "verb" ? 1 : 0;
+  let tintaLum = null;
+  /* Lumina trece încet într-a lumii noi. */
+  const apropieLumina = (dt) => {
+    const q = dt > 0 ? Math.min(1, dt * 2.5) : 1;
+    culori.rim1 = amestec(culori.rim1, tintaLum.rim1, q); culori.rim2 = amestec(culori.rim2, tintaLum.rim2, q); culori.cer = culori.cer.map((c, i) => amestec(c, tintaLum.cer[i], q));
+    if (q >= 1 || Math.abs(culori.rim2[0] - tintaLum.rim2[0]) + Math.abs(culori.cer[0][2] - tintaLum.cer[0][2]) < 0.003) { Object.assign(culori, tintaLum); tintaLum = null; }
+  };
 
   // ——— poziția: `p` unde e, `v` cu ce viteză, `t` unde trebuie ———
   const baza = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, sq: 0, aer, bz: 0, tx: 0, ty: 0, tz: 0, cy: 0, cp: 0, cr: 0, cz: 0, us0: 0, us1: 0, uf0: 0, uf1: 0,
@@ -172,13 +187,14 @@ export function faMascota(loc, cine, { manual = false } = {}) {
     vant: 0.2, flacara: 0.3, gri: 0, spre: 0, emotie: 0, kx: 0, ky: 0, ax: 0, az: 0 };
   const CAN = Object.keys(baza), GR = CAN.map(grupa), p = { ...baza }, v = Object.fromEntries(CAN.map((n) => [n, 0])), t = { ...baza };
   const f = { ...expresia("bine") }, CANF = Object.keys(f), GRF = CANF.map(grupaF), vf = Object.fromEntries(CANF.map((n) => [n, 0])), tf = { ...f };
+  const PICTATI = S.ochi3d ? CANF.filter((n) => !/^(ps|gx|gy|pup|stral)|^pu$/.test(n)) : CANF; // cu ochi adevărați, clipitul și privirea nu mai repictează fața
   let k = schelet(cine, p), maini = ["usor", "usor"];
 
   // ——— ce face acum ———
   let acum = "", pana = 0, dupaEa = "bine", temelia = "bine", poz = {}, G = null, sir = 0, dispozitie = 0.15, foc = 0, parte = -1;
   let viata = true, gata = false, doarme = true, seVede = true, dupa = false, margine = 1.03;
   let ceas = la(0, 50), cheia = 0, ultima = performance.now(), ultim = 0, raf = 0, urmMic = 0, odihna = ODIHNA[cine][0], urmOdihna = 0;
-  let cutie = { w: 0, h: 0 }, kk = 1, pxu = 80, rect = null, rectLa = 0, pictate = null;
+  let cutie = { w: 0, h: 0 }, kk = 1, kg = 1, pxu = 80, rect = null, rectLa = 0, pictate = null;
   let tinta = null, mouse = null, spreTinta = 0, g0 = [0, 0], tintit = null, vorba = 0, apasari = [];
   const privire = { la: "tinta", pana: 0, sare: 0, jx: 0, jy: 0, ax: 0, ay: 0, cuv: 0, cuvLa: 0 };
   let clip = -1, clipCat = 0.2, urmClip = 1.5, clipDublu = false, respira = 0, inima = 0, capV = [0, 0, 0], capP = null;
@@ -372,16 +388,20 @@ export function faMascota(loc, cine, { manual = false } = {}) {
     k = schelet(cine, deasupra());
     k.maini.forEach((h, i) => { h.peste = dupa && maini[i] === "margine"; });
     const c = clip < 0 ? 0 : clip < 0.36 ? lin(clip / 0.36) : clip < 0.5 ? 1 : 1 - lin((clip - 0.5) / 0.5), x = { ...f };
-    for (const i of [0, 1]) { x[`ps${i}`] = Math.max(0, f[`ps${i}`]) * (1 - c); x[`pi${i}`] = prins(f[`pi${i}`] + 0.12 * c); x[`si${i}`] = f[`si${i}`] - 0.07 * c; }
+    for (const i of [0, 1]) { x[`ps${i}`] = Math.max(0, f[`ps${i}`]) * (1 - c); x[`pi${i}`] = prins(f[`pi${i}`] + 0.12 * c); if (!S.ochi3d) x[`si${i}`] = f[`si${i}`] - 0.07 * c; }
     for (const n of ["desc", "ds", "dj", "cl", "li", "lc", "mus", "rosu", "pal", "lac", "nas", "stral"]) x[n] = Math.max(0, f[n]);
     x.cl = Math.min(1, x.cl); x.gx = prins(f.gx, -1, 1); x.gy = prins(f.gy, -1, 1);
-    const F = pxu * kk * S.loc[2] * 2 > 230 ? 512 : 256;
+    const fataPx = pxu * kg * S.loc[2] * 2 * MASURI[cine].capScara, F = fataPx > 340 ? 1024 : fataPx > 160 ? 512 : 256; // fața, cel puțin cât o vede ecranul
     if (fp.width !== F) { fp.width = fp.height = F; pictate = null; }
-    if (!pictate || CANF.some((n) => Math.abs(pictate[n] - x[n]) > 0.006)) { picteaza(gs, F, S, x); poza.noua = true; pictate = x; }
+    if (!pictate || PICTATI.some((n) => Math.abs(pictate[n] - x[n]) > 0.006)) { picteaza(gs, F, S, x); poza.noua = true; pictate = x; }
+    if (ir && (!ir.f || Math.abs(ir.f[0] - x.pup) > 0.01 || Math.abs(ir.f[1] - x.stral) > 0.01)) { if (ir.canvas.width !== 256) ir.canvas.width = ir.canvas.height = 256; picteazaIrisul(ir.canvas.getContext("2d"), 256, S, x); ir.ochi.forEach((o) => { o.noua = true; }); ir.f = [x.pup, x.stral]; }
     if (mantie) { const A = punct(k.T, [-0.45, 0.4, -0.17]), B = punct(k.T, [0.42, 0.52, -0.17]); for (let i = linistita ? 70 : 1; i > 0; i--) mantie.pas(linistita ? 1 / 60 : Math.min(dt, 1 / 30), A, B, p.vant, k.T, 2.4 / pxu); }
-    motor.incepe({ vp: VP, ochi: [0, CY, D], stil: fel.stil, contur: fel.contur / pxu, ...culori, gri: prins(p.gri), punct: 4 * kk, ao: k.cap, taie: dupa ? gl.height * (0.5 + (margine - CY) / HU) : null });
-    const bate = inima % 1;
-    fel.deseneaza(motor, k, x, { poza, antena: [p.ax, p.az], flacara: Math.max(0, p.flacara), inima: 1 + 0.4 * Math.exp(-9 * bate) + 0.22 * Math.exp(-9 * Math.abs(bate - 0.22)), bec: 0.35 + 0.65 * prins(Math.sin(ceas * (acum === "uimit" ? 14 : 2.4)) * 2), emotie: prins(p.emotie), t: ceas, vant: [p.ax * 3 - p.spre * parte * 0.5, 0], mantie });
+    if (tintaLum) apropieLumina(dt);
+    const bate = inima % 1, extra = { poza, antena: [p.ax, p.az], flacara: Math.max(0, p.flacara), inima: 1 + 0.4 * Math.exp(-9 * bate) + 0.22 * Math.exp(-9 * Math.abs(bate - 0.22)), bec: 0.35 + 0.65 * prins(Math.sin(ceas * (acum === "uimit" ? 14 : 2.4)) * 2), emotie: prins(p.emotie), t: ceas, vant: [p.ax * 3 - p.spre * parte * 0.5, 0], mantie, iris: ir };
+    // Întâi, din locul luminii: ce umbră aruncă nasul, părul și rama căștii pe față.
+    if (fel.umbre && motor.umbre && calitate.treapta >= 2 && motor.incepeUmbra({ L: LUMINA, o: aduna(k.cap, [0, 0.02, 0.06]), r: 0.5, latime: kg >= 1.8 ? 1024 : 512 })) { fel.deseneaza(motor, k, x, extra); motor.gataUmbra(); }
+    motor.incepe({ vp: VP, ochi: [0, CY, D], stil: fel.stil, contur: fel.contur / pxu, ...culori, gri: prins(p.gri), punct: 4 * kg, ao: k.cap, taie: dupa ? gl.height * (0.5 + (margine - CY) / HU) : null });
+    fel.deseneaza(motor, k, x, extra);
     const cap = pePanza(k.cap), sus = pePanza(aduna(k.cap, [0, 0.42, 0]));
     semne.cadru(dt, { w: cutie.w, h: cutie.h, kk, cap, r: Math.abs(cap[1] - sus[1]), gura: pePanza(punct(k.H, fel.gura)), varf: pePanza(k.maini[tintit?.i ?? 1].varf), jos: pePanza([p.x, 0, 0]), taie: dupa ? pePanza([0, margine, 0])[1] : 0 });
     const u = prins(1 - (Math.min(k.picioare[0].M[13], k.picioare[1].M[13]) - MASURI[cine].talpa) / 1.1); // cu cât sare mai sus, cu atât umbra e mai mică
@@ -411,8 +431,11 @@ export function faMascota(loc, cine, { manual = false } = {}) {
   function masoara() {
     const w = el.clientWidth;
     if (!w || !motor) return;
-    cutie = { w: w * 1.55, h: w * (262 / 240) * 1.466 }; kk = Math.min(window.devicePixelRatio || 1, 2); pxu = cutie.h / HU; rect = null;
-    motor.marime(Math.round(cutie.w * kk), Math.round(cutie.h * kk));
+    cutie = { w: w * 1.55, h: w * (262 / 240) * 1.466 }; pxu = cutie.h / HU; rect = null;
+    // Semnele (2D) au densitatea ecranului; trupul se desenează mai fin și se micșorează (joc-calitate.js), cu o margine de puncte.
+    kk = Math.min(calitate.dpr, 3); kg = kk * calitate.fin;
+    const prea = (cutie.w * cutie.h * kg * kg) / 2.6e6; if (prea > 1) kg /= Math.sqrt(prea);
+    motor.marime(Math.round(cutie.w * kg), Math.round(cutie.h * kg));
     dupa = getComputedStyle(el).getPropertyValue("--dupa").trim() === "1";
     el.classList.toggle("msc--dupa", dupa);
     if (dupa) { const r = gl.getBoundingClientRect(), m = el.parentNode.getBoundingClientRect(); margine = CY - ((m.top - r.top) / r.height - 0.5) * HU; }
@@ -434,7 +457,7 @@ export function faMascota(loc, cine, { manual = false } = {}) {
     pune("gadilat", undefined, temelia);
     if (apasari.length >= 5 && !linistita) { apasari = []; incepe("ametit"); pana = ms + GESTURI.ametit.ms; }
   });
-  const oRes = new ResizeObserver(masoara), oVede = new IntersectionObserver((x) => { seVede = x.at(-1).isIntersecting; ultim = 0; });
+  const oRes = new ResizeObserver(masoara), oVede = new IntersectionObserver((x) => { seVede = x.at(-1).isIntersecting; ultim = 0; }), scoate = calitate.asculta(() => masoara());
 
   loc.append(el);
   masoara();
@@ -463,6 +486,8 @@ export function faMascota(loc, cine, { manual = false } = {}) {
       el.dataset.parte = parte > 0 ? "dr" : "st";
       if (linistita) { if (apoi) pune(apoi); } else pune("zbor", undefined, apoi);
     },
+    /** Lumina lumii în care stă: { sus, orizont, jos, rim1, rim2 } (culori). Trece încet în ea. */
+    lumina(l) { if (!l || !culori.cer) return; tintaLum = lumineaza(l); if (linistita || !raf) { apropieLumina(0); deseneaza(0); } },
     /** Câteva vorbe, într-un balon; buzele se mișcă. */
     spune(text, ms = 2600) {
       el.querySelector(".msc-balon")?.remove();
@@ -485,7 +510,7 @@ export function faMascota(loc, cine, { manual = false } = {}) {
     },
     opreste() {
       viata = false;
-      cancelAnimationFrame(raf); oRes.disconnect(); oVede.disconnect();
+      cancelAnimationFrame(raf); oRes.disconnect(); oVede.disconnect(); scoate();
       CAND.forEach((x) => document.removeEventListener(x, misca));
       el.remove();
       if (!rezerva[cine]) rezerva[cine] = lucruri; else motor?.inchide();

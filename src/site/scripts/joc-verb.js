@@ -46,7 +46,7 @@ import { showToast } from "../../shared/scripts/toast.js";
 import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { countNoun } from "../../shared/scripts/format.js";
 import { esc, calm, inRunda, aduSus, scrieAltundeva, plusPuncte, confetti, urcaCifra, cereSemnalarea, arataAlbumul, ALBUM, RASPLATA } from "./joc-comun.js";
-import { faOrizontul, lumeaTimpului } from "./joc-orizont.js";
+import { faOrizontul, lumeaTimpului, luminaLumii } from "./joc-orizont.js";
 import { efect, muzica, intensitate, butoaneSunet, pregatesteSunetul, subApa } from "./joc-sunet.js";
 import { tresare, impinge, incetinitor, scantei, sparge, poza, vibreaza } from "./joc-simt.js";
 import { rezervorHtml, arataRezervorul, umpleRezervorul, curge } from "./joc-rezervor.js";
@@ -661,6 +661,7 @@ function arataVerdictul(q) {
 
   // Înainte la viitor, înapoi la trecut.
   cer?.tema(lumeaTimpului(g));
+  mascota?.lumina(luminaLumii(lumeaTimpului(g))); // astronautul prinde lumina lumii noi
   cer?.mergi(g >= 2 && g <= 5 ? -2.2 : g === 6 || g === 7 ? 2.8 : 0.7, 1500);
 
   const puncte = joc.querySelector(".vrb-puncte b");

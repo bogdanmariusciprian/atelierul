@@ -12,6 +12,8 @@
 const prins = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 const mix = (a, b, k) => a + (b - a) * k;
 const lin = (a, b, x) => { const t = prins((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+/** O culoare #rrggbb, cu atâta transparență. */
+const culoareA = (h, a) => `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},${a})`;
 
 /** Mușchii feței și valorile lor în repaus. */
 export const REPAUS = {
@@ -32,9 +34,9 @@ export const REPAUS = {
 /** Cum arată fața fiecăruia: unde sunt ochii și gura, cât de mari, ce culori au. */
 export const STILURI = {
   verb: {
-    u: 0.52, loc: [0, -0.01, 0.27, 0.27], ox: 0.194, oy: 0.022, ow: 0.132, oh: 0.106, ir: 0.086, migdala: 1,
+    u: 0.52, loc: [0, -0.01, 0.27, 0.27], ochi3d: true, ox: 0.194, oy: 0.022, ow: 0.132, oh: 0.106, ir: 0.086, migdala: 1,
     iris: ["#123a55", "#2a93ae", "#8fe6ee"], pupila: "#0b1226", alb: "#fdfbff", albUmbra: "rgba(90,60,120,.34)", pleoapa: "#e9a98c", gene: "#2c1430", gena: 0.02,
-    sprC: "#3b1d44", sy: 0.164, sg: 0.041, sc: 1.02,
+    sprC: "#3b1d44", sy: 0.178, sg: 0.041, sc: 1.02,
     gx: 0, gy: -0.292, gw: 0.118, gh: 0.235, buza: "#8a3a42", linie: 0.0165, colt: 0.05,
     adanc: ["#3b0a22", "#8d2140"], limba: ["#ff8593", "#e2566c"], rosu: "255,78,100", rosuK: 0.6, obraz: [0.27, -0.12, 0.12, 0.075], riduri: "rgba(160,72,62,",
     nas: [0, -0.155], contur: 0,
@@ -81,11 +83,18 @@ function ochi(g, s, f, i) {
   const [sus, jos] = pleoape(s, f, i), la = ([u, y]) => [cx + sg * u * w, cy + y * h];
   const S = sus.map(la), J = jos.map(la), inchis = prins(1 - f[`ps${i}`]);
   const gol = Math.max(...sus.map(([, y], k) => y - jos[k][1])) < 0.06;
-  // Orbita: pleoapa de sus, coborâtă peste ochi.
-  if (inchis > 0.03 || Math.abs(f.pu) > 0.05 || f[`pi${i}`] > 0.2) {
-    g.beginPath(); g.ellipse(cx, cy, w * 1.02, h * 1.0, 0, 0, Math.PI * 2);
-    const p = g.createLinearGradient(0, cy + h, 0, cy - h); p.addColorStop(0, s.pleoapa); p.addColorStop(1, s.pleoapaJos || s.pleoapa);
-    g.globalAlpha = prins(Math.max(inchis, Math.abs(f.pu), f[`pi${i}`]) * 4) * (s.contur ? 1 : 0.55); g.fillStyle = p; g.fill(); g.globalAlpha = 1;
+  // Pleoapele: sus, pielea pleoapei coborâte peste ochi; jos, umflătura împinsă de obraz. Se pierd în piele, fără margini.
+  const tare = prins(Math.max(inchis, Math.abs(f.pu), f[`pi${i}`]) * 4) * (s.contur ? 1 : 0.55);
+  if (tare > 0.01) {
+    const arc = Array.from({ length: 17 }, (_, k) => { const t = (sg > 0 ? k : 16 - k) * (Math.PI / 16); return [cx + Math.cos(t) * w * 1.04, cy + Math.sin(t) * h * 1.08]; });
+    const p = g.createLinearGradient(0, cy, 0, cy + h * 1.08); p.addColorStop(0, culoareA(s.pleoapa, 1)); p.addColorStop(0.55, culoareA(s.pleoapa, 0.85)); p.addColorStop(1, culoareA(s.pleoapa, 0));
+    g.globalAlpha = tare; g.fillStyle = p; g.beginPath(); [...S, ...arc].forEach((q, k) => g[k ? "lineTo" : "moveTo"](...q)); g.closePath(); g.fill();
+    const b = lin(0.15, 0.6, f[`pi${i}`]);
+    if (b > 0) {
+      const j = g.createLinearGradient(0, cy - h * 0.55, 0, cy - h * 1.15); j.addColorStop(0, culoareA(s.pleoapaJos || s.pleoapa, 0.9)); j.addColorStop(1, culoareA(s.pleoapaJos || s.pleoapa, 0));
+      g.globalAlpha = tare * b; g.fillStyle = j; g.beginPath(); J.forEach((q, k) => g[k ? "lineTo" : "moveTo"](...q)); [...J].reverse().forEach(([x, y], k) => g.lineTo(x, y - h * 0.34 * Math.sin(((CATE - k) / CATE) * Math.PI))); g.closePath(); g.fill();
+    }
+    g.globalAlpha = 1;
   }
   if (!gol) {
     g.save();
@@ -156,13 +165,13 @@ function nasul(g, s, f) {
   const [x, y0] = s.nas, y = y0 + f.nas * 0.014, l = 1 + f.nas * 0.18;
   g.lineCap = "round";
   // umbra de pe o parte a nasului, aripile și nările, lumina din vârf
-  const um = g.createLinearGradient(x - 0.01, 0, x + 0.07, 0); um.addColorStop(0, s.riduri + "0)"); um.addColorStop(0.45, s.riduri + "0.26)"); um.addColorStop(1, s.riduri + "0)");
+  const um = g.createLinearGradient(x - 0.01, 0, x + 0.07, 0); um.addColorStop(0, s.riduri + "0)"); um.addColorStop(0.45, s.riduri + "0.1)"); um.addColorStop(1, s.riduri + "0)");
   g.fillStyle = um; g.beginPath(); g.moveTo(x + 0.02, y + 0.21); g.quadraticCurveTo(x + 0.03, y + 0.08, x + 0.062 * l, y); g.lineTo(x + 0.01, y - 0.012); g.quadraticCurveTo(x + 0.006, y + 0.1, x + 0.02, y + 0.21); g.fill();
   g.strokeStyle = s.riduri + "0.7)"; g.lineWidth = 0.0115;
   for (const q of [-1, 1]) { g.beginPath(); g.moveTo(x + q * 0.052 * l, y + 0.022); g.quadraticCurveTo(x + q * 0.07 * l, y + 0.002, x + q * 0.046 * l, y - 0.013); g.stroke(); }
   g.beginPath(); g.moveTo(x - 0.02, y - 0.017); g.quadraticCurveTo(x, y - 0.029, x + 0.02, y - 0.017); g.stroke();
   g.fillStyle = "rgba(110,40,44,.6)"; for (const q of [-1, 1]) { g.beginPath(); g.ellipse(x + q * 0.028 * l, y - 0.011, 0.0125 * l, 0.0058, q * 0.3, 0, 7); g.fill(); }
-  g.fillStyle = "rgba(255,255,255,.5)"; g.beginPath(); g.ellipse(x - 0.008, y + 0.03, 0.011, 0.016, 0.2, 0, 7); g.fill();
+  g.fillStyle = "rgba(255,255,255,.22)"; g.beginPath(); g.ellipse(x - 0.008, y + 0.03, 0.011, 0.016, 0.2, 0, 7); g.fill(); // umbra și lumina adevărate le dă forma nasului
   if (f.nas > 0.15) { g.strokeStyle = s.riduri + 0.6 * f.nas + ")"; g.lineWidth = 0.0095; for (const q of [-1, 1]) for (const d of [0, 0.026]) { g.beginPath(); g.moveTo(x + q * 0.018, y + 0.12 + d); g.lineTo(x + q * 0.042, y + 0.102 + d); g.stroke(); } }
 }
 
@@ -253,8 +262,27 @@ export function picteaza(g, F, s, f) {
     const p = g.createLinearGradient(0, Y + 0.3, 0, Y - 0.25); p.addColorStop(0, s.masca[0]); p.addColorStop(1, s.masca[1]); g.fillStyle = p; g.fill(); g.strokeStyle = s.gene; g.lineWidth = s.contur; g.lineJoin = "round"; g.stroke();
   }
   gura(g, s, f); nasul(g, s, f);
-  ochi(g, s, f, 0); ochi(g, s, f, 1);
+  if (!s.ochi3d) { ochi(g, s, f, 0); ochi(g, s, f, 1); } // ochii adevărați (3D) nu se pictează pe față
   spranceana(g, s, f, 0); spranceana(g, s, f, 1);
+}
+
+/** Irisul ochilor adevărați: un disc cât pânza, cu pupila, inelul și razele lui; lumina de pe el o pune placa video. */
+export function picteazaIrisul(g, F, s, f) {
+  const r = F / 2;
+  g.setTransform(1, 0, 0, 1, r, r); g.clearRect(-r, -r, F, F);
+  const gi = g.createRadialGradient(0, r * 0.42, r * 0.06, 0, 0, r); // lumina intră pe sus și luminează irisul jos
+  gi.addColorStop(0, s.iris[2]); gi.addColorStop(0.5, s.iris[1]); gi.addColorStop(0.84, s.iris[1]); gi.addColorStop(1, s.iris[0]);
+  g.fillStyle = gi; g.beginPath(); g.arc(0, 0, r * 0.985, 0, 7); g.fill();
+  g.globalAlpha = 0.32; g.strokeStyle = s.iris[0]; g.lineWidth = r * 0.035;
+  for (let k = 0; k < 26; k++) { const u = k * 0.2417 + 0.13, a = 0.5 + 0.06 * Math.sin(k * 2.3); g.beginPath(); g.moveTo(Math.cos(u) * r * a, Math.sin(u) * r * a); g.lineTo(Math.cos(u) * r * 0.86, Math.sin(u) * r * 0.86); g.stroke(); }
+  g.globalAlpha = 0.5; g.strokeStyle = s.iris[2]; g.lineWidth = r * 0.03; // un inel mai deschis, în jurul pupilei
+  g.beginPath(); g.arc(0, 0, r * prins(0.5 * f.pup, 0.16, 0.86) * 1.22, 0, 7); g.stroke();
+  g.globalAlpha = 1; g.strokeStyle = s.iris[0]; g.lineWidth = r * 0.13; g.beginPath(); g.arc(0, 0, r * 0.92, 0, 7); g.stroke();
+  g.fillStyle = s.pupila; g.beginPath(); g.arc(0, 0, r * prins(0.5 * f.pup, 0.16, 0.86), 0, 7); g.fill();
+  if (f.stral > 0.05) { // mirare: steluțe în ochi
+    const stea = (x, y, q) => { g.beginPath(); for (let k = 0; k < 8; k++) { const u = (k * Math.PI) / 4, d = k % 2 ? q * 0.3 : q; g[k ? "lineTo" : "moveTo"](x + Math.cos(u) * d, y + Math.sin(u) * d); } g.closePath(); g.fill(); };
+    g.fillStyle = "#fff"; g.globalAlpha = Math.min(1, f.stral * 1.5); stea(r * 0.34, r * 0.3, r * 0.4 * f.stral); stea(-r * 0.3, -r * 0.36, r * 0.3 * f.stral); g.globalAlpha = 1;
+  }
 }
 
 /** Expresiile. Fiecare scrie numai mușchii care ies din repaus; `a: [st, dr]` = diferit la stânga și la dreapta. */

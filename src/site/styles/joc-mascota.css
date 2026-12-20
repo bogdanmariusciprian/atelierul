@@ -10,7 +10,7 @@
 .msc--aici canvas { opacity: 1; }
 /* Umbra de sub tălpi; la astronaut, lumina motoarelor pe drum. Mărimea ei o pune scriptul. */
 .msc-umbra { position: absolute; left: 26%; bottom: 1%; width: 48%; height: 6.5%; border-radius: 50%; background: rgb(26 16 51 / 0.28); opacity: 0; }
-.msc--verb .msc-umbra { background: radial-gradient(closest-side, rgb(110 240 255 / 0.75), rgb(110 240 255 / 0.25) 60%, transparent); }
+.msc--verb .msc-umbra { background: radial-gradient(closest-side, rgb(16 4 36 / 0.5), rgb(16 4 36 / 0.2) 42%, transparent 66%), radial-gradient(closest-side, rgb(110 240 255 / 0.6), rgb(110 240 255 / 0.2) 60%, transparent); }
 .msc--dupa .msc-umbra { display: none; }
 .msc--fara { display: none; } /* fără WebGL */
 /* Unde se simte apăsată: numai trupul ei, nu și aerul dimprejur. */
