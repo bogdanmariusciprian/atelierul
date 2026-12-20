@@ -17,7 +17,8 @@
 //
 // DESENUL e de bandă desenată: fiecare răspuns bun aduce un fulger, care trece prin variantă
 // și încarcă o celulă a bateriei, cu zgomot de curent. Intrusul nimerit se rupe în două.
-// Cronometrul e un fitil.
+// Cronometrul e un fitil. La fiecare răspuns se strigă ceva („Haț!”, „Wow!”…), tot mai tare cu
+// cât sunt mai multe răspunsuri bune la rând: joc-strigate.js.
 //
 // MAI DEPARTE se merge singur după un răspuns bun; „Stai puțin” oprește, ca să poți citi explicația.
 // După unul greșit, jocul așteaptă, ca și la cine a cerut mai puțină mișcare.
@@ -33,12 +34,12 @@ import { showToast } from "../../shared/scripts/toast.js";
 import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { plural, countNoun } from "../../shared/scripts/format.js";
 import { esc, calm, inRunda, aduSus, scrieAltundeva, amesteca, plusPuncte, confetti, urcaCifra, drumDeFulger, cereSemnalarea, arataAlbumul, ALBUM, RASPLATA } from "./joc-comun.js";
-import { efect, muzica, butoaneSunet, pregatesteSunetul, sunetPornit } from "./joc-sunet.js";
+import { efect, fanfara, muzica, butoaneSunet, pregatesteSunetul, sunetPornit } from "./joc-sunet.js";
 
 const fara = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
 const PUNCTE = 10;
-const SINGUR = 2600; // ms până la întrebarea următoare, după un răspuns bun
+const SINGUR = 2600; // ms până la întrebarea următoare, după un răspuns bun; un strigăt lung mai cere puțin
 const CHEIE_RECORD = "flash:record";   // { toate: 90, gramatica: 100, … }
 const CHEIE_ALEGERI = "flash:alegeri"; // { domeniu, ceas }
 const CHEIE_VAZUTE = "flash:vazute";   // id-uri, de la cea mai veche la cea mai nouă
@@ -64,8 +65,9 @@ const CEASURI = [
 ];
 
 const BRAVO = ["Corect!", "Exact!", "Așa e!", "Foarte bine!"];
-const BUM = { grila: "ZAP!", completare: "BUM!", intrus: "HAȚ!" };
-const SUNA = { grila: "zap", completare: "bum", intrus: "hat" };
+
+/* Strigătele (joc-strigate.js) vin cât stă jucătorul pe ecranul de pornire. */
+let strigate = null;
 
 let root = null;
 let legat = false;
@@ -100,11 +102,13 @@ export function initJocFlash(mountEl) {
   pregatesteSunetul("flash");
   deseneaza();
   aduRecordurile();
+  import("./joc-strigate.js").then((m) => { strigate = m; }).catch((e) => console.warn("strigătele:", e.message));
 }
 
 export function plecDinFlash() {
   opresteCeasul();
   clearTimeout(J.singur);
+  strigate?.stingeStrigatul();
   muzica(null);
   J.bilet += 1;
   J.ecran = "start";
@@ -143,6 +147,8 @@ export async function bilantFlash() {
 // ---------- socoteli ----------
 
 const bune = (lista = J.runda) => lista.filter((q) => q.raspuns?.bun).length;
+/* Câte răspunsuri bune la rând, cu tot cu cel de acum. O greșeală o ia de la capăt. */
+const sirul = () => J.runda.slice(0, J.loc + 1).reduce((n, q) => (q.raspuns?.bun ? n + 1 : 0), 0);
 /* Zece puncte de întrebare. Dacă din tema aleasă au rămas sub zece întrebări
    active, runda e mai scurtă, dar punctajul se dă tot din 100. */
 const punctaj = () => J.runda.length === 10 ? bune() * PUNCTE : Math.round((bune() / J.runda.length) * 100);
@@ -216,6 +222,7 @@ function maiDeparte() {
   const q = J.runda[J.loc];
   clearTimeout(J.singur);
   if (J.ecran !== "joc" || !q?.raspuns) return;
+  strigate?.stingeStrigatul();
   if (J.loc < J.runda.length - 1) {
     J.loc += 1;
     return deseneaza();
@@ -460,23 +467,26 @@ function arataVerdictul(q) {
   joc.querySelector(".fls-ceas")?.classList.add("is-oprit");
   const buton = joc.querySelector('[data-fls="urmatoarea"]');
   buton?.focus({ preventScroll: true });
-  efect(q.raspuns.bun ? SUNA[q.tip] : "of");
+  const sir = sirul(), strigat = strigate?.alegeStrigatul(q.raspuns.bun ? "bun" : q.raspuns.expirat ? "expirat" : "gresit", sir);
+  if (strigat) fanfara(strigat, q.raspuns.bun);
+  const asteapta = Math.max(SINGUR, strigat ? strigate.catTine(strigat) + 450 : 0);
   if (q.raspuns.bun && !calm()) {
-    if (sunetPornit()) navigator.vibrate?.([14, 22, 14, 170, 30, 18, 30, 18, 46]); // ca un curent mic
-    buton.style.setProperty("--cat", `${SINGUR}ms`);
+    if (sunetPornit()) navigator.vibrate?.([14, 22, 14, 170, 30, 18, 30, 18, 46 + sir * 24]); // ca un curent mic
+    buton.style.setProperty("--cat", `${asteapta}ms`);
     buton.classList.add("se-umple");
     joc.querySelector('[data-fls="stai"]').hidden = false;
     // Cu fila în spate nu începe o întrebare nouă, cu tot cu ceasul ei: așteaptă să te întorci.
-    J.singur = setTimeout(() => (document.hidden ? stai() : maiDeparte()), SINGUR);
+    J.singur = setTimeout(() => (document.hidden ? stai() : maiDeparte()), asteapta);
   }
   // Pe telefon verdictul poate cădea sub marginea ecranului.
   joc.querySelector(".fls-jos")?.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
   if (calm()) return;
   const card = joc.querySelector(".fls-card"), tinta = card.querySelector(q.raspuns.bun ? ".opt-correct, .fls-cuvant" : ".opt-wrong, .fls-cuvant") || card;
-  if (!q.raspuns.bun) { card.classList.add("tgame-shake"); return bum(q.raspuns.expirat ? "TIC!" : "OF!", tinta, true); }
+  const masa = joc.querySelector(".fls-masa");
+  if (strigat) strigate.striga(strigat, { langa: tinta, masa, sir });
+  if (!q.raspuns.bun) return void card.classList.add("tgame-shake");
   plusPuncte(joc.querySelector(".fls-puncte"), `+${PUNCTE}`, "fls-plus");
   if (q.tip === "intrus") rupeInDoua(tinta);
-  bum(BUM[q.tip], tinta);
   // Întâi lovește varianta, apoi trece în baterie.
   const [x, y] = mijlocul(tinta), celula = joc.querySelectorAll(".fls-baterie i")[J.loc];
   trasneste(x + 60, -20, x, y);
@@ -492,6 +502,7 @@ function stai() {
   clearTimeout(J.singur);
   const oprire = root.querySelector('[data-fls="stai"]');
   if (!oprire || oprire.hidden) return;
+  strigate?.stingeStrigatul(); // vrea să citească
   oprire.hidden = true;
   const b = root.querySelector('[data-fls="urmatoarea"]');
   b.classList.remove("se-umple");
@@ -505,18 +516,6 @@ function trasneste(x0, y0, x1, y1) {
   document.body.insertAdjacentHTML("beforeend", `<svg class="fls-trasnet" aria-hidden="true">${`<path d="${d}"/>`.repeat(3)}</svg>`);
   const s = document.body.lastElementChild;
   setTimeout(() => s.remove(), 560);
-}
-
-/* „ZAP!”, lângă ce s-a apăsat, fără să iasă din ecran. */
-function bum(ce, langa, rau = false) {
-  const r = langa.getBoundingClientRect(), n = document.createElement("b"), la = (v, min, max) => Math.min(max, Math.max(min, v));
-  n.className = `fls-bum${rau ? " fls-bum--rau" : ""}`;
-  n.setAttribute("aria-hidden", "true");
-  n.textContent = ce;
-  n.style.left = `${la(r.right - 40, 90, innerWidth - 100)}px`;
-  n.style.top = `${la(r.top - 8, 80, innerHeight - 80)}px`;
-  document.body.appendChild(n);
-  setTimeout(() => n.remove(), 1080);
 }
 
 /* Intrusul nimerit: două copii, tăiate pieziș, cad de pe foaie. */

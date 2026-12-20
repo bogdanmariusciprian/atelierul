@@ -1,0 +1,27 @@
+/* =========================================================
+   Strigătele din FlashGame (joc-strigate.js): balonul, literele, obiectele și cele două pânze.
+   Stau peste pagină și pleacă singure; nu se poate apăsa pe nimic din ele.
+
+   Straturile, de jos în sus: culoarea peste ecran, pânza din spate (raze, flăcări), balonul cu
+   cuvântul, obiectele, pânza din față (scântei, confetti). Fulgerul trece peste toate.
+   ========================================================= */
+.stg, .stg * { pointer-events: none; }
+.stg-strat, .stg-panza { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.stg-strat { z-index: 9990; opacity: 0; }
+.stg-panza--spate { z-index: 9991; }
+.stg-misca { position: fixed; z-index: 9992; width: 0; height: 0; display: grid; grid-template: 0 / 0; place-items: center; will-change: transform; }
+.stg-misca > * { grid-area: 1 / 1; }
+.stg-obiect { position: fixed; z-index: 9993; translate: 0 -50%; will-change: transform; }
+.stg-panza--fata { z-index: 9994; }
+
+.stg-forma { overflow: visible; max-width: none; }
+/* Cuvântul e scris de două ori, una peste alta: dedesubt conturul, deasupra literele. Altfel, conturul
+   unei litere ar mușca din cea de dinaintea ei. */
+.stg-text { display: block; white-space: nowrap; font: 400 4rem/1 "Bangers", "Arial Black", sans-serif; letter-spacing: 0.035em; color: #fff; }
+.stg-text--mare { scale: 1.3; }
+.stg-text span { position: relative; display: inline-block; white-space: pre; }
+.stg-contur { color: #1a1033; -webkit-text-stroke: 0.17em #1a1033; stroke-linejoin: round; text-shadow: 0.05em 0.07em 0 #1a1033; }
+/* Aurul: o copie a literei, cu lumina pe ea. */
+.stg-text--aur span::after { content: attr(data-l); position: absolute; inset: 0; color: transparent; background: linear-gradient(176deg, #fffbe0 12%, #ffe34d 42%, #f39c00 56%, #ffe98a 78%); background-clip: text; -webkit-background-clip: text; }
+.stg-sir { padding: 0 0.7em; white-space: nowrap; border: 3px solid #1a1033; border-radius: 99px; background: #fff; color: #1a1033; box-shadow: 3px 3px 0 #1a1033; font: 400 1.15rem/1.5 "Bangers", "Arial Black", sans-serif; letter-spacing: 0.04em; transform: translateY(calc(var(--h) * 0.86 + 0.4rem)) rotate(-2deg); }
+.stg-obiect svg { display: block; width: 100%; height: auto; overflow: visible; }

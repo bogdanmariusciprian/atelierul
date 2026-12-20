@@ -27,8 +27,7 @@ function contextul() {
 }
 
 // ---------- efectele ----------
-/* [felul undei ori „zgomot”, de la ce frecvență, până la care, când începe (s), cât ține (s), cât de tare] */
-const ZZZ = ["curent", 0, 0, 0, 0, 0.42]; // curentul electric al fulgerului: la orice răspuns bun din FlashGame
+/* Cele scurte, din câteva note. [felul undei ori „zgomot”, de la ce frecvență, până la care, când începe (s), cât ține (s), cât de tare] */
 const EFECTE = {
   // VerbGame
   start: [["triangle", 330, 330, 0, 0.1, 0.17], ["triangle", 440, 440, 0.1, 0.1, 0.17], ["triangle", 660, 660, 0.2, 0.18, 0.17]],
@@ -39,12 +38,8 @@ const EFECTE = {
   tic: [["triangle", 1250, 1250, 0, 0.045, 0.15]],
   capat: [["triangle", 523, 523, 0, 0.12, 0.17], ["triangle", 659, 659, 0.12, 0.12, 0.17], ["triangle", 784, 784, 0.24, 0.12, 0.17], ["triangle", 1047, 1047, 0.36, 0.42, 0.18], ["triangle", 659, 659, 0.36, 0.42, 0.09]],
   pierdut: [["triangle", 392, 392, 0, 0.18, 0.16], ["triangle", 330, 330, 0.18, 0.18, 0.16], ["triangle", 262, 247, 0.36, 0.4, 0.16]],
-  // FlashGame: sunete de bandă desenată
+  // FlashGame; răspunsurile lui sună din joc-fanfare.js
   pornit: [["sawtooth", 220, 1320, 0, 0.26, 0.06], ["zgomot", 400, 4800, 0, 0.28, 0.1], ["square", 1320, 1320, 0.26, 0.12, 0.05]],
-  zap: [ZZZ, ["sawtooth", 1900, 240, 0, 0.16, 0.07], ["square", 1047, 1047, 0.72, 0.08, 0.05], ["square", 1568, 1568, 0.8, 0.2, 0.05]],
-  bum: [ZZZ, ["zgomot", 1400, 160, 0, 0.3, 0.26], ["sine", 170, 52, 0, 0.3, 0.3], ["square", 784, 784, 0.72, 0.08, 0.05], ["square", 1175, 1175, 0.8, 0.2, 0.05]],
-  hat: [ZZZ, ["zgomot", 5200, 5200, 0, 0.03, 0.3], ["zgomot", 3600, 3600, 0.075, 0.04, 0.3], ["triangle", 1400, 280, 0.12, 0.42, 0.1], ["square", 880, 880, 0.72, 0.08, 0.05], ["square", 1319, 1319, 0.8, 0.2, 0.05]],
-  of: [["triangle", 260, 92, 0, 0.42, 0.2], ["square", 130, 62, 0.02, 0.3, 0.05]],
   fanfara: [["sawtooth", 523, 523, 0, 0.11, 0.07], ["sawtooth", 523, 523, 0.13, 0.06, 0.07], ["sawtooth", 659, 659, 0.2, 0.11, 0.07], ["sawtooth", 784, 784, 0.34, 0.5, 0.07], ["sawtooth", 523, 523, 0.34, 0.5, 0.05], ["zgomot", 5200, 5200, 0.34, 0.4, 0.07]],
   // Albumul: piesa cade la locul ei, vine una nouă, imaginea e gata
   clic: [["zgomot", 2600, 1800, 0, 0.03, 0.24], ["sine", 420, 300, 0, 0.07, 0.2], ["sine", 1568, 1568, 0.05, 0.3, 0.07], ["sine", 2349, 2349, 0.11, 0.36, 0.05]],
@@ -55,19 +50,19 @@ const EFECTE = {
 /* Trei feluri de „zzz”, ca fulgerele să nu sune la fel. */
 let arcuri = null;
 const faArcuri = () => (arcuri ||= Array.from({ length: 3 }, () => curentul()));
-function bazaie(c, tare) {
+function bazaie(c, tare, scurt = false) {
   const d = faArcuri()[Math.floor(Math.random() * 3)], b = c.createBuffer(1, d.length, RATA), s = c.createBufferSource(), g = c.createGain();
   b.copyToChannel(d, 0);
   s.buffer = b;
   s.playbackRate.value = 0.95 + Math.random() * 0.12;
   g.gain.value = tare;
+  if (scurt) g.gain.setTargetAtTime(tare * 0.3, c.currentTime + 0.3, 0.09); // fanfara vine peste el
   s.connect(g).connect(c.destination);
   s.start();
 }
 
 let zgomot = null;
 function suna(c, [tip, de, la, cand, cat, tare], urca) {
-  if (tip === "curent") return bazaie(c, tare);
   const t = c.currentTime + cand, g = c.createGain();
   let sursa;
   if (tip === "zgomot") {
@@ -106,13 +101,27 @@ export function efect(ce, urca = 0) {
     if (!c) return;
     const k = 2 ** (Math.min(urca, 12) / 12);
     EFECTE[ce].forEach((x) => suna(c, x, k));
-    if (canta) { // muzica îi lasă loc o clipă
-      const v = canta.loc.gain, t = c.currentTime, lung = EFECTE[ce].includes(ZZZ);
-      v.cancelScheduledValues(t);
-      v.setTargetAtTime(lung ? 0.35 : 0.5, t, 0.015);
-      v.setTargetAtTime(1, t + (lung ? 0.7 : 0.35), 0.14);
-    }
+    faLoc(c, 0.5, 0.35);
   } catch { /* fără sunet se joacă la fel */ }
+}
+
+/* Muzica lasă loc o clipă: coboară până la `jos`, iar după `cat` secunde își revine. */
+function faLoc(c, jos, cat) {
+  if (!canta) return;
+  const v = canta.loc.gain, t = c.currentTime;
+  v.cancelScheduledValues(t);
+  v.setTargetAtTime(jos, t, 0.015);
+  v.setTargetAtTime(1, t + cat, 0.14);
+}
+
+/** Sunetul unui strigăt din FlashGame (joc-strigate.js). `curent`: întâi „zzz”-ul fulgerului. */
+export function fanfara({ sunet, k, tarie }, curent = true) {
+  if (!S.sunet) return;
+  const c = contextul();
+  if (!c) return;
+  if (curent) bazaie(c, 0.42, true);
+  faLoc(c, 0.35 - k * 0.02, 0.6 + k * 0.13);
+  import("./joc-fanfare.js").then((m) => m.canta(c, c.destination, sunet, k, tarie)).catch((e) => console.warn("fanfara:", e.message));
 }
 
 export const sunetPornit = () => S.sunet;
@@ -199,6 +208,6 @@ export function pregatesteSunetul(nume) {
   const t = iaLocal(CHEIE) || { sunet: iaLocal("verb:sunet", true) }; // cheia de dinaintea muzicii
   S.sunet = t.sunet !== false;
   S.muzica = t.muzica !== false;
-  if (nume === "flash") setTimeout(faArcuri, 900);
+  if (nume === "flash") setTimeout(() => { faArcuri(); import("./joc-fanfare.js").then((m) => m.coaceFanfarele()).catch(() => {}); }, 900);
   if (S.sunet && S.muzica) setTimeout(() => import("./joc-muzica.js").then((m) => m.coace(nume)).catch(() => {}), 600);
 }
