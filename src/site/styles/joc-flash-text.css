@@ -55,7 +55,7 @@
 .flt-stare { padding: 2rem; text-align: center; font-weight: 700; }
 .flt-text section { padding: 1.5rem 2rem 0; }
 .flt-text h3 { width: fit-content; margin: 0 0 0.5rem; padding: 0 0.35rem 0 0.15rem; font: 400 1.5rem/1.25 var(--litera); letter-spacing: 0.03em; background: linear-gradient(transparent 58%, #ffe34d 58% 94%, transparent 94%); }
-.flt-text section p { margin: 0 0 0.75rem; font-size: 1.06rem; line-height: 1.75; text-align: justify; hyphens: auto; text-wrap: pretty; }
+.flt-text section p { margin: 0 0 0.75rem; font-size: 1.06rem; line-height: 1.75; text-align: justify; hyphens: auto; }
 /* „Ce înțelegem”: ultima casetă, cu ce e de ținut minte. */
 .flt-text section:last-child:not(:only-child) { margin: 1.7rem 2rem 0.4rem; padding: 1rem 1.4rem 0.5rem; border: 4px solid var(--tus); border-radius: 20px; background: #fff3b5; box-shadow: var(--umbra); }
 .flt-text section:last-child:not(:only-child) h3 { background: none; }

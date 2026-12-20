@@ -166,7 +166,7 @@ body.tcat-page.tgame-active[data-lume="flash"][data-moment="special"]:not(.tg-mo
 .fls-fel--completare { background: var(--o1); }
 .fls-fel--intrus { background: var(--o4); }
 .fls-nr { margin-left: auto; font-variant-numeric: tabular-nums; }
-.fls-q { margin-bottom: 1.2rem; font-size: 1.28rem; font-weight: 700; line-height: 1.6; text-align: justify; text-wrap: pretty; }
+.fls-q { margin-bottom: 1.2rem; font-size: 1.28rem; font-weight: 700; line-height: 1.6; text-align: justify; }
 .fls-q u { text-decoration-color: #ff3d7f; text-decoration-thickness: 4px; text-underline-offset: 4px; text-decoration-skip-ink: none; }
 
 .fls-variante { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 1rem; }
@@ -222,7 +222,7 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
 .fls-indemn { margin: 0; font-weight: 600; color: var(--color-text-muted); }
 .fls-jos .tgame-verdict { margin-bottom: 0.3rem; font: 400 1.6rem/1.25 var(--litera); letter-spacing: 0.03em; }
 .fls-nota { font: 600 0.95rem/1.4 var(--font-body); letter-spacing: 0; color: var(--color-text-muted); }
-.fls-explicatie { margin: 0; line-height: 1.65; text-align: justify; hyphens: auto; text-wrap: pretty; }
+.fls-explicatie { margin: 0; line-height: 1.65; text-align: justify; hyphens: auto; }
 .fls-mers { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 0.8rem; margin-top: auto; padding-top: 1rem; }
 /* Butonul se umple cât mai e până la întrebarea următoare. */
 .fls-inainte { position: relative; overflow: hidden; isolation: isolate; }
@@ -272,7 +272,7 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
 .fls-lista > ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
 .fls-recap { padding: 0.9rem 1.2rem; border: 3px solid var(--tus); border-left-width: 12px; border-radius: 16px; background: #fffdf3; border-left-color: #e01146; }
 .fls-recap.ok { border-left-color: #2bb455; }
-.fls-recap p { margin: 0 0 0.3rem; line-height: 1.6; text-align: justify; hyphens: auto; text-wrap: pretty; }
+.fls-recap p { margin: 0 0 0.3rem; line-height: 1.6; text-align: justify; hyphens: auto; }
 .fls-recap p.fls-recap__s { display: flex; align-items: center; gap: 0.35rem; width: fit-content; margin-bottom: 0.45rem; padding: 0 0.6rem; border: 2.5px solid var(--tus); border-radius: 9px; background: #ffc21a; font: 400 1.05rem/1.5 var(--litera); letter-spacing: 0.03em; }
 .fls-recap__s svg { width: 1rem; overflow: visible; }
 .fls-recap__q { font-weight: 700; }
