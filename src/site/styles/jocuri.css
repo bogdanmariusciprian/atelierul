@@ -251,6 +251,10 @@ body.tcat-page.tgame-active[data-lume]:not(.tg-mode) .page-crumbs { font-weight:
 .joc-sunet[aria-pressed="false"] .joc-sunet__nu { opacity: 1; }
 .joc-sunet[aria-pressed="false"] .joc-sunet__da { opacity: 0; }
 
+/* Scânteile și cioburile (joc-simt.js) zboară peste pagină. */
+.joc-strat { position: fixed; inset: 0; z-index: 900; overflow: hidden; pointer-events: none; }
+.joc-strat > i { position: absolute; display: block; }
+
 /* ---------------------------------------------------------
    „Semnalează o greșeală”, la toate jocurile
    --------------------------------------------------------- */

@@ -62,7 +62,7 @@ export async function dupaRunda(loc, { cate, salvata }) {
   if (!a.total) return;
   if (!noi) return scrie("Fără nicio greșeală! Ai deja toate imaginile din album.");
   scrie(`Fără nicio greșeală: ai primit ${cateva(cate)} pentru album.`);
-  // Întâi se vede punctajul; albumul vine după el.
-  await somn(Math.max(0, 1500 - (performance.now() - dela)));
+  // Întâi se văd punctajul și bucuria mascotei; albumul vine după ele.
+  await somn(Math.max(0, 2700 - (performance.now() - dela)));
   if (loc.isConnected && !document.querySelector("dialog[open]")) deschide({ main, dupaRunda: true, date: a, laInchidere: reia });
 }

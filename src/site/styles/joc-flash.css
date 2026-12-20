@@ -142,7 +142,21 @@
 .fls-ceas.is-oprit::after { display: none; }
 
 .fls-card { position: relative; display: flex; flex-direction: column; padding: 2rem 1.7rem 1.3rem; background: #fffdf3; border: 4px solid var(--tus); border-radius: 28px; box-shadow: 9px 9px 0 var(--tus); }
-.fls-masa .fls-card { margin-top: 1.1rem; }
+/* Foaia și mascota (joc-mascota.css): pe ecran lat stă în picioare, lângă foaie, și rămâne la vedere
+   oricât s-ar lungi explicația; altfel se uită peste marginea de sus a foii. */
+.fls-asaza { position: relative; isolation: isolate; margin-top: 1.1rem; }
+.fls-asaza .fls-card { z-index: 1; }
+.fls-mascota { position: absolute; z-index: 1; }
+.fls-asaza .fls-mascota { z-index: 2; inset: 0 0 auto; height: 0; pointer-events: none; }
+.fls-asaza .msc { --dupa: 1; --msc: 9rem; right: 19.6rem; bottom: 0; }
+@media (min-width: 1320px) {
+  .fls-asaza .fls-mascota { --msc: 11.4rem; inset: 0 auto -0.7rem calc(100% - 1.6rem); width: var(--msc); height: auto; display: flex; flex-direction: column; justify-content: flex-end; }
+  .fls-asaza .msc { --dupa: 0; --msc: 11.4rem; position: sticky; right: auto; bottom: 0.6rem; }
+}
+.fls-cap .fls-mascota { --msc: clamp(6rem, 14vw - 2rem, 12rem); left: 0; top: -1rem; width: var(--msc); aspect-ratio: 240 / 262; }
+.fls-scor .fls-mascota { --msc: 12rem; left: -9.4rem; bottom: -1.6rem; width: var(--msc); aspect-ratio: 240 / 262; }
+@media (min-width: 861px) { .fls-final { padding-left: 8rem; } }
+.fls-scor .msc-balon { left: auto; right: 74%; bottom: 92%; border-radius: 16px 16px 4px; }
 .fls-card.is-verific { pointer-events: none; cursor: progress; }
 .fls-card.is-noua { animation: fls-trantit 0.42s cubic-bezier(0.25, 1.5, 0.45, 1); }
 @keyframes fls-trantit { from { opacity: 0; transform: scale(0.86) rotate(3deg); } }
@@ -284,7 +298,7 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
   .fls-feluri { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 860px) {
-  .fls-cap .joc-album { position: static; margin-top: 1rem; transform: none; }
+  .fls-cap .joc-album { position: static; margin: 2rem 0 0 6.2rem; transform: none; } /* în stânga lui stă mascota */
   .fls-bara .joc-sunet { width: 2.4rem; min-height: 2.4rem; padding: 0; justify-content: center; }
   .fls-bara .joc-sunet span { display: none; }
   .fls-panou { grid-template-columns: 1fr; padding: 1.3rem 1.1rem 1.5rem; }
@@ -296,7 +310,10 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
   .fls-baterie i.stea { flex: 0 0 1.35rem; }
   .fls-baterie .stea svg { width: 1.35rem; height: 1.35rem; }
   .fls-ceas { margin: 0.9rem 0.3rem 0; }
-  .fls-masa .fls-card { margin-top: 1.7rem; }
+  .fls-asaza { margin-top: 3.4rem; } /* deasupra foii, loc pentru mascotă */
+  .fls-asaza .msc { --msc: 7.6rem; right: 20%; }
+  [data-moment="special"] .fls-asaza .msc { right: 36%; } /* să nu acopere eticheta „Specială” */
+  .fls-cap .fls-mascota { --msc: 7rem; left: 0; top: auto; bottom: -0.4rem; }
 }
 @media (max-width: 680px) {
   .fls-feluri { grid-template-columns: 1fr; gap: 0.8rem; margin: 1.4rem 0; }
@@ -311,6 +328,12 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
   .fls-variante { grid-template-columns: 1fr; gap: 0.65rem; }
   .fls .fls-opt { min-height: 3.3rem; padding: 0.55rem 0.8rem; }
   .fls-card { padding: 1.7rem 1.05rem 1.1rem; border-radius: 22px; box-shadow: 6px 6px 0 var(--tus); }
+  .fls-asaza { margin-top: 3rem; }
+  .fls-asaza .msc { --msc: 6.8rem; right: 8%; }
+  [data-moment="special"] .fls-asaza .msc { right: 38%; bottom: 1rem; } /* între cele două etichete, mai sus */
+  .fls-cap .fls-mascota { left: -0.4rem; }
+  .fls-scor .fls-mascota { --msc: 7.4rem; left: -4.3rem; }
+  .fls-scor .msc-balon { left: 12%; right: auto; bottom: 100%; border-radius: 16px 16px 16px 4px; }
   .fls-fel { left: 0.9rem; font-size: 1.25rem; }
   .fls-special { right: 0.9rem; top: -1.3rem; padding-inline: 0.6rem; font-size: 1.15rem; }
   .fls-puncte em { margin-left: 0.3rem; font-size: 1.1rem; }

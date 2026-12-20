@@ -16,7 +16,8 @@ const S = { sunet: true, muzica: true };
 
 let ctx = null;     // contextul audio: se face abia la prima apăsare, altfel browserul îl ține mut
 let dorita = null;  // cântecul care ar trebui să se audă acum
-let canta = null;   // cel care se aude: { nume, intra, loc, opreste }
+let canta = null;   // cel care se aude: { nume, intra, loc, apa, opreste, intensitate }
+let treapta = 1;    // câte instrumente: crește cu șirul de răspunsuri bune
 
 function contextul() {
   const C = window.AudioContext || window.webkitAudioContext;
@@ -33,6 +34,7 @@ const EFECTE = {
   start: [["triangle", 330, 330, 0, 0.1, 0.17], ["triangle", 440, 440, 0.1, 0.1, 0.17], ["triangle", 660, 660, 0.2, 0.18, 0.17]],
   bun: [["triangle", 587, 587, 0, 0.09, 0.17], ["triangle", 880, 880, 0.08, 0.2, 0.17], ["sine", 1760, 1760, 0.08, 0.14, 0.05]],
   rau: [["sawtooth", 196, 185, 0, 0.16, 0.08], ["sawtooth", 131, 116, 0.13, 0.3, 0.08]],
+  cadere: [["sawtooth", 196, 185, 0, 0.16, 0.08], ["triangle", 392, 49, 0.12, 0.95, 0.15], ["zgomot", 900, 120, 0.1, 0.9, 0.06]],
   aur: [["triangle", 784, 784, 0, 0.09, 0.17], ["triangle", 988, 988, 0.09, 0.09, 0.17], ["triangle", 1175, 1175, 0.18, 0.09, 0.17], ["triangle", 1568, 1568, 0.27, 0.34, 0.17], ["sine", 3136, 3136, 0.27, 0.3, 0.04]],
   treapta: [["triangle", 523, 523, 0, 0.07, 0.16], ["triangle", 659, 659, 0.06, 0.07, 0.16], ["triangle", 784, 784, 0.12, 0.07, 0.16], ["triangle", 1047, 1047, 0.18, 0.24, 0.17], ["zgomot", 900, 5200, 0, 0.3, 0.05]],
   tic: [["triangle", 1250, 1250, 0, 0.045, 0.15]],
@@ -141,26 +143,48 @@ async function potriveste() {
   if (canta) taci();
   const c = vrea && contextul();
   if (!c) return;
-  const acesta = canta = { nume: vrea, intra: c.createGain(), loc: c.createGain(), opreste() {} };
+  const acesta = canta = { nume: vrea, intra: c.createGain(), loc: c.createGain(), apa: c.createBiquadFilter(), opreste() {}, intensitate() {}, ritm: () => null };
   acesta.intra.gain.value = 0;
-  acesta.intra.connect(acesta.loc).connect(c.destination);
+  acesta.apa.type = "lowpass";
+  acesta.apa.frequency.value = SUS;
+  acesta.intra.connect(acesta.loc).connect(acesta.apa).connect(c.destination);
   try {
-    const opreste = await (await import("./joc-muzica.js")).porneste(c, vrea, acesta.intra);
-    if (canta !== acesta) return opreste(); // între timp s-a oprit ori s-a cerut altul
-    acesta.opreste = opreste;
+    const cantec = await (await import("./joc-muzica.js")).porneste(c, vrea, acesta.intra, treapta);
+    if (canta !== acesta) return cantec.opreste(); // între timp s-a oprit ori s-a cerut altul
+    Object.assign(acesta, cantec);
+    acesta.intensitate(treapta);
     acesta.intra.gain.setTargetAtTime(1, c.currentTime, 0.2);
   } catch { if (canta === acesta) canta = null; }
 }
 
+/** Treapta muzicii, de la 1 la 4: la fiecare intră câte un instrument nou (joc-muzica.js). */
+export function intensitate(n) {
+  treapta = n;
+  canta?.intensitate(n);
+}
+
+/** Bătaia muzicii de acum: { bpm, faza 0–1 }, ca mascota să danseze pe ea. Fără muzică, null. */
+export const ritm = () => (canta && ctx?.state === "running" ? canta.ritm() : null);
+
+const SUS = 20000; // filtrul deschis: se aude tot
+/** Muzica se aude ca de sub apă, `ms` milisecunde: la încetinitor și cât stă timpul. */
+export function subApa(ms) {
+  if (!canta) return;
+  const f = canta.apa.frequency, t = ctx.currentTime;
+  f.cancelScheduledValues(t);
+  f.setTargetAtTime(420, t, 0.05);
+  f.setTargetAtTime(SUS, t + ms / 1000, 0.22);
+}
+
 /* Se stinge încet, nu deodată. */
 function taci() {
-  const { opreste, intra, loc } = canta, t = ctx.currentTime;
+  const { opreste, intra, apa } = canta, t = ctx.currentTime;
   canta = null;
   opreste();
   intra.gain.cancelScheduledValues(t);
   intra.gain.setValueAtTime(intra.gain.value, t);
   intra.gain.setTargetAtTime(0, t, 0.16);
-  setTimeout(() => loc.disconnect(), 1300);
+  setTimeout(() => apa.disconnect(), 1300);
 }
 
 /* Cu fila în spate tace; când te întorci, merge mai departe de unde a rămas. */

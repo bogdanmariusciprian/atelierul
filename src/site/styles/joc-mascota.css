@@ -1,0 +1,31 @@
+/* =========================================================
+   Mascotele jocurilor (joc-mascota.js): pilotul din VerbGame, fulgerul cu mantie din FlashGame.
+
+   Se mișcă singure, din script; aici e numai locul lor. Unde stau și cât sunt de mari spune foaia
+   jocului: --msc, left, top. Cu --dupa: 1 se uită peste marginea de sus a locului unde sunt puse.
+   Pânza e mai mare decât cutia: în ea încap săriturile și brațele întinse.
+   ========================================================= */
+.msc { position: absolute; z-index: 2; display: block; width: var(--msc, 7rem); aspect-ratio: 240 / 262; pointer-events: none; }
+.msc canvas { position: absolute; left: -27.5%; bottom: -15.1%; width: 155%; height: 146.6%; opacity: 0; transition: opacity 0.25s ease; }
+.msc--aici canvas { opacity: 1; }
+/* Umbra de sub tălpi; la astronaut, lumina motoarelor pe drum. Mărimea ei o pune scriptul. */
+.msc-umbra { position: absolute; left: 26%; bottom: 1%; width: 48%; height: 6.5%; border-radius: 50%; background: rgb(26 16 51 / 0.28); opacity: 0; }
+.msc--verb .msc-umbra { background: radial-gradient(closest-side, rgb(110 240 255 / 0.75), rgb(110 240 255 / 0.25) 60%, transparent); }
+.msc--dupa .msc-umbra { display: none; }
+.msc--fara { display: none; } /* fără WebGL */
+/* Unde se simte apăsată: numai trupul ei, nu și aerul dimprejur. */
+.msc-atinge { position: absolute; left: 22%; top: 2%; width: 56%; height: 94%; border-radius: 45%; pointer-events: auto; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.msc--dupa { margin-bottom: calc(var(--msc, 7rem) * -0.56); }
+.msc--dupa .msc-atinge { height: 42%; }
+
+/* Vorbele, într-un balon. */
+.msc-balon {
+  position: absolute; left: 82%; bottom: 74%; z-index: 4; width: max-content; max-width: 12rem; padding: 0.35rem 0.85rem; border-radius: 16px 16px 16px 4px;
+  font: 700 0.92rem/1.35 var(--font-body); text-align: left; color: #1a1033; background: #fff; animation: msc-balon var(--cat, 2.6s) ease both;
+}
+@keyframes msc-balon { 0% { opacity: 0; transform: scale(0.4); transform-origin: 0 100%; } 9% { opacity: 1; transform: scale(1.06); transform-origin: 0 100%; } 14%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
+
+/* Pe ecran îngust, la pornire, balonul stă în dreapta capului, deasupra albumului. */
+@media (max-width: 860px) { :is(.vrb-cap, .fls-cap) .msc-balon { left: 84%; bottom: 80%; padding: 0.2rem 0.65rem; font-size: 0.84rem; } }
+
+@media (prefers-reduced-motion: reduce) { .msc, .msc * { animation: none !important; transition: none !important; } }

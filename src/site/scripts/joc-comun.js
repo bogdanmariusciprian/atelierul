@@ -11,6 +11,10 @@ export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
 /** A cerut, din setările dispozitivului, mai puțină mișcare? */
 export const calm = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
+/** Ceasul desenelor care se mișcă singure (cerul, strigătele): 1 = ca de obicei, mai puțin = cu
+ *  încetinitorul (joc-simt.js). */
+export const timp = { k: 1 };
+
 /** Cât ține runda, antetul site-ului se retrage (jocuri.css): ecranul e al jocului. */
 export const inRunda = (da) => document.body.classList.toggle("joc-in-runda", da);
 

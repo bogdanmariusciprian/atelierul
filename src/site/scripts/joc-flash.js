@@ -31,6 +31,10 @@
 // MAI DEPARTE se merge singur după un răspuns bun; „Stai puțin” oprește, ca să poți citi explicația.
 // După unul greșit, jocul așteaptă, ca și la cine a cerut mai puțină mișcare.
 //
+// MASCOTA (joc-mascota.js): în rundă stă lângă foaie ori, pe ecran îngust, se uită peste marginea ei; tot ea
+// trimite fulgerul.
+// Muzica prinde câte un instrument la 3, la 5 și la 8 răspunsuri bune la rând.
+//
 // Stilurile: joc-flash.css. Ecranul cu toate jocurile: jocuri.js.
 // =========================================================
 import { aduRunda, verificaRaspuns, semnaleazaIntrebarea, aduTextele } from "../../shared/scripts/flash-repo.js";
@@ -42,7 +46,9 @@ import { showToast } from "../../shared/scripts/toast.js";
 import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { plural, countNoun } from "../../shared/scripts/format.js";
 import { esc, calm, inRunda, aduSus, scrieAltundeva, amesteca, plusPuncte, confetti, urcaCifra, drumDeFulger, cereSemnalarea, arataAlbumul, ALBUM, RASPLATA } from "./joc-comun.js";
-import { efect, fanfara, muzica, butoaneSunet, pregatesteSunetul, sunetPornit } from "./joc-sunet.js";
+import { efect, fanfara, muzica, intensitate, butoaneSunet, pregatesteSunetul } from "./joc-sunet.js";
+import { tresare, impinge, incetinitor, sparge, poza, vibreaza } from "./joc-simt.js";
+import { faMascota } from "./joc-mascota.js";
 import { raftHtml, citeste, CARTE } from "./joc-flash-text.js";
 
 const fara = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -127,6 +133,7 @@ export function plecDinFlash() {
   clearTimeout(J.singur);
   strigate?.stingeStrigatul();
   muzica(null);
+  mascota?.opreste(); mascota = null;
   J.bilet += 1;
   J.ecran = "start";
   J.text = null;
@@ -242,6 +249,7 @@ async function pornesteRunda() {
   opresteCeasul();
   clearTimeout(J.singur);
   efect("pornit");
+  intensitate(1);
   muzica("flash");
   J.ecran = "incarc";
   deseneaza();
@@ -333,7 +341,8 @@ function pornesteCeasul(ms = secunde(J.runda[J.loc]) * 1000) {
     bara.style.setProperty("--k", J.ramas / tot); // unde e scânteia fitilului
     bara.classList.toggle("is-putin", J.ramas < 8000);
     const s = Math.ceil(J.ramas / 1000);
-    if (s < secunda && s <= 5 && s > 0) efect("tic");
+    if (s < secunda && s <= 5 && s > 0) { efect("tic"); vibreaza("tic"); }
+    if (J.ramas < 8000 && mascota && mascota.acum !== "panica") mascota.stare("panica");
     secunda = s;
     if (J.ramas <= 0) raspunde({ scris: root.querySelector(".fls-camp")?.value || "", expirat: true });
   };
@@ -357,21 +366,43 @@ function anunta() {
   J.anunt = setTimeout(() => pornesteCeasul(), cat - 250);
 }
 
+/* Mascota. Pe ecranul de pornire și la sfârșit se vede întreagă; în rundă, aceeași de la prima întrebare
+   la ultima, deși foaia se schimbă. */
+let mascota = null, primaOara = true;
+const vorbeste = (dupa, text) => { const m = mascota; setTimeout(() => { if (mascota === m) m.spune(text, 3400); }, dupa); };
+function puneMascota() {
+  const loc = root.querySelector(".fls-mascota");
+  if (loc && mascota?.ecran === J.ecran) return mascota.muta(loc);
+  mascota?.opreste();
+  mascota = loc && Object.assign(faMascota(loc, "flash"), { ecran: J.ecran });
+  if (J.ecran === "start") { mascota.stare("salut"); mascota.spune(primaOara ? "Salut!" : "Facem scântei?"); primaOara = false; }
+}
+
 function deseneaza() {
   root.className = "fls-wrap";
   inRunda(J.ecran === "joc");
   lumina(J.ecran === "joc" && J.runda[J.loc].special);
-  if (J.ecran === "start") { root.innerHTML = startHtml(); arataAlbumul(root); puneRaftul(); }
+  if (J.ecran === "start") { root.innerHTML = startHtml(); arataAlbumul(root); puneRaftul(); puneMascota(); }
   else if (J.ecran === "incarc") root.innerHTML = `<div class="fls fls-stare" role="status"><span class="fls-fulger">${FULGER}</span><p>Se amestecă întrebările…</p></div>`;
   else if (J.ecran === "eroare") root.innerHTML = eroareHtml();
   else if (J.ecran === "joc") {
+    const { special } = J.runda[J.loc];
     root.innerHTML = `<div class="fls fls-joc">${baraHtml()}<div class="fls-masa">${baterieHtml()}
-      <div>${J.ceas ? `<div class="fls-ceas" aria-hidden="true"><i></i></div>` : ""}${cardHtml(J.runda[J.loc], true)}</div></div></div>`;
-    if (J.runda[J.loc].special) anunta(); else pornesteCeasul();
+      <div>${J.ceas ? `<div class="fls-ceas" aria-hidden="true"><i></i></div>` : ""}
+        <div class="fls-asaza"><div class="fls-mascota"></div>${cardHtml(J.runda[J.loc], true)}</div></div></div></div>`;
+    puneMascota();
+    mascota.poateDormi(!J.ceas);
+    mascota.priveste(root.querySelector(".fls-q"));
+    mascota.stare(special ? "uimit" : "atent", special ? 2200 : 0, "atent");
+    if (special) anunta(); else pornesteCeasul();
     aduSus(root.querySelector(".fls-bara"));
     campulGata();
   } else {
     root.innerHTML = gataHtml();
+    puneMascota();
+    const p = punctaj();
+    if (p >= 80) mascota.stare("dans", p === 100 ? 7000 : 3600, "mandru"); else if (p >= 50) mascota.stare("salut"); else mascota.stare("trist", 4000);
+    vorbeste(p >= 50 ? 900 : 2600, p === 100 ? "Tunete și fulgere!" : p >= 80 ? "Ce energie!" : p >= 50 ? "Mai avem curent!" : "Ne reîncărcăm?");
     window.scrollTo({ top: 0 });
     muzica(null);
     efect(punctaj() >= 50 ? "fanfara" : "pierdut");
@@ -427,7 +458,7 @@ function panouHtml() {
 
 function startHtml() {
   return `<div class="fls fls-start">
-    <header class="fls-cap">
+    <header class="fls-cap"><div class="fls-mascota"></div>
       <h1 class="fls-titlu" aria-label="FlashGame"><span>Flash</span><i>${FULGER}</i><span>Game</span></h1>
       <p class="fls-sub">10 întrebări. Fiecare răspuns bun încarcă bateria cu ${PUNCTE}, iar după fiecare vezi și explicația.</p>
       ${ALBUM}
@@ -567,6 +598,7 @@ function arataVerdictul(q) {
   joc.querySelector(".fls-bara").outerHTML = baraHtml();
   joc.querySelector(".fls-baterie").outerHTML = baterieHtml();
   const inalta = joc.querySelector(".fls-card").offsetHeight; // foaia nu se scurtează când pleacă literele
+  const aleasa = !q.raspuns.bun && poza(joc.querySelector(".fls-opt.opt-picked")); // cum arăta înainte: din ea se fac cioburile
   joc.querySelector(".fls-card").outerHTML = cardHtml(q);
   joc.querySelector(".fls-card").style.minHeight = `${inalta}px`;
   joc.querySelector(".fls-ceas")?.classList.add("is-oprit");
@@ -576,25 +608,37 @@ function arataVerdictul(q) {
   if (strigat) fanfara(strigat, q.raspuns.bun);
   const asteapta = Math.max(SINGUR, strigat ? strigate.catTine(strigat) + 450 : 0);
   if (q.raspuns.bun && !calm()) {
-    if (sunetPornit()) navigator.vibrate?.([14, 22, 14, 170, 30, 18, 30, 18, 46 + sir * 24]); // ca un curent mic
+    vibreaza([14, 22, 14, 170, 30, 18, 30, 18, 46 + sir * 24]); // ca un curent mic
     buton.style.setProperty("--cat", `${asteapta}ms`);
     buton.classList.add("se-umple");
     joc.querySelector('[data-fls="stai"]').hidden = false;
     // Cu fila în spate nu începe o întrebare nouă, cu tot cu ceasul ei: așteaptă să te întorci.
     J.singur = setTimeout(() => (document.hidden ? stai() : maiDeparte()), asteapta);
   }
+  intensitate(sir >= 8 ? 4 : sir >= 5 ? 3 : sir >= 3 ? 2 : 1);
+  if (q.raspuns.bun) mascota?.stare(sir >= 3 || q.special ? "dans" : "bucurie", asteapta - 500); else mascota?.stare("frica", 1200, "trist");
   // Pe telefon verdictul poate cădea sub marginea ecranului.
   joc.querySelector(".fls-jos")?.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
   if (calm()) return;
   const card = joc.querySelector(".fls-card"), tinta = card.querySelector(q.raspuns.bun ? ".opt-correct, .fls-cuvant" : ".opt-wrong, .fls-cuvant") || card;
   const masa = joc.querySelector(".fls-masa");
   if (strigat) strigate.striga(strigat, { langa: tinta, masa, sir: q.raspuns.bun ? sir : 0 });
-  if (!q.raspuns.bun) return void card.classList.add("tgame-shake");
+  if (!q.raspuns.bun) {
+    vibreaza("rau");
+    card.classList.add("tgame-shake"); // umbra roșie
+    tresare(masa, q.raspuns.expirat ? 0.7 : 1);
+    if (aleasa) sparge(card.querySelector(".opt-wrong"), aleasa);
+    return;
+  }
+  impinge(masa);
+  if (J.loc === J.runda.length - 1 && !J.runda.some((x) => !x.raspuns.bun && !x.special)) setTimeout(() => incetinitor(900), 260); // ultima, și nicio greșeală
   plusPuncte(joc.querySelector(".fls-puncte"), `+${q.special ? BONUS : PUNCTE}`, "fls-plus");
   if (q.tip === "intrus") rupeInDoua(tinta);
-  // Întâi lovește varianta, apoi trece în baterie.
+  // Mascota trimite fulgerul: întâi lovește varianta, apoi trece în baterie.
   const [x, y] = mijlocul(tinta), celula = joc.querySelectorAll(".fls-baterie i")[J.loc];
-  trasneste(x + 60, -20, x, y);
+  const { acum } = mascota, [x0, y0] = mascota.tinteste([x, y]);
+  trasneste(x0, y0, x, y);
+  setTimeout(() => { if (mascota?.acum === "tinteste") mascota.stare(acum, asteapta - 900); }, 330);
   setTimeout(() => {
     if (!celula.isConnected) return;
     trasneste(...mijlocul(tinta), ...mijlocul(celula));
@@ -698,6 +742,7 @@ function gataHtml() {
     <header class="fls-final">
       <div class="fls-scor" style="--p:${p}" role="img" aria-label="Punctaj: ${p} din 100${b ? `, plus ${b} bonus` : ""}">
         <b class="fls-scor__n">${p}</b><span>din 100</span>${b ? `<i class="fls-scor__bonus">+${b}</i>` : ""}
+        <div class="fls-mascota"></div>
       </div>
       <div class="fls-final__spus">
         <h1 class="fls-titlu">${vorbaDeLaSfarsit(p)}</h1>

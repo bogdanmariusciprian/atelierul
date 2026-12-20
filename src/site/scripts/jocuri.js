@@ -30,7 +30,7 @@ import { esc, puneStilul, puneLitera } from "./joc-comun.js";
    `profesor`: tabelul lui; `pas` e numele din drumul paginii. */
 const JOCURI = {
   flashgame: {
-    nume: "FlashGame", lume: "flash", font: "Bangers", stiluri: ["joc-flash.css", "joc-flash-text.css", "album.css"],
+    nume: "FlashGame", lume: "flash", font: "Bangers", stiluri: ["joc-flash.css", "joc-flash-text.css", "joc-mascota.css", "album.css"],
     spune: "10 întrebări rapide din gramatică, din textul literar și din textele studiate la clasă.",
     feluri: ["Peste 12.000 de întrebări", "3 feluri", "Speciale, cu bonus"],
     aduce: () => import("./joc-flash.js").then((m) => ({
@@ -40,7 +40,7 @@ const JOCURI = {
       aduce: () => import("./flash-intrebari.js").then((m) => m.initFlashIntrebari) },
   },
   verbgame: {
-    nume: "VerbGame", lume: "verb", font: "Exo+2:ital,wght@0,700;1,500;1,900", stiluri: ["joc-verb.css", "album.css"],
+    nume: "VerbGame", lume: "verb", font: "Exo+2:ital,wght@0,700;1,500;1,900", stiluri: ["joc-verb.css", "joc-mascota.css", "album.css"],
     spune: "O călătorie prin timpurile verbului: vezi o formă și îi alegi modul și timpul. Ai 3 vieți.",
     feluri: ["Peste 10.000 de forme", "3 niveluri", "Verbul de aur"],
     aduce: () => import("./joc-verb.js").then((m) => ({

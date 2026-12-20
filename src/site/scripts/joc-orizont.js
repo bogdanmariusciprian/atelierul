@@ -9,6 +9,8 @@
 // Îl folosesc jocul (joc-verb.js) și cartonașul lui din „Jocuri” (jocuri-demo.js).
 // =========================================================
 
+import { timp as ceas } from "./joc-comun.js";
+
 /* Fiecare temă: cerul de sus până la orizont, soarele, munții, podeaua, liniile. */
 const TEME = {
   apus: { cer: ["#1c0a4f", "#4c1791", "#a1209a", "#f0508a", "#ffb062"], soare: ["#ffe98a", "#ff4d8d"], munti: ["#5a1a8c", "#33106b"], jos: ["#3a0f73", "#14042f"], linii: "92, 242, 255" },
@@ -146,7 +148,7 @@ export function faOrizontul(canvas, { liniste = false, orizont = (h) => h * 0.74
 
   const pas = (t) => {
     raf = requestAnimationFrame(pas);
-    const dt = Math.min(0.05, (t - (ultim || t)) / 1000);
+    const dt = Math.min(0.05, (t - (ultim || t)) / 1000) * ceas.k;
     ultim = t;
     if (t > pana) tinta = repaus;
     viteza += (tinta - viteza) * Math.min(1, dt * 5);

@@ -13,7 +13,7 @@
 // față, care există numai cât ține scena. Cine a cerut mai puțină mișcare nu vede nimic din toate acestea.
 // Stilurile: joc-strigate.css.
 // =========================================================
-import { calm, amesteca, drumDeFulger, puneStilul } from "./joc-comun.js";
+import { calm, amesteca, drumDeFulger, puneStilul, timp } from "./joc-comun.js";
 import { BUNE, GRESITE, EXPIRATE, ANUNTURI, SPECIALE, SPECIALE_GRESITE, OBIECTE } from "./joc-strigate-lista.js";
 
 puneStilul("joc-strigate.css")?.catch(() => {});
@@ -168,7 +168,7 @@ class Panza {
     this.cadru = requestAnimationFrame(this.pas);
   }
   pas = (acum) => {
-    const dt = Math.max(0, Math.min(48, acum - this.ultim)) / 1000, g = this.g, dupa = []; // ce pornește când se termină ceva
+    const dt = (Math.max(0, Math.min(48, acum - this.ultim)) / 1000) * timp.k, g = this.g, dupa = []; // ce pornește când se termină ceva
     this.ultim = acum;
     g.clearRect(0, 0, innerWidth, innerHeight);
     this.l = this.l.filter((p) => {
