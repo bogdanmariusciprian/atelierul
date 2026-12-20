@@ -95,6 +95,8 @@ body.tcat-page.tgame-active[data-lume]:not(.tg-mode) .page-crumbs { font-weight:
 /* Tot cartonașul e apăsabil, dar legătura e una singură: numele jocului. */
 .jcr__nume { margin: 0; }
 .jcr__nume a { color: inherit; text-decoration: none; outline: none; }
+/* Tot cartonașul e bun de apăsat: legătura se întinde peste el. Între ea și cartonaș nimic n-are voie
+   să aibă position, filter ori transform: s-ar întinde numai cât acela (așa nu mergea „Joacă”). */
 .jcr__nume a::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; }
 .jcr__card:has(.jcr__nume a:focus-visible) { outline: 3px solid var(--tc-accent, #6d28d9); outline-offset: 5px; }
 .jcr__corp { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0.5rem 1.2rem; }
@@ -125,8 +127,9 @@ body.tcat-page.tgame-active[data-lume]:not(.tg-mode) .page-crumbs { font-weight:
 .jcr__card--flashgame .jcr__corp { margin-top: 1rem; }
 .jcr__card--flashgame .jcr__nume {
   font: 400 clamp(2.3rem, 6vw, 3.1rem)/1 "Bangers", "Arial Black", sans-serif; letter-spacing: 0.03em; color: #fff;
-  -webkit-text-stroke: 7px var(--tus); paint-order: stroke fill; filter: drop-shadow(3px 3px 0 #ff3d7f);
+  -webkit-text-stroke: 7px var(--tus); paint-order: stroke fill;
 }
+.jcr__card--flashgame .jcr__nume span { display: inline-block; filter: drop-shadow(3px 3px 0 #ff3d7f); }
 .jcr__card--flashgame .jcr__spune { font-weight: 600; }
 .jcr__card--flashgame .jcr__feluri span { background: #fff; border: 2px solid var(--tus); }
 .jcr__card--flashgame .jcr__joaca {
@@ -137,12 +140,11 @@ body.tcat-page.tgame-active[data-lume]:not(.tg-mode) .page-crumbs { font-weight:
 
 /* ---- VerbGame: cerul ține tot cartonașul, iar textul stă pe drum ---- */
 .jcr__card--verbgame {
-  justify-content: flex-end; min-height: 27rem; padding: 1.3rem 1.5rem 1.5rem; border-radius: 34px; overflow: hidden; color: #fff; background: #1c0a4f;
+  justify-content: flex-end; min-height: 27rem; padding: 1.3rem 1.5rem 1.5rem; border-radius: 34px; overflow: hidden; isolation: isolate; color: #fff; background: #1c0a4f;
   box-shadow: 0 26px 50px -20px rgb(76 23 145 / 0.75), inset 0 0 0 2px rgb(255 190 240 / 0.35);
 }
 .jcr__card--verbgame:has(.jcr__nume a:hover) { transform: translateY(-5px); box-shadow: 0 34px 60px -20px rgb(161 32 154 / 0.8), inset 0 0 0 2px #5cf2ff; }
-.jcr__card--verbgame .jcr__ecran { position: absolute; inset: 0; }
-.jcr__card--verbgame .jcr__corp { position: relative; z-index: 1; }
+.jcr__card--verbgame .jcr__ecran { position: absolute; inset: 0; z-index: -1; }
 .jcr__card--verbgame .jcr__nume {
   font: italic 900 clamp(2rem, 5.4vw, 2.8rem)/1.05 "Exo 2", "Segoe UI", sans-serif; letter-spacing: -0.02em;
   text-shadow: 0 0 22px rgb(92 242 255 / 0.75), 0 2px 0 rgb(28 10 79 / 0.8);

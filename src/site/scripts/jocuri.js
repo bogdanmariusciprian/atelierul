@@ -176,7 +176,7 @@ function cartonas(cheie, j, profesor) {
       <div class="jcr__ecran" data-demo="${cheie}" aria-hidden="true"></div>
       <div class="jcr__corp">
         <div class="jcr__text">
-          <h2 class="jcr__nume"><a href="#${cheie}">${esc(j.nume)}</a></h2>
+          <h2 class="jcr__nume"><a href="#${cheie}"><span>${esc(j.nume)}</span></a></h2>
           <p class="jcr__spune">${esc(j.spune)}</p>
           <p class="jcr__feluri">${j.feluri.map((f) => `<span>${esc(f)}</span>`).join("")}</p>
           <p class="jcr__record" data-record="${cheie}"></p>
