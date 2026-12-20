@@ -72,7 +72,7 @@ function inchis(laInchidere) {
   laInchidere?.();
 }
 
-const titlul = () => ({ elev: "Albumul tău", oaspete: "Albumul cu piese", profesor: "Albumul elevului" })[F.mod];
+const titlul = () => ({ elev: "Albumul <span>tău</span>", oaspete: "Albumul <span class='alb-lung'>cu piese</span>", profesor: "Albumul <span class='alb-lung'>elevului</span>" })[F.mod];
 
 // ---------- ce e în album ----------
 
@@ -221,7 +221,7 @@ function fereastraHtml(p) {
   const h = p.raport * 1000, al = F.lista.indexOf(p) + 1, m = 1000 / p.coloane;
   return `<div class="alb-in">
       <header class="alb-cap"><h2 id="alb-titlu">${titlul()}</h2>
-        <p class="alb-a-cata">${F.mod === "oaspete" ? "de încercare" : `<span>Imaginea </span>${al} din ${F.total}`}</p>
+        <p class="alb-a-cata${F.mod === "oaspete" ? " alb-a-cata--proba" : ""}">${F.mod === "oaspete" ? "de încercare" : `<span>Imaginea </span>${al} din ${F.total}`}</p>
         ${butoaneSunet()}<button type="button" class="alb-x" data-alb="inchide" aria-label="Închide albumul">×</button></header>
       <div class="alb-carte" style="--raport:${p.raport.toFixed(4)}">
         <div class="alb-rama"><div class="alb-plansa" role="img">

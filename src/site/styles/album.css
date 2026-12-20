@@ -181,6 +181,8 @@ body[data-lume="verb"] .alb-mare { background: #1c0a4f; }
 @media (max-width: 860px) and (min-height: 561px), (max-width: 599px) {
   .alb-cap { gap: 0.4rem 0.7rem; height: 3.6rem; padding: 0 0.9rem; }
   .alb h2 { white-space: nowrap; }
+  .alb-cap h2 { font-size: clamp(1.15rem, 5.6vw, 1.5rem); }
+  .alb-a-cata--proba { visibility: hidden; width: 0; } /* scrie și sub planșă */
   .alb-a-cata { font-size: 0.88rem; white-space: nowrap; }
   .alb-a-cata span { display: none; }
   .alb .joc-sunet { width: 2.4rem; min-height: 2.4rem; padding: 0; justify-content: center; }
@@ -198,6 +200,9 @@ body[data-lume="verb"] .alb-mare { background: #1c0a4f; }
   .alb-cum li { grid-template-columns: 5.4rem repeat(3, 1fr); font-size: 0.78rem; }
   .alb-btn { flex: 1 1 auto; }
 }
+/* Telefon îngust: titlul rămâne scurt, ca să încapă butoanele. */
+@media (max-width: 440px) { .alb-cap h2 .alb-lung { display: none; } }
+@media (max-width: 340px) { .alb-cap h2 span { display: none; } }
 /* Telefon culcat și ferestre scunde. */
 @media (max-height: 560px) and (min-width: 600px) {
   .alb-cap { height: 3rem; }
