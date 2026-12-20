@@ -1,22 +1,24 @@
 // =========================================================
-// IMAGINILE PUZZLE-ULUI, pagina profesorului (Jocuri → „Imaginile puzzle-ului”).
+// IMAGINILE ALBUMULUI, pagina profesorului (Jocuri → „imaginile albumului”).
 //
 // Sus, imaginile, în ordinea în care le primesc elevii: se adaugă, se numesc, se mută, se scot din
 // joc. Liniile de pe poze sunt tăieturile adevărate. Câte piese are una se mai schimbă numai cât
 // n-a primit nimeni vreuna din ea: altfel piesele strânse n-ar mai avea loc (baza refuză și ea).
 // Jos, ce a strâns fiecare elev.
 //
-// Imaginile stau într-un loc privat: elevul le primește numai pe cele din care are o piesă.
+// Imaginile stau într-un loc privat. La adăugare, browserul le taie în piese (album-taie.js): elevul
+// primește numai bucățile câștigate, iar imaginea întreagă, când le are pe toate.
 // Alegerile (filtrul, sortarea, coloanele, câți pe pagină) se țin minte în browser.
 // Stilurile: puzzle-imagini.css, peste flash-intrebari.css.
 // =========================================================
-import { tabelulPuzzle, aduImaginea, adaugaPuzzle, schimbaPuzzle, stergePuzzle } from "../../shared/scripts/puzzle-repo.js";
+import { tabelulPuzzle, aduImaginea, adaugaPuzzle, schimbaPuzzle, stergePuzzle, stergeBucatile } from "../../shared/scripts/puzzle-repo.js";
 import { iaLocal, punLocal } from "../../shared/scripts/session.js";
 import { showToast } from "../../shared/scripts/toast.js";
 import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { countNoun, plural, timeAgo } from "../../shared/scripts/format.js";
 import { esc } from "./joc-comun.js";
 import { taie, drum } from "./puzzle-piese.js";
+import { taieImaginea, taieCeARamas } from "./album-taie.js";
 
 const CHEIE = "puzzle:imagini";
 const LATURA = 1600;              // cât de mare rămâne o imagine urcată, pe latura lungă
@@ -25,22 +27,20 @@ const fara = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toL
 
 const STARI = [
   { key: "toate", nume: "Toate", cine: () => true },
-  { key: "active", nume: "În joc", cine: (i) => i.activ },
-  { key: "oprite", nume: "Scoase din joc", cine: (i) => !i.activ },
+  { key: "active", nume: "În album", cine: (i) => i.activ },
+  { key: "oprite", nume: "Scoase", cine: (i) => !i.activ },
   { key: "incepute", nume: "Începute de elevi", cine: (i) => i.lucreaza + i.terminat > 0 },
 ];
 const CARE = [
   { key: "toti", nume: "Toți", cine: () => true },
-  { key: "tava", nume: "Au piese de așezat", cine: (e) => e.tava > 0 },
-  { key: "gata", nume: "Au terminat un puzzle", cine: (e) => e.gata > 0 },
+  { key: "gata", nume: "Au o imagine întreagă", cine: (e) => e.gata > 0 },
 ];
 /* prima: direcția la primul clic pe cap (1 = crescător). fixa: nu se poate ascunde. */
 const COLOANE = [
   { key: "nume", cap: "Elev", fixa: true, prima: 1, v: (e) => e.nume },
-  { key: "piese", cap: "Piese", prima: -1, desc: "câte a câștigat, din toate puzzle-urile", v: (e) => e.piese },
-  { key: "tava", cap: "De așezat", prima: -1, desc: "primite, dar rămase în tavă", v: (e) => e.tava },
-  { key: "gata", cap: "Terminate", prima: -1, desc: "puzzle-uri duse până la capăt", v: (e) => e.gata },
-  { key: "acum", cap: "Ultimul puzzle", prima: 1, v: (e) => titlul(e.acum.id) },
+  { key: "piese", cap: "Piese", prima: -1, desc: "câte a câștigat, din toate imaginile", v: (e) => e.piese },
+  { key: "gata", cap: "Colecționate", prima: -1, desc: "imagini din care are toate piesele", v: (e) => e.gata },
+  { key: "acum", cap: "Ultima imagine", prima: 1, v: (e) => titlul(e.acum.id) },
   { key: "ultima", cap: "Ultima piesă", prima: -1, v: (e) => e.ultima },
 ];
 const IMPLICIT = { stare: "toate", care: "toti", sort: "-ultima", pePagina: 25, ascunse: [] };
@@ -59,14 +59,17 @@ export async function initPuzzleImagini(mountEl) {
   root.className = "fi-wrap";
   root.innerHTML = `<div class="fi pi">
       <div class="fi-cap">
-        <h1>Imaginile puzzle-ului</h1>
-        <span class="pi-acte"><a class="btn btn--ghost btn--sm" href="#puzzle">Încearcă masa elevului</a>
+        <h1>Imaginile albumului</h1>
+        <span class="pi-acte"><a class="btn btn--ghost btn--sm" href="#album">Vezi albumul elevului</a>
           <label class="btn btn--primary btn--sm">+ Adaugă imagini<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-pi="fisiere" /></label></span>
       </div>
-      <p class="pi-spune">Elevul primește câte o piesă după fiecare rundă fără nicio greșeală, la oricare joc. Puzzle-urile vin în ordinea de aici: cine termină unul trece la următorul. Când adaugi imagini, titlul și ordinea se iau din numele fișierelor: „03 Omul din lună.jpg”.</p>
+      <p class="pi-spune">După fiecare rundă fără nicio greșeală, la oricare joc, elevul primește una, două ori trei piese, după cât de grea a fost runda. Ele se așază singure în album. Imaginea și titlul se văd abia când sunt toate, apoi vine următoarea, în ordinea de aici. Când adaugi imagini, titlul și ordinea se iau din numele fișierelor: „03 Omul din lună.jpg”.</p>
       <div class="pi-corp"><p class="fi-gol">Se aduc imaginile…</p></div>
     </div>`;
   await reia();
+  // Cele rămase netăiate se taie acum; apoi dispare și semnul de pe ele.
+  const { gata } = await taieCeARamas();
+  if (gata) reia();
 }
 
 async function reia() {
@@ -128,19 +131,19 @@ function cartonas(i) {
   const g = grile(i.raport), aLui = g.find((x) => x.coloane === i.coloane && x.randuri === i.randuri);
   const optiuni = (aLui ? g : [{ coloane: i.coloane, randuri: i.randuri, n: i.cate }, ...g]).toSorted((a, b) => a.n - b.n);
   const t = taie({ coloane: i.coloane, randuri: i.randuri, raport: i.raport, samanta: i.id });
-  const elevi = [i.lucreaza && `${i.lucreaza} ${plural(i.lucreaza, "lucrează", "lucrează")} la el`, i.terminat && `${i.terminat} ${plural(i.terminat, "l-a terminat", "l-au terminat")}`].filter(Boolean).join(" · ");
+  const elevi = [i.lucreaza && `${countNoun(i.lucreaza, "elev", "elevi")} la ea`, i.terminat && `${i.terminat} ${plural(i.terminat, "o are", "o au")} întreagă`].filter(Boolean).join(" · ");
   return `<li class="pi-card${i.activ ? "" : " is-scos"}" data-id="${i.id}">
       <div class="pi-poza" style="--r:${i.raport.toFixed(4)}"><img alt="" data-fisier="${esc(i.fisier)}" />
         <svg viewBox="0 0 1000 ${(i.raport * 1000).toFixed(1)}" preserveAspectRatio="none" aria-hidden="true">${t.muchii.map((m) => `<path d="${drum(m)}"/>`).join("")}</svg>
         <b>${loc + 1}</b></div>
-      <textarea class="pi-titlu" data-pi="titlu" rows="2" maxlength="80" aria-label="Titlul; elevul îl află la sfârșit" title="Elevul află titlul abia când puzzle-ul e gata">${esc(i.titlu)}</textarea>
-      <select data-pi="grila" aria-label="Câte piese"${data ? ` disabled title="S-au dat deja piese din el: grila nu se mai schimbă"` : ""}>${optiuni.map((x) =>
+      <textarea class="pi-titlu" data-pi="titlu" rows="2" maxlength="80" aria-label="Titlul; elevul îl află la sfârșit" title="Elevul află titlul abia când are toate piesele">${esc(i.titlu)}</textarea>
+      <select data-pi="grila" aria-label="Câte piese"${data ? ` disabled title="S-au dat deja piese din ea: grila nu se mai schimbă"` : ""}>${optiuni.map((x) =>
         `<option value="${x.coloane}x${x.randuri}"${x.coloane === i.coloane && x.randuri === i.randuri ? " selected" : ""}>${countNoun(x.n, "piesă", "piese")} (${x.coloane} × ${x.randuri})</option>`).join("")}</select>
-      <p class="pi-elevi-n">${elevi || "Încă neînceput"}</p>
+      <p class="pi-elevi-n">${i.taiata ? elevi || "Încă neîncepută" : "Se taie în piese…"}</p>
       <div class="pi-butoane">
         <button type="button" class="btn-mini" data-pi="muta" data-v="-1" aria-label="Mai devreme" title="Mai devreme"${loc ? "" : " disabled"}>‹</button>
         <button type="button" class="btn-mini" data-pi="muta" data-v="1" aria-label="Mai târziu" title="Mai târziu"${loc < D.imagini.length - 1 ? "" : " disabled"}>›</button>
-        <button type="button" class="fi-comuta${i.activ ? " on" : ""}" role="switch" aria-checked="${i.activ}" data-pi="comuta" title="${i.activ ? "Apasă ca s-o scoți din joc. Cine a început-o o poate termina." : "Nu se mai dă nimănui. Apasă ca s-o pui la loc."}">${i.activ ? "în joc" : "scoasă"}</button>
+        <button type="button" class="fi-comuta${i.activ ? " on" : ""}" role="switch" aria-checked="${i.activ}" data-pi="comuta" title="${i.activ ? "Apasă ca s-o scoți din album. Cine a început-o o poate termina." : "Nu se mai dă nimănui. Apasă ca s-o pui la loc."}">${i.activ ? "în album" : "scoasă"}</button>
         ${data ? "" : `<button type="button" class="btn-mini pi-sterge" data-pi="sterge" aria-label="Șterge imaginea" title="Șterge imaginea">🗑️</button>`}
       </div></li>`;
 }
@@ -228,7 +231,9 @@ async function adauga(fisiere) {
     try {
       const p = await pregateste(f), g = grile(p.inaltime / p.latime)[0];
       if (!g || p.latime < 200) throw new Error("formă nepotrivită");
-      if (!(await adaugaPuzzle({ ...p, titlu, coloane: g.coloane, randuri: g.randuri, ordine: ordine + 10 }))) throw new Error("bază");
+      const noua = await adaugaPuzzle({ ...p, titlu, coloane: g.coloane, randuri: g.randuri, ordine: ordine + 10 });
+      if (!noua) throw new Error("bază");
+      await taieImaginea(noua); // dacă nu merge acum, se mai încearcă la deschiderea paginii
       ordine += 10; puse += 1; sunt.add(titlu);
       faraTitlu ||= titlu === FARA_TITLU;
     } catch (e) { console.warn("adauga:", f.name, e.message); picate.push(f.name); }
@@ -249,9 +254,14 @@ async function adauga(fisiere) {
 // ---------- schimbările ----------
 
 async function schimba(i, campuri, spune) {
+  const veche = { ...i };
+  if (campuri.coloane) campuri.taiata = false; // altă grilă, alte bucăți
   if (!(await schimbaPuzzle(i.id, campuri))) { showToast("N-am putut salva. Mai încearcă o dată.", { kind: "error" }); return void reia(); }
   Object.assign(i, campuri);
-  if (campuri.coloane) i.cate = i.coloane * i.randuri;
+  if (campuri.coloane) {
+    i.cate = i.coloane * i.randuri;
+    stergeBucatile(veche).then(() => taieImaginea(i)).then((da) => { if (da) { i.taiata = true; deseneaza(); } });
+  }
   if (spune) showToast(spune, { kind: "success" });
   if (!("titlu" in campuri)) deseneaza(); // altfel s-ar pierde locul în care scrie
   else deseneazaElevii();
@@ -270,9 +280,9 @@ async function muta(i, pas) {
 }
 
 async function sterge(i) {
-  const da = await confirmDialog(`„${i.titlu}” dispare de tot, cu imagine cu tot. Dacă vrei numai să nu mai apară, scoate-o din joc.`, { title: "Ștergi imaginea?", okLabel: "Șterge", cancelLabel: "Renunț", danger: true });
+  const da = await confirmDialog(`„${i.titlu}” dispare de tot, cu imagine cu tot. Dacă vrei numai să nu mai apară, scoate-o din album.`, { title: "Ștergi imaginea?", okLabel: "Șterge", cancelLabel: "Renunț", danger: true });
   if (!da) return;
-  if (!(await stergePuzzle(i.id, i.fisier))) return void showToast("N-am putut-o șterge. Poate a primit cineva între timp o piesă din ea.", { kind: "error", duration: 5000 });
+  if (!(await stergePuzzle(i))) return void showToast("N-am putut-o șterge. Poate a primit cineva între timp o piesă din ea.", { kind: "error", duration: 5000 });
   D.imagini.splice(D.imagini.indexOf(i), 1);
   deseneaza();
 }
@@ -296,7 +306,7 @@ function leagaEvenimente() {
         return alege({ sort: acum === v ? (jos ? v : `-${v}`) : c.prima === -1 ? `-${v}` : v }, deseneazaElevii);
       }
       case "muta": return i && void muta(i, Number(v));
-      case "comuta": return i && void schimba(i, { activ: !i.activ }, i.activ ? "Scoasă din joc. Cine a început-o o poate termina." : "E din nou în joc");
+      case "comuta": return i && void schimba(i, { activ: !i.activ }, i.activ ? "Scoasă din album. Cine a început-o o poate termina." : "E din nou în album");
       case "sterge": return i && void sterge(i);
       default: return;
     }

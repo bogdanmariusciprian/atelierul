@@ -22,12 +22,13 @@
 // =========================================================
 import { aduRunda, verificaRaspuns, semnaleazaIntrebarea } from "../../shared/scripts/flash-repo.js";
 import { jocurileMele, TEME_FLASH } from "../../shared/scripts/jocuri-repo.js";
+import { piesePeRunda } from "../../shared/scripts/puzzle-repo.js";
 import { iaLocal, punLocal, isLoggedIn, isAdmin } from "../../shared/scripts/session.js";
 import { intoarceAiciDupaConectare } from "../../shared/scripts/auth.js";
 import { showToast } from "../../shared/scripts/toast.js";
 import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { plural, countNoun } from "../../shared/scripts/format.js";
-import { esc, calm, inRunda, aduSus, scrieAltundeva, amesteca, plusPuncte, confetti, urcaCifra, drumDeFulger, cereSemnalarea, rasplateste, RASPLATA } from "./joc-comun.js";
+import { esc, calm, inRunda, aduSus, scrieAltundeva, amesteca, plusPuncte, confetti, urcaCifra, drumDeFulger, cereSemnalarea, arataAlbumul, ALBUM, RASPLATA } from "./joc-comun.js";
 import { efect, muzica, butoaneSunet, pregatesteSunetul } from "./joc-sunet.js";
 
 const fara = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -254,7 +255,7 @@ function pornesteCeasul(ms = J.ceas * 1000) {
 function deseneaza() {
   root.className = "fls-wrap";
   inRunda(J.ecran === "joc");
-  if (J.ecran === "start") root.innerHTML = startHtml();
+  if (J.ecran === "start") { root.innerHTML = startHtml(); arataAlbumul(root); }
   else if (J.ecran === "incarc") root.innerHTML = `<div class="fls fls-stare" role="status"><span class="fls-fulger">${FULGER}</span><p>Se amestecă întrebările…</p></div>`;
   else if (J.ecran === "eroare") root.innerHTML = eroareHtml();
   else if (J.ecran === "joc") {
@@ -272,7 +273,7 @@ function deseneaza() {
     efect(punctaj() >= 50 ? "fanfara" : "pierdut");
     urcaPunctajul();
     if (punctaj() === 100 || J.recordNou) confetti(root.querySelector(".fls-scor"));
-    rasplateste(root, J.final ? J.id : null);
+    arataAlbumul(root, { cate: piesePeRunda.flash(J.ceas), salvata: !!J.final });
   }
 }
 
@@ -295,7 +296,8 @@ function startHtml() {
   return `<div class="fls fls-start">
     <header class="fls-cap">
       <h1 class="fls-titlu" aria-label="FlashGame"><span>Flash</span><i>${FULGER}</i><span>Game</span></h1>
-      <p class="fls-sub">10 întrebări. Fiecare răspuns bun încarcă bateria cu ${PUNCTE}, iar după fiecare vezi și explicația. O baterie plină, fără nicio greșeală, aduce o piesă de <a href="#puzzle">puzzle</a>.</p>
+      <p class="fls-sub">10 întrebări. Fiecare răspuns bun încarcă bateria cu ${PUNCTE}, iar după fiecare vezi și explicația.</p>
+      ${ALBUM}
     </header>
     <ul class="fls-feluri">${Object.entries(FELURI).map(([k, f]) => `
       <li><span class="fls-mini fls-mini--${k}" aria-hidden="true">${f.desen}</span><b>${esc(f.nume)}</b><small>${esc(f.scurt)}</small></li>`).join("")}
@@ -309,6 +311,7 @@ function startHtml() {
         <section class="fls-alegere" aria-labelledby="fls-ceasul">
           <h2 class="tgame-cfg-lab" id="fls-ceasul">Cu cronometru la fiecare întrebare?</h2>
           <div class="tgame-chips">${pastile(CEASURI, "ceas", J.ceas, (c) => c.s)}</div>
+          <p class="fls-piese">O baterie plină, fără nicio greșeală, aduce <b>${["o piesă", "două piese", "trei piese"][piesePeRunda.flash(J.ceas) - 1]}</b> pentru album.</p>
         </section>
       </div>
       <div class="fls-pornire">
@@ -562,7 +565,7 @@ function gataHtml() {
           <button type="button" class="tgame-btn" data-fls="acasa">Schimbă tema</button>
         </div>
         ${salvareHtml()}
-        ${gresite.length ? "" : RASPLATA}
+        ${gresite.length ? "" : RASPLATA}${ALBUM}
       </div>
     </header>
     <div class="fls-socoteli">

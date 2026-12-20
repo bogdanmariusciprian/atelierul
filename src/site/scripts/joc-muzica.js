@@ -194,7 +194,7 @@ const CANTECE = {
     intro: "I", bucla: "A B C B",
   },
 
-  // Cutia muzicală de la puzzle: liniștită, fără tobe.
+  // Cutia muzicală a albumului: liniștită, fără tobe.
   puzzle: {
     bpm: 84, leagan: 0, volum: 0.27,
     acorduri: {

@@ -44,7 +44,11 @@
 .fls-start .fls-titlu > span { animation: fls-trosc 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 @keyframes fls-trosc { from { opacity: 0; transform: scale(2.2) rotate(6deg); } }
 .fls-sub { margin: 0; font-weight: 600; line-height: 1.6; text-wrap: balance; }
-.fls-sub a { color: inherit; font-weight: 800; text-underline-offset: 3px; }
+/* Albumul: un abțibild lipit strâmb, în colțul paginii; pe telefon, sub titlu. */
+.fls-start .fls-cap { position: relative; }
+.fls-cap .joc-album { position: absolute; right: -0.4rem; top: -0.6rem; margin: 0; transform: rotate(4deg); }
+.fls-piese { margin: 0.9rem 0 0; font-weight: 600; }
+.fls-piese b { padding: 0 0.35rem; border-radius: 6px; background: #ffe34d; box-shadow: 0 0 0 2px var(--tus); white-space: nowrap; }
 .fls-feluri { list-style: none; padding: 0; margin: 2rem 0 2.2rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4rem; }
 .fls-feluri li { display: grid; justify-items: center; gap: 0.15rem; padding: 1rem 0.8rem 1.1rem; text-align: center; border: 4px solid var(--tus); border-radius: 20px; box-shadow: var(--umbra); background: var(--o2); }
 .fls-feluri li:nth-child(1) { transform: rotate(-1.4deg); }
@@ -244,6 +248,7 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
 .fls-recap__e { color: var(--color-text-muted); font-size: 0.95rem; }
 
 @media (max-width: 860px) {
+  .fls-cap .joc-album { position: static; margin-top: 1rem; transform: none; }
   .fls-bara .joc-sunet { width: 2.4rem; min-height: 2.4rem; padding: 0; justify-content: center; }
   .fls-bara .joc-sunet span { display: none; }
   .fls-panou { grid-template-columns: 1fr; padding: 1.3rem 1.1rem 1.5rem; }

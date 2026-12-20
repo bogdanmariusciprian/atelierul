@@ -1,13 +1,13 @@
 // =========================================================
-// PUZZLE: cum se taie o imagine în piese.
+// ALBUMUL: cum se taie o imagine în piese.
 //
-// TĂIETURA NU SE ȚINE NICĂIERI. Iese mereu aceeași din numărul puzzle-ului (samanta): piesa a
-// șaptea are aceeași formă la elev, la profesor și peste un an. În bază stau numai numerele
-// pieselor câștigate.
+// FORMA PIESELOR NU SE ȚINE NICĂIERI. Iese mereu aceeași din numărul imaginii (samanta): piesa a
+// șaptea are aceeași formă la elev, la profesor și peste un an. Deci taie() nu se mai schimbă. În
+// bază stau numai numerele pieselor câștigate, iar în galeată, desenul fiecăreia (bucatile()).
 //
 // Unitatea de măsură: lățimea imaginii = 1, cu y în jos. Piesele se numără de la 0, pe rânduri.
-// Din ele fac: motorul 3D (puzzle-3d.js), corpuri cu grosime; planșa (joc-puzzle.js), șanțurile
-// în care se așază.
+// Din ele fac: motorul 3D (puzzle-3d.js), corpuri cu grosime; albumul (album.js), șanțurile în
+// care cad.
 // =========================================================
 
 /* Întâmplare care iese mereu la fel din aceeași sămânță. */
@@ -71,6 +71,36 @@ export function taie({ coloane, randuri, raport, samanta }) {
 /** Un șir de puncte, ca drum de SVG, la o mie de unități lățime. */
 export const drum = (puncte, inchis = false) =>
   `M${puncte.map(([x, y]) => `${(x * 1000).toFixed(1)} ${(y * 1000).toFixed(1)}`).join("L")}${inchis ? "Z" : ""}`;
+
+// ---------- desenul fiecărei piese, ca fișier separat ----------
+
+const PESTE = 3; // cu câți pixeli trece desenul peste contur: la margine, culorile nu se amestecă cu golul
+
+/** Dreptunghiul din imagine în care încape piesa, în pixeli: [x, y, lățime, înălțime]. */
+export function cutia({ contur }, latime, inaltime) {
+  const x = contur.map((p) => p[0] * latime), y = contur.map((p) => p[1] * latime);
+  const [x0, y0] = [Math.max(0, Math.floor(Math.min(...x)) - PESTE), Math.max(0, Math.floor(Math.min(...y)) - PESTE)];
+  return [x0, y0, Math.min(latime, Math.ceil(Math.max(...x)) + PESTE) - x0, Math.min(inaltime, Math.ceil(Math.max(...y)) + PESTE) - y0];
+}
+
+/** Taie desenul fiecărei piese, după conturul ei: [{ i, blob }]. Se cheamă numai la profesor. */
+export async function bucatile(taiere, poza) {
+  const { width: l, height: h } = poza, iese = [];
+  for (const p of taiere.piese) {
+    const [x, y, w, inalt] = cutia(p, l, h), c = document.createElement("canvas"), g = c.getContext("2d");
+    c.width = w; c.height = inalt;
+    g.translate(-x, -y);
+    g.beginPath();
+    p.contur.forEach(([u, v], k) => g[k ? "lineTo" : "moveTo"](u * l, v * l));
+    g.closePath();
+    g.lineWidth = PESTE * 2; g.lineJoin = "round";
+    g.fill(); g.stroke();
+    g.globalCompositeOperation = "source-in";
+    g.drawImage(poza, 0, 0);
+    iese.push({ i: p.i, blob: await new Promise((gata) => c.toBlob(gata, "image/webp", 0.92)) });
+  }
+  return iese;
+}
 
 /** E punctul înăuntrul conturului? */
 export function inauntru(contur, x, y) {

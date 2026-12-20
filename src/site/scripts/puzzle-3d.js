@@ -1,13 +1,12 @@
 // =========================================================
-// PUZZLE: pictorul 3D. Piesele sunt corpuri adevărate, desenate de placa video (WebGL2): au
+// ALBUMUL: pictorul 3D. Piesele sunt corpuri adevărate, desenate de placa video (WebGL2): au
 // grosime, muchii teșite care prind lumina, spate de carton și umbre moi.
 //
 // NU ȘTIE NIMIC DESPRE JOC. Primește, la fiecare cadru, unde e fiecare corp și îl desenează.
-// Cum se mișcă piesele hotărăsc puzzle-masa.js (masa de lucru) și puzzle-rasplata.js (piesa
-// primită la sfârșitul rundei).
+// Cum se mișcă piesele hotărăște album-plansa.js.
 //
 // Unitatea e pixelul de pe ecran, cu y în jos și z spre ochi: un corp cu z = 0 stă exact unde
-// l-ar pune și pagina. Pânza e transparentă, deci planșa și tava rămân HTML obișnuit, dedesubt.
+// l-ar pune și pagina. Pânza e transparentă, deci planșa rămâne HTML obișnuit, dedesubt.
 // Fără biblioteci: tot ce trebuie e aici.
 // =========================================================
 
@@ -36,19 +35,21 @@ void main() {
 in vec3 vNor; in vec3 vLoc; in vec2 vUv; in vec3 vPropriu; flat in float vFel;
 uniform vec3 uEcran; uniform mat3 uMasa; uniform mat3 uRot; uniform vec3 uLum;
 uniform sampler2D uPoza; uniform sampler2D uSpate; uniform vec2 uPozaMar; uniform float uFin;
-uniform float uLatura, uGros, uTimp, uFolie, uTopit, uDunga, uAprins, uAlfa;
+uniform float uLatura, uGros, uTimp, uFolie, uTopit, uDunga, uAprins, uStins, uAlfa;
 out vec4 iese;
 
-/* Mărită, imaginea se citește cu Catmull-Rom: rămâne clară, nu se încețoșează. */
+/* Mărită, imaginea se citește cu Catmull-Rom: rămâne clară, nu se încețoșează. Unde nu e desen
+   (piese care lipsesc), imaginea e goală: culoarea se împarte la cât desen e, ca marginea piesei să
+   nu se întunece. O piesă al cărei desen n-a venit se vede ca un carton gol. */
+vec3 curat(vec4 c) { return c.a < .05 ? vec3(.80, .66, .47) : clamp(c.rgb / c.a, 0., 1.); }
 vec3 poza(vec2 uv) {
-  if (uFin < .5) return texture(uPoza, uv).rgb;
+  if (uFin < .5) return curat(texture(uPoza, uv));
   vec2 p = uv * uPozaMar, c = floor(p - .5) + .5, f = p - c;
   vec2 w0 = f * (-.5 + f * (1. - .5 * f)), w1 = 1. + f * f * (-2.5 + 1.5 * f), w2 = f * (.5 + f * (2. - 1.5 * f)), w3 = f * f * (-.5 + .5 * f);
   vec2 w = w1 + w2, a = (c - 1.) / uPozaMar, b = (c + w2 / w) / uPozaMar, d = (c + 2.) / uPozaMar;
-  vec3 r = (texture(uPoza, vec2(a.x, a.y)).rgb * w0.x + texture(uPoza, vec2(b.x, a.y)).rgb * w.x + texture(uPoza, vec2(d.x, a.y)).rgb * w3.x) * w0.y
-         + (texture(uPoza, vec2(a.x, b.y)).rgb * w0.x + texture(uPoza, vec2(b.x, b.y)).rgb * w.x + texture(uPoza, vec2(d.x, b.y)).rgb * w3.x) * w.y
-         + (texture(uPoza, vec2(a.x, d.y)).rgb * w0.x + texture(uPoza, vec2(b.x, d.y)).rgb * w.x + texture(uPoza, vec2(d.x, d.y)).rgb * w3.x) * w3.y;
-  return clamp(r, 0., 1.);
+  return curat((texture(uPoza, vec2(a.x, a.y)) * w0.x + texture(uPoza, vec2(b.x, a.y)) * w.x + texture(uPoza, vec2(d.x, a.y)) * w3.x) * w0.y
+             + (texture(uPoza, vec2(a.x, b.y)) * w0.x + texture(uPoza, vec2(b.x, b.y)) * w.x + texture(uPoza, vec2(d.x, b.y)) * w3.x) * w.y
+             + (texture(uPoza, vec2(a.x, d.y)) * w0.x + texture(uPoza, vec2(b.x, d.y)) * w.x + texture(uPoza, vec2(d.x, d.y)) * w3.x) * w3.y);
 }
 float praf(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }
 
@@ -78,6 +79,7 @@ void main() {
   }
   if (vFel < .5) { float d = vUv.x + vUv.y * .6 - uDunga; c += exp(-d * d * 120.) * vec3(.46, .43, .34); }
   c += uAprins * vec3(1., .82, .42) * (.16 + pow(1. - max(dot(N, V), 0.), 1.5));
+  c *= 1. - uStins * .62;
   iese = vec4(c, 1.) * uAlfa;
 }`];
 
@@ -136,20 +138,20 @@ function rotatie(x, y, z) {
   return new Float32Array([c * e, c * f, -d, b * d * e - a * f, b * d * f + a * e, b * c, a * d * e + b * f, a * d * f - b * e, a * c]);
 }
 
-/* „?”, scris pe spatele pieselor. */
-function semnul() {
+/* „?”, scris pe spatele pieselor, cu litera jocului. */
+function semnul(litera) {
   const c = document.createElement("canvas");
   c.width = c.height = 128;
   const g = c.getContext("2d");
   g.fillStyle = "#000"; g.fillRect(0, 0, 128, 128);
   g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
-  g.font = `700 74px "Grandstander", "Comic Sans MS", sans-serif`;
+  g.font = `800 78px ${litera || "sans-serif"}`;
   g.fillText("?", 64, 68);
   return c;
 }
 
 /** Pictorul unei pânze. `corp`: ce a făcut corpuri() din puzzle-piese.js. null = browserul n-are WebGL2. */
-export function faPictorul(canvas, corp, { latura }) {
+export function faPictorul(canvas, corp, { latura, litera }) {
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: "high-performance" });
   if (!gl) return null;
   let P, vao, texPoza, texSpate, tinte, bufScantei, vaoScantei, bufConfeti, vaoConfeti, pierdut = false;
@@ -182,6 +184,7 @@ export function faPictorul(canvas, corp, { latura }) {
   function textura(sursa, mip) {
     const t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sursa);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -209,7 +212,7 @@ export function faPictorul(canvas, corp, { latura }) {
     gl.bindVertexArray(vaoConfeti);
     atribute(bufConfeti, 9, [[4, 0], [3, 4], [2, 7]], 1);
     gl.bindVertexArray(null);
-    texSpate = textura(semnul(), true);
+    texSpate = textura(semnul(litera), true);
     texPoza = poza && textura(poza, true);
     tinte = null;
   }
@@ -310,6 +313,7 @@ export function faPictorul(canvas, corp, { latura }) {
       gl.uniform1f(u.uTopit, x.topit || 0);
       gl.uniform1f(u.uDunga, x.dunga ?? -9);
       gl.uniform1f(u.uAprins, x.aprins || 0);
+      gl.uniform1f(u.uStins, x.stins || 0);
       gl.uniform1f(u.uAlfa, x.alfa ?? 1);
       const f = corp.felii[x.i];
       gl.drawElements(gl.TRIANGLES, f.cate, gl.UNSIGNED_SHORT, f.de * 2);
@@ -319,7 +323,7 @@ export function faPictorul(canvas, corp, { latura }) {
   return {
     get dpr() { return dpr; },
     get departe() { return departe; },
-    /** Imaginea puzzle-ului (ImageBitmap ori canvas). */
+    /** Imaginea (ImageBitmap ori canvas), cu goluri unde lipsesc piese. Se poate pune alta oricând. */
     poza(p) {
       poza = p;
       if (pierdut) return;

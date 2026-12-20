@@ -1,111 +1,125 @@
 // =========================================================
-// PUZZLE: imaginile și piesele din bază (migrarea 0148).
+// ALBUMUL: imaginile și piesele din bază (migrările 0148 și 0149).
 //
-// Pagina nu cere niciodată o piesă: o dă serverul, singur, când o rundă se încheie fără nicio
-// greșeală. De aici se află ce a adus runda, ce piese are elevul și se spune care a fost pusă
-// la locul ei.
+// Pagina nu cere niciodată o piesă: le dă serverul, singur, când o rundă se încheie fără nicio
+// greșeală. De aici se află ce are elevul și i se spune bazei pe care le-a văzut căzând în album.
 //
-// Imaginile stau într-un loc privat: baza i le dă elevului numai pe cele din care are o piesă.
+// Imaginile stau într-un loc privat. Elevul poate aduce numai bucățile pieselor lui, fiecare un
+// fișier; imaginea întreagă și titlul, abia când le are pe toate.
 // =========================================================
 import { supabase } from "./supabase-client.js";
 
 const GALEATA = "puzzle";
-const somn = (ms) => new Promise((gata) => setTimeout(gata, ms));
 
-const caPuzzle = (p) => ({
-  id: p.id, coloane: p.col, randuri: p.rand, cate: p.col * p.rand, raport: p.h / p.l, fisier: p.fisier || null,
-  titlu: p.titlu || null, gata: p.gata ? Date.parse(p.gata) : null,
-  piese: (p.piese || []).map(([i, pusa]) => ({ i, pusa: !!pusa })),
+/** Câte piese aduce o rundă fără nicio greșeală, după cât de grea e. Hotărăște serverul (_puzzle_cate,
+ *  0149); de aici se scrie numai pe ecran. */
+export const piesePeRunda = { verb: (nivel) => Math.min(3, nivel), flash: (ceas) => (!ceas ? 1 : ceas <= 25 ? 3 : 2) };
+
+const caImagine = (p) => ({
+  id: p.id, coloane: p.col, randuri: p.rand, cate: p.col * p.rand, latime: p.l, inaltime: p.h, raport: p.h / p.l,
+  dosar: p.dosar || null, fisier: p.fisier || null, titlu: p.titlu || null, gata: p.gata ? Date.parse(p.gata) : null,
+  piese: (p.piese || []).map(([i, vazuta]) => ({ i, noua: !vazuta })),
 });
 
-/** Puzzle-urile mele: { total, lista }. În listă: cele începute, în ordinea în care au venit, iar dacă
- *  niciunul nu e la jumătate, și următorul, gol (fără fisier). null = n-a mers. */
-export async function puzzleleMele() {
+/** Albumul meu: { total, lista }. În listă: imaginile începute, în ordinea în care au venit, iar dacă
+ *  niciuna nu e la jumătate, și următoarea, goală. null = n-a mers. */
+export async function albumul() {
   const { data, error } = await supabase.rpc("puzzle_mele");
-  if (error || !data) { console.warn("puzzleleMele:", error?.message); return null; }
-  return { total: data.total, lista: (data.lista || []).map(caPuzzle) };
+  if (error || !data) { console.warn("albumul:", error?.message); return null; }
+  return { total: data.total, lista: (data.lista || []).map(caImagine) };
 }
 
-/** Câte piese și câte puzzle-uri terminate are un elev: ale mele, ori, pentru profesor, ale altuia. */
+/** Elevul le-a văzut căzând la locul lor: [[imaginea, piesa], …]. Dacă nu ajunge la bază, le mai vede o dată. */
+export async function amVazut(piese) {
+  if (!piese.length) return;
+  const { error } = await supabase.rpc("puzzle_vazute", { p_piese: piese });
+  if (error) console.warn("amVazut:", error.message);
+}
+
+/** Câte piese și câte imagini întregi are un elev: ale mele, ori, pentru profesor, ale altuia. */
 export async function pieseleDe(elev, aleMele) {
   if (!aleMele) { const e = (await tabelulPuzzle())?.elevi.find((x) => x.id === elev); return e ? { piese: e.piese, gata: e.gata } : null; }
-  const lista = (await puzzleleMele())?.lista || [];
+  const lista = (await albumul())?.lista || [];
   return { piese: lista.reduce((n, p) => n + p.piese.length, 0), gata: lista.filter((p) => p.gata).length };
 }
 
-/** Ce a adus o rundă fără greșeală: { puzzle, piesa, are, din, al }, ori { toate: true } dacă elevul
- *  le are deja pe toate, ori { necunoscut: true } dacă nu s-a putut afla. null = n-a adus nimic. */
-export async function piesaDinRunda(runda) {
-  for (let i = 0; i < 2; i++) {
-    const { data, error } = await supabase.rpc("puzzle_din_runda", { p_runda: runda });
-    if (!error) return !data ? null : data.toate ? { toate: true } : { puzzle: caPuzzle(data), piesa: data.piesa, are: data.are, din: data.din, al: data.al };
-    console.warn("piesaDinRunda:", error.message);
-    if (!i) await somn(1200);
-  }
-  return { necunoscut: true };
-}
-
-/** Piesa a fost pusă la locul ei. { gata, titlu }; titlul se află abia la ultima. null = n-a mers nici a
- *  doua oară: piesa va fi iar în tavă data viitoare. */
-export async function asazaPiesa(puzzle, piesa) {
-  for (let i = 0; i < 2; i++) {
-    const { data, error } = await supabase.rpc("puzzle_asaza", { p_imagine: puzzle, p_piesa: piesa });
-    if (!error && data) return { gata: !!data.gata, titlu: data.titlu || null };
-    console.warn("asazaPiesa:", error?.message);
-    if (!i) await somn(1500);
-  }
-  return null;
-}
-
-/** Imaginea unui puzzle: { url, harta }. `harta` e gata de dat plăcii video. Se aduce o singură dată. */
+/* Un fișier din galeată, o singură dată. Cel care n-a venit se mai poate cere. */
 const aduse = new Map();
-export function aduImaginea(fisier) {
-  if (!aduse.has(fisier)) {
-    aduse.set(fisier, (async () => {
-      const { data, error } = await supabase.storage.from(GALEATA).download(fisier);
-      if (error || !data) throw new Error(error?.message || "imaginea n-a venit");
-      return { url: URL.createObjectURL(data), harta: await createImageBitmap(data) };
-    })().catch((e) => { aduse.delete(fisier); console.warn("aduImaginea:", e.message); return null; }));
+function adu(cale) {
+  if (!aduse.has(cale)) {
+    aduse.set(cale, (async () => {
+      const { data, error } = await supabase.storage.from(GALEATA).download(cale);
+      if (error || !data) throw new Error(error?.message || "n-a venit");
+      return data;
+    })().catch((e) => { aduse.delete(cale); console.warn("adu:", e.message); return null; }));
   }
-  return aduse.get(fisier);
+  return aduse.get(cale);
+}
+
+/** Bucata unei piese, ca ImageBitmap. null = n-a venit ori încă nu e tăiată. */
+export const aduBucata = async (dosar, i) => { const b = dosar && await adu(`${dosar}/${i}`); return b ? createImageBitmap(b).catch(() => null) : null; };
+
+/** Imaginea întreagă: { url, harta }. Elevului i-o dă numai dacă are toate piesele. */
+const intregi = new Map();
+export async function aduImaginea(fisier) {
+  if (!intregi.has(fisier)) {
+    const b = await adu(fisier), harta = b && await createImageBitmap(b).catch(() => null);
+    if (!harta) return null;
+    intregi.set(fisier, { url: URL.createObjectURL(b), harta });
+  }
+  return intregi.get(fisier);
 }
 
 // ---------- numai profesorul (baza refuză pe oricine altcineva) ----------
 
-/** { imagini, elevi }: toate imaginile, cu câți elevi lucrează la ele și câți le-au terminat, și ce a
+/** { imagini, elevi }: toate imaginile, cu câți elevi lucrează la ele și câți le au întregi, și ce a
  *  strâns fiecare elev. null = n-a mers. */
 export async function tabelulPuzzle() {
   const { data, error } = await supabase.rpc("puzzle_tabel");
   if (error || !data) { console.warn("tabelulPuzzle:", error?.message); return null; }
   return {
-    imagini: data.imagini.map((i) => ({ ...caPuzzle({ ...i, col: i.coloane, rand: i.randuri, l: i.latime, h: i.inaltime, piese: [], gata: null }), ordine: i.ordine, activ: i.activ, lucreaza: i.lucreaza, terminat: i.gata })),
+    imagini: data.imagini.map((i) => ({ ...caImagine({ ...i, col: i.coloane, rand: i.randuri, l: i.latime, h: i.inaltime, piese: [], gata: null }), ordine: i.ordine, activ: i.activ, taiata: i.taiata, lucreaza: i.lucreaza, terminat: i.gata })),
     elevi: data.elevi.map((e) => ({ ...e, ultima: Date.parse(e.ultima) })),
   };
 }
 
-/** Urcă o imagine și o adaugă la coadă. Întoarce dacă a mers. */
+const galeata = () => supabase.storage.from(GALEATA);
+const dosarul = (fisier, coloane, randuri) => `${fisier.split(".")[0]}/${coloane}x${randuri}`;
+
+/** Urcă o imagine și o adaugă la coadă. Întoarce rândul ei ({ id, fisier, … }), ori null. */
 export async function adaugaPuzzle({ blob, latime, inaltime, titlu, coloane, randuri, ordine }) {
   const fisier = `${crypto.randomUUID()}.${{ "image/png": "png", "image/webp": "webp" }[blob.type] || "jpg"}`;
-  const urcat = await supabase.storage.from(GALEATA).upload(fisier, blob, { contentType: blob.type, cacheControl: "31536000" });
-  if (urcat.error) { console.warn("adaugaPuzzle:", urcat.error.message); return false; }
-  const { error } = await supabase.from("puzzle_imagini").insert({ titlu, fisier, latime, inaltime, coloane, randuri, ordine });
-  if (!error) return true;
-  console.warn("adaugaPuzzle:", error.message);
-  await supabase.storage.from(GALEATA).remove([fisier]);
-  return false;
+  const urcat = await galeata().upload(fisier, blob, { contentType: blob.type, cacheControl: "31536000" });
+  if (urcat.error) { console.warn("adaugaPuzzle:", urcat.error.message); return null; }
+  const { data, error } = await supabase.from("puzzle_imagini").insert({ titlu, fisier, latime, inaltime, coloane, randuri, ordine }).select("id").single();
+  if (!error && data) return { id: data.id, fisier, latime, inaltime, coloane, randuri };
+  console.warn("adaugaPuzzle:", error?.message);
+  await galeata().remove([fisier]);
+  return null;
 }
 
-/** Titlul, grila (numai cât nu s-a dat nicio piesă), ordinea ori dacă e în joc. */
+/** Urcă bucățile unei imagini, tăiată pe grila ei: [{ i, blob }]. Întoarce dacă au ajuns toate. */
+export async function urcaBucatile(im, bucati) {
+  const dosar = dosarul(im.fisier, im.coloane, im.randuri);
+  const bune = await Promise.all(bucati.map(({ i, blob }) => galeata().upload(`${dosar}/${i}`, blob, { contentType: blob.type, cacheControl: "31536000", upsert: true })
+    .then(({ error }) => { if (error) console.warn("urcaBucatile:", error.message); return !error; })));
+  return bune.every(Boolean);
+}
+
+/** Titlul, grila (numai cât nu s-a dat nicio piesă), ordinea, dacă e în joc ori dacă e tăiată. */
 export async function schimbaPuzzle(id, campuri) {
   const { data, error } = await supabase.from("puzzle_imagini").update(campuri).eq("id", id).select("id");
   if (error) console.warn("schimbaPuzzle:", error.message);
   return !error && data?.length === 1;
 }
 
-/** Șterge o imagine din care nu s-a dat nicio piesă (altfel baza refuză). */
-export async function stergePuzzle(id, fisier) {
-  const { data, error } = await supabase.from("puzzle_imagini").delete().eq("id", id).select("id");
+/** Șterge o imagine din care nu s-a dat nicio piesă (altfel baza refuză), cu tot cu bucățile ei. */
+export async function stergePuzzle(im) {
+  const { data, error } = await supabase.from("puzzle_imagini").delete().eq("id", im.id).select("id");
   if (error || data?.length !== 1) { console.warn("stergePuzzle:", error?.message); return false; }
-  await supabase.storage.from(GALEATA).remove([fisier]);
+  await galeata().remove([im.fisier]);
+  await stergeBucatile(im);
   return true;
 }
+export const stergeBucatile = ({ fisier, coloane, randuri }) =>
+  galeata().remove(Array.from({ length: coloane * randuri }, (_, i) => `${dosarul(fisier, coloane, randuri)}/${i}`)).catch(() => {});

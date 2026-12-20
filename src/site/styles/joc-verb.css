@@ -72,6 +72,8 @@
   -webkit-text-stroke: 0.11em #2b0b66; paint-order: stroke fill; filter: drop-shadow(0 0 0.2em #ff4d8d); animation: vrb-pluteste 5s ease-in-out infinite;
 }
 @keyframes vrb-pluteste { 50% { transform: translateY(-0.07em); } }
+/* Albumul: în colțul cerului; pe telefon, sub titlu. */
+.vrb-cap .joc-album { position: absolute; right: 1.2rem; top: 1.2rem; margin: 0; }
 .vrb-cap .vrb-sub { font-weight: 700; color: #fff; text-shadow: 0 1px 6px #14042f, 0 0 2px #14042f; text-wrap: balance; }
 .vrb-start .tgame-cfg-lab { margin: 0 0 0.8rem; }
 .vrb-sus { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-lg); align-items: start; margin-top: var(--space-lg); }
@@ -84,7 +86,6 @@
   font: italic 900 1rem/1 var(--litera); color: var(--vrb-c); border: 2px solid var(--vrb-c); box-shadow: 0 0 12px -3px var(--vrb-c), inset 0 0 10px -4px var(--vrb-c);
 }
 .vrb-cum .vrb-cum__piesa::before { content: "🧩" / ""; font-size: 0.95rem; }
-.vrb-cum a { color: #5cf2ff; font-weight: 700; text-underline-offset: 3px; }
 .vrb-cum .vrb-cum__aur::before { content: "★" / ""; color: var(--vrb-aur); border-color: var(--vrb-aur); box-shadow: 0 0 12px -3px var(--vrb-aur), inset 0 0 10px -4px var(--vrb-aur); }
 
 .vrb-proba { padding: 1.1rem; border-radius: 26px; background: var(--color-surface); border: 1.5px solid var(--color-border); }
@@ -419,6 +420,7 @@ details.vrb-lista > ul { margin-top: 0.8rem; grid-template-columns: repeat(auto-
   .vrb-bord .joc-sunet { width: 2.3rem; padding: 0; justify-content: center; }
 }
 @media (max-width: 860px) {
+  .vrb-cap .joc-album { position: static; margin-top: 0.8rem; }
   .vrb-sus { grid-template-columns: 1fr; }
   .vrb-regie__rand { grid-template-columns: 1fr; gap: 1.4rem; }
   .vrb-joc .vrb-variante[data-cate="4"] { --col: 2; row-gap: 1.5rem; }
@@ -454,6 +456,7 @@ details.vrb-lista > ul { margin-top: 0.8rem; grid-template-columns: repeat(auto-
   .vrb-plecare { padding: 0.5rem 0.5rem 0.5rem 1.1rem; gap: 0.7rem; border-radius: 26px; }
   .vrb-plecare .tgame-btn { padding-inline: 1.2rem; font-size: 1.1rem; }
   .vrb-rezumat { font-size: 0.82rem; }
+  .vrb-rezumat__piese { display: none; } /* scrie și la „Cum se joacă” */
   .vrb-regie { padding: 1.1rem 1rem; }
   .vrb-rand { grid-template-columns: 1fr 1fr; }
   .vrb-mers .vrb-inainte { flex: 1 1 auto; }

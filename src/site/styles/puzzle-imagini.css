@@ -1,5 +1,5 @@
 /* =========================================================
-   Imaginile puzzle-ului, pagina profesorului (puzzle-imagini.js): cartonașele cu imagini și tabelul
+   Imaginile albumului, pagina profesorului (puzzle-imagini.js): cartonașele cu imagini și tabelul
    elevilor. Restul vine din flash-intrebari.css (.fi-*), ca la celelalte tabele ale jocurilor.
    ========================================================= */
 .pi-acte { display: inline-flex; flex-wrap: wrap; gap: 0.6rem; margin-left: auto; }

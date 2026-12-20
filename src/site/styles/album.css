@@ -1,0 +1,215 @@
+/* =========================================================
+   ALBUMUL cu piese: butonul din ecranele jocurilor (.alb-buton), rândul de după o rundă perfectă
+   (.alb-rand) și fereastra (.alb), cu planșa imaginii și colecția.
+
+   E UN SINGUR ALBUM, DAR SE ÎMBRACĂ DUPĂ JOC, cu variabilele de mai jos: noapte cu neon la VerbGame,
+   bandă desenată la FlashGame. Pânza pe care zboară piesele (.alb-panza, desenată de album-plansa.js)
+   acoperă primul ecran al ferestrei, peste tot ce e în ea.
+   ========================================================= */
+.alb, .alb-buton, .alb-rand {
+  --litera: "Segoe UI", sans-serif;
+  --alb-fond: linear-gradient(180deg, #fffaf0, #efe3ff); --alb-hartie: #fff; --alb-text: #221a3d; --alb-sters: #574d74; --alb-tare: #6d28d9; --alb-pe-tare: #fff;
+  --alb-linie: #d9cbf2; --alb-da: #2e9d63; --alb-gol: #ece4fa; --alb-gol-linie: #c9b8ea; --alb-nr: #a893d6; --alb-val: rgb(255 250 240 / 0.94); --alb-raza: rgb(255 190 40 / 0.45);
+}
+body[data-lume="verb"] :is(.alb, .alb-buton, .alb-rand) {
+  --litera: "Exo 2", "Segoe UI", sans-serif;
+  --alb-fond:
+    radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent), radial-gradient(1.5px 1.5px at 31% 7%, #cfe9ff, transparent), radial-gradient(2px 2px at 47% 23%, #fff, transparent), radial-gradient(1.5px 1.5px at 66% 11%, #ffe9b8, transparent),
+    radial-gradient(2px 2px at 83% 27%, #fff, transparent), radial-gradient(1.5px 1.5px at 94% 8%, #fff, transparent), radial-gradient(1.5px 1.5px at 73% 41%, #fff, transparent), radial-gradient(1.5px 1.5px at 6% 46%, #cfe9ff, transparent),
+    radial-gradient(70rem 34rem at 50% 108%, rgb(240 80 138 / 0.5), transparent 72%), linear-gradient(180deg, #0d0433, #2a0c72 55%, #57168a);
+  --alb-hartie: rgb(24 7 66 / 0.72); --alb-text: #fff; --alb-sters: #dccbff; --alb-tare: #5cf2ff; --alb-pe-tare: #120433;
+  --alb-linie: rgb(92 242 255 / 0.42); --alb-da: #5cf2ff; --alb-gol: #190852; --alb-gol-linie: rgb(120 210 255 / 0.34); --alb-nr: rgb(170 205 255 / 0.42);
+  --alb-val: radial-gradient(60rem 42rem at 50% 50%, rgb(88 30 150 / 0.93), rgb(16 5 54 / 0.95)); --alb-raza: rgb(255 226 122 / 0.34);
+}
+body[data-lume="flash"] :is(.alb, .alb-buton, .alb-rand) {
+  --litera: "Bangers", "Arial Black", sans-serif;
+  --alb-fond: radial-gradient(circle at 50% 50%, rgb(255 122 31 / 0.34) 0 24%, transparent 26%) 0 0 / 16px 16px, repeating-conic-gradient(from 3deg at 30% 45%, #ffe34d 0 7deg, #ffd60a 7deg 14deg);
+  --alb-hartie: #fffdf3; --alb-text: #1a1033; --alb-sters: #463a66; --alb-tare: #ff5a94; --alb-pe-tare: #1a1033;
+  --alb-linie: #1a1033; --alb-da: #3ccc5c; --alb-gol: #efe8d4; --alb-gol-linie: rgb(26 16 51 / 0.4); --alb-nr: rgb(26 16 51 / 0.3);
+  --alb-val: repeating-conic-gradient(from 0deg at 50% 50%, #ff5a94 0 8deg, #ff7aa9 8deg 16deg); --alb-raza: rgb(255 242 122 / 0.6);
+}
+
+/* ---------------------------------------------------------
+   Butonul din joc: imaginea de acum, în mic, cu piesele câștigate luminate
+   --------------------------------------------------------- */
+.alb-buton { display: inline-flex; align-items: center; gap: 0.75rem; padding: 0.5rem 1.05rem 0.5rem 0.55rem; border: 2px solid var(--alb-linie); border-radius: 18px; background: var(--alb-hartie); color: var(--alb-text); text-align: left; cursor: pointer; transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.18s ease; }
+.alb-buton:hover { transform: translateY(-2px) rotate(-1deg); box-shadow: 0 8px 18px -8px var(--alb-tare); }
+.alb-buton:focus-visible { outline: 3px solid var(--alb-tare); outline-offset: 3px; }
+.alb-buton__harta { display: grid; grid-template-columns: repeat(var(--col), 0.5rem); gap: 2px; padding: 4px; border-radius: 7px; background: var(--alb-gol); box-shadow: inset 0 0 0 1.5px var(--alb-gol-linie); }
+.alb-buton__harta i { height: 0.5rem; border-radius: 2px; background: var(--alb-gol-linie); opacity: 0.55; }
+.alb-buton__harta i.da { background: var(--alb-da); opacity: 1; }
+.alb-buton__text { display: grid; line-height: 1.3; }
+.alb-buton b { font: 400 1.15rem/1.25 var(--litera); }
+.alb-buton small { font-size: 0.82rem; font-weight: 600; color: var(--alb-sters); }
+.alb-buton.are-noi { animation: alb-cheama 2.4s ease-in-out infinite; }
+.alb-buton.are-noi small:first-of-type { color: var(--alb-text); font-weight: 800; }
+@keyframes alb-cheama { 0%, 70%, 100% { transform: none; } 76% { transform: rotate(-3deg) scale(1.05); } 82% { transform: rotate(3deg) scale(1.05); } 88% { transform: rotate(-1.5deg); } }
+body[data-lume="verb"] .alb-buton { border-radius: 22px; box-shadow: 0 0 22px -8px var(--alb-tare); }
+body[data-lume="verb"] .alb-buton b { font-style: italic; font-weight: 900; }
+body[data-lume="flash"] .alb-buton { border: 4px solid var(--alb-linie); box-shadow: 5px 5px 0 var(--alb-linie); }
+body[data-lume="flash"] .alb-buton:hover { transform: translate(-2px, -2px) rotate(-1.5deg); box-shadow: 8px 8px 0 var(--alb-linie); }
+body[data-lume="flash"] .alb-buton b { font-size: 1.3rem; letter-spacing: 0.03em; }
+
+.alb-rand { display: flex; align-items: center; gap: 0.75rem; max-width: 36rem; margin: 0.9rem 0 0; padding: 0.6rem 1rem 0.6rem 0.7rem; border-radius: 14px; border: 2px solid var(--alb-linie); background: var(--alb-hartie); color: var(--alb-text); text-align: left; }
+.alb-rand svg { flex: none; width: 2rem; fill: var(--alb-tare); transform: rotate(-8deg); }
+.alb-rand p { margin: 0; font-weight: 650; line-height: 1.5; color: inherit; }
+.alb-rand :is(a, button) { margin-left: 0.3rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
+.alb-rand :is(a, button):focus-visible { outline: 3px solid var(--alb-tare); outline-offset: 2px; border-radius: 3px; }
+body[data-lume="flash"] .alb-rand { border-width: 4px; }
+[data-album]:not([hidden]) { display: block; }
+.joc-album { margin-top: 1rem; }
+
+/* ---------------------------------------------------------
+   Fereastra
+   --------------------------------------------------------- */
+.alb { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; color: var(--alb-text); background: var(--alb-fond); }
+.alb[open] { animation: alb-vine 0.35s ease both; }
+.alb::backdrop { background: transparent; }
+@keyframes alb-vine { from { opacity: 0; transform: scale(1.03); } }
+.alb-in { position: relative; height: 100%; overflow: hidden auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-color: var(--alb-linie) transparent; }
+.alb-in::-webkit-scrollbar-thumb { background: var(--alb-linie); }
+.alb-in::-webkit-scrollbar-track { background: transparent; }
+.alb a { color: inherit; font-weight: 800; text-underline-offset: 3px; }
+.alb :is(button, a):focus-visible { outline: 3px solid var(--alb-tare); outline-offset: 3px; }
+.alb-leg { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.alb-stare { display: grid; place-content: center; justify-items: center; gap: 1rem; min-height: 100dvh; padding: 1.5rem; text-align: center; font-weight: 600; }
+.alb-stare p { margin: 0; max-width: 34rem; line-height: 1.6; }
+.alb h2 { margin: 0; font: 900 clamp(1.5rem, 3.4vw, 2.1rem)/1.1 var(--litera); letter-spacing: 0.01em; }
+.alb h3 { margin: 0 0 0.6rem; font: 900 1.15rem/1.25 var(--litera); }
+.alb h3 small { margin-left: 0.35rem; font: 700 0.85rem/1 var(--font-sans, inherit); color: var(--alb-sters); }
+body[data-lume="verb"] .alb :is(h2, h3) { font-style: italic; }
+body[data-lume="flash"] .alb :is(h2, h3) { font-weight: 400; letter-spacing: 0.04em; }
+body[data-lume="flash"] .alb h3 { font-size: 1.35rem; }
+
+.alb-cap { display: flex; align-items: center; gap: 0.5rem 1.1rem; max-width: 78rem; height: 4rem; margin: 0 auto; padding: 0 1.6rem; }
+.alb-a-cata { margin: 0 auto 0 0; font-weight: 700; color: var(--alb-sters); }
+.alb-x { flex: none; display: grid; place-items: center; width: 2.7rem; height: 2.7rem; padding: 0; border: 2px solid var(--alb-linie); border-radius: 50%; background: var(--alb-hartie); color: var(--alb-text); font: 400 1.7rem/1 var(--font-sans, sans-serif); cursor: pointer; }
+.alb .joc-sunet { border: 2px solid var(--alb-linie); background: var(--alb-hartie); color: var(--alb-text); }
+
+.alb-carte { display: grid; grid-template-columns: auto minmax(17rem, 30rem); justify-content: center; align-items: start; gap: 1.2rem 3.2rem; padding: 0.6rem 1.6rem 3rem; }
+.alb-rama { position: relative; padding: 0.8rem; border-radius: 20px; background: var(--alb-hartie); box-shadow: 0 0 0 2px var(--alb-linie), 0 30px 60px -26px rgb(0 0 0 / 0.75); }
+.alb-plansa { position: relative; width: max(13rem, min(50vw, (100dvh - 7.6rem) / var(--raport))); aspect-ratio: 1 / var(--raport); border-radius: 4px; background: var(--alb-gol); transition: box-shadow 0.8s ease; }
+.alb-plansa.e-gata { box-shadow: 0 0 60px 6px color-mix(in srgb, var(--alb-tare) 60%, transparent); }
+.alb-plansa svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.alb-plat { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Locul încă gol: acoperit, cu numărul piesei, ca într-un album de abțibilduri. */
+.alb-gol { fill: var(--alb-gol); stroke: var(--alb-gol-linie); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.alb-gol:nth-child(3n + 1) { fill: color-mix(in srgb, var(--alb-gol) 94%, #fff); }
+.alb-gol:nth-child(7n) { fill: color-mix(in srgb, var(--alb-gol) 93%, #000); }
+.alb-nr { fill: var(--alb-nr); font-family: var(--litera); font-weight: 900; text-anchor: middle; dominant-baseline: central; }
+body[data-lume="verb"] .alb-rama { box-shadow: 0 0 0 2px var(--alb-tare), 0 0 46px -8px var(--alb-tare), 0 30px 60px -26px #000; border-radius: 26px; }
+body[data-lume="flash"] .alb-rama { box-shadow: 0 0 0 4px var(--alb-linie), 12px 12px 0 3px var(--alb-linie); }
+
+.alb-dreapta { display: grid; gap: 1.2rem; min-width: 0; padding-top: 0.4rem; }
+.alb-cate p { margin: 0 0 0.55rem; font-weight: 700; }
+.alb-cate b { margin-right: 0.12em; font: 900 2.9rem/1 var(--litera); color: var(--alb-tare); font-variant-numeric: tabular-nums; }
+body[data-lume="flash"] .alb-cate b { color: #fff; -webkit-text-stroke: 0.14em var(--alb-linie); paint-order: stroke fill; }
+.alb-pline { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 3px; }
+.alb-pline i { height: 0.7rem; border-radius: 3px; background: var(--alb-gol); box-shadow: inset 0 0 0 1px var(--alb-gol-linie); transition: background 0.25s ease, transform 0.35s cubic-bezier(0.3, 1.9, 0.5, 1); }
+.alb-pline i.da { background: var(--alb-da); box-shadow: none; }
+.alb-spune { margin: 0; min-height: 1.6em; font-weight: 600; line-height: 1.6; }
+.alb-nume { margin: 0 0 0.4rem; font: 900 clamp(1.5rem, 3vw, 2.2rem)/1.15 var(--litera); color: var(--alb-text); text-wrap: balance; }
+body[data-lume="verb"] .alb-nume { font-style: italic; color: #ffe27a; }
+body[data-lume="flash"] .alb-nume { font-weight: 400; letter-spacing: 0.03em; }
+.alb-ascuns { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* numai pentru cititorul de ecran */
+.alb-cuvant { display: inline-block; white-space: nowrap; }
+.alb-cuvant span { display: inline-block; animation: alb-litera 0.55s cubic-bezier(0.3, 1.8, 0.5, 1) calc(var(--i) * 32ms) both; }
+@keyframes alb-litera { from { opacity: 0; transform: translateY(1em) rotate(-20deg) scale(0.4); } }
+.alb-acte { display: flex; flex-wrap: wrap; gap: 0.7rem; min-height: 2.9rem; }
+.alb-btn { padding: 0.6rem 1.25rem; border: 2px solid var(--alb-linie); border-radius: 14px; background: var(--alb-hartie); color: var(--alb-text); font: 800 1rem/1.3 var(--font-sans, inherit); cursor: pointer; transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease; }
+.alb-btn--da { border-color: transparent; background: var(--alb-tare); color: var(--alb-pe-tare); }
+.alb-btn:hover { transform: translateY(-2px); filter: brightness(1.07); }
+.alb-btn:active { transform: translateY(2px); }
+body[data-lume="verb"] .alb-btn { border-radius: 999px; }
+body[data-lume="verb"] .alb-btn--da { color: #2a0636; background: linear-gradient(100deg, #ffe27a, #ff8a5c 55%, #ff6fae); }
+body[data-lume="flash"] .alb-btn { border: 3px solid var(--alb-linie); box-shadow: 4px 4px 0 var(--alb-linie); }
+body[data-lume="flash"] .alb-btn:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--alb-linie); }
+
+.alb-cum, .alb-colectia { padding: 1rem 1.2rem 1.1rem; border-radius: 18px; background: var(--alb-hartie); box-shadow: 0 0 0 1.5px var(--alb-linie); }
+body[data-lume="flash"] .alb :is(.alb-cum, .alb-colectia) { box-shadow: 0 0 0 3px var(--alb-linie), 5px 5px 0 3px var(--alb-linie); }
+.alb :is(.alb-cum, .alb-colectia) > p { margin: 0 0 0.7rem; font-size: 0.92rem; line-height: 1.55; color: var(--alb-sters); }
+.alb-colectia > p { margin: 0.7rem 0 0 !important; }
+.alb-cum ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+.alb-cum li { display: grid; grid-template-columns: 6.2rem repeat(3, 1fr); align-items: center; gap: 0.4rem; font-size: 0.84rem; font-weight: 700; }
+.alb-cum li > a { font: 900 0.95rem/1.2 var(--litera); }
+.alb-cum li > span { display: grid; justify-items: center; gap: 0.1rem; text-align: center; white-space: nowrap; }
+.alb-cum li b { display: inline-flex; gap: 1px; }
+.alb-cum li svg { width: 1.15rem; fill: var(--alb-tare); }
+body[data-lume="flash"] .alb-cum li svg { stroke: var(--alb-linie); stroke-width: 3; paint-order: stroke; overflow: visible; }
+
+.alb-colectia ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); gap: 0.8rem 0.7rem; }
+.alb-tablou { display: grid; gap: 0.35rem; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: 700 0.76rem/1.3 var(--font-sans, inherit); text-align: center; cursor: pointer; transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1); }
+button.alb-tablou:hover { transform: scale(1.06) rotate(-1.5deg); }
+.alb-tablou__poza { display: grid; place-items: center; aspect-ratio: 1 / var(--r, 1.4); overflow: hidden; border-radius: 8px; background: var(--alb-gol); box-shadow: 0 0 0 2.5px var(--alb-linie); }
+.alb-tablou__poza img { width: 100%; height: 100%; object-fit: cover; }
+.alb-tablou__poza img:not([src]) { visibility: hidden; }
+.alb-tablou__poza b { font: 900 1.6rem/1 var(--litera); color: var(--alb-nr); }
+.alb-tablou.e-inchis { cursor: default; }
+.alb-tablou.e-inchis .alb-tablou__poza { box-shadow: none; outline: 2px dashed var(--alb-gol-linie); outline-offset: -2px; }
+.alb-tablou[aria-current] .alb-tablou__poza { box-shadow: 0 0 0 4px var(--alb-tare); }
+.alb-tablou.e-noua .alb-tablou__poza { animation: alb-noua 0.9s cubic-bezier(0.3, 1.8, 0.5, 1) 2.5s both; }
+@keyframes alb-noua { 0% { transform: scale(0.8); opacity: 0.2; } 45% { transform: scale(1.16) rotate(3deg); box-shadow: 0 0 0 4px var(--alb-tare), 0 0 40px 6px var(--alb-tare); opacity: 1; } }
+.alb-zboara { position: fixed; z-index: 6; transform-origin: 0 0; border-radius: 4px; pointer-events: none; box-shadow: 0 20px 50px rgb(0 0 0 / 0.5); }
+
+/* ---------------------------------------------------------
+   Când vin piese noi: totul se acoperă, razele se învârt, iar piesele trec pe deasupra
+   --------------------------------------------------------- */
+.alb-panza { position: absolute; left: 0; top: 0; z-index: 4; width: 100%; height: 100dvh; pointer-events: none; }
+.alb-val { position: absolute; left: 0; top: 0; z-index: 2; width: 100%; height: 100dvh; overflow: hidden; background: var(--alb-val); opacity: 0; visibility: hidden; transition: opacity 0.45s ease, visibility 0.45s; }
+.alb.e-val .alb-in { overflow: hidden; }
+.alb.e-val .alb-val { opacity: 1; visibility: visible; transition-duration: 0.2s; }
+.alb-raze { position: absolute; left: 50%; top: 50%; width: 160vmax; height: 160vmax; margin: -80vmax 0 0 -80vmax; }
+.alb-raze::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: repeating-conic-gradient(var(--alb-raza) 0 6deg, transparent 9deg 21deg, var(--alb-raza) 24deg); -webkit-mask: radial-gradient(closest-side, #000 6%, rgb(0 0 0 / 0.55) 26%, transparent 66%); mask: radial-gradient(closest-side, #000 6%, rgb(0 0 0 / 0.55) 26%, transparent 66%); }
+.alb.e-val .alb-raze::before { animation: alb-roata 40s linear infinite; }
+@keyframes alb-roata { to { transform: rotate(1turn); } }
+.alb-val__spus { position: absolute; left: 0; top: 0; z-index: 5; display: grid; align-content: start; justify-items: center; gap: 0.4rem; width: 100%; height: 100dvh; padding: clamp(1.2rem, 7dvh, 4.5rem) 1rem 0; text-align: center; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0.3s; }
+.alb.e-val .alb-val__spus { opacity: 1; visibility: visible; }
+.alb-val__titlu { margin: 0; font: 900 clamp(2.1rem, 8.4vw, 4.6rem)/1.05 var(--litera); color: var(--alb-tare); text-wrap: balance; }
+.alb-val__sub { margin: 0; font: 700 clamp(1.05rem, 3.2vw, 1.45rem)/1.35 var(--font-sans, inherit); }
+body[data-lume="verb"] .alb-val__titlu { font-style: italic; color: #ffe27a; text-shadow: 0 0 34px rgb(255 138 92 / 0.8), 0 3px 0 #7a1f6b; }
+body[data-lume="flash"] .alb-val__titlu { font-weight: 400; letter-spacing: 0.03em; color: #ffe34d; -webkit-text-stroke: 0.15em var(--alb-linie); paint-order: stroke fill; filter: drop-shadow(5px 5px 0 var(--alb-linie)); }
+body[data-lume="flash"] .alb-val__sub { padding: 0.15rem 1rem; border: 3px solid var(--alb-linie); border-radius: 12px; background: #fff; }
+
+.alb-mare { max-width: min(96vw, 64rem); margin: auto; padding: 0.8rem 0.8rem 0.5rem; border: 0; border-radius: 18px; overflow: visible; color: var(--alb-text); background: #fff; box-shadow: 0 0 0 3px var(--alb-linie), 0 30px 80px rgb(0 0 0 / 0.7); }
+body[data-lume="verb"] .alb-mare { background: #1c0a4f; }
+.alb-mare::backdrop { background: rgb(10 4 30 / 0.84); }
+.alb-mare img { display: block; max-width: 100%; max-height: calc(100dvh - 7.5rem); margin: auto; border-radius: 8px; }
+.alb-mare p { margin: 0.55rem 0 0.2rem; text-align: center; font: 900 1.3rem/1.3 var(--litera); }
+.alb-mare .alb-x { position: absolute; right: -0.7rem; top: -0.9rem; background: var(--alb-tare); color: var(--alb-pe-tare); }
+
+/* Telefon și tabletă, în picioare: planșa întreagă pe primul ecran, restul dedesubt. */
+@media (max-width: 860px) and (min-height: 561px), (max-width: 599px) {
+  .alb-cap { gap: 0.4rem 0.7rem; height: 3.6rem; padding: 0 0.9rem; }
+  .alb h2 { white-space: nowrap; }
+  .alb-a-cata { font-size: 0.88rem; white-space: nowrap; }
+  .alb-a-cata span { display: none; }
+  .alb .joc-sunet { width: 2.4rem; min-height: 2.4rem; padding: 0; justify-content: center; }
+  .alb .joc-sunet span { display: none; }
+  .alb-x { width: 2.4rem; height: 2.4rem; }
+  .alb-carte { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; padding: 0.2rem 1rem 2.4rem; }
+  .alb-rama { justify-self: center; padding: 0.5rem; border-radius: 16px; }
+  .alb-plansa { width: max(11rem, min(100vw - 3.2rem, (100dvh - 12.4rem) / var(--raport))); }
+  .alb-dreapta { padding: 0; gap: 1rem; }
+  .alb-cate { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.9rem; }
+  .alb-cate p { margin: 0; white-space: nowrap; }
+  .alb-cate b { font-size: 2rem; }
+  .alb-pline { grid-template-columns: repeat(calc(var(--n) / 2), 1fr); }
+  .alb-pline i { height: 0.5rem; }
+  .alb-cum li { grid-template-columns: 5.4rem repeat(3, 1fr); font-size: 0.78rem; }
+  .alb-btn { flex: 1 1 auto; }
+}
+/* Telefon culcat și ferestre scunde. */
+@media (max-height: 560px) and (min-width: 600px) {
+  .alb-cap { height: 3rem; }
+  .alb-cap h2 { font-size: 1.2rem; }
+  .alb-x { width: 2.2rem; height: 2.2rem; }
+  .alb-carte { gap: 0.8rem 1.6rem; padding: 0.3rem 1rem 1.4rem; }
+  .alb-rama { padding: 0.35rem; border-radius: 12px; }
+  .alb-plansa { width: max(8rem, min(48vw, (100dvh - 4.6rem) / var(--raport))); }
+  .alb-cate b { font-size: 1.8rem; }
+  .alb-val__spus { padding-top: 0.8rem; }
+  .alb-val__titlu { font-size: 2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alb, .alb *, .alb *::before, .alb-buton { animation: none !important; transition: none !important; }
+}

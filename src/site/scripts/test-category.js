@@ -96,7 +96,8 @@ const joculPentru = (slug) => JOCURI[slug] || initTestGame;
 function jocDinHash() {
   const h = (location.hash || "").replace(/^#/, "");
   const ale = cat.jocuri || [];
-  return ale.length && (h === "jocuri" || ale.some((j) => h === j || h.startsWith(`${j}-`))) ? h : null;
+  const alAlbumului = ["album", "puzzle", "puzzle-imagini"].includes(h); // „puzzle”: legăturile mai vechi
+  return ale.length && (h === "jocuri" || alAlbumului || ale.some((j) => h === j || h.startsWith(`${j}-`))) ? h : null;
 }
 let jocuri = null; // jocuri.js, odată adus
 

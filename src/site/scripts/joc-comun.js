@@ -1,6 +1,6 @@
 // =========================================================
-// Ce au în comun jocurile (FlashGame, VerbGame, Puzzle): câteva unelte mici, efectele de pe
-// ecran, răsplata de după o rundă fără greșeală și fereastra „Semnalează o greșeală”.
+// Ce au în comun jocurile (FlashGame, VerbGame): câteva unelte mici, efectele de pe ecran,
+// albumul cu piese și fereastra „Semnalează o greșeală”.
 // Stilurile: jocuri.css și tests.css.
 // =========================================================
 import { showToast } from "../../shared/scripts/toast.js";
@@ -121,13 +121,14 @@ export function urcaCifra(el, pana, { dela = 0, cat = 900, laPas } = {}) {
   setTimeout(() => { if (acesta()) pune(pana); }, cat + 200);
 }
 
-/** O rundă fără nicio greșeală aduce o piesă de puzzle. Jocul pune cutia goală RASPLATA pe ecranul de
- *  la sfârșit și cheamă asta după ce l-a desenat; `runda` e cea salvată în cont, ori null. Ce se
- *  scrie și ce se vede: puzzle-rasplata.js, adus abia acum. */
+/** ALBUMUL cu piese se deschide din orice joc. Jocul pune cutia goală ALBUM unde vrea butonul, iar pe
+ *  ecranul de la sfârșitul unei runde perfecte și RASPLATA; după ce s-a desenat ecranul, cheamă
+ *  arataAlbumul. `perfecta`: { cate piese aduce, salvata în cont? }, ori null. Restul: album-buton.js. */
+export const ALBUM = `<div class="joc-album" data-album hidden></div>`;
 export const RASPLATA = `<div data-rasplata></div>`;
-export function rasplateste(root, runda) {
-  const loc = root.querySelector("[data-rasplata]");
-  if (loc) import("./puzzle-rasplata.js").then((m) => m.rasplateste(loc, runda)).catch((e) => console.warn("rasplata:", e.message));
+export function arataAlbumul(root, perfecta = null) {
+  const loc = root.querySelector("[data-album]"), rand = root.querySelector("[data-rasplata]");
+  import("./album-buton.js").then((m) => { if (loc) m.puneButonul(loc); if (rand && perfecta) m.dupaRunda(rand, perfecta); }).catch((e) => console.warn("albumul:", e.message));
 }
 
 /** Fereastra „Ce nu e în regulă?”. `trimite(motiv)` întoarce dacă a mers; `gata` se

@@ -202,8 +202,8 @@ function faraRundeHtml() {
 }
 
 function pieseHtml() {
-  const t = puzzle.piese === 1 ? "piesă de puzzle" : "piese de puzzle";
-  return (eu ? `<a href="/teste/clasa-8/#puzzle">${t}</a>` : t) + (puzzle.gata ? `, ${countNoun(puzzle.gata, "puzzle terminat", "puzzle-uri terminate")}` : "");
+  const t = puzzle.piese === 1 ? "piesă în album" : "piese în album";
+  return (eu ? `<a href="/teste/clasa-8/#album">${t}</a>` : t) + (puzzle.gata ? `, ${countNoun(puzzle.gata, "imagine întreagă", "imagini întregi")}` : "");
 }
 
 /* Cifrele sunt ale rundelor care se văd: alegi o temă ori cauți un elev, se schimbă. */
@@ -218,7 +218,7 @@ function cifreHtml(lista) {
     cine === TOTI ? [elevi, elevi === 1 ? "elev" : "elevi"] : null,
     [medie, "media, din 100"],
     cine === TOTI ? null : [n ? Math.max(...lista.map((r) => (puncte ? r.puncte : r.punctaj))) : "—", puncte ? "recordul, în puncte" : "recordul, din 100"],
-    // Pe ale lui, elevul ajunge de aici la masa puzzle-ului.
+    // Pe ale lui, elevul ajunge de aici la albumul cu piese.
     puzzle?.piese ? [puzzle.piese, pieseHtml()] : null,
   ].filter(Boolean);
   return `<ul class="pj-cifre">${cifre.map(([c, ce]) => `<li><b>${c}</b><span>${ce}</span></li>`).join("")}</ul>`;

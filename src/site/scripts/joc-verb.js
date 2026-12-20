@@ -29,12 +29,13 @@ import {
   inmultitor, puncteVerb, bonusulVietii,
 } from "../../shared/scripts/verb-coduri.js";
 import { jocurileMele } from "../../shared/scripts/jocuri-repo.js";
+import { piesePeRunda } from "../../shared/scripts/puzzle-repo.js";
 import { iaLocal, punLocal, isLoggedIn, isAdmin } from "../../shared/scripts/session.js";
 import { intoarceAiciDupaConectare } from "../../shared/scripts/auth.js";
 import { showToast } from "../../shared/scripts/toast.js";
 import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { countNoun } from "../../shared/scripts/format.js";
-import { esc, calm, inRunda, aduSus, scrieAltundeva, plusPuncte, confetti, urcaCifra, cereSemnalarea, rasplateste, RASPLATA } from "./joc-comun.js";
+import { esc, calm, inRunda, aduSus, scrieAltundeva, plusPuncte, confetti, urcaCifra, cereSemnalarea, arataAlbumul, ALBUM, RASPLATA } from "./joc-comun.js";
 import { faOrizontul, lumeaTimpului } from "./joc-orizont.js";
 import { efect, muzica, butoaneSunet, pregatesteSunetul, sunetPornit } from "./joc-sunet.js";
 
@@ -276,6 +277,7 @@ function deseneaza() {
     cer = faOrizontul(root.querySelector(".vrb-cap .vrb-cer"), { liniste: calm(), orizont: (h) => h * 0.74, soare: 0.42 });
     arataProba();
     subPornire();
+    arataAlbumul(root);
     // „Schimbă” duce la configurator, deci e de folos numai cât timp el nu se vede.
     const schimba = root.querySelector('[data-vrb="schimba"]');
     new IntersectionObserver(([x]) => { schimba.hidden = x.isIntersecting; }, { rootMargin: "0px 0px -35% 0px" })
@@ -297,7 +299,7 @@ function deseneaza() {
     muzica(null);
     efect(J.vieti ? "capat" : "pierdut");
     if (J.vieti === VIETI || J.recordNou) confetti(root.querySelector(".vrb-total"), { cate: 64, culori: AUR });
-    rasplateste(root, J.final ? J.id : null);
+    arataAlbumul(root, { cate: piesePeRunda.verb(J.nivel), salvata: !!J.final });
   }
 }
 
@@ -311,6 +313,7 @@ function startHtml() {
       <canvas class="vrb-cer" aria-hidden="true"></canvas>
       <h1 class="vrb-titlu">Verb<span>Game</span></h1>
       <p class="vrb-sub">O călătorie prin timpurile verbului: ${VERBE_PE_RUNDA} de verbe, ${VIETI} vieți.</p>
+      ${ALBUM}
     </header>
     <div class="vrb-sus">
       <section class="vrb-cum" aria-labelledby="vrb-cum">
@@ -321,7 +324,7 @@ function startHtml() {
           <li><b>Ai grijă de vieți.</b> <span class="vrb-inimi" role="img" aria-label="Două vieți din trei">${inimi(2)}</span> O greșeală îți ia una. La zero, runda se încheie.</li>
           <li><b>Ține-o tot așa.</b> La ${TREPTE[2][0]} răspunsuri bune la rând punctele se dublează, la ${TREPTE[1][0]} se triplează, la ${TREPTE[0][0]} se fac de patru ori mai multe.</li>
           <li class="vrb-cum__aur"><b>Verbul de aur</b> vine la fiecare al cincilea: alegi forma, nu numele. Aduce puncte duble și o viață înapoi.</li>
-          <li class="vrb-cum__piesa"><b>Nicio greșeală?</b> Primești o piesă de <a href="#puzzle">puzzle</a>.</li>
+          <li class="vrb-cum__piesa"><b>Nicio greșeală?</b> Primești piese pentru album: una la Ușor, două la Mediu, trei la Greu.</li>
         </ol>
       </section>
       <section class="vrb-proba" aria-labelledby="vrb-proba">
@@ -373,7 +376,8 @@ function subPornire() {
   spune("record", isAdmin() ? "Rundele tale, de profesor, nu se salvează. Ale elevilor, da."
     : cuCont() ? (alContului === undefined ? "" : spus || "Punctele fiecărei runde rămân în contul tău.")
     : `${spus} Fără cont, punctele nu se salvează. ${CONT}`);
-  spune("rezumat", `<b>${VERBE_PE_RUNDA} de verbe</b> ${tema.la}, cu câte ${NIVELURI[J.nivel].variante} variante, ${c.s ? `${c.nume} la fiecare` : "fără cronometru"}.`);
+  const piese = piesePeRunda.verb(J.nivel);
+  spune("rezumat", `<b>${VERBE_PE_RUNDA} de verbe</b> ${tema.la}, cu câte ${NIVELURI[J.nivel].variante} variante, ${c.s ? `${c.nume} la fiecare` : "fără cronometru"}.<span class="vrb-rezumat__piese"> Fără greșeală: ${["o piesă", "două piese", "trei piese"][piese - 1]} pentru album.</span>`);
 }
 
 /* Proba: un verb din tema aleasă, cu variantele nivelului ales. Nu cere serverului nimic
@@ -698,7 +702,7 @@ function gataHtml() {
           <button type="button" class="tgame-btn" data-vrb="acasa">Schimbă runda</button>
         </div>
         ${salvareHtml()}
-        ${bune.length === J.runda.length ? RASPLATA : ""}
+        ${bune.length === J.runda.length ? RASPLATA : ""}${ALBUM}
       </div>
     </header>
     ${hartaHtml()}
