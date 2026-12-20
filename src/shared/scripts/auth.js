@@ -19,6 +19,30 @@ export async function signInWithGoogle(redirectTo = window.location.href.split("
   return data;
 }
 
+/* UNDE SE ÎNTOARCE DUPĂ CONECTARE. Pagina care l-a trimis la „Intră în cont” își lasă
+   adresa aici, iar pagina de conectare îl duce înapoi la ea, nu la forum. Stă numai
+   în fila aceasta (sessionStorage) și nu mai contează după un sfert de oră. */
+const CHEIE_INTOARCERE = "atelier:inapoi";
+
+export function intoarceAiciDupaConectare() {
+  try {
+    sessionStorage.setItem(CHEIE_INTOARCERE,
+      JSON.stringify({ unde: location.pathname + location.search + location.hash, la: Date.now() }));
+  } catch { /* fără memorie în browser: ajunge la forum, ca oricine */ }
+}
+
+/** Adresa lăsată, ori null. Numai o pagină de pe site (începe cu un singur „/”). */
+export function loculDeIntoarcere() {
+  try {
+    const x = JSON.parse(sessionStorage.getItem(CHEIE_INTOARCERE) || "null");
+    return x && Date.now() - x.la < 15 * 60000 && /^\/(?![\/\\])/.test(x.unde) ? x.unde : null;
+  } catch { return null; }
+}
+
+export function uitaLoculDeIntoarcere() {
+  try { sessionStorage.removeItem(CHEIE_INTOARCERE); } catch { /* n-are ce uita */ }
+}
+
 /** Sign the current user out. */
 export async function signOut() {
   const { error } = await supabase.auth.signOut();

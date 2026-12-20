@@ -1,0 +1,58 @@
+/* =========================================================
+   Punctajele la jocuri (punctaje-jocuri.js): la elev, pe profilul lui și în panoul
+   profesorului. Tabelul, butoanele de filtrare și rândul de jos poartă hainele
+   tabelului de la Conturi (.ct-*, .cx-fchip, din community.css); aici e doar ce e
+   al lor: cele trei cifre de sus și fereastra cu întrebările unei runde.
+   ========================================================= */
+.pj-gol { margin: 0; padding: 0.8rem 0; text-align: center; color: var(--color-text-muted); }
+
+.pj-cifre {
+  list-style: none; margin: 0 0 1rem; padding: 0;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem;
+}
+.pj-cifre li { padding: 0.8rem 0.5rem; border-radius: 14px; background: var(--color-surface); text-align: center; }
+.pj-cifre b { display: block; font-size: 1.8rem; line-height: 1.2; color: var(--color-primary); font-variant-numeric: tabular-nums; }
+.pj-cifre span { font-size: 0.82rem; color: var(--color-text-muted); }
+
+.pj-tab { font-variant-numeric: tabular-nums; }
+.pj-tab tbody th.pj-c-cand { text-align: center; }
+.pj-c-cand, .pj-c-durata, .pj-c-corecte { white-space: nowrap; }
+.pj-c-punctaj b { font-size: 1.1rem; }
+/* Lista de coloane stă jos, lângă „Pe pagină”: se deschide în sus. */
+.pj-coloane .ct-coloane__lista { top: auto; bottom: calc(100% + 0.35rem); min-width: 11rem; }
+
+/* O rundă, recitită. */
+.pj-dlg {
+  width: min(42rem, calc(100% - 1.5rem)); max-height: min(46rem, calc(100dvh - 2rem)); margin: auto; padding: 0;
+  border: 1px solid var(--color-border); border-radius: 18px; background: var(--color-bg); color: var(--color-text); box-shadow: var(--shadow-md);
+}
+.pj-dlg[open] { display: flex; flex-direction: column; }
+.pj-dlg::backdrop { background: rgb(10 30 24 / 0.45); }
+.pj-dlg__cap { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.1rem 1.3rem 0.9rem; border-bottom: 1px solid var(--color-border); }
+.pj-dlg__cap h2 { margin: 0; font-size: 1.2rem; }
+.pj-dlg__cap p { margin: 0.2rem 0 0; font-size: 0.86rem; color: var(--color-text-muted); }
+.pj-dlg__x { flex: none; width: 2rem; height: 2rem; border: 0; border-radius: 8px; background: none; color: var(--color-text-muted); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.pj-dlg__x:hover { background: var(--color-surface); color: var(--color-text); }
+.pj-dlg__corp { overflow-y: auto; overscroll-behavior: contain; padding: 1rem 1.3rem 1.3rem; outline-offset: -2px; }
+.pj-dlg h3 { margin: 0 0 0.6rem; font-size: 0.95rem; }
+.pj-dlg summary { cursor: pointer; margin-top: 0.4rem; }
+.pj-dlg summary h3 { display: inline-block; }
+.pj-dlg ul { list-style: none; margin: 0 0 0.9rem; padding: 0; display: grid; gap: 0.6rem; }
+.pj-q { padding: 0.75rem 1rem; border-radius: 12px; background: var(--color-surface); border-left: 4px solid var(--color-danger); }
+.pj-q.ok { border-left-color: var(--color-success); }
+.pj-q p { margin: 0 0 0.25rem; line-height: 1.6; }
+.pj-q p:last-child { margin-bottom: 0; }
+.pj-q__e { font-weight: 700; }
+.pj-q__e u { text-underline-offset: 3px; text-decoration-thickness: 2px; }
+.pj-cuvant { color: var(--color-success); border-bottom: 2px solid currentColor; }
+.pj-q__ales { color: var(--color-danger); }
+.pj-q__de-ce { font-size: 0.92rem; color: var(--color-text-muted); }
+
+/* Pe telefon rămân data, tema și punctajul; restul se vede la „Vezi”. */
+@media (max-width: 720px) {
+  .pj-c-ceas, .pj-c-durata, .pj-c-corecte { display: none; }
+  .pj-tab :is(th, td) { padding-inline: 0.25rem; }
+  .pj-c-cand { white-space: normal; }
+  .pj-cifre b { font-size: 1.4rem; }
+  .pj-cifre span { font-size: 0.74rem; }
+}

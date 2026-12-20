@@ -9,7 +9,13 @@
 // și cheia lui în `jocuri` la categoria din test-categories.js. Fiecare joc stă în
 // fișierul lui și se aduce abia când intri în el: paginile fără jocuri nu încarcă
 // nimic în plus.
+//
+// PUNCTAJELE rămân în contul elevului (jocuri_runde, 0143) și se văd în Comunitate:
+// elevul la „Jocuri”, profesorul la Useri → Jocuri și pe profilul fiecăruia.
 // =========================================================
+import { isLoggedIn } from "../../shared/scripts/session.js";
+import { intoarceAiciDupaConectare } from "../../shared/scripts/auth.js";
+import { countNoun } from "../../shared/scripts/format.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -20,7 +26,7 @@ const JOCURI = {
     spune: "10 întrebări rapide din gramatică și din textul literar: narativ, liric, dramatic.",
     feluri: ["Grilă", "Completare", "Eliminarea intrusului"],
     aduce: () => import("./joc-flash.js").then((m) => ({
-      intra: m.initJocFlash, pleaca: m.plecDinFlash, record: m.recordulFlash })),
+      intra: m.initJocFlash, pleaca: m.plecDinFlash, bilant: m.bilantFlash })),
     profesor: { hash: "flashgame-intrebari", nume: "Întrebările jocului" },
   },
 };
@@ -86,25 +92,29 @@ function pleacaDinJoc() {
 }
 
 async function ecranulCuJocuri(root, cat, profesor, acesta) {
+  const salvare = profesor ? "Punctajele elevilor rămân în conturile lor."
+    : isLoggedIn() ? `Punctajul fiecărei runde rămâne în <a href="/comunitate/#jocuri">contul tău</a>.`
+    : `Merge și fără cont, dar atunci punctajele nu se salvează. <a href="/comunitate/login/" data-cont>Intră în cont</a>`;
   root.className = "jcr-wrap";
   const chei = (cat.jocuri || []).filter((k) => JOCURI[k]);
   root.innerHTML = `<div class="jcr">
       <header class="jcr__cap">
         <h1 class="jcr__titlu">Jocuri</h1>
-        <p class="jcr__sub">Alege un joc. Nu-ți trebuie cont.</p>
+        <p class="jcr__sub">Alege un joc. ${salvare}</p>
       </header>
       <ul class="jcr__lista">
         ${chei.map((k) => cartonas(k, JOCURI[k], profesor)).join("")}
         <li class="jcr__card jcr__card--urmeaza"><span aria-hidden="true">🎲</span><p>Urmează și alte jocuri.</p></li>
       </ul>
-      ${profesor ? `<p class="jcr__prof">Numai pentru tine: <a href="#joc">grila de itemi a categoriei</a></p>` : ""}
+      ${profesor ? `<p class="jcr__prof">Numai pentru tine: <a href="/comunitate/#admin/jocuri">punctajele elevilor</a> · <a href="#joc">grila de itemi a categoriei</a></p>` : ""}
     </div>`;
-  // Recordul se citește din browser, dar îl știe fișierul jocului: vine imediat după.
+  root.querySelector("[data-cont]")?.addEventListener("click", intoarceAiciDupaConectare);
+  // Recordul îl știe fișierul jocului (din cont ori din browser): vine imediat după.
   for (const k of chei) {
-    const { record } = await JOCURI[k].aduce();
-    const r = record?.();
+    const { bilant } = await JOCURI[k].aduce();
+    const b = await bilant?.();
     const loc = acesta === bilet && root.querySelector(`[data-record="${k}"]`);
-    if (loc && r != null) loc.innerHTML = `Recordul tău: <b>${r}</b> din 100`;
+    if (loc && b) loc.innerHTML = `Recordul tău: <b>${b.record}</b> din 100${b.runde ? ` · ${countNoun(b.runde, "rundă", "runde")}` : ""}`;
   }
 }
 

@@ -5,29 +5,53 @@
 // la server abia după ce a ales, pentru întrebarea aceea și atât. De aceea aici
 // nu există nicio funcție care să aducă răspunsurile pentru toată lumea: tabelul
 // întreg îl poate citi doar profesorul (îl oprește baza, nu pagina).
+//
+// CU CONT DE ELEV, runda se salvează (0143): serverul o ține minte de la pornire,
+// scrie fiecare răspuns și îi pune singur punctajul după ultima întrebare. Dacă
+// salvarea nu merge, se joacă totuși, pe drumul celor fără cont.
 // =========================================================
 import { supabase } from "./supabase-client.js";
+import { isLoggedIn, isAdmin } from "./session.js";
 
-/** Zece întrebări, fără răspunsuri. `domeniu`: null = toate; `vazute`: id-urile
- *  jucate de curând, de la cea mai veche la cea mai nouă. null = n-a mers. */
-export async function aduRunda(domeniu = null, vazute = []) {
+const caIntrebari = (lista) => (Array.isArray(lista) ? lista : []).map((r) => ({
+  id: r.id, nr: r.nr, tip: r.tip, domeniu: r.domeniu, tema: r.tema || "",
+  enunt: r.enunt || "", variante: Array.isArray(r.variante) ? r.variante : null,
+}));
+
+/** O rundă nouă: { id, intrebari }. Zece întrebări, fără răspunsuri; `id` e runda
+ *  din cont, ori null când nu se salvează. `domeniu`: null = toate; `vazute`:
+ *  id-urile jucate de curând, de la cea mai veche la cea mai nouă; `ceas`: secunde
+ *  de întrebare. null = n-a mers. */
+export async function aduRunda(domeniu = null, vazute = [], ceas = 0) {
+  if (isLoggedIn() && !isAdmin()) {
+    const { data, error } = await supabase.rpc("flash_incepe", { p_tema: domeniu, p_vazute: vazute, p_ceas: ceas });
+    if (!error && data) return { id: data.runda || null, intrebari: caIntrebari(data.intrebari) };
+    console.warn("aduRunda (cu salvare):", error?.message);
+  }
   const { data, error } = await supabase.rpc("flash_runda", { p_domeniu: domeniu, p_vazute: vazute });
   if (error) { console.warn("aduRunda:", error.message); return null; }
-  return (Array.isArray(data) ? data : []).map((r) => ({
-    id: r.id, nr: r.nr, tip: r.tip, domeniu: r.domeniu, tema: r.tema || "",
-    enunt: r.enunt || "", variante: Array.isArray(r.variante) ? r.variante : null,
-  }));
+  return { id: null, intrebari: caIntrebari(data) };
 }
 
 /** Serverul hotărăște și abia acum spune răspunsul. `raspuns`: numărul variantei
- *  (0–3) ori cuvântul scris; gol = timpul a trecut. null = n-a mers. */
-export async function verificaRaspuns(id, raspuns) {
-  const { data, error } = await supabase.rpc("flash_raspuns", { p_id: id, p_raspuns: String(raspuns ?? "") });
+ *  (0–3) ori cuvântul scris; gol = timpul a trecut. `runda`: cea din cont, dacă se
+ *  salvează. null = n-a mers.
+ *  `trimis` e răspunsul scris în cont: altul decât `raspuns` numai când primul a
+ *  ajuns, dar verdictul lui s-a pierdut pe drum. `final` vine după ultima întrebare:
+ *  { punctaj, corecte, record }, cu recordul de dinainte. */
+export async function verificaRaspuns(id, raspuns, runda = null) {
+  const p = { p_id: id, p_raspuns: String(raspuns ?? "") };
+  let { data, error } = runda
+    ? await supabase.rpc("flash_raspunde", { ...p, p_runda: runda })
+    : await supabase.rpc("flash_raspuns", p);
+  // A ieșit din cont între timp (din altă filă): runda merge mai departe, nesalvată.
+  if (runda && error?.code === "42501") ({ data, error } = await supabase.rpc("flash_raspuns", p));
   if (error) { console.warn("verificaRaspuns:", error.message); return null; }
   if (!data || data.error) return null;
   return {
     bun: !!data.bun, varianta: data.varianta ?? null,
     raspuns: data.raspuns || "", explicatie: data.explicatie || "",
+    salvat: !!data.salvat, trimis: data.salvat ? data.r ?? "" : p.p_raspuns, final: data.final || null,
   };
 }
 

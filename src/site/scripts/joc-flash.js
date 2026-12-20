@@ -10,13 +10,17 @@
 // CINE CORECTEAZĂ: serverul (flash_raspuns). Întrebările vin fără răspunsuri, deci
 // în pagină nu e nimic de găsit înainte de a răspunde.
 //
-// CE SE ȚINE MINTE, în browser, pe contul fiecăruia: recordul (pe fiecare temă) și
-// ultimele întrebări jucate, ca runda următoare să vină cu altele.
+// CE SE ȚINE MINTE. Cu cont de elev, fiecare rundă terminată rămâne în cont, cu
+// punctajul scris de server (jocuri_runde, 0143): de acolo vin și recordurile, pe
+// orice dispozitiv. Elevul le vede la Comunitate → Jocuri, profesorul pe ale tuturor.
+// Fără cont, recordul și ultimele întrebări jucate stau numai în browser.
 //
 // Stilurile: joc-flash.css. Ecranul cu toate jocurile: jocuri.js.
 // =========================================================
 import { aduRunda, verificaRaspuns, semnaleazaIntrebarea } from "../../shared/scripts/flash-repo.js";
-import { iaLocal, punLocal } from "../../shared/scripts/session.js";
+import { jocurileMele, TEME_FLASH } from "../../shared/scripts/jocuri-repo.js";
+import { iaLocal, punLocal, isLoggedIn, isAdmin } from "../../shared/scripts/session.js";
+import { intoarceAiciDupaConectare } from "../../shared/scripts/auth.js";
 import { showToast } from "../../shared/scripts/toast.js";
 import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { plural } from "../../shared/scripts/format.js";
@@ -31,19 +35,10 @@ const CHEIE_ALEGERI = "flash:alegeri"; // { domeniu, ceas }
 const CHEIE_VAZUTE = "flash:vazute";   // id-uri, de la cea mai veche la cea mai nouă
 const CATE_VAZUTE = 500;               // peste atâtea, cele mai vechi pot reveni
 
-/** Din ce se alcătuiește runda. `null` = din toate. */
-export const DOMENII = [
-  { key: null, nume: "Toate" },
-  { key: "gramatica", nume: "Gramatică" },
-  { key: "literatura", nume: "Textul literar" },
-  { key: "narativ", nume: "Narativ" },
-  { key: "liric", nume: "Liric" },
-  { key: "dramatic", nume: "Dramatic" },
-];
 const NUME_DOMENIU = { gramatica: "Gramatică", narativ: "Textul narativ", liric: "Textul liric", dramatic: "Textul dramatic" };
 
 /** Cele trei feluri de întrebări. */
-export const FELURI = {
+const FELURI = {
   grila: { nume: "Grilă", semn: "🎯", indemn: "Alege varianta corectă." },
   completare: { nume: "Completare", semn: "✏️", indemn: "Scrie cuvântul care lipsește." },
   intrus: { nume: "Intrusul", semn: "✂️", indemn: "Trei variante se potrivesc, una nu. Apasă pe cea pe care o elimini." },
@@ -65,6 +60,8 @@ const J = {
   domeniu: null,
   ceas: 0,
   runda: [],           // întrebările, fiecare cu `ordine` (variantele amestecate) și `raspuns`
+  id: null,            // runda din cont; null = nu se salvează
+  final: null,         // ce a scris serverul la sfârșit: { punctaj, corecte, record de dinainte }
   loc: 0,
   seVerifica: false,
   bilet: 0,            // a câta rundă cerută: un răspuns întârziat al alteia nu se mai ia în seamă
@@ -82,10 +79,11 @@ export function initJocFlash(mountEl) {
   // Pagina se redesenează și când se află cine e conectat: runda începută rămâne.
   if (J.ecran === "joc" && root.querySelector(".fls-joc")) return;
   const tinute = iaLocal(CHEIE_ALEGERI, {}) || {};
-  J.domeniu = DOMENII.some((d) => d.key === tinute.domeniu) ? tinute.domeniu : null;
+  J.domeniu = TEME_FLASH.some((d) => d.key === tinute.domeniu) ? tinute.domeniu : null;
   J.ceas = CEASURI.some((c) => c.s === tinute.ceas) ? tinute.ceas : 0;
   J.ecran = "start";
   deseneaza();
+  aduRecordurile();
 }
 
 export function plecDinFlash() {
@@ -95,16 +93,35 @@ export function plecDinFlash() {
   J.runda = [];
 }
 
-/** Cel mai bun punctaj, pe orice temă; null dacă n-a jucat încă. */
-export function recordulFlash() {
-  const r = Object.values(iaLocal(CHEIE_RECORD, {}) || {}).filter((n) => Number.isFinite(n));
-  return r.length ? Math.max(...r) : null;
+// ---------- recordurile ----------
+
+const cuCont = () => isLoggedIn() && !isAdmin(); // numai elevilor li se salvează rundele
+
+/* Recordurile contului, pe teme. undefined = încă se aduc; null = fără cont ori nu
+   s-au putut aduce, și atunci rămân cele din browser. */
+let alContului;
+const dinBrowser = () => iaLocal(CHEIE_RECORD, {}) || {};
+const cheiaRecordului = () => J.domeniu || "toate";
+const recordulTemei = () => (alContului || dinBrowser())[cheiaRecordului()] ?? null;
+
+async function aduRecordurile() {
+  const mele = cuCont() ? await jocurileMele() : null;
+  alContului = mele && (mele.flashgame?.recorduri || {});
+  const loc = J.ecran === "start" && root.querySelector(".fls-record");
+  if (loc) loc.innerHTML = subPornireHtml();
+}
+
+/** Pentru cartonașul din „Jocuri”: { record, runde }, ori null dacă n-a jucat încă.
+ *  `runde` se știe numai din cont. */
+export async function bilantFlash() {
+  const mele = cuCont() ? await jocurileMele() : null;
+  if (mele) return mele.flashgame || null;
+  const r = Object.values(dinBrowser()).filter((n) => Number.isFinite(n));
+  return r.length ? { record: Math.max(...r), runde: null } : null;
 }
 
 // ---------- socoteli ----------
 
-const cheiaRecordului = () => J.domeniu || "toate";
-const recordulTemei = () => (iaLocal(CHEIE_RECORD, {}) || {})[cheiaRecordului()] ?? null;
 const bune = (lista = J.runda) => lista.filter((q) => q.raspuns?.bun).length;
 /* Zece puncte de întrebare. Dacă din tema aleasă au rămas sub zece întrebări
    active, runda e mai scurtă, dar punctajul se dă tot din 100. */
@@ -135,10 +152,12 @@ async function pornesteRunda() {
   opresteCeasul();
   J.ecran = "incarc";
   deseneaza();
-  const intrebari = await aduRunda(J.domeniu, iaLocal(CHEIE_VAZUTE, []) || []);
+  const noua = await aduRunda(J.domeniu, iaLocal(CHEIE_VAZUTE, []) || [], J.ceas);
   if (bilet !== J.bilet) return;
-  if (!intrebari?.length) { J.ecran = "eroare"; return deseneaza(); }
-  J.runda = intrebari.map((q) => ({ ...q, ordine: q.variante ? amesteca([0, 1, 2, 3]) : null, raspuns: null }));
+  if (!noua?.intrebari.length) { J.ecran = "eroare"; return deseneaza(); }
+  J.runda = noua.intrebari.map((q) => ({ ...q, ordine: q.variante ? amesteca([0, 1, 2, 3]) : null, raspuns: null }));
+  J.id = noua.id;
+  J.final = null;
   J.loc = 0;
   J.seVerifica = false;
   J.recordNou = false;
@@ -156,7 +175,8 @@ async function raspunde({ i = null, scris = "", expirat = false }) {
   card?.classList.add("is-verific");
   card?.querySelector(`[data-i="${i}"]`)?.classList.add("opt-picked");
   const bilet = J.bilet;
-  const v = await verificaRaspuns(q.id, expirat ? "" : q.tip === "completare" ? scris : i);
+  const trimis = expirat ? "" : q.tip === "completare" ? scris.trim() : String(i);
+  const v = await verificaRaspuns(q.id, trimis, J.id);
   if (bilet !== J.bilet) return;
   J.seVerifica = false;
   if (!v) {
@@ -166,7 +186,14 @@ async function raspunde({ i = null, scris = "", expirat = false }) {
     if (J.ramas > 0) pornesteCeasul(J.ramas);
     return;
   }
+  /* Contează răspunsul scris în cont. E altul decât cel de acum numai dacă netul a
+     înghițit verdictul celui dintâi, iar elevul a încercat apoi altceva. */
+  if (v.trimis !== trimis) {
+    expirat = v.trimis === "";
+    if (q.tip === "completare") scris = v.trimis; else i = expirat ? null : Number(v.trimis);
+  }
   q.raspuns = { ...v, i, scris: scris.trim(), expirat };
+  if (v.final) J.final = v.final;
   tineMinteVazuta(q.id);
   arataVerdictul(q);
 }
@@ -178,11 +205,12 @@ function maiDeparte() {
     J.loc += 1;
     return deseneaza();
   }
-  const r = iaLocal(CHEIE_RECORD, {}) || {};
-  const inainte = r[cheiaRecordului()];
-  const acum = punctaj();
-  J.recordNou = Number.isFinite(inainte) && acum > inainte;
-  if (!Number.isFinite(inainte) || acum > inainte) punLocal(CHEIE_RECORD, { ...r, [cheiaRecordului()]: acum });
+  const acum = punctaj(), cheie = cheiaRecordului();
+  const inainte = J.final ? J.final.record : recordulTemei();
+  // O rundă de elev care nu s-a putut salva nu se laudă cu record: în cont n-ar fi.
+  J.recordNou = inainte != null && acum > inainte && (!!J.final || !cuCont());
+  if (J.final) alContului = { ...alContului, [cheie]: Math.max(acum, inainte ?? 0) };
+  punLocal(CHEIE_RECORD, { ...dinBrowser(), [cheie]: Math.max(acum, dinBrowser()[cheie] ?? 0) });
   J.ecran = "gata";
   deseneaza();
 }
@@ -234,8 +262,19 @@ function deseneaza() {
   }
 }
 
-function startHtml() {
+const CONT = `<a href="/comunitate/login/" data-fls="cont">Intră în cont</a>`;
+
+/* Rândul de sub „Începe runda”: recordul la tema aleasă și dacă punctajul se salvează. */
+function subPornireHtml() {
+  if (isAdmin()) return "Rundele tale, de profesor, nu se salvează. Ale elevilor, da.";
+  if (cuCont() && alContului === undefined) return "";
   const rec = recordulTemei();
+  const spus = rec == null ? "" : `Recordul tău aici: <b>${rec}</b> din 100.`;
+  return cuCont() ? spus || "Punctajul fiecărei runde rămâne în contul tău."
+    : `${spus} Fără cont, punctajul nu se salvează. ${CONT}`;
+}
+
+function startHtml() {
   const pastile = (lista, ce, ales, val) => lista.map((x) => `
     <button type="button" class="tgame-chip${val(x) === ales ? " on" : ""}" aria-pressed="${val(x) === ales}"
       data-fls="${ce}" data-v="${val(x) ?? ""}">${esc(x.nume)}</button>`).join("");
@@ -253,7 +292,7 @@ function startHtml() {
     </ul>
     <section class="fls-alegere" aria-labelledby="fls-tema">
       <h2 class="tgame-cfg-lab" id="fls-tema">Din ce joci</h2>
-      <div class="tgame-chips">${pastile(DOMENII, "domeniu", J.domeniu, (d) => d.key)}</div>
+      <div class="tgame-chips">${pastile(TEME_FLASH, "domeniu", J.domeniu, (d) => d.key)}</div>
     </section>
     <section class="fls-alegere" aria-labelledby="fls-ceasul">
       <h2 class="tgame-cfg-lab" id="fls-ceasul">Cronometru la fiecare întrebare</h2>
@@ -261,7 +300,7 @@ function startHtml() {
     </section>
     <div class="fls-pornire">
       <button type="button" class="tgame-btn tgame-btn--primary tgame-btn--lg" data-fls="porneste">Începe runda</button>
-      <p class="fls-record">${rec == null ? "" : `Recordul tău aici: <b>${rec}</b> din 100`}</p>
+      <p class="fls-record">${subPornireHtml()}</p>
     </div>
   </div>`;
 }
@@ -275,7 +314,7 @@ function eroareHtml() {
 
 /* Sus: ieșirea, punctajul și zece liniuțe, câte una de întrebare. */
 function baraHtml() {
-  const tema = DOMENII.find((d) => d.key === J.domeniu);
+  const tema = TEME_FLASH.find((d) => d.key === J.domeniu);
   const raspunse = J.runda.filter((q) => q.raspuns).length;
   return `<div class="fls-bara">
       <div class="fls-bara__sus">
@@ -428,6 +467,14 @@ function recapitulareHtml(q) {
     </li>`;
 }
 
+/* Unde a rămas punctajul. */
+function salvareHtml() {
+  if (J.final) return `<p class="fls-salvat is-da">✓ Punctajul e salvat în contul tău. <a href="/comunitate/#jocuri">Vezi toate rundele</a></p>`;
+  if (isAdmin()) return `<p class="fls-salvat">Rundele tale, de profesor, nu se salvează. <a href="/comunitate/#admin/jocuri">Punctajele elevilor</a></p>`;
+  if (cuCont()) return `<p class="fls-salvat">Runda aceasta nu s-a putut salva în cont.</p>`;
+  return `<p class="fls-salvat">Fără cont, punctajul nu se salvează. ${CONT} pentru rundele următoare.</p>`;
+}
+
 function gataHtml() {
   const p = punctaj();
   const gresite = J.runda.filter((q) => !q.raspuns.bun);
@@ -446,6 +493,7 @@ function gataHtml() {
           <button type="button" class="tgame-btn tgame-btn--primary" data-fls="porneste">Încă o rundă</button>
           <button type="button" class="tgame-btn" data-fls="acasa">Schimbă tema</button>
         </div>
+        ${salvareHtml()}
       </div>
     </header>
     <div class="fls-socoteli">
@@ -567,6 +615,7 @@ function peApasare(e) {
     case "alege": return void raspunde({ i: Number(b.dataset.i) });
     case "urmatoarea": return maiDeparte();
     case "semnaleaza": return intreabaCeNuEBine(b.dataset.id);
+    case "cont": return intoarceAiciDupaConectare(); // legătura își vede de drum
     case "litera": return puneLitera(v);
     case "iesire":
       if (!J.runda.some((q) => q.raspuns)) return; // nimic de pierdut: merge legătura

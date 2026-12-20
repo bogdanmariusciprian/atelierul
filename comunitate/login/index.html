@@ -32,13 +32,18 @@
   <script type="module">
     import { renderChrome } from "../../src/shared/components/site-chrome.js";
     import { supabase } from "../../src/shared/scripts/supabase-client.js";
-    import { signInWithGoogle } from "../../src/shared/scripts/auth.js";
+    import { signInWithGoogle, loculDeIntoarcere, uitaLoculDeIntoarcere } from "../../src/shared/scripts/auth.js";
     import { mountGoogleSignIn } from "../../src/shared/scripts/google-onetap.js";
     renderChrome("../../");
 
-    // Already signed in? Straight to the community hub. Also fires right
-    // after a successful One Tap / Google sign-in, so login feels seamless.
-    const goToHub = () => window.location.replace("../#forum");
+    // Already signed in? Straight to the community hub (or back to the page that
+    // sent them here, e.g. a game). Also fires right after a successful One Tap /
+    // Google sign-in, so login feels seamless.
+    const tinta = loculDeIntoarcere() || "../#forum";
+    const goToHub = () => {
+      uitaLoculDeIntoarcere();
+      window.location.replace(tinta);
+    };
     supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) goToHub();
     });

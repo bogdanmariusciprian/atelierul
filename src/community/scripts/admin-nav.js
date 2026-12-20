@@ -45,6 +45,8 @@ export const PARTI_LECTIE = [
 export const INTRARI = [
   { id: "overview", grup: "useri", slug: "statistici", nume: "Statistici", icon: "📊" },
   { id: "users", grup: "useri", slug: "utilizatori", nume: "Conturi", icon: "👥" },
+  /* Punctajele elevilor la jocuri, rundă cu rundă (0143). */
+  { id: "games", grup: "useri", slug: "jocuri", nume: "Jocuri", icon: "🎮" },
   { id: "moderation", grup: "useri", slug: "moderare", nume: "Moderare", icon: "⚖️" },
   { id: "lessons", grup: "profesor", slug: "lectii", nume: "Lecții", icon: "📚", creste: true },
   /* Lecțiile scrise de elevii cu dreptul „Lecții" (0089). Stă lângă „Lecții",

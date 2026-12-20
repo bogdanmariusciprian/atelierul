@@ -1,0 +1,366 @@
+// =========================================================
+// PUNCTAJELE LA JOCURI, rundă cu rundă (jocuri_runde, migrarea 0143).
+//
+// Același ecran în trei locuri din Comunitate, după ale cui runde le arată:
+//   • Spațiul meu → Jocuri: rundele elevului conectat;
+//   • profilul unui elev, deschis de profesor: rundele aceluia;
+//   • Useri → Jocuri (panoul profesorului): rundele tuturor, cu elevul la fiecare.
+//
+// „Vezi” deschide runda: ce a greșit, cu explicații, apoi ce a știut.
+//
+// Hubul se redesenează întreg la orice schimbare. Ecranul stă de aceea într-un
+// element al lui, mutat de fiecare dată în locul gol lăsat de hub (punctajeSlot):
+// căutarea, pagina și sortarea rămân cum erau. Alegerile din tabelul tuturor se țin
+// minte în browser. Paza e în bază: elevul primește numai rundele lui.
+// =========================================================
+import { aduRundele, revedeRunda, NUME_JOC, TEME_FLASH } from "../../shared/scripts/jocuri-repo.js";
+import { iaLocal, punLocal } from "../../shared/scripts/session.js";
+import { countNoun, timeAgo } from "../../shared/scripts/format.js";
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fara = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+/* {cuvânt} din întrebare = cuvântul subliniat, ca în joc. */
+const text = (t) => esc(t).replace(/\{([^{}]+)\}/g, "<u>$1</u>");
+
+const TOTI = "toti";
+const LA_JOCURI = "/teste/clasa-8/#jocuri";
+const CHEIE = "jocuri:punctaje";
+const PE_PAGINA = [25, 50, 100, 0]; // 0 = toate
+const PROASPETE = 20000;            // ms în care rundele abia aduse nu se mai cer o dată
+const ZI = 86400000;
+
+const CAND = [
+  { key: "", nume: "Oricând", cine: () => true },
+  { key: "azi", nume: "Azi", cine: (r) => new Date(r.cand).toDateString() === new Date().toDateString() },
+  { key: "7", nume: "Ultimele 7 zile", cine: (r) => Date.now() - r.cand < 7 * ZI },
+  { key: "30", nume: "Ultimele 30 de zile", cine: (r) => Date.now() - r.cand < 30 * ZI },
+];
+
+const cheiaTemei = (r) => r.tema || "toate";
+const numeTema = (k) => (k === "toate" ? "Toate temele" : TEME_FLASH.find((t) => t.key === k)?.nume || k);
+
+/* prima: direcția la primul clic pe cap (1 = crescător); fără ea, nu se sortează.
+   toti: numai în tabelul tuturor. fixa: nu se poate ascunde. */
+const COLOANE = [
+  { key: "elev", cap: "Elev", toti: true, fixa: true, prima: 1, v: (r) => persoana(r.elev)?.nume || "" },
+  { key: "cand", cap: "Când", fixa: true, prima: -1, v: (r) => r.cand },
+  { key: "tema", cap: "Din ce", prima: 1, v: (r) => numeTema(cheiaTemei(r)) },
+  { key: "ceas", cap: "Cronometru", prima: 1, desc: "cât timp a avut la fiecare întrebare", v: (r) => r.ceas || 9999 },
+  { key: "durata", cap: "Durata", prima: 1, desc: "de la prima întrebare la ultimul răspuns", v: (r) => r.durata },
+  { key: "corecte", cap: "Corecte", prima: -1, v: (r) => r.corecte },
+  { key: "punctaj", cap: "Punctaj", fixa: true, prima: -1, desc: "din 100", v: (r) => r.punctaj },
+  { key: "vezi", cap: "Runda", fixa: true },
+];
+const IMPLICIT = { sort: "-cand", tema: "", cand: "", pePagina: 25, ascunse: [] };
+
+let el = null;              // ecranul, unul singur, mutat dintr-un loc gol în altul
+let cine = null;            // ale cui runde arată: un id de cont ori „toti”
+let eu = false;             // sunt rundele mele (altfel vorbim despre elev, cu „a ales”)
+let S = { ...IMPLICIT, q: "", pagina: 1 };
+let runde = null;           // null = încă nu au venit; false = n-au putut veni
+let aduseLa = 0;
+let bilet = 0;              // ultima cerere; una veche, venită târziu, nu mai desenează
+let persoana = () => null;  // id de cont → { nume, html }, dat de hub
+
+/** Locul gol pe care-l lasă hubul. `ale`: id-ul contului, ori nimic = ale tuturor. */
+export const punctajeSlot = (ale = TOTI, aleMele = false) =>
+  `<div id="cx-punctaje" data-cine="${esc(ale)}"${aleMele ? " data-eu" : ""}></div>`;
+
+/** Hubul cheamă asta după fiecare desen al lui. `cineE`: id de cont → { nume, html }. */
+export function mountPunctaje(loc, cineE) {
+  if (!loc) return;
+  if (!el) {
+    el = document.createElement("section");
+    el.className = "cx-box pj";
+    leagaEvenimente();
+  }
+  persoana = cineE || (() => null);
+  if (cine !== loc.dataset.cine) {
+    cine = loc.dataset.cine;
+    eu = "eu" in loc.dataset;
+    runde = null;
+    aduseLa = 0;
+    S = stareaTinuta();
+    el.innerHTML = cine === TOTI
+      ? `<div class="cx-userbar">
+          <input type="search" class="cx-input cx-userbar__search pj-cauta" placeholder="Caută un elev…" aria-label="Caută un elev după nume" />
+        </div><div class="pj-corp"></div>`
+      : `<div class="pj-corp"></div>`;
+  }
+  if (el.parentNode !== loc) loc.replaceChildren(el);
+  deseneaza();
+  improspateaza();
+}
+
+function improspateaza() {
+  if (Date.now() - aduseLa > PROASPETE) adu();
+}
+
+async function adu() {
+  const acesta = ++bilet;
+  aduseLa = Date.now();
+  const noi = await aduRundele(cine === TOTI ? null : cine);
+  if (acesta !== bilet) return;
+  if (noi) runde = noi;
+  else if (!runde) { runde = false; aduseLa = 0; }
+  deseneaza();
+}
+
+function stareaTinuta() {
+  // Pe profilul unui elev, câte 10: sub tabel sunt postările lui.
+  if (cine !== TOTI) return { ...IMPLICIT, pePagina: eu ? 25 : 10, q: "", pagina: 1 };
+  const s = { ...IMPLICIT, ...(iaLocal(CHEIE, {}) || {}), q: "", pagina: 1 };
+  if (!PE_PAGINA.includes(s.pePagina)) s.pePagina = IMPLICIT.pePagina;
+  if (!CAND.some((c) => c.key === s.cand)) s.cand = IMPLICIT.cand;
+  if (!Array.isArray(s.ascunse)) s.ascunse = IMPLICIT.ascunse;
+  if (!COLOANE.some((c) => c.prima && c.key === String(s.sort).replace(/^-/, ""))) s.sort = IMPLICIT.sort;
+  return s;
+}
+
+// ---------- ce se vede ----------
+
+/* Filtrul cerut nu se socotește pe sine: cifrele de pe butoane spun câte runde ar
+   rămâne dacă l-ai apăsa, cu celelalte alegeri așa cum sunt. */
+function potrivite(faraFiltrul = "") {
+  const q = fara(S.q.trim());
+  const cand = CAND.find((c) => c.key === S.cand);
+  return runde.filter((r) =>
+    (faraFiltrul === "tema" || !S.tema || cheiaTemei(r) === S.tema)
+    && (faraFiltrul === "cand" || cand.cine(r))
+    && (!q || fara(persoana(r.elev)?.nume).includes(q)));
+}
+
+function sortate(lista) {
+  const dir = S.sort.startsWith("-") ? -1 : 1;
+  const { v } = COLOANE.find((c) => c.key === S.sort.replace(/^-/, ""));
+  return [...lista].sort((a, b) => {
+    const x = v(a), y = v(b);
+    return (typeof x === "string" ? x.localeCompare(y, "ro", { sensitivity: "base" }) : x - y) * dir || b.cand - a.cand;
+  });
+}
+
+function deseneaza() {
+  const corp = el.querySelector(".pj-corp");
+  if (!runde?.length) { corp.innerHTML = faraRundeHtml(); return; }
+
+  // Tabelul se reface întreg: ce era deschis ori avea focusul se pune la loc.
+  const f = corp.contains(document.activeElement) ? document.activeElement.closest("[data-pj]") : null;
+  const laLoc = f && `[data-pj="${f.dataset.pj}"]${f.dataset.v == null ? "" : `[data-v="${CSS.escape(f.dataset.v)}"]`}`;
+  const coloaneDeschise = corp.querySelector(".ct-coloane")?.open;
+
+  const lista = sortate(potrivite());
+  const pe = S.pePagina || Math.max(1, lista.length);
+  const pagini = Math.max(1, Math.ceil(lista.length / pe));
+  S.pagina = Math.min(Math.max(1, S.pagina), pagini);
+  const de = (S.pagina - 1) * pe;
+  const felie = lista.slice(de, de + pe);
+  const col = COLOANE.filter((c) => (!c.toti || cine === TOTI) && (c.fixa || !S.ascunse.includes(c.key)));
+
+  corp.innerHTML = `${cifreHtml(lista)}
+    ${filtreHtml()}
+    <div class="ct-wrap"><table class="ct-tab pj-tab">
+      <thead><tr>${col.map(capHtml).join("")}</tr></thead>
+      <tbody>${felie.map((r) => `<tr>${col.map((c, i) => celula(c.key, r, i === 0)).join("")}</tr>`).join("")
+        || `<tr><td class="ct-gol" colspan="${col.length}">Nicio rundă nu se potrivește.
+            <button type="button" class="btn-mini" data-pj="goleste">Arată-le pe toate</button></td></tr>`}</tbody>
+    </table></div>
+    ${josHtml(lista.length, de, felie.length, pagini)}`;
+
+  if (coloaneDeschise) corp.querySelector(".ct-coloane").open = true;
+  if (laLoc) corp.querySelector(laLoc)?.focus({ preventScroll: true });
+}
+
+function faraRundeHtml() {
+  if (runde === null) return `<p class="pj-gol">Se aduc punctajele…</p>`;
+  if (!runde) return `<p class="pj-gol">N-am putut aduce punctajele. <button type="button" class="btn-mini" data-pj="reia">Încearcă din nou</button></p>`;
+  if (eu) {
+    return `<p class="pj-gol">Încă nicio rundă terminată. Joacă una, iar punctajul apare aici.</p>
+      <p class="pj-gol"><a class="btn btn--primary btn--sm" href="${LA_JOCURI}">Joacă</a></p>`;
+  }
+  return `<p class="pj-gol">${cine === TOTI ? "Niciun elev n-a terminat încă o rundă." : "N-a terminat încă nicio rundă."}</p>`;
+}
+
+/* Cifrele sunt ale rundelor care se văd: alegi o temă ori cauți un elev, se schimbă. */
+function cifreHtml(lista) {
+  const n = lista.length;
+  const medie = n ? Math.round(lista.reduce((a, r) => a + r.punctaj, 0) / n) : "—";
+  const elevi = new Set(lista.map((r) => r.elev)).size;
+  const cifre = [
+    [n, n === 1 ? "rundă terminată" : "runde terminate"],
+    cine === TOTI ? [elevi, elevi === 1 ? "elev" : "elevi"] : null,
+    [medie, "media, din 100"],
+    cine === TOTI ? null : [n ? Math.max(...lista.map((r) => r.punctaj)) : "—", "recordul"],
+  ].filter(Boolean);
+  return `<ul class="pj-cifre">${cifre.map(([c, ce]) => `<li><b>${c}</b><span>${ce}</span></li>`).join("")}</ul>`;
+}
+
+function pastile(ce, optiuni, eticheta) {
+  return `<div class="ct-filtre" role="group" aria-label="${eticheta}">${optiuni.map((o) =>
+    `<button type="button" class="cx-fchip${o.on ? " on" : ""}" aria-pressed="${o.on}" data-pj="${ce}" data-v="${esc(o.v)}">${esc(o.nume)}<b class="ct-n">${o.n}</b></button>`).join("")}</div>`;
+}
+
+function filtreHtml() {
+  const dupaTema = potrivite("tema");
+  const teme = ["toate", ...TEME_FLASH.map((t) => t.key).filter(Boolean)].filter((k) => runde.some((r) => cheiaTemei(r) === k));
+  const pTeme = teme.length < 2 ? "" : pastile("tema", [
+    { v: "", nume: "Toate rundele", n: dupaTema.length, on: !S.tema },
+    ...teme.map((k) => ({ v: k, nume: k === "toate" ? "Din toate temele" : numeTema(k), n: dupaTema.filter((r) => cheiaTemei(r) === k).length, on: S.tema === k })),
+  ], "Din ce temă");
+  if (cine !== TOTI) return pTeme;
+  const dupaCand = potrivite("cand");
+  return pastile("cand", CAND.map((c) => ({ v: c.key, nume: c.nume, n: dupaCand.filter(c.cine).length, on: S.cand === c.key })), "De când") + pTeme;
+}
+
+function capHtml(c) {
+  const titlu = c.desc ? ` title="${esc(c.desc)}"` : "";
+  if (!c.prima) return `<th scope="col" class="pj-c-${c.key}"${titlu}>${esc(c.cap)}</th>`;
+  const on = S.sort.replace(/^-/, "") === c.key, jos = S.sort.startsWith("-");
+  return `<th scope="col" class="pj-c-${c.key}"${on ? ` aria-sort="${jos ? "descending" : "ascending"}"` : ""}${titlu}>
+    <button type="button" class="ct-sort${on ? " on" : ""}" data-pj="sorteaza" data-v="${c.key}">${esc(c.cap)}<span class="ct-sageata" aria-hidden="true">${on ? (jos ? "↓" : "↑") : "↕"}</span></button></th>`;
+}
+
+function celula(key, r, capDeRand) {
+  const cuprins = {
+    elev: () => persoana(r.elev)?.html || "…",
+    cand: () => `<span title="${esc(dataLunga(r.cand))}">${esc(timeAgo(r.cand))}</span>`,
+    tema: () => `${esc(numeTema(cheiaTemei(r)))}<small>${esc(NUME_JOC[r.joc] || r.joc)}</small>`,
+    ceas: () => (r.ceas ? `${r.ceas} s` : "fără"),
+    durata: () => durata(r.durata),
+    corecte: () => `${r.corecte} din ${r.total}`,
+    punctaj: () => `<b>${r.punctaj}</b>`,
+    vezi: () => `<button type="button" class="btn-mini" data-pj="vezi" data-v="${r.id}">Vezi</button>`,
+  }[key]();
+  return capDeRand ? `<th scope="row" class="pj-c-${key}">${cuprins}</th>` : `<td class="pj-c-${key}">${cuprins}</td>`;
+}
+
+const dataLunga = (ms) => new Date(ms).toLocaleString("ro-RO",
+  { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+/** 48 s; 2 min 14 s; 1 h 3 min. */
+function durata(ms) {
+  const s = Math.round(ms / 1000), m = Math.floor(s / 60), h = Math.floor(m / 60);
+  if (!m) return `${s} s`;
+  if (!h) return s % 60 ? `${m} min ${s % 60} s` : `${m} min`;
+  return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
+}
+
+function josHtml(n, de, cate, pagini) {
+  const interval = n ? `${de + 1}–${de + cate} din ${countNoun(n, "rundă", "runde")}` : "";
+  const pager = pagini < 2 ? "" : `<span class="cx-pager">
+      <button type="button" class="btn-mini" data-pj="pagina" data-v="-1" aria-label="Pagina de dinainte"${S.pagina === 1 ? " disabled" : ""}>‹</button>
+      <span>pagina ${S.pagina} din ${pagini}</span>
+      <button type="button" class="btn-mini" data-pj="pagina" data-v="1" aria-label="Pagina următoare"${S.pagina === pagini ? " disabled" : ""}>›</button></span>`;
+  const dreapta = cine !== TOTI ? (eu ? `<a class="btn btn--primary btn--sm" href="${LA_JOCURI}">Joacă o rundă</a>` : "") : `
+    <label class="ct-pp">Pe pagină <select class="cx-input ct-select" data-pj="pe-pagina">${PE_PAGINA.map((x) =>
+      `<option value="${x}"${x === S.pePagina ? " selected" : ""}>${x || "toate"}</option>`).join("")}</select></label>
+    <details class="ct-coloane pj-coloane"><summary class="btn-mini">Coloane</summary>
+      <div class="ct-coloane__lista" role="group" aria-label="Coloanele tabelului">${COLOANE.filter((c) => !c.fixa).map((c) =>
+        `<label class="ct-col"><input type="checkbox" data-pj="coloana" data-v="${c.key}"${S.ascunse.includes(c.key) ? "" : " checked"} /><span>${esc(c.cap)}</span></label>`).join("")}</div>
+    </details>`;
+  return `<div class="ct-jos"><span>${interval}</span><span class="ct-jos__dr">${pager}${dreapta}</span></div>`;
+}
+
+// ---------- o rundă, recitită ----------
+
+async function arataRunda(r) {
+  const dlg = document.createElement("dialog");
+  dlg.className = "pj-dlg";
+  const numele = eu ? "" : persoana(r.elev)?.nume || "";
+  dlg.innerHTML = `<header class="pj-dlg__cap">
+      <div><h2>${numele ? `${esc(numele)}: ` : ""}${r.punctaj} din 100</h2>
+        <p>${esc(NUME_JOC[r.joc] || r.joc)}, ${esc(numeTema(cheiaTemei(r)).toLowerCase())} · ${esc(dataLunga(r.cand))} · ${durata(r.durata)}</p></div>
+      <button type="button" class="pj-dlg__x" data-inchide aria-label="Închide">×</button>
+    </header>
+    <div class="pj-dlg__corp" tabindex="0"><p class="pj-gol">Se aduc întrebările…</p></div>`;
+  document.body.appendChild(dlg);
+  // „Înapoi” pe telefon schimbă ecranul de dedesubt: fereastra nu rămâne peste el.
+  const inchide = () => dlg.close();
+  window.addEventListener("hashchange", inchide);
+  dlg.addEventListener("close", () => { window.removeEventListener("hashchange", inchide); dlg.remove(); });
+  dlg.addEventListener("click", (e) => { if (e.target === dlg || e.target.closest("[data-inchide]")) dlg.close(); });
+  dlg.showModal();
+  const intrebari = await revedeRunda(r.id);
+  if (!dlg.isConnected) return;
+  dlg.querySelector(".pj-dlg__corp").innerHTML = intrebari
+    ? intrebarileHtml(intrebari)
+    : `<p class="pj-gol">N-am putut aduce întrebările. Închide și mai încearcă o dată.</p>`;
+}
+
+function intrebarileHtml(lista) {
+  const gresite = lista.filter((q) => !q.bun), corecte = lista.filter((q) => q.bun);
+  return `${gresite.length ? `<h3>${eu ? "De reținut" : "Greșite"} (${gresite.length})</h3><ul>${gresite.map(intrebareHtml).join("")}</ul>` : ""}
+    ${corecte.length ? `<details${gresite.length ? "" : " open"}><summary><h3>Corecte (${corecte.length})</h3></summary><ul>${corecte.map(intrebareHtml).join("")}</ul></details>` : ""}`;
+}
+
+function intrebareHtml(q) {
+  const completare = q.tip === "completare";
+  const enunt = completare
+    ? text(q.enunt).replace("___", () => `<b class="pj-cuvant">${esc(q.raspuns)}</b>`)
+    : text(q.enunt);
+  const facut = `${eu ? "Ai" : "A"} ${{ completare: "scris", intrus: "eliminat" }[q.tip] || "ales"}`;
+  return `<li class="pj-q ${q.bun ? "ok" : "no"}">
+      <p class="pj-q__e">${enunt}</p>
+      ${completare ? "" : `<p>${q.tip === "intrus" ? "Intrusul" : "Corect"}: <b>${text(q.raspuns)}</b></p>`}
+      ${q.bun ? "" : `<p class="pj-q__ales">${q.ales ? `${facut}: ${text(q.ales)}` : `N-${eu ? "ai" : "a"} răspuns la timp.`}</p>`}
+      ${q.explicatie ? `<p class="pj-q__de-ce">${text(q.explicatie)}</p>` : ""}
+    </li>`;
+}
+
+// ---------- evenimente ----------
+
+function alege(campuri) {
+  Object.assign(S, { pagina: 1 }, campuri);
+  if (cine === TOTI) {
+    const { sort, tema, cand, pePagina, ascunse } = S;
+    punLocal(CHEIE, { sort, tema, cand, pePagina, ascunse });
+  }
+  deseneaza();
+}
+
+function leagaEvenimente() {
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-pj]");
+    if (!b) return;
+    const v = b.dataset.v;
+    switch (b.dataset.pj) {
+      case "tema": return alege({ tema: v });
+      case "cand": return alege({ cand: v });
+      case "sorteaza": {
+        const c = COLOANE.find((x) => x.key === v);
+        if (S.sort.replace(/^-/, "") === v) return alege({ sort: S.sort.startsWith("-") ? v : `-${v}` });
+        return alege({ sort: c.prima === -1 ? `-${v}` : v });
+      }
+      case "pagina": S.pagina += Number(v); return deseneaza();
+      case "goleste": {
+        const c = el.querySelector(".pj-cauta");
+        if (c) c.value = "";
+        return alege({ tema: "", cand: "", q: "" });
+      }
+      case "reia": runde = null; deseneaza(); return void adu();
+      case "vezi": { const r = runde.find((x) => x.id === v); return void (r && arataRunda(r)); }
+      default: return;
+    }
+  });
+  el.addEventListener("change", (e) => {
+    const { pj, v } = e.target.dataset;
+    if (pj === "pe-pagina") return alege({ pePagina: Number(e.target.value) });
+    if (pj === "coloana") {
+      const rest = S.ascunse.filter((k) => k !== v);
+      alege({ ascunse: e.target.checked ? rest : [...rest, v] });
+    }
+  });
+  el.addEventListener("input", (e) => {
+    if (!e.target.matches(".pj-cauta")) return;
+    S.q = e.target.value;
+    S.pagina = 1;
+    if (runde) deseneaza();
+  });
+  // „Coloane” se închide la un clic în altă parte, ca orice meniu.
+  document.addEventListener("click", (e) => {
+    const d = el.querySelector(".pj-coloane[open]");
+    if (d && !d.contains(e.target)) d.open = false;
+  });
+  // A jucat în altă filă și s-a întors aici: runda nouă apare singură.
+  window.addEventListener("focus", () => { if (el.isConnected) improspateaza(); });
+}

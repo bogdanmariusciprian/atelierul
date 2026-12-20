@@ -103,6 +103,7 @@ import { fetchDashboard } from "../../shared/scripts/dashboard-repo.js";
 import { dashboardHtml } from "./admin-dashboard.js";
 import { conturiHtml, stareInitiala as conturiInitiale, tineMinte as tineMinteConturi, notezTrecerea,
          schimbaSortarea, comutaColoana, filtruValid, PE_PAGINA, PRAGURI } from "./admin-conturi.js";
+import { punctajeSlot, mountPunctaje } from "./punctaje-jocuri.js";
 import { adminNavHtml, citesteRuta, scrieRuta, PARTI_LECTIE } from "./admin-nav.js";
 import { boardPanelHtml, randuriDinLista, socoteala, cuDe } from "./admin-board.js";
 import { materialulLectiei, felulMaterialului, areTabla } from "../../shared/scripts/board-material.js";
@@ -121,6 +122,7 @@ const NAV_ICONS = {
   caiet: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M13 8h3M13 12h3"/></svg>`,
   salvate: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>`,
   mesaje: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>`,
+  jocuri: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 7h9a5.5 5.5 0 0 1 5.4 6.6l-.4 2a2.9 2.9 0 0 1-5.1 1.2L14.5 15h-5l-1.9 1.8a2.9 2.9 0 0 1-5.1-1.2l-.4-2A5.5 5.5 0 0 1 7.5 7z"/><path d="M8 9.8v3M6.5 11.3h3M15.3 12.3h.01M17.6 10.4h.01"/></svg>`,
   puncte: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M9 14l-1.5 7L12 18l4.5 3L15 14"/></svg>`,
   profil: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.3l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2.3-1.3L13.7 2h-3.4l-.3 2.5a7 7 0 0 0-2.3 1.3l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.3l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2.3 1.3l.3 2.5h3.4l.3-2.5a7 7 0 0 0 2.3-1.3l2.3 1 2-3.4-2-1.5A7 7 0 0 0 19 12z"/></svg>`,
   provocare: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>`,
@@ -164,6 +166,7 @@ const NAV_GROUPS = [
       { id: "scrie-lectie", label: "Scriu o lecție" },
       { id: "salvate", label: "Salvate" },
       { id: "caiet", label: "Caietul meu" },
+      { id: "jocuri", label: "Jocuri" },
       { id: "puncte", label: "Puncte" },
       { id: "profil", label: "Profil" },
     ],
@@ -181,6 +184,8 @@ const ALL_SECTIONS = [...NAV_GROUPS.flatMap((g) => g.items.map((i) => i.id)), "a
    Elevii le văd pe toate mai departe: lista de față e numai a profesorului. */
 const ADMIN_HIDDEN_SECTIONS = new Set([
   "pagina-mea", "puncte", "insigne", "provocare", "lectii", "exercitii", "membri",
+  /* Punctajele tuturor sunt la el în panou, la Useri → Jocuri. */
+  "jocuri",
   /* Profesorul nu propune lecții, le publică: pentru el e „Lecții propuse", în
      panoul de administrare. */
   "scrie-lectie",
@@ -1817,6 +1822,7 @@ export function renderCommunity(basePath = "") {
         <div class="cx-badges">${badges}</div>
         <div class="cx-info">${rows}</div>
       </div>
+      ${isAdmin() ? `<h3 class="cx-profile__ph">Punctajele la jocuri</h3>${punctajeSlot(uuid)}` : ""}
       <h3 class="cx-profile__ph">Postările lui ${escapeHtml(firstName)}</h3>
       ${wall}`;
   }
@@ -3061,6 +3067,7 @@ export function renderCommunity(basePath = "") {
     const BODY = {
       overview: adminTabOverview,
       users: adminTabUsers,
+      games: () => punctajeSlot(),
       moderation: adminTabModeration,
       challenges: adminTabChallenges,
       gamification: adminTabGamification,
@@ -3080,7 +3087,7 @@ export function renderCommunity(basePath = "") {
   }
 
   const NUME_PANOU = {
-    overview: "Statistici", users: "Conturi", moderation: "Moderare",
+    overview: "Statistici", users: "Conturi", games: "Jocuri", moderation: "Moderare",
     challenges: "Provocarea zilei", gamification: "Puncte și insigne",
     bonus: "Întrebări bonus", lessons: "Lecții", lessonQueue: "Lecții propuse",
     challengeQueue: "Provocări propuse",
@@ -3307,6 +3314,8 @@ export function renderCommunity(basePath = "") {
     "scrie-lectie": lessonWriterSlot,
     salvate: sectionSaved,
     caiet: sectionNotebook,
+    jocuri: () => sectionHead("Jocuri", "Punctajul fiecărei runde terminate. Îl vedeți doar tu și profesorul.")
+      + punctajeSlot(CURRENT_USER.authId, true),
     puncte: sectionPoints,
     profil: sectionProfile,
     admin: sectionAdmin,
@@ -3613,6 +3622,15 @@ export function renderCommunity(basePath = "") {
     });
     /* Provocările propuse: tot un ecran care își face singur cuprinsul. */
     mountChallengeQueue(mount.querySelector("#cx-challenge-queue"));
+    /* Punctajele la jocuri: ale mele, ale unui elev ori ale tuturor. */
+    const locPunctaje = mount.querySelector("#cx-punctaje");
+    if (locPunctaje) {
+      const conturi = new Map(state.adminUsers.map((u) => [uuidForSurrogate(u.id), u]));
+      mountPunctaje(locPunctaje, (uuid) => {
+        const u = conturi.get(uuid);
+        return u ? { nume: u.name, html: `<span class="cx-adminrow__u">${avatarLink(u.id)}${userNameLink(u.id, u.name)}</span>` } : null;
+      });
+    }
 
     // The gamification simulator's local preview mirrors the current sim.
     if (state.section === "admin" && state.adminTab === "gamification") {
