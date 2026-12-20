@@ -1,0 +1,40 @@
+/* =========================================================
+   Imaginile puzzle-ului, pagina profesorului (puzzle-imagini.js): cartonașele cu imagini și tabelul
+   elevilor. Restul vine din flash-intrebari.css (.fi-*), ca la celelalte tabele ale jocurilor.
+   ========================================================= */
+.pi-acte { display: inline-flex; flex-wrap: wrap; gap: 0.6rem; margin-left: auto; }
+.pi-acte label { cursor: pointer; }
+.pi-acte label.is-lucru { opacity: 0.65; pointer-events: none; }
+.pi-acte input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.pi-acte label:focus-within { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+.pi-spune { margin: 0 0 1.1rem; max-width: 60rem; color: var(--color-text-muted); font-size: 0.92rem; }
+
+.pi-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: 1.1rem; }
+.pi-card { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.7rem; border: 1px solid var(--color-border); border-radius: 14px; background: #fff; }
+.pi-poza { position: relative; display: grid; height: 15rem; place-items: center; border-radius: 9px; background: var(--color-surface); }
+.pi-poza img, .pi-poza svg { grid-area: 1 / 1; height: min(15rem, 11rem * var(--r)); aspect-ratio: 1 / var(--r); }
+.pi-poza img { object-fit: fill; border-radius: 3px; }
+.pi-poza img:not([src]) { visibility: hidden; }
+.pi-poza path { fill: none; stroke: rgb(255 255 255 / 0.75); stroke-width: 1px; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.9)); }
+.pi-poza b { position: absolute; left: 0.4rem; top: 0.4rem; min-width: 1.7rem; padding: 0.1rem 0.4rem; border-radius: 999px; background: var(--color-primary); color: #fff; font-size: 0.85rem; text-align: center; }
+.pi-card :is(textarea, select) { width: 100%; font: inherit; color: var(--color-text); background: #fff; border: 1.5px solid var(--color-border); border-radius: 9px; padding: 0.35rem 0.55rem; }
+.pi-card .pi-titlu { resize: none; font-size: 0.92rem; font-weight: 700; line-height: 1.35; }
+.pi-card select { font-size: 0.88rem; }
+.pi-card :is(textarea, select):focus { outline: none; border-color: var(--color-primary); }
+.pi-card select:disabled { opacity: 0.65; }
+.pi-elevi-n { margin: 0; font-size: 0.8rem; color: var(--color-text-muted); }
+.pi-butoane { display: flex; align-items: center; gap: 0.35rem; margin-top: auto; }
+.pi-butoane .btn-mini { padding-inline: 0.65rem; }
+.pi-butoane .fi-comuta { margin-left: auto; white-space: nowrap; }
+.pi-card.is-scos .pi-poza :is(img, svg) { opacity: 0.35; filter: grayscale(1); }
+
+.pi-h2 { margin: 2.4rem 0 0.9rem; font-size: 1.2rem; }
+.pi-cauta { flex: 0 1 16rem; font: inherit; font-size: 0.9rem; padding: 0.45rem 0.9rem; border-radius: 999px; border: 1.5px solid var(--color-border); background: #fff; color: var(--color-text); }
+.pi-cauta:focus { outline: none; border-color: var(--color-primary); }
+.pi-tabel tbody td { text-align: center; font-variant-numeric: tabular-nums; }
+.pi-tabel tbody th { text-align: left; font-weight: 700; }
+.pi-tabel tbody th a { color: inherit; }
+.pi-tabel .pi-c-acum { font-size: 0.82rem; }
+.pi-tabel small { color: var(--color-text-muted); white-space: nowrap; }
+
+@media (max-width: 560px) { .pi-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; } .pi-poza { height: 11rem; } .pi-poza img, .pi-poza svg { height: min(11rem, 8rem * var(--r)); } .pi-butoane { gap: 0.2rem; } .pi-butoane .btn-mini { padding-inline: 0.5rem; } .pi-butoane .fi-comuta { padding-inline: 0.4rem; } }

@@ -2,8 +2,8 @@
 // JOCURILE unei categorii de teste: ecranul în care duce bila „Jocuri”.
 //
 //   #jocuri                               cartonașele cu jocuri
-//   #flashgame, #verbgame                 jocul (joc-flash.js, joc-verb.js)
-//   #flashgame-intrebari, #verbgame-verbe tabelul lui, numai pentru profesor
+//   #flashgame, #verbgame, #puzzle        jocul (joc-flash.js, joc-verb.js, joc-puzzle.js)
+//   #flashgame-intrebari, #verbgame-verbe, #puzzle-imagini: tabelul lui, numai pentru profesor
 //
 // UN JOC NOU = un rând în JOCURI (cum arată cartonașul și ce fișier îl pornește),
 // cheia lui în `jocuri` la categoria din test-categories.js, lumea lui de culori și
@@ -16,7 +16,7 @@
 // =========================================================
 import { isLoggedIn } from "../../shared/scripts/session.js";
 import { intoarceAiciDupaConectare } from "../../shared/scripts/auth.js";
-import { esc } from "./joc-comun.js";
+import { esc, puneStilul, puneLitera } from "./joc-comun.js";
 
 /* `aduce`: fișierul jocului. `intra(root)` îl desenează, `pleaca()` îi oprește ceasul,
    `bilant()` dă recordul, ca HTML. `lume`: culorile paginii cât ești în el (jocuri.css).
@@ -43,36 +43,21 @@ const JOCURI = {
       stiluri: ["flash-intrebari.css", "verb-tabel.css"],
       aduce: () => import("./verb-tabel.js").then((m) => m.initVerbTabel) },
   },
+  puzzle: {
+    nume: "Puzzle", lume: "puzzle", font: "Grandstander:wght@600;700;800", stiluri: ["joc-puzzle.css"], joaca: "Așază piesele",
+    spune: "O rundă fără nicio greșeală aduce o piesă. Trage-o la locul ei și vezi ce se ascunde în imagine.",
+    feluri: ["20–25 de piese", "Se câștigă jucând"],
+    aduce: () => import("./joc-puzzle.js").then((m) => ({
+      intra: m.initJocPuzzle, pleaca: m.plecDinPuzzle, bilant: m.bilantPuzzle })),
+    profesor: { hash: "puzzle-imagini", nume: "Imaginile puzzle-ului", pas: "Imaginile",
+      stiluri: ["flash-intrebari.css", "puzzle-imagini.css"],
+      aduce: () => import("./puzzle-imagini.js").then((m) => m.initPuzzleImagini) },
+  },
 };
 
 let deschis = null; // { cheie, joc }: jocul în care ești acum, ca să i se oprească ceasul când pleci
 let bilet = 0;      // ultima cerere; una mai veche, venită târziu, nu mai desenează
 let peEcran = null; // ce se vede acum; un ecran nou începe de sus
-
-/* Aduce o foaie de stil, dacă nu e deja pe pagină, și așteaptă să vină: ecranul nu se
-   arată neîmbrăcat. Dacă nu vine, e ca un modul care n-a venit (test-category.js mai
-   încearcă o dată, apoi o spune). */
-function puneStilul(fisier) {
-  const href = new URL(`../styles/${fisier}`, import.meta.url).href;
-  if ([...document.styleSheets].some((s) => s.href === href)) return null;
-  return new Promise((gata, pica) => {
-    const l = document.createElement("link");
-    l.rel = "stylesheet";
-    l.href = href;
-    l.onload = gata;
-    l.onerror = () => { l.remove(); pica(new Error(`module: ${fisier}`)); };
-    document.head.appendChild(l);
-  });
-}
-
-/* Litera jocului. Nu se așteaptă: până vine, titlurile stau în litera site-ului. */
-function puneLitera(...fonturi) {
-  for (const f of fonturi) {
-    const href = `https://fonts.googleapis.com/css2?family=${f}&display=swap`;
-    if (document.querySelector(`link[href="${href}"]`)) continue;
-    document.head.appendChild(Object.assign(document.createElement("link"), { rel: "stylesheet", href }));
-  }
-}
 
 /* Lumea de culori a ecranului. null = a paginii, cum era. */
 function puneLumea(lume) {
@@ -196,7 +181,7 @@ function cartonas(cheie, j, profesor) {
           <p class="jcr__feluri">${j.feluri.map((f) => `<span>${esc(f)}</span>`).join("")}</p>
           <p class="jcr__record" data-record="${cheie}"></p>
         </div>
-        <span class="jcr__joaca" aria-hidden="true">Joacă</span>
+        <span class="jcr__joaca" aria-hidden="true">${esc(j.joaca || "Joacă")}</span>
         ${profesor && j.profesor ? `<a class="jcr__intrebari" href="#${j.profesor.hash}">🛠️ ${esc(j.profesor.nume)}</a>` : ""}
       </div>
     </li>`;

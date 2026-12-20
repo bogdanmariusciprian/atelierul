@@ -1,6 +1,7 @@
 // =========================================================
-// Ce au în comun jocurile (FlashGame, VerbGame): câteva unelte mici, efectele de pe
-// ecran și fereastra „Semnalează o greșeală”. Stilurile: jocuri.css și tests.css.
+// Ce au în comun jocurile (FlashGame, VerbGame, Puzzle): câteva unelte mici, efectele de pe
+// ecran, răsplata de după o rundă fără greșeală și fereastra „Semnalează o greșeală”.
+// Stilurile: jocuri.css și tests.css.
 // =========================================================
 import { showToast } from "../../shared/scripts/toast.js";
 
@@ -19,6 +20,31 @@ export function aduSus(bord) {
   const y = bord.getBoundingClientRect().top;
   if (y < 0 || y > 60) bord.scrollIntoView({ block: "start", behavior: "instant" });
   else window.scrollTo({ top: window.scrollY, behavior: "instant" }); // oprește coborârea lină spre verdict, dacă încă ține
+}
+
+/** Aduce o foaie de stil, dacă nu e deja pe pagină, și așteaptă să vină: ecranul nu se
+   arată neîmbrăcat. Dacă nu vine, e ca un modul care n-a venit (test-category.js mai
+   încearcă o dată, apoi o spune). */
+export function puneStilul(fisier) {
+  const href = new URL(`../styles/${fisier}`, import.meta.url).href;
+  if ([...document.styleSheets].some((s) => s.href === href)) return null;
+  return new Promise((gata, pica) => {
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = href;
+    l.onload = gata;
+    l.onerror = () => { l.remove(); pica(new Error(`module: ${fisier}`)); };
+    document.head.appendChild(l);
+  });
+}
+
+/** Litera jocului. Nu se așteaptă: până vine, titlurile stau în litera site-ului. */
+export function puneLitera(...fonturi) {
+  for (const f of fonturi) {
+    const href = `https://fonts.googleapis.com/css2?family=${f}&display=swap`;
+    if (document.querySelector(`link[href="${href}"]`)) continue;
+    document.head.appendChild(Object.assign(document.createElement("link"), { rel: "stylesheet", href }));
+  }
 }
 
 /** Scrie într-un câmp din altă parte a paginii (mesaje, căutare)? Atunci tastele nu sunt
@@ -93,6 +119,15 @@ export function urcaCifra(el, pana, { dela = 0, cat = 900, laPas } = {}) {
   requestAnimationFrame(pas);
   // Fila ținută în spate nu desenează cadre: la întoarcere, cifra e oricum cea adevărată.
   setTimeout(() => { if (acesta()) pune(pana); }, cat + 200);
+}
+
+/** O rundă fără nicio greșeală aduce o piesă de puzzle. Jocul pune cutia goală RASPLATA pe ecranul de
+ *  la sfârșit și cheamă asta după ce l-a desenat; `runda` e cea salvată în cont, ori null. Ce se
+ *  scrie și ce se vede: puzzle-rasplata.js, adus abia acum. */
+export const RASPLATA = `<div data-rasplata></div>`;
+export function rasplateste(root, runda) {
+  const loc = root.querySelector("[data-rasplata]");
+  if (loc) import("./puzzle-rasplata.js").then((m) => m.rasplateste(loc, runda)).catch((e) => console.warn("rasplata:", e.message));
 }
 
 /** Fereastra „Ce nu e în regulă?”. `trimite(motiv)` întoarce dacă a mers; `gata` se

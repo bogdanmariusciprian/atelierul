@@ -83,6 +83,8 @@
   content: counter(pas); position: absolute; left: 0; top: 0; width: 1.8rem; height: 1.8rem; display: grid; place-items: center; border-radius: 50%;
   font: italic 900 1rem/1 var(--litera); color: var(--vrb-c); border: 2px solid var(--vrb-c); box-shadow: 0 0 12px -3px var(--vrb-c), inset 0 0 10px -4px var(--vrb-c);
 }
+.vrb-cum .vrb-cum__piesa::before { content: "🧩" / ""; font-size: 0.95rem; }
+.vrb-cum a { color: #5cf2ff; font-weight: 700; text-underline-offset: 3px; }
 .vrb-cum .vrb-cum__aur::before { content: "★" / ""; color: var(--vrb-aur); border-color: var(--vrb-aur); box-shadow: 0 0 12px -3px var(--vrb-aur), inset 0 0 10px -4px var(--vrb-aur); }
 
 .vrb-proba { padding: 1.1rem; border-radius: 26px; background: var(--color-surface); border: 1.5px solid var(--color-border); }

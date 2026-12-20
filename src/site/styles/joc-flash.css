@@ -44,6 +44,7 @@
 .fls-start .fls-titlu > span { animation: fls-trosc 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 @keyframes fls-trosc { from { opacity: 0; transform: scale(2.2) rotate(6deg); } }
 .fls-sub { margin: 0; font-weight: 600; line-height: 1.6; text-wrap: balance; }
+.fls-sub a { color: inherit; font-weight: 800; text-underline-offset: 3px; }
 .fls-feluri { list-style: none; padding: 0; margin: 2rem 0 2.2rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4rem; }
 .fls-feluri li { display: grid; justify-items: center; gap: 0.15rem; padding: 1rem 0.8rem 1.1rem; text-align: center; border: 4px solid var(--tus); border-radius: 20px; box-shadow: var(--umbra); background: var(--o2); }
 .fls-feluri li:nth-child(1) { transform: rotate(-1.4deg); }

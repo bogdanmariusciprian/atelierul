@@ -15,6 +15,7 @@
 // =========================================================
 import { aduRundele, revedeRunda, JOCURI_SALVATE } from "../../shared/scripts/jocuri-repo.js";
 import { NIVELURI, TIMPURI, timpul, numeleFormei, cuPronume } from "../../shared/scripts/verb-coduri.js";
+import { pieseleDe } from "../../shared/scripts/puzzle-repo.js";
 import { iaLocal, punLocal } from "../../shared/scripts/session.js";
 import { countNoun, timeAgo } from "../../shared/scripts/format.js";
 
@@ -67,6 +68,7 @@ let cine = null;            // ale cui runde arată: un id de cont ori „toti�
 let eu = false;             // sunt rundele mele (altfel vorbim despre elev, cu „a ales”)
 let S = { ...IMPLICIT, q: "", pagina: 1 };
 let runde = null;           // null = încă nu au venit; false = n-au putut veni
+let puzzle = null;          // { piese, gata }: ce a strâns din rundele fără greșeală; nu la „toți”
 let aduseLa = 0;
 let bilet = 0;              // ultima cerere; una veche, venită târziu, nu mai desenează
 let persoana = () => null;  // id de cont → { nume, html }, dat de hub
@@ -88,6 +90,7 @@ export function mountPunctaje(loc, cineE) {
     cine = loc.dataset.cine;
     eu = "eu" in loc.dataset;
     runde = null;
+    puzzle = null;
     aduseLa = 0;
     S = stareaTinuta();
     el.innerHTML = cine === TOTI
@@ -108,8 +111,9 @@ function improspateaza() {
 async function adu() {
   const acesta = ++bilet;
   aduseLa = Date.now();
-  const noi = await aduRundele(cine === TOTI ? null : cine);
+  const [noi, piese] = await Promise.all([aduRundele(cine === TOTI ? null : cine), cine === TOTI ? null : pieseleDe(cine, eu).catch(() => null)]);
   if (acesta !== bilet) return;
+  puzzle = piese || puzzle;
   if (noi) runde = noi;
   else if (!runde) { runde = false; aduseLa = 0; }
   deseneaza();
@@ -197,6 +201,11 @@ function faraRundeHtml() {
   return `<p class="pj-gol">${cine === TOTI ? "Niciun elev n-a terminat încă o rundă." : "N-a terminat încă nicio rundă."}</p>`;
 }
 
+function pieseHtml() {
+  const t = puzzle.piese === 1 ? "piesă de puzzle" : "piese de puzzle";
+  return (eu ? `<a href="/teste/clasa-8/#puzzle">${t}</a>` : t) + (puzzle.gata ? `, ${countNoun(puzzle.gata, "puzzle terminat", "puzzle-uri terminate")}` : "");
+}
+
 /* Cifrele sunt ale rundelor care se văd: alegi o temă ori cauți un elev, se schimbă. */
 function cifreHtml(lista) {
   const n = lista.length;
@@ -209,6 +218,8 @@ function cifreHtml(lista) {
     cine === TOTI ? [elevi, elevi === 1 ? "elev" : "elevi"] : null,
     [medie, "media, din 100"],
     cine === TOTI ? null : [n ? Math.max(...lista.map((r) => (puncte ? r.puncte : r.punctaj))) : "—", puncte ? "recordul, în puncte" : "recordul, din 100"],
+    // Pe ale lui, elevul ajunge de aici la masa puzzle-ului.
+    puzzle?.piese ? [puzzle.piese, pieseHtml()] : null,
   ].filter(Boolean);
   return `<ul class="pj-cifre">${cifre.map(([c, ce]) => `<li><b>${c}</b><span>${ce}</span></li>`).join("")}</ul>`;
 }

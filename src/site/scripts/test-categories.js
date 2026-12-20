@@ -11,7 +11,7 @@ export const TEST_CATEGORIES = [
   /* `jocuri`: bila nu mai duce la grila de itemi, ci la ecranul cu jocuri
      (jocuri.js), deschis tuturor. Lista spune ce jocuri are categoria; `live`
      rămâne despre banca de itemi, care aici încă nu e gata. */
-  { slug: "clasa-8", icon: "📗", color: "#15803d", live: false, jocuri: ["flashgame", "verbgame"],
+  { slug: "clasa-8", icon: "📗", color: "#15803d", live: false, jocuri: ["flashgame", "verbgame", "puzzle"],
     title: "Clasa a 8-a", desc: "Evaluarea Națională — limba și literatura română." },
   { slug: "clasa-12", icon: "🎓", color: "#6d28d9", live: false,
     title: "Clasa a 12-a", desc: "Bacalaureat — proba de limba și literatura română." },

@@ -3,14 +3,17 @@
 // se vadă dintr-o privire ce faci acolo.
 //
 //   flashgame  bateria se încarcă la fiecare răspuns: grilă, completare, intrusul tăiat;
-//   verbgame   verbul vine de la orizont, alegi poarta, iar drumul pleacă spre timpul lui.
+//   verbgame   verbul vine de la orizont, alegi poarta, iar drumul pleacă spre timpul lui;
+//   puzzle     piesele din tavă se trag una câte una la locul lor, până iese imaginea.
 //
 // Se mișcă numai cât se văd pe ecran. Cine a cerut mai puțină mișcare vede un cadru nemișcat.
 // Pentru cititoarele de ecran nu există (aria-hidden): ce spun e scris și în cartonaș.
-// Stilurile: jocuri.css (.dmf, .dmv).
+// Stilurile: jocuri.css (.dmf, .dmv, .dmp).
 // =========================================================
 import { faOrizontul } from "./joc-orizont.js";
-import { esc, calm, drumDeFulger } from "./joc-comun.js";
+import { esc, calm, amesteca, drumDeFulger } from "./joc-comun.js";
+import { taie, drum } from "./puzzle-piese.js";
+import { scena } from "./puzzle-scena.js";
 
 const OPRIT = Symbol("oprit");
 const MANA = `<svg class="dm__mana" viewBox="0 0 24 30"><path d="M3 2v21l5.6-5 3.9 9 4.2-1.8-3.9-8.8 7.7-.6z" fill="#fff" stroke="#1a1033" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
@@ -180,7 +183,68 @@ function demoVerb(loc) {
   return () => { opreste(); cer.opreste(); };
 }
 
-const DEMO = { flashgame: demoFlash, verbgame: demoVerb };
+// ---------- Puzzle ----------
+
+const IN_TAVA = [[1300, 130, -10], [1300, 400, 7], [1300, 670, -5]]; // mijlocul și înclinarea, pe planșa de 1000 pe 800
+
+function demoPuzzle(loc) {
+  let viu = true, opreste = () => {};
+  scena().then(({ harta }) => { if (viu) opreste = masaMica(loc, harta.toDataURL("image/jpeg", 0.88)); }).catch(() => {});
+  return () => { viu = false; opreste(); };
+}
+
+function masaMica(loc, poza) {
+  const t = taie({ coloane: 5, randuri: 4, raport: 0.8, samanta: 5 });
+  loc.innerHTML = `<div class="dmp"><svg viewBox="-36 -36 1556 872">
+      <defs><pattern id="dmp-p" patternUnits="userSpaceOnUse" width="1000" height="800"><image href="${poza}" width="1000" height="800"/></pattern>
+        <clipPath id="dmp-c"><path d="M0 0h1000v800H0z"/></clipPath></defs>
+      <rect class="dmp__rama" x="-30" y="-30" width="1060" height="860" rx="20"/><rect class="dmp__fund" width="1000" height="800"/>
+      <g class="dmp__sant">${t.muchii.map((m) => `<path d="${drum(m)}"/>`).join("")}</g>
+      <rect class="dmp__tava" x="1100" y="-24" width="400" height="848" rx="26"/>
+      ${t.piese.map((p) => { const d = drum(p.contur, true); return `<g class="dmp__p"><path d="${d}" fill="url(#dmp-p)"/><path d="${d}"/></g>`; }).join("")}
+      <path class="dmp__unda"/><g clip-path="url(#dmp-c)"><rect class="dmp__dunga" y="-20" width="130" height="840"/></g>
+    </svg>${MANA}</div>`;
+  const d = loc.firstChild, svg = d.firstChild, mana = d.querySelector(".dm__mana"), unda = d.querySelector(".dmp__unda"), P = [...d.querySelectorAll(".dmp__p")];
+  const muta = (i, x, y, r) => { const p = t.piese[i]; P[i].style.cssText = x == null ? "" : `--x:${x - p.cx * 1000}px;--y:${y - p.cy * 1000}px;--r:${r}deg`; };
+  const inTava = (i, loc) => { P[i].classList.add("afara"); svg.insertBefore(P[i], unda); muta(i, ...IN_TAVA[loc]); };
+  // Un ochi de puzzle care arată și ce iese, și ce lipsește.
+  const afara = (cate) => amesteca(t.piese.map((p) => p.i)).slice(0, cate);
+  if (calm()) {
+    afara(3).forEach(inTava);
+    mana.remove();
+    return () => {};
+  }
+  let lipsa = afara(6);
+  const desfa = () => lipsa.forEach((i, k) => { if (k < 3) inTava(i, k); else { P[i].classList.add("afara", "ascunsa"); muta(i, 1300, -60, 0); } });
+  desfa();
+  return bucla(d, async (stai) => {
+    await stai(900);
+    for (let k = 0; k < lipsa.length; k++) {
+      const i = lipsa[k], g = P[i], urmatoarea = lipsa[k + 3];
+      await apasa(stai, mana, g, d);
+      // Mâna și piesa merg deodată, cu același pas.
+      g.classList.add("luata"); mana.classList.add("e");
+      const a = svg.getBoundingClientRect(), b = d.getBoundingClientRect(), scara = (a.width / 1556) * (d.offsetWidth / b.width);
+      mana.style.setProperty("--mx", `${(a.left - b.left) * (d.offsetWidth / b.width) + (t.piese[i].cx * 1000 + 36) * scara}px`);
+      mana.style.setProperty("--my", `${(a.top - b.top) * (d.offsetWidth / b.width) + (t.piese[i].cy * 1000 + 36) * scara}px`);
+      muta(i);
+      await stai(640);
+      g.classList.remove("luata", "afara", "apasat");
+      unda.setAttribute("d", drum(t.piese[i].contur, true));
+      dinNou(unda, "da");
+      if (urmatoarea != null) { const n = P[urmatoarea]; void n.getBoundingClientRect(); n.classList.remove("ascunsa"); inTava(urmatoarea, k % 3); }
+      await stai(760);
+    }
+    mana.classList.remove("e");
+    dinNou(d.querySelector(".dmp__dunga"), "da");
+    await stai(2600);
+    lipsa = afara(6);
+    desfa();
+    await stai(500);
+  });
+}
+
+const DEMO = { flashgame: demoFlash, verbgame: demoVerb, puzzle: demoPuzzle };
 
 /** Pornește demonstrația jocului în `loc`. Întoarce oprirea ei. */
 export const pornesteDemo = (cheie, loc) => DEMO[cheie]?.(loc) || (() => {});

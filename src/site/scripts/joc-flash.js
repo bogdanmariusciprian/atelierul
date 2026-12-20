@@ -27,7 +27,7 @@ import { intoarceAiciDupaConectare } from "../../shared/scripts/auth.js";
 import { showToast } from "../../shared/scripts/toast.js";
 import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { plural, countNoun } from "../../shared/scripts/format.js";
-import { esc, calm, inRunda, aduSus, scrieAltundeva, amesteca, plusPuncte, confetti, urcaCifra, drumDeFulger, cereSemnalarea } from "./joc-comun.js";
+import { esc, calm, inRunda, aduSus, scrieAltundeva, amesteca, plusPuncte, confetti, urcaCifra, drumDeFulger, cereSemnalarea, rasplateste, RASPLATA } from "./joc-comun.js";
 import { efect, muzica, butoaneSunet, pregatesteSunetul } from "./joc-sunet.js";
 
 const fara = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -272,6 +272,7 @@ function deseneaza() {
     efect(punctaj() >= 50 ? "fanfara" : "pierdut");
     urcaPunctajul();
     if (punctaj() === 100 || J.recordNou) confetti(root.querySelector(".fls-scor"));
+    rasplateste(root, J.final ? J.id : null);
   }
 }
 
@@ -294,7 +295,7 @@ function startHtml() {
   return `<div class="fls fls-start">
     <header class="fls-cap">
       <h1 class="fls-titlu" aria-label="FlashGame"><span>Flash</span><i>${FULGER}</i><span>Game</span></h1>
-      <p class="fls-sub">10 întrebări. Fiecare răspuns bun încarcă bateria cu ${PUNCTE}, iar după fiecare vezi și explicația.</p>
+      <p class="fls-sub">10 întrebări. Fiecare răspuns bun încarcă bateria cu ${PUNCTE}, iar după fiecare vezi și explicația. O baterie plină, fără nicio greșeală, aduce o piesă de <a href="#puzzle">puzzle</a>.</p>
     </header>
     <ul class="fls-feluri">${Object.entries(FELURI).map(([k, f]) => `
       <li><span class="fls-mini fls-mini--${k}" aria-hidden="true">${f.desen}</span><b>${esc(f.nume)}</b><small>${esc(f.scurt)}</small></li>`).join("")}
@@ -561,6 +562,7 @@ function gataHtml() {
           <button type="button" class="tgame-btn" data-fls="acasa">Schimbă tema</button>
         </div>
         ${salvareHtml()}
+        ${gresite.length ? "" : RASPLATA}
       </div>
     </header>
     <div class="fls-socoteli">
