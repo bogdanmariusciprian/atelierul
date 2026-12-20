@@ -42,17 +42,23 @@ export async function aduRunda(domeniu = null, vazute = [], ceas = 0) {
  *  `trimis` e răspunsul scris în cont: altul decât `raspuns` numai când primul a
  *  ajuns, dar verdictul lui s-a pierdut pe drum. `viteza`: punctele pentru timpul rămas, cum le-a
  *  socotit serverul; null fără cont. `final` vine după ultima întrebare: { punctaj, corecte, bonus,
- *  viteza, rezervor, record }, cu recordul de dinainte, socotit cu tot cu bonus și viteză. */
-export async function verificaRaspuns(id, raspuns, runda = null, ms = 0) {
+ *  viteza, scutite, rezervor, record }, cu recordul de dinainte, socotit cu tot cu bonus și viteză.
+ *  Cu `puteri` (0155): și { putere, scut, puteri }; iar dacă scutul a apărat prima încercare, numai
+ *  { incearca, puteri, trimis }, fără să se spună răspunsul. */
+export async function verificaRaspuns(id, raspuns, runda = null, ms = 0, puteri = false) {
   const p = { p_id: id, p_raspuns: String(raspuns ?? "") };
+  // `puteri`: pagina știe de puteri (0155). O pagină mai veche, încă în cache, nu le cere: nu primește ce n-ar ști să arate.
   let { data, error } = runda
-    ? await supabase.rpc("flash_da", { ...p, p_runda: runda, p_cu: { ms } })
+    ? await supabase.rpc("flash_da", { ...p, p_runda: runda, p_cu: puteri ? { ms, puteri: true } : { ms } })
     : await supabase.rpc("flash_raspuns", p);
   // A ieșit din cont între timp (din altă filă): runda merge mai departe, nesalvată.
   if (runda && error?.code === "42501") ({ data, error } = await supabase.rpc("flash_raspuns", p));
   if (error) { console.warn("verificaRaspuns:", error.message); return null; }
   if (!data || data.error) return null;
+  // Scutul (0155): prima greșeală nu se spune, mai ai o încercare. Răspunsul bun nu vine încă.
+  if (data.incearca) return { incearca: true, salvat: true, puteri: data.puteri || null, trimis: data.r ?? p.p_raspuns };
   return {
+    putere: data.putere || null, scut: !!data.scut, puteri: data.puteri || null,
     bun: !!data.bun, varianta: data.varianta ?? null,
     raspuns: data.raspuns || "", explicatie: data.explicatie || "",
     salvat: !!data.salvat, viteza: data.salvat ? data.z || 0 : null, trimis: data.salvat ? data.r ?? "" : p.p_raspuns, final: data.final || null,

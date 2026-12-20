@@ -87,6 +87,7 @@
 }
 .vrb-cum .vrb-cum__piesa::before { content: "🧩" / ""; font-size: 0.95rem; }
 .vrb-cum .vrb-cum__timp::before { content: "⚡" / ""; font-size: 0.95rem; color: #5cf2ff; }
+.vrb-cum .vrb-cum__puteri::before { content: "50:50" / ""; font: 900 0.56rem/1 var(--font-body, system-ui); letter-spacing: -0.03em; color: #ffe27a; border-color: #ffe27a; }
 .vrb-cum .vrb-cum__aur::before { content: "★" / ""; color: var(--vrb-aur); border-color: var(--vrb-aur); box-shadow: 0 0 12px -3px var(--vrb-aur), inset 0 0 10px -4px var(--vrb-aur); }
 
 .vrb-proba { padding: 1.1rem; border-radius: 26px; background: var(--color-surface); border: 1.5px solid var(--color-border); }
@@ -362,6 +363,42 @@
 .vrb-ceas.e-golit i { transform: scaleX(0) !important; transition: transform 0.45s ease-in; } /* ce a rămas s-a făcut puncte */
 /* Rezervorul navei (joc-rezervor.js) */
 .vrb .joc-rez .sticla { fill: rgb(20 4 47 / 0.8); }
+/* Puterile (joc-puteri.js): neon, ca bordul. 50:50 e aurie, timpul e de gheață, scutul e verde. */
+.joc-puteri--verb { --put-fond: rgb(20 4 47 / 0.55); --put-linie: rgb(205 182 255 / 0.4); --put-text: #efe4ff; --put-aprins: #5cf2ff; --put-umbra: rgb(92 242 255 / 0.5); --put-n-fond: #ffe27a; }
+.joc-puteri--verb .joc-put--j.is-are { --put-aprins: #ffe27a; --put-umbra: rgb(255 226 122 / 0.5); color: #fff4c7; }
+.joc-puteri--verb .joc-put--t.is-are { --put-aprins: #9be7ff; --put-umbra: rgb(155 231 255 / 0.55); color: #e6faff; }
+.joc-puteri--verb .joc-put--s.is-are { --put-aprins: #7dffb0; --put-umbra: rgb(125 255 176 / 0.5); color: #dcffe9; }
+.vrb-verdict .tgame-verdict .vrb-putere { padding: 0.05rem 0.5rem; border-radius: 999px; color: #08321b; background: #7dffb0; box-shadow: 0 0 14px -2px #7dffb0; white-space: nowrap; }
+.vrb-verdict > p.vrb-scutit { font-weight: 700; color: #7dffb0; }
+/* Scutul pregătit: o bulă în jurul vieților. */
+.vrb-vieti { position: relative; }
+.vrb-vieti.is-scut::after {
+  content: ""; position: absolute; inset: -0.3rem -0.45rem; border-radius: 99px; pointer-events: none;
+  border: 1.5px solid rgb(125 255 176 / 0.85); box-shadow: 0 0 12px rgb(125 255 176 / 0.55), inset 0 0 10px rgb(125 255 176 / 0.3);
+  animation: vrb-bula 2.4s ease-in-out infinite;
+}
+@keyframes vrb-bula { 50% { transform: scale(1.06); opacity: 0.7; } }
+/* Timpul înghețat: chiciură pe marginile scenei, cât stă ceasul. */
+.vrb-lume.e-ger::after {
+  content: ""; position: absolute; inset: 0; z-index: 4; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 46px 10px rgb(190 240 255 / 0.55), inset 0 0 0 2px rgb(220 248 255 / 0.7);
+  background: radial-gradient(ellipse at center, transparent 58%, rgb(200 245 255 / 0.2)); animation: vrb-ger 0.7s ease-out;
+}
+@keyframes vrb-ger { from { opacity: 0; } }
+/* Laserul astronautului, la 50:50. */
+.vrb-laser {
+  position: fixed; z-index: 940; height: 4px; margin-top: -2px; transform-origin: 0 50%; border-radius: 4px; pointer-events: none;
+  background: linear-gradient(90deg, #fff, #5cf2ff 30%, #ff6fae); box-shadow: 0 0 10px #5cf2ff, 0 0 22px #ff6fae;
+  animation: vrb-laser 0.55s ease-out forwards;
+}
+@keyframes vrb-laser { 0% { clip-path: inset(0 100% 0 0); } 35% { clip-path: inset(0 0 0 0); opacity: 1; } 100% { clip-path: inset(0 0 0 0); opacity: 0; } }
+.vrb-joc .vrb-variante .vrb-opt.is-ascunsa { box-shadow: none; animation: vrb-ascunsa 0.55s ease-out forwards; }
+@keyframes vrb-ascunsa { 0% { filter: brightness(2.4); } 100% { opacity: 0.16; filter: grayscale(1); transform: rotateY(var(--sus)) scale(0.94); } }
+/* Zborul unei puteri câștigate pleacă de pe pagină, nu din .joc-puteri: își ia singur culoarea. */
+.joc-put--zbor.joc-puteri--verb.joc-put--j { --put-aprins: #ffe27a; --put-umbra: rgb(255 226 122 / 0.5); color: #fff4c7; }
+.joc-put--zbor.joc-puteri--verb.joc-put--t { --put-aprins: #9be7ff; --put-umbra: rgb(155 231 255 / 0.55); color: #e6faff; }
+.joc-put--zbor.joc-puteri--verb.joc-put--s, .joc-scut.joc-puteri--verb { --put-aprins: #7dffb0; --put-umbra: rgb(125 255 176 / 0.5); color: #dcffe9; }
+.joc-scut.joc-puteri--verb { color: #7dffb0; }
 .vrb .joc-rez .plinul { animation: vrb-val 2.2s linear infinite; }
 @keyframes vrb-val { to { transform: translateX(40px); } }
 .vrb .joc-rez .licar { fill: rgb(255 255 255 / 0.7); }
@@ -413,6 +450,10 @@
 .vrb-socoteala dt { color: var(--color-text-muted); text-align: left; }
 .vrb-socoteala dd { margin: 0; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
 .vrb-socoteala dd:last-child { color: var(--vrb-aur); }
+.vrb-socoteala .e-puteri { grid-template-columns: auto 1fr; }
+.vrb-socoteala .e-puteri dd:last-child { display: none; }
+.vrb-socoteala .e-puteri dd { color: #7dffb0; }
+.vrb-socoteala .e-puteri span { white-space: nowrap; }
 .vrb-final__acte { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .vrb-salvat { margin: 0.9rem 0 0; font-size: 0.88rem; color: var(--color-text-muted); }
 .vrb-salvat.is-da { color: var(--tc-ok); }
@@ -497,8 +538,12 @@ details.vrb-lista > ul { margin-top: 0.8rem; grid-template-columns: repeat(auto-
   .vrb-bord { display: grid; grid-template-columns: auto 1fr auto auto; gap: 0.45rem 0.7rem; padding: 0.5rem var(--lat) 0.45rem; }
   .vrb-bord__nume { font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; }
   .vrb-bord .joc-sunete { margin: 0; }
-  .vrb-sir { grid-column: 1 / 4; justify-self: start; width: 10.7rem; padding-inline: 0.7rem; }
+  .vrb-sir { grid-column: 1 / 3; justify-self: start; width: auto; min-width: 0; max-width: 100%; padding-inline: 0.7rem; }
+  .vrb-sir__ura { display: none; } /* „×2 la 3” nu mai încape lângă puteri; bara de sub șir arată cât mai e */
+  .vrb-bord .joc-puteri { grid-column: 3; justify-self: end; gap: 0.25rem; }
+  .vrb-bord .joc-put { min-width: 2.05rem; height: 1.9rem; padding: 0 0.3rem; }
   .vrb-puncte, .vrb-vieti { grid-column: 4; justify-self: end; }
+  .vrb-puncte { font-size: 0; } /* numai cifrele: lângă puteri, „Puncte” nu mai încape */
   .vrb-drum { gap: 3px; }
   .vrb-plecare { padding: 0.5rem 0.5rem 0.5rem 1.1rem; gap: 0.7rem; border-radius: 26px; }
   .vrb-plecare .tgame-btn { padding-inline: 1.2rem; font-size: 1.1rem; }
@@ -525,9 +570,10 @@ details.vrb-lista > ul { margin-top: 0.8rem; grid-template-columns: repeat(auto-
   .vrb-bord .joc-sunete { gap: 0.3rem; }
   .vrb-bord .joc-sunet { width: 2.1rem; }
   .vrb-vieti .vrb-inima { width: 1.15rem; height: 1.05rem; }
-  .vrb-sir { width: 9.2rem; gap: 0.3rem; padding-inline: 0.55rem; }
+  .vrb-sir { gap: 0.3rem; padding-inline: 0.55rem; }
+  .vrb-bord .joc-put { min-width: 1.85rem; height: 1.8rem; padding: 0 0.22rem; }
+  .vrb-bord .joc-put__j { font-size: 0.64rem; }
   .vrb-sir small { font-size: 0.68rem; }
-  .vrb-puncte { font-size: 0.78rem; }
   .vrb-puncte b { font-size: 1.35rem; }
   .vrb-mers .tgame-btn { padding-inline: 0.7rem; font-size: 0.9rem; white-space: nowrap; }
 }

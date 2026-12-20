@@ -275,6 +275,65 @@ body.tcat-page.tgame-active[data-lume]:not(.tg-mode) .page-crumbs { font-weight:
 @media (prefers-reduced-motion: reduce) { .joc-rez *, .joc-rez { animation: none !important; } }
 
 /* ---------------------------------------------------------
+   Puterile (joc-puteri.js): câte un loc de fiecare fel, lângă punctaj, stins până o câștigi. Fiecare joc
+   le dă culorile lui: --put-fond, --put-linie, --put-text, --put-aprins, --put-umbra, --put-n-fond.
+   --------------------------------------------------------- */
+.joc-puteri { display: inline-flex; align-items: center; gap: 0.32rem; }
+.joc-put {
+  position: relative; flex: none; display: inline-grid; place-items: center; min-width: 2.35rem; height: 2.05rem; padding: 0 0.42rem;
+  border: 0; border-radius: 99px; font: inherit; line-height: 1; color: var(--put-text, #fff); background: var(--put-fond, rgb(255 255 255 / 0.1));
+  box-shadow: inset 0 0 0 1.5px var(--put-linie, rgb(255 255 255 / 0.3)); opacity: 0.4; transition: opacity 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+.joc-put svg { width: 1.2rem; height: 1.2rem; overflow: visible; }
+.joc-put svg .l { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.joc-put svg .p { fill: currentColor; fill-opacity: 0.2; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.joc-put__j { font-weight: 900; font-size: 0.74rem; letter-spacing: -0.02em; white-space: nowrap; }
+.joc-put__j i { font-style: normal; padding: 0 0.05em; }
+.joc-put__n {
+  position: absolute; right: -0.35rem; top: -0.4rem; min-width: 1.05rem; height: 1.05rem; padding: 0 0.2rem; display: grid; place-items: center;
+  border-radius: 99px; font-size: 0.66rem; font-weight: 900; color: #1a1033; background: var(--put-n-fond, #ffe34d);
+}
+.joc-put.is-are { opacity: 1; box-shadow: inset 0 0 0 2px var(--put-aprins, #ffe34d), 0 0 12px var(--put-umbra, rgb(255 227 77 / 0.45)); }
+button.joc-put.is-are:not([disabled]) { cursor: pointer; }
+button.joc-put.is-are:not([disabled]):hover { transform: translateY(-2px) scale(1.07); }
+button.joc-put:focus-visible { outline: 3px solid var(--put-aprins, #ffe34d); outline-offset: 2px; }
+button.joc-put.is-are[disabled] { opacity: 0.5; }
+.joc-put--s.is-are { animation: joc-put-scut 2.4s ease-in-out infinite; }
+@keyframes joc-put-scut { 50% { box-shadow: inset 0 0 0 2px var(--put-aprins, #5cf2ff), 0 0 20px 3px var(--put-umbra, rgb(92 242 255 / 0.5)); } }
+.joc-put.vine { animation: joc-put-vine 0.7s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes joc-put-vine { 0% { transform: scale(0.4); } 55% { transform: scale(1.38); filter: brightness(1.7); } }
+.joc-put.se-sparge { animation: joc-put-sparge 0.8s ease-out; }
+@keyframes joc-put-sparge { 20% { transform: scale(1.3) rotate(-9deg); filter: brightness(2); } 45% { transform: scale(0.82) rotate(6deg); } }
+.joc-put--zbor { position: fixed; left: 0; top: 0; z-index: 950; pointer-events: none; }
+/* Scutul care apără: o bulă cu scut, peste ce s-ar fi pierdut, care apoi se sparge. */
+.joc-scut {
+  position: fixed; z-index: 950; width: 5.6rem; height: 5.6rem; display: grid; place-items: center; border-radius: 50%; pointer-events: none;
+  color: var(--put-aprins, #5cf2ff); background: radial-gradient(circle, rgb(255 255 255 / 0.08) 50%, color-mix(in srgb, var(--put-aprins, #5cf2ff) 50%, transparent) 69%, transparent 71%);
+  transform: translate(-50%, -50%); animation: joc-scut-vine 0.62s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.joc-scut svg { width: 62%; height: 62%; overflow: visible; }
+.joc-scut svg .p { fill: currentColor; fill-opacity: 0.35; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.joc-scut svg .l { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes joc-scut-vine { 0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0; } 60% { transform: translate(-50%, -50%) scale(1.12); opacity: 1; } }
+/* Variantele pe care le ascunde 50:50: se sting, dar rămân la locul lor. */
+.is-ascunsa { pointer-events: none; animation: joc-ascunsa 0.55s ease-out forwards; }
+@keyframes joc-ascunsa { 0% { filter: brightness(2.4); } 100% { opacity: 0.16; filter: grayscale(1); transform: scale(0.94); } }
+/* Cronometrul înghețat: gheața de peste el se topește în zece secunde. */
+.is-inghetat { position: relative; }
+.is-inghetat::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; transform-origin: right center;
+  background: linear-gradient(180deg, #ffffff, #c9f3ff 45%, #7fd6ff); box-shadow: 0 0 12px #9be7ff;
+  animation: joc-topeste var(--topit, 10s) linear forwards;
+}
+.is-inghetat > i { filter: grayscale(0.7) brightness(1.4); }
+@keyframes joc-topeste { to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .joc-put, .joc-put.vine, .joc-put.se-sparge, .joc-put--s.is-are, .is-ascunsa, .joc-scut { animation: none !important; transition: none; }
+  .is-ascunsa { opacity: 0.16; filter: grayscale(1); }
+  .is-inghetat::before { animation: none; }
+}
+
+/* ---------------------------------------------------------
    „Semnalează o greșeală”, la toate jocurile
    --------------------------------------------------------- */
 .joc-dlg {

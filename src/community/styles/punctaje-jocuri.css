@@ -50,6 +50,9 @@
 .pj-q__ales { color: var(--color-danger); }
 .pj-q__de-ce { font-size: 0.92rem; color: var(--color-text-muted); }
 .pj-q__timp { font-size: 0.82rem; font-weight: 600; color: var(--color-text-muted); }
+.pj-q p.pj-q__puteri { display: flex; flex-wrap: wrap; gap: 0.3rem 0.4rem; margin-top: 0.35rem; text-align: left; }
+.pj-q__puteri span { padding: 0 0.55rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; line-height: 1.7; color: var(--color-text); background: color-mix(in srgb, var(--color-primary) 14%, transparent); }
+.pj-q__puteri span.pc { background: color-mix(in srgb, var(--color-success) 18%, transparent); }
 
 /* Pe telefon rămân data, jocul și punctajul; restul se vede la „Vezi”. */
 @media (max-width: 720px) {

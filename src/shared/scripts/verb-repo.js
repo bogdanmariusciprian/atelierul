@@ -33,15 +33,18 @@ export async function aduRundaVerb({ tema = null, nivel, ceas = 0, vazute = [], 
 /** Verdictul. `q`: verbul; `i`: a câta variantă, ori null = timpul a trecut; `runda` și
  *  `loc` (de la 0): unde se scrie, dacă se salvează; `ms`: cât a stat verbul pe ecran.
  *  { bun, cod, forma, infinitiv, conjugare, rand, ales: { cod, forma } | null }, iar dacă
- *  s-a salvat și { salvat, i, puncteAcum, vitezaAcum, sir, vieti, viata, puncte, final }: `i` e
- *  varianta scrisă în cont, alta decât cea cerută numai dacă verdictul dintâi s-a
- *  pierdut pe drum. null = n-a mers (netul). */
-export async function verificaVerb({ q, i, runda = null, loc = 0, ms = 0 }) {
+ *  s-a salvat și { salvat, i, puncteAcum, vitezaAcum, sir, vieti, viata, puncte, final, putere, scut,
+ *  puteri }: `i` e varianta scrisă în cont, alta decât cea cerută numai dacă verdictul dintâi s-a
+ *  pierdut pe drum; `putere`: ce a câștigat cu el (0155); `scut`: scutul i-a păstrat viața și șirul.
+ *  null = n-a mers (netul). */
+export async function verificaVerb({ q, i, runda = null, loc = 0, ms = 0, puteri = false }) {
   if (runda) {
-    const { data, error } = await supabase.rpc("verb_da", { p_runda: runda, p_loc: loc + 1, p_ales: i, p_cu: { ms } });
+    // `puteri`: pagina știe de puteri (0155); una mai veche, încă în cache, nu le cere.
+    const { data, error } = await supabase.rpc("verb_da", { p_runda: runda, p_loc: loc + 1, p_ales: i, p_cu: puteri ? { ms, puteri: true } : { ms } });
     if (!error && data && !data.error) {
       return { ...caVerdict(data), salvat: true, i: data.r ?? null, puncteAcum: data.p, vitezaAcum: data.z || 0, sir: data.sir,
-        vieti: data.vieti, viata: !!data.viata, puncte: data.puncte, final: data.final || null };
+        vieti: data.vieti, viata: !!data.viata, puncte: data.puncte, final: data.final || null,
+        putere: data.putere || null, scut: !!data.scut, puteri: data.puteri || null };
     }
     // Fără net se mai încearcă o dată. Altfel (a ieșit din cont în altă filă, runda s-a
     // încheiat în altă parte) jocul merge înainte, nesalvat.

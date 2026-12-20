@@ -12,6 +12,10 @@
 // răspuns bun aduce în plus puncte de viteză (0154), care nu se înmulțesc; în cont, ele umplu rezervorul
 // navei, iar plin, aduce o piesă pentru album (joc-rezervor.js).
 //
+// PUTERI (0155, joc-puteri.js): la 3, la 6 și la 10 răspunsuri bune la rând, câte una: 50:50 ascunde variante
+// greșite, timpul înghețat oprește cronometrul zece secunde, scutul apără la o greșeală viața și șirul. Unde
+// una n-ar avea rost (fără cronometru, cu două variante), vine alta. Stau în bord, lângă punctaj.
+//
 // CINE CORECTEAZĂ: serverul (0145). Verbele vin fără răspunsuri. Cu cont de elev, tot el
 // ține viețile și punctele și scrie runda în cont; fără cont, le ține pagina, după
 // aceeași regulă, iar recordul rămâne în browser.
@@ -35,6 +39,7 @@ import {
 import { jocurileMele } from "../../shared/scripts/jocuri-repo.js";
 import { puncteViteza, celMultViteza, anuntaIntrebarea, rezervorDeProba, REZERVOR, INTRA_DE_LA } from "../../shared/scripts/joc-viteza.js";
 import { piesePeRunda } from "../../shared/scripts/puzzle-repo.js";
+import { puterePrag, felurile, folosestePuterea, jumatateVerb, INGHETAT } from "../../shared/scripts/puteri-repo.js";
 import { iaLocal, punLocal, isLoggedIn, isAdmin } from "../../shared/scripts/session.js";
 import { intoarceAiciDupaConectare } from "../../shared/scripts/auth.js";
 import { showToast } from "../../shared/scripts/toast.js";
@@ -42,10 +47,11 @@ import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { countNoun } from "../../shared/scripts/format.js";
 import { esc, calm, inRunda, aduSus, scrieAltundeva, plusPuncte, confetti, urcaCifra, cereSemnalarea, arataAlbumul, ALBUM, RASPLATA } from "./joc-comun.js";
 import { faOrizontul, lumeaTimpului } from "./joc-orizont.js";
-import { efect, muzica, intensitate, butoaneSunet, pregatesteSunetul } from "./joc-sunet.js";
+import { efect, muzica, intensitate, butoaneSunet, pregatesteSunetul, subApa } from "./joc-sunet.js";
 import { tresare, impinge, incetinitor, scantei, sparge, poza, vibreaza } from "./joc-simt.js";
 import { rezervorHtml, arataRezervorul, umpleRezervorul, curge } from "./joc-rezervor.js";
 import { faMascota } from "./joc-mascota.js";
+import { puteriHtml, arataPuterile, vinePuterea, stinge, scutul, ingheata, dezgheata, NUME as NUME_PUTERI } from "./joc-puteri.js";
 
 const CHEIE_ALEGERI = "verb:alegeri"; // { tema, nivel (cel ales, 1–3), persoane, ceas }
 const CHEIE_RECORD = "verb:record";   // { "1": 420, … }: cele mai multe puncte, pe niveluri
@@ -77,6 +83,10 @@ const J = {
   seVerifica: false,
   bilet: 0,            // a câta rundă cerută: un răspuns întârziat al alteia nu se mai ia în seamă
   ramas: 0, tic: null, // cronometrul
+  puteri: { j: 0, t: 0, s: 0 }, // câte are (0155)
+  folosite: { j: null, t: false }, // la verbul de acum: variantele ascunse de 50:50, timpul înghețat
+  cerePutere: false,
+  ingheatDe: 0, dezgheata: null, // de când stă cronometrul înghețat și când se topește
   singur: null,        // trecerea automată la verbul următor
   semnalate: new Set(),
   recordVechi: null, recordNou: false,
@@ -110,6 +120,7 @@ export function initJocVerb(mountEl) {
 
 export function plecDinVerb() {
   opresteCeasul();
+  opresteGheata();
   clearTimeout(J.singur);
   cer?.opreste(); cer = null;
   mascota?.opreste(); mascota = null;
@@ -152,6 +163,7 @@ const cuDe = (n) => countNoun(n, "punct", "puncte");
 async function pornesteRunda() {
   const bilet = ++J.bilet;
   opresteCeasul();
+  opresteGheata();
   clearTimeout(J.singur);
   efect("start");
   intensitate(1);
@@ -164,7 +176,8 @@ async function pornesteRunda() {
   if (!noua?.verbe.length) { J.ecran = "eroare"; muzica(null); return deseneaza(); }
   if (noua.verbe[0].variante.length !== NIVELURI[J.nivel].variante && await reinnoieste()) return;
   Object.assign(J, { runda: noua.verbe.map((q) => ({ ...q, raspuns: null })), id: noua.id, final: null, loc: 0,
-    vieti: VIETI, sir: 0, sirMax: 0, puncte: 0, bonus: 0, viteza: 0, seVerifica: false, ecran: "joc" });
+    vieti: VIETI, sir: 0, sirMax: 0, puncte: 0, bonus: 0, viteza: 0, seVerifica: false, ecran: "joc",
+    puteri: { j: 0, t: 0, s: 0 }, folosite: { j: null, t: false }, cerePutere: false });
   deseneaza();
 }
 
@@ -186,16 +199,18 @@ async function reinnoieste() {
 /** `i`: a câta variantă, în ordinea de pe ecran; null = a trecut timpul. */
 async function raspunde(i) {
   const q = J.runda[J.loc];
-  if (J.ecran !== "joc" || !q || q.raspuns || J.seVerifica || (i != null && !(i in q.variante))) return;
+  if (J.ecran !== "joc" || !q || q.raspuns || J.seVerifica || (i != null && (!(i in q.variante) || J.folosite.j?.includes(i)))) return;
   J.seVerifica = true;
-  const ms = J.deLa ? Math.round(performance.now() - J.deLa) : 0;
+  // secundele înghețate nu se socotesc
+  const ms = J.deLa ? Math.round(performance.now() - J.deLa - (J.ingheatDe ? performance.now() - J.ingheatDe : 0)) : 0;
   opresteCeasul();
+  opresteGheata();
   const cutie = root.querySelector(".vrb-variante");
   cutie.classList.add("is-verific");
   cutie.querySelector(`[data-i="${i}"]`)?.classList.add("opt-picked");
   const bilet = J.bilet;
   await Promise.race([J.anuntat, new Promise((gata) => setTimeout(gata, 1500))]); // întâi să afle că a apărut
-  const v = await verificaVerb({ q, i, runda: J.id, loc: J.loc, ms });
+  const v = await verificaVerb({ q, i, runda: J.id, loc: J.loc, ms, puteri: true });
   if (bilet !== J.bilet) return;
   J.seVerifica = false;
   if (!v) {
@@ -207,22 +222,28 @@ async function raspunde(i) {
   }
 
   const vieti = J.vieti, treapta = inmultitor(J.sir);
-  let castigat, viata, viteza;
+  let castigat, viata, viteza, scut, putere;
   if (v.salvat) {
-    ({ puncteAcum: castigat, vitezaAcum: viteza, viata } = v);
+    ({ puncteAcum: castigat, vitezaAcum: viteza, viata, scut, putere } = v);
     J.sir = v.sir; J.vieti = v.vieti; J.puncte = v.puncte; J.final = v.final;
+    if (v.puteri) J.puteri = v.puteri;
   } else {
     J.id = null; // dacă era o rundă din cont, de aici nu se mai salvează
-    J.sir = v.bun ? J.sir + 1 : 0;
+    // aceeași regulă ca în bază: scutul păstrează viața și șirul; la praguri vine câte o putere
+    scut = !v.bun && J.puteri.s > 0;
+    J.sir = v.bun ? J.sir + 1 : scut ? J.sir : 0;
     castigat = v.bun ? puncteVerb(J.nivel, J.ceas, J.sir, q.aur) : 0;
     viteza = v.bun ? puncteViteza("verbgame", J.ceas, ms) : 0;
     viata = v.bun && q.aur && vieti < VIETI;
-    J.vieti += v.bun ? (viata ? 1 : 0) : -1;
+    J.vieti += v.bun ? (viata ? 1 : 0) : scut ? 0 : -1;
     J.puncte += castigat + viteza;
+    putere = v.bun ? puterePrag("verbgame", J.ceas, q.variante.length, J.sir) : null;
+    J.puteri = { ...J.puteri, s: J.puteri.s - (scut ? 1 : 0), ...(putere ? { [putere]: J.puteri[putere] + 1 } : {}) };
   }
   J.sirMax = Math.max(J.sirMax, J.sir);
   J.viteza += viteza;
-  q.raspuns = { ...v, castigat, viteza, ms, viata, urcat: v.bun && inmultitor(J.sir) > treapta };
+  q.raspuns = { ...v, castigat, viteza, ms, viata, scut: !!scut, putere: putere || null, folosite: { j: !!J.folosite.j, t: J.folosite.t },
+    urcat: v.bun && inmultitor(J.sir) > treapta };
   tineMinte(q.id, v.bun);
   arataVerdictul(q);
 }
@@ -237,6 +258,7 @@ const eUltimul = () => J.vieti === 0 || J.loc === J.runda.length - 1;
 
 function maiDeparte() {
   clearTimeout(J.singur);
+  opresteGheata();
   if (J.ecran !== "joc" || !J.runda[J.loc]?.raspuns) return;
   if (!eUltimul()) { J.loc += 1; return arataVerbul(); }
 
@@ -361,6 +383,7 @@ function startHtml() {
           <li><b>Apeși pe numele lui:</b> modul și timpul. La Greu poți cere și persoana, și numărul.</li>
           <li><b>Ai grijă de vieți.</b> <span class="vrb-inimi" role="img" aria-label="Două vieți din trei">${inimi(2)}</span> O greșeală îți ia una. La zero, runda se încheie.</li>
           <li><b>Ține-o tot așa.</b> La ${TREPTE[2][0]} răspunsuri bune la rând punctele se dublează, la ${TREPTE[1][0]} se triplează, la ${TREPTE[0][0]} se fac de patru ori mai multe.</li>
+          <li class="vrb-cum__puteri"><b>Puteri.</b> La 3, la 6 și la 10 răspunsuri bune la rând primești câte una: 50:50, timpul înghețat și scutul, care la o greșeală îți păstrează viața și șirul.</li>
           <li class="vrb-cum__aur"><b>Verbul de aur</b> vine la fiecare al cincilea: alegi forma, nu numele. Aduce puncte duble și o viață înapoi.</li>
           <li class="vrb-cum__timp"><b>Răspunde repede.</b> Timpul rămas aduce puncte de viteză și umple rezervorul navei. Plin, îți dă o piesă pentru album, chiar dacă ai și greșeli.</li>
           <li class="vrb-cum__piesa"><b>Nicio greșeală?</b> Primești piese pentru album: una la Ușor, două la Mediu, trei la Greu.</li>
@@ -465,6 +488,7 @@ function jocHtml() {
           ${butoaneSunet()}
           <span class="vrb-vieti" role="img"></span>
           <span class="vrb-sir"></span>
+          ${puteriHtml("verb", J.puteri, feluri())}
           <span class="vrb-puncte">Puncte <b>${J.puncte}</b></span>
         </div>
         <div class="vrb-drum" role="img"></div>
@@ -483,13 +507,15 @@ function arataBordul(schimbare = "") {
   const v = root.querySelector(".vrb-vieti");
   v.innerHTML = schimbare === "luata" ? inimi(J.vieti, J.vieti, "se-rupe") : schimbare === "data" ? inimi(J.vieti, J.vieti - 1, "vine") : inimi(J.vieti);
   v.dataset.cate = J.vieti;
-  v.setAttribute("aria-label", `${countNoun(J.vieti, "viață", "vieți")} din ${VIETI}`);
+  v.classList.toggle("is-scut", J.puteri.s > 0); // scutul pregătit: o bulă în jurul vieților
+  v.setAttribute("aria-label", `${countNoun(J.vieti, "viață", "vieți")} din ${VIETI}${J.puteri.s > 0 ? ", apărate de scut" : ""}`);
+  arataDock();
 
   const x = inmultitor(J.sir), urmatoarea = TREPTE.filter(([de]) => de > J.sir).pop();
   const deLa = TREPTE.find(([de]) => J.sir >= de)[0];
   const s = root.querySelector(".vrb-sir");
   s.dataset.x = x;
-  s.innerHTML = `<b>×${x}</b><small>${J.sir} la rând${urmatoarea ? `, ×${urmatoarea[1]} la ${urmatoarea[0]}` : ""}</small>
+  s.innerHTML = `<b>×${x}</b><small>${J.sir} la rând${urmatoarea ? `<span class="vrb-sir__ura">, ×${urmatoarea[1]} la ${urmatoarea[0]}</span>` : ""}</small>
     <i style="--k:${urmatoarea ? (J.sir - deLa) / (urmatoarea[0] - deLa) : 1}"></i>`;
 
   const d = root.querySelector(".vrb-drum");
@@ -546,6 +572,7 @@ function varianteHtml(q, act = "alege") {
 
 function arataVerbul() {
   const q = J.runda[J.loc];
+  J.folosite = { j: null, t: false };
   const scena = root.querySelector(".vrb-scena"), cutie = root.querySelector(".vrb-variante");
   arataBordul();
   scena.className = `vrb-scena${q.aur ? " is-aur" : ""}`;
@@ -603,11 +630,12 @@ function verdictHtml(q) {
   const inainte = `<button type="button" class="tgame-btn tgame-btn--primary vrb-inainte" data-vrb="urmatorul">${gata ? "Vezi punctele" : "Următorul verb"} →</button>`;
   if (r.bun) {
     const ce = q.aur ? `„${esc(r.forma)}”` : esc(numele(r.cod)); // lipit jos, verdictul poate acoperi varianta bună
-    return `<p class="tgame-verdict ok">${BRAVO[(q.id + J.loc) % BRAVO.length]} <b>+${r.castigat}</b>${r.viteza ? ` <span class="vrb-timp" title="Pentru timpul rămas">+${r.viteza} viteză</span>` : ""} <em>${ce}</em>${inmultitor(r.sir ?? J.sir) > 1 ? ` <span>${J.sir} la rând, puncte ×${inmultitor(J.sir)}</span>` : ""}${r.viata ? ` <span class="vrb-viata">+1 viață</span>` : ""}</p>
+    return `<p class="tgame-verdict ok">${BRAVO[(q.id + J.loc) % BRAVO.length]} <b>+${r.castigat}</b>${r.viteza ? ` <span class="vrb-timp" title="Pentru timpul rămas">+${r.viteza} viteză</span>` : ""} <em>${ce}</em>${inmultitor(r.sir ?? J.sir) > 1 ? ` <span>${J.sir} la rând, puncte ×${inmultitor(J.sir)}</span>` : ""}${r.viata ? ` <span class="vrb-viata">+1 viață</span>` : ""}${r.putere ? ` <span class="vrb-putere">Ai câștigat: ${NUME_PUTERI[r.putere]}</span>` : ""}</p>
       ${explicatiaHtml(q)}
       <div class="vrb-mers">${semnalareHtml(q)}<button type="button" class="tgame-btn vrb-stai" data-vrb="stai" hidden>Stai puțin</button>${inainte}</div>`;
   }
   return `<p class="tgame-verdict no">${r.ales ? "Nu" : "A trecut timpul"}: ${q.aur ? `forma bună era „${esc(r.forma)}”` : `e la ${esc(numele(r.cod))}`}.</p>
+    ${r.scut ? `<p class="vrb-scutit">Scutul te-a apărat: viața și șirul rămân.</p>` : ""}
     ${r.ales ? `<p class="vrb-ales">${greseala(q)}</p>` : ""}
     ${explicatiaHtml(q)}
     ${randulHtml(r)}
@@ -618,7 +646,7 @@ function arataVerdictul(q) {
   const joc = root.querySelector(".vrb-joc");
   if (!joc) return;
   const r = q.raspuns, g = timpul(r.cod), x = inmultitor(J.sir);
-  arataBordul(r.bun ? (r.viata ? "data" : "") : "luata");
+  arataBordul(r.bun ? (r.viata ? "data" : "") : r.scut ? "" : "luata");
   const scena = joc.querySelector(".vrb-scena"), lume = joc.querySelector(".vrb-lume");
   scena.classList.add(r.bun ? "is-bun" : "is-gresit");
   scena.querySelector(".vrb-scena__in").innerHTML = scenaHtml(q);
@@ -650,6 +678,15 @@ function arataVerdictul(q) {
     impinge(lume, r.urcat ? 1.022 : 1.01);
     scantei(cutie.querySelector(".opt-correct"), { cate: 14 + x * 5, departe: 70 + x * 18, culori: q.aur ? AUR : undefined });
     if (eUltimul() && J.vieti === VIETI && J.runda.every((y) => y.raspuns.bun)) setTimeout(() => incetinitor(900), 200); // ultimul, și nicio greșeală
+    if (r.putere) setTimeout(() => castigaPuterea(r.putere), 600);
+  } else if (r.scut) {
+    // greșeala rămâne greșeală, dar scutul ține viața și șirul
+    efect("rau");
+    tresare(lume, 0.5, 360);
+    if (aleasa) sparge(cutie.querySelector(".opt-wrong"), aleasa);
+    setTimeout(() => scutul(root, joc.querySelector(".vrb-vieti"), "verb"), 260);
+    mascota.stare("uimit", 1300, "bine");
+    vorbeste(500, "Ne-a apărat scutul!");
   } else {
     const moarta = J.vieti === 0;
     efect(moarta ? "cadere" : "rau");
@@ -671,6 +708,99 @@ function arataVerdictul(q) {
     // Cu fila în spate nu începe un verb nou, cu tot cu ceasul lui: așteaptă să te întorci.
     J.singur = setTimeout(() => (document.hidden ? stai() : maiDeparte()), SINGUR);
   }
+}
+
+// ---------- puterile (0155) ----------
+
+/* Ce se poate câștiga în runda asta, după cronometru și câte variante are un verb. */
+const feluri = () => felurile("verbgame", J.ceas, J.runda[0]?.variante.length || NIVELURI[J.nivel].variante);
+
+/* Locurile din bord: câte are și ce se poate folosi acum. */
+function arataDock() {
+  const q = J.runda[J.loc], deschis = J.ecran === "joc" && q && !q.raspuns;
+  arataPuterile(root, "verb", J.puteri, feluri(), {
+    j: deschis && !J.folosite.j && q.variante.length >= 3,
+    t: deschis && !J.folosite.t && !!J.ceas && !J.ingheatDe,
+  });
+}
+
+const SPUNE = { j: "Ai un 50:50!", t: "Poți îngheța timpul!", s: "Ai un scut!" };
+function castigaPuterea(ce) {
+  if (J.ecran !== "joc") return;
+  vinePuterea(root, ce, root.querySelector(".vrb-sir"), "verb");
+  vorbeste(250, SPUNE[ce]);
+}
+
+/* O putere apăsată: 50:50 (j) ori timpul înghețat (t). În cont, întâi spune serverul. */
+async function folosestePuterea_(ce) {
+  const q = J.runda[J.loc];
+  if (J.ecran !== "joc" || !q || q.raspuns || J.seVerifica || J.cerePutere || !(J.puteri[ce] > 0)) return;
+  if (ce === "j" && (J.folosite.j || q.variante.length < 3)) return;
+  if (ce === "t" && (J.folosite.t || !J.ceas || !J.tic)) return;
+  J.cerePutere = true;
+  const bilet = J.bilet, loc = J.loc;
+  const r = J.id ? await folosestePuterea(J.id, loc + 1, ce) : ce === "j" ? await jumatateVerb(q) : { ascunse: [] };
+  J.cerePutere = false;
+  if (bilet !== J.bilet || loc !== J.loc || q.raspuns || J.seVerifica) return;
+  if (!r || (ce === "j" && !r.ascunse.length)) {
+    showToast(`${NUME_PUTERI[ce]} n-a mers acum. Mai încearcă o dată.`, { kind: "error", duration: 3500 });
+    return;
+  }
+  J.puteri = r.puteri || { ...J.puteri, [ce]: J.puteri[ce] - 1 };
+  if (ce === "j") {
+    J.folosite.j = r.ascunse;
+    efect("jumatate");
+    const butoane = r.ascunse.map((k) => root.querySelector(`.vrb-joc .vrb-variante [data-i="${k}"]`)).filter(Boolean);
+    // astronautul le ține pe rând în bătaia laserului
+    butoane.forEach((b, k) => setTimeout(() => {
+      if (!b.isConnected || !mascota) return;
+      const t = b.getBoundingClientRect(), x = t.left + t.width / 2, y = t.top + t.height / 2;
+      laser(...mascota.tinteste([x, y]), x, y);
+    }, k * 170));
+    stinge(butoane);
+    vibreaza([10, 40, 10]);
+  } else {
+    J.folosite.t = true;
+    opresteCeasul();
+    J.ingheatDe = performance.now();
+    ingheata(root.querySelector(".vrb-ceas"), INGHETAT);
+    root.querySelector(".vrb-lume")?.classList.add("e-ger");
+    subApa(INGHETAT);
+    root.querySelector(".vrb-ceas")?.classList.remove("is-putin");
+    mascota?.stare("uimit", 1200, "atent");
+    vorbeste(200, "Brrr! Timpul stă pe loc.");
+    J.dezgheata = setTimeout(topeste, INGHETAT);
+  }
+  arataDock();
+}
+
+/* Gheața s-a topit: cronometrul merge mai departe de unde a rămas. */
+function topeste() {
+  if (!opresteGheata(true)) return;
+  const q = J.runda[J.loc];
+  if (J.ecran === "joc" && q && !q.raspuns && !J.seVerifica) pornesteCeasul(J.ramas);
+  arataDock();
+}
+/* Oprește gheața, dacă e. Întoarce dacă era. */
+function opresteGheata(cuSunet = false) {
+  clearTimeout(J.dezgheata);
+  J.dezgheata = null;
+  if (!J.ingheatDe) return false;
+  J.ingheatDe = 0;
+  dezgheata(root?.querySelector(".vrb-ceas"), cuSunet);
+  root?.querySelector(".vrb-lume")?.classList.remove("e-ger");
+  return true;
+}
+
+/* O rază de laser, din degetul astronautului până la o variantă. */
+function laser(x0, y0, x1, y1) {
+  if (calm()) return;
+  const l = document.createElement("i");
+  l.className = "vrb-laser";
+  l.setAttribute("aria-hidden", "true");
+  l.style.cssText = `left:${x0}px;top:${y0}px;width:${Math.hypot(x1 - x0, y1 - y0)}px;transform:rotate(${Math.atan2(y1 - y0, x1 - x0)}rad)`;
+  document.body.append(l);
+  setTimeout(() => l.remove(), 560);
 }
 
 /* Ce a rămas din cronometru curge în puncte. Fără cronometru, curge din verdict. */
@@ -761,6 +891,13 @@ function recapHtml(q) {
     </li>`;
 }
 
+/* „50:50 ×1 · scut ×1”: ce puteri a folosit în rundă. */
+function puteriFolosite() {
+  const n = { j: 0, t: 0, s: 0 };
+  for (const q of raspunse()) { n.j += q.raspuns.folosite?.j ? 1 : 0; n.t += q.raspuns.folosite?.t ? 1 : 0; n.s += q.raspuns.scut ? 1 : 0; }
+  return Object.entries(n).filter(([, x]) => x).map(([ce, x]) => `<span>${NUME_PUTERI[ce]} ×${x}</span>`).join(" · ");
+}
+
 function gataHtml() {
   const jucate = raspunse(), bune = jucate.filter((q) => q.raspuns.bun), gresite = jucate.filter((q) => !q.raspuns.bun);
   const capat = J.vieti > 0, laNivel = `la ${NIVELURI[J.nivel].nume}`;
@@ -769,7 +906,8 @@ function gataHtml() {
   const iuti = bune.filter((q) => q.raspuns.ms), medie = iuti.length && (iuti.reduce((n, q) => n + q.raspuns.ms, 0) / iuti.length / 1000).toLocaleString("ro-RO", { maximumFractionDigits: 1 });
   const randuri = [["Răspunsuri bune", `${bune.length} din ${J.runda.length}`, J.puncte - J.bonus - J.viteza],
     ...(J.viteza ? [["Viteză", medie ? `${medie} s pe verb, în medie` : "", J.viteza, "e-timp"]] : []),
-    ["Vieți rămase", capat ? `${J.vieti} × ${bonusulVietii(J.nivel)}` : "niciuna", J.bonus], ["Cel mai lung șir", `${J.sirMax} la rând`]];
+    ["Vieți rămase", capat ? `${J.vieti} × ${bonusulVietii(J.nivel)}` : "niciuna", J.bonus], ["Cel mai lung șir", `${J.sirMax} la rând`],
+    ...(puteriFolosite() ? [["Puteri folosite", puteriFolosite(), null, "e-puteri"]] : [])];
   return `<div class="vrb vrb-gata">
     <header class="vrb-final">
       <div class="vrb-total${capat ? "" : " is-pierdut"}" role="img" aria-label="${cuDe(J.puncte)}">
@@ -824,6 +962,8 @@ async function ieseDinRunda() {
 }
 
 function peApasare(e) {
+  const p = e.target.closest("button[data-put]");
+  if (p && root.contains(p)) return void folosestePuterea_(p.dataset.put);
   const b = e.target.closest("[data-vrb]");
   if (!b || !root.contains(b)) return;
   switch (b.dataset.vrb) {

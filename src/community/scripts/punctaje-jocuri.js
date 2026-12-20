@@ -354,7 +354,19 @@ function intrebareHtml(q) {
       ${q.bun ? "" : `<p class="pj-q__ales">${q.ales ? `${facut}: ${text(q.ales)}` : `N-${eu ? "ai" : "a"} răspuns la timp.`}</p>`}
       ${q.explicatie ? `<p class="pj-q__de-ce">${text(q.explicatie)}</p>` : ""}
       ${timpHtml(q, "scântei")}
+      ${puteriHtml(q, completare ? `a doua încercare, după „${esc(String(q.ps))}”` : "a doua încercare")}
     </li>`;
+}
+
+/* Puterile de la un răspuns (0155): ce a folosit (50:50, timpul înghețat, scutul) și ce a câștigat. */
+const PUTERI = { j: "50:50", t: "Timp înghețat", s: "Scut" };
+function puteriHtml(q, scut) {
+  const p = [];
+  if (q.pj) p.push(`<span>${PUTERI.j}</span>`);
+  if (q.pt != null) p.push(`<span>${PUTERI.t}, ${Math.max(1, Math.round(q.pt / 1000))} s</span>`);
+  if (q.ps) p.push(`<span>${PUTERI.s}: ${scut}</span>`);
+  if (q.pc) p.push(`<span class="pc">${eu ? "Ai" : "A"} câștigat: ${PUTERI[q.pc]}</span>`);
+  return p.length ? `<p class="pj-q__puteri">${p.join("")}</p>` : "";
 }
 
 /* Cât a durat răspunsul și ce a adus timpul rămas. */
@@ -371,6 +383,7 @@ function verbHtml(q) {
       <p>${pron ? `${pron} ` : ""}<b>${esc(verb)}</b>${q.aur ? ` <span title="Verbul de aur: se dădea numele și se alegea forma">★</span>` : ""} · ${esc(numeleFormei(q.cod))}</p>
       ${q.bun ? "" : `<p class="pj-q__ales">${ales}</p><p class="pj-q__de-ce">${esc(TIMPURI[timpul(q.cod)].regula)}</p>`}
       ${timpHtml(q, "viteză")}
+      ${puteriHtml(q, "viața și șirul au rămas")}
     </li>`;
 }
 
