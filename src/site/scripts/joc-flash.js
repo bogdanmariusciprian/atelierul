@@ -55,7 +55,7 @@ const CHEIE_ALEGERI = "flash:alegeri"; // { domeniu, ceas }
 const CHEIE_VAZUTE = "flash:vazute";   // id-uri, de la cea mai veche la cea mai nouă
 const CATE_VAZUTE = 500;               // peste atâtea, cele mai vechi pot reveni
 
-const NUME_DOMENIU = { gramatica: "Gramatică", narativ: "Textul narativ", liric: "Textul liric", dramatic: "Textul dramatic" };
+const NUME_DOMENIU = { gramatica: "Gramatică", narativ: "Textul narativ", liric: "Textul liric", dramatic: "Textul dramatic", nonliterar: "Textul nonliterar", redactare: "Redactare" };
 
 /** Cele trei feluri de întrebări. */
 const FELURI = {
@@ -453,7 +453,7 @@ function baraHtml() {
   const tema = J.text ? titlulTextului(J.text) : J.domeniu && TEME_FLASH.find((d) => d.key === J.domeniu).nume;
   return `<div class="fls-bara">
       <a class="tgame-back" href="#jocuri" data-fls="iesire">← Ieși</a>
-      <span class="fls-bara__nume">FlashGame${tema ? ` · ${esc(tema)}` : ""}</span>
+      <span class="fls-bara__nume">${tema ? `<i>FlashGame · </i>${esc(tema)}` : "FlashGame"}</span>
       ${butoaneSunet()}
       <span class="fls-puncte">Punctaj <b>${bune() * PUNCTE}</b>${bonus() ? `<em title="Bonus, din întrebările speciale">+${bonus()}</em>` : ""}</span>
     </div>`;

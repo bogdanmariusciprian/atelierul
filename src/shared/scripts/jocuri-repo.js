@@ -21,6 +21,8 @@ export const TEME_FLASH = [
   { key: "liric", nume: "Liric" },
   { key: "dramatic", nume: "Dramatic" },
   { key: "texte", nume: "Texte studiate" },
+  { key: "nonliterar", nume: "Nonliterar" },
+  { key: "redactare", nume: "Redactare" },
 ];
 
 /** Jocurile care se salvează: numele și din ce se poate juca la fiecare. `toate`: cum se

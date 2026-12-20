@@ -29,7 +29,7 @@ const BUCATA = 200; // la „toate”, rândurile vin pe măsură ce cobori: zec
 const mii = (n) => n.toLocaleString("ro-RO");
 const { compare: dupaLitere } = new Intl.Collator("ro", { sensitivity: "base" });
 const FEL = { grila: "Grilă", completare: "Completare", intrus: "Intrusul" };
-const DOMENIU = { gramatica: "Gramatică", narativ: "Narativ", liric: "Liric", dramatic: "Dramatic" };
+const DOMENIU = { gramatica: "Gramatică", narativ: "Narativ", liric: "Liric", dramatic: "Dramatic", nonliterar: "Nonliterar", redactare: "Redactare" };
 /* Cum se grupează temele: pe părți, iar textele studiate, care sunt și narative, și lirice, la un loc. */
 const GRUPE = { ...DOMENIU, texte: "Texte studiate" };
 const grupa = (q) => (q.text_id ? "texte" : q.domeniu);
