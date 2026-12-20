@@ -23,10 +23,9 @@ import { iaLocal, punLocal, isLoggedIn, isAdmin } from "../../shared/scripts/ses
 import { intoarceAiciDupaConectare } from "../../shared/scripts/auth.js";
 import { showToast } from "../../shared/scripts/toast.js";
 import { confirmDialog } from "../../shared/scripts/confirm.js";
-import { plural } from "../../shared/scripts/format.js";
+import { plural, countNoun } from "../../shared/scripts/format.js";
+import { esc, calm, scrieAltundeva, amesteca, plusPuncte, confetti, urcaCifra, cereSemnalarea } from "./joc-comun.js";
 
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
-  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fara = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
 const PUNCTE = 10;
@@ -51,7 +50,6 @@ const CEASURI = [
 ];
 
 const BRAVO = ["Corect!", "Exact!", "Așa e!", "Foarte bine!"];
-const calm = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 let root = null;
 let legat = false;
@@ -111,13 +109,14 @@ async function aduRecordurile() {
   if (loc) loc.innerHTML = subPornireHtml();
 }
 
-/** Pentru cartonașul din „Jocuri”: { record, runde }, ori null dacă n-a jucat încă.
- *  `runde` se știe numai din cont. */
+/** Pentru cartonașul din „Jocuri”: recordul, ca HTML, ori "" dacă n-a jucat încă.
+ *  Câte runde a jucat se știe numai din cont. */
 export async function bilantFlash() {
   const mele = cuCont() ? await jocurileMele() : null;
-  if (mele) return mele.flashgame || null;
-  const r = Object.values(dinBrowser()).filter((n) => Number.isFinite(n));
-  return r.length ? { record: Math.max(...r), runde: null } : null;
+  const f = mele?.flashgame;
+  const record = mele ? f?.record : Math.max(...Object.values(dinBrowser()).filter((n) => Number.isFinite(n)));
+  if (!Number.isFinite(record)) return "";
+  return `Recordul tău: <b>${record}</b> din 100${f ? ` · ${countNoun(f.runde, "rundă", "runde")}` : ""}`;
 }
 
 // ---------- socoteli ----------
@@ -126,15 +125,6 @@ const bune = (lista = J.runda) => lista.filter((q) => q.raspuns?.bun).length;
 /* Zece puncte de întrebare. Dacă din tema aleasă au rămas sub zece întrebări
    active, runda e mai scurtă, dar punctajul se dă tot din 100. */
 const punctaj = () => J.runda.length === 10 ? bune() * PUNCTE : Math.round((bune() / J.runda.length) * 100);
-
-function amesteca(xs) {
-  const a = [...xs];
-  for (let i = a.length - 1; i > 0; i--) {
-    const k = Math.floor(Math.random() * (i + 1));
-    [a[i], a[k]] = [a[k], a[i]];
-  }
-  return a;
-}
 
 /* {cuvânt} din enunț = cuvântul subliniat la care se referă întrebarea. */
 const text = (t) => esc(t).replace(/\{([^{}]+)\}/g, "<u>$1</u>");
@@ -258,7 +248,7 @@ function deseneaza() {
   } else {
     root.innerHTML = gataHtml();
     urcaPunctajul();
-    if (punctaj() === 100 || J.recordNou) confetti();
+    if (punctaj() === 100 || J.recordNou) confetti(root.querySelector(".fls-scor"));
   }
 }
 
@@ -430,7 +420,7 @@ function arataVerdictul(q) {
   // Pe telefon verdictul poate cădea sub marginea ecranului.
   joc.querySelector(".fls-jos")?.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
   if (calm()) return;
-  if (q.raspuns.bun) plusPuncte(joc.querySelector(".fls-puncte"));
+  if (q.raspuns.bun) plusPuncte(joc.querySelector(".fls-puncte"), `+${PUNCTE}`, "fls-plus");
   else joc.querySelector(".fls-card").classList.add("tgame-shake");
 }
 
@@ -483,7 +473,7 @@ function gataHtml() {
   return `<div class="fls fls-gata">
     <header class="fls-final">
       <div class="fls-scor" style="--p:${p}" role="img" aria-label="Punctaj: ${p} din 100">
-        <b class="fls-scor__n" data-p="${p}">${p}</b><span>din 100</span>
+        <b class="fls-scor__n">${p}</b><span>din 100</span>
       </div>
       <div class="fls-final__spus">
         <h1 class="fls-titlu">${vorbaDeLaSfarsit(p)}</h1>
@@ -507,52 +497,10 @@ function gataHtml() {
 
 // ---------- efecte ----------
 
-function plusPuncte(langa) {
-  if (!langa) return;
-  const r = langa.getBoundingClientRect();
-  const n = document.createElement("span");
-  n.className = "tgame-ptsfloat fls-plus";
-  n.textContent = `+${PUNCTE}`;
-  n.style.left = `${r.right - 14}px`;
-  n.style.top = `${r.top}px`;
-  document.body.appendChild(n);
-  setTimeout(() => n.remove(), 1100);
-}
-
 /* Punctajul urcă de la 0 la cât e, odată cu inelul. */
 function urcaPunctajul() {
-  const b = root.querySelector(".fls-scor__n");
   const cerc = root.querySelector(".fls-scor");
-  if (!b || calm()) return;
-  const p = Number(b.dataset.p), start = performance.now(), cat = 900;
-  const pas = (t) => {
-    if (!b.isConnected) return;
-    const k = Math.min(1, Math.max(0, (t - start) / cat)), v = Math.round(p * (1 - (1 - k) ** 3));
-    b.textContent = v;
-    cerc.style.setProperty("--p", v);
-    if (k < 1) requestAnimationFrame(pas);
-  };
-  requestAnimationFrame(pas);
-  /* Fila ținută în spate nu desenează cadre: la întoarcere, cifra e oricum cea adevărată. */
-  setTimeout(() => { if (b.isConnected) { b.textContent = p; cerc.style.setProperty("--p", p); } }, cat + 200);
-}
-
-function confetti() {
-  if (calm()) return;
-  const r = root.querySelector(".fls-scor")?.getBoundingClientRect();
-  if (!r) return;
-  const strat = document.createElement("div");
-  strat.className = "tgame-confetti";
-  const culori = ["#facc15", "#4ade80", "#60a5fa", "#f472b6", "#ffffff"];
-  for (let i = 0; i < 44; i++) {
-    const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 220;
-    const bucata = document.createElement("i");
-    bucata.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;background:${culori[i % culori.length]};`
-      + `--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d + 120}px;--rot:${Math.random() * 720 - 360}deg;--d:${900 + Math.random() * 700}ms`;
-    strat.appendChild(bucata);
-  }
-  document.body.appendChild(strat);
-  setTimeout(() => strat.remove(), 1800);
+  urcaCifra(root.querySelector(".fls-scor__n"), punctaj(), { laPas: (v) => cerc.style.setProperty("--p", v) });
 }
 
 // ---------- „semnalează o greșeală” ----------
@@ -560,32 +508,17 @@ function confetti() {
 function intreabaCeNuEBine(id) {
   const q = J.runda.find((x) => x.id === id);
   if (!q || J.semnalate.has(id)) return;
-  const dlg = document.createElement("dialog");
-  dlg.className = "fls-dlg";
-  dlg.innerHTML = `<form method="dialog">
-      <h2>Ce nu e în regulă la această întrebare?</h2>
-      <p>Scrie pe scurt. Profesorul primește semnalarea, cu întrebarea cu tot.</p>
-      <textarea name="motiv" rows="4" maxlength="400" required aria-label="Ce nu e în regulă"
-        placeholder="de pildă: și a doua variantă se potrivește, fiindcă…"></textarea>
-      <menu><button value="nu" class="tgame-btn" formnovalidate>Renunț</button>
-        <button value="da" class="tgame-btn tgame-btn--primary">Trimit</button></menu>
-    </form>`;
-  // În consolă (main.container), ca să ia culorile ei închise.
-  (root.closest("main") || document.body).appendChild(dlg);
-  dlg.addEventListener("close", async () => {
-    const motiv = dlg.querySelector("textarea").value.trim();
-    dlg.remove();
-    if (dlg.returnValue !== "da" || !motiv) return;
-    const r = q.raspuns || {};
-    const ales = q.tip === "completare" ? r.scris : r.i == null ? "" : q.variante[r.i];
-    if (!(await semnaleazaIntrebarea(id, motiv, ales || null))) {
-      return void showToast("N-am putut trimite semnalarea. Mai încearcă o dată.", { kind: "error" });
-    }
-    J.semnalate.add(id);
-    root.querySelectorAll(`[data-fls="semnaleaza"][data-id="${id}"]`).forEach((b) => { b.outerHTML = semnalareHtml(q); });
-    showToast("Trimis. Mulțumesc, profesorul se uită.", { kind: "success" });
+  const r = q.raspuns || {};
+  const ales = q.tip === "completare" ? r.scris : r.i == null ? "" : q.variante[r.i];
+  cereSemnalarea(root, {
+    titlu: "Ce nu e în regulă la această întrebare?",
+    exemplu: "de pildă: și a doua variantă se potrivește, fiindcă…",
+    trimite: (motiv) => semnaleazaIntrebarea(id, motiv, ales || null),
+    gata: () => {
+      J.semnalate.add(id);
+      root.querySelectorAll(`[data-fls="semnaleaza"][data-id="${id}"]`).forEach((b) => { b.outerHTML = semnalareHtml(q); });
+    },
   });
-  dlg.showModal();
 }
 
 // ---------- evenimente ----------
@@ -634,8 +567,10 @@ function puneLitera(l) {
 
 /* 1–4 alege varianta, Enter merge mai departe. */
 function peTasta(e) {
-  if (J.ecran !== "joc" || !root?.querySelector(".fls-joc") || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
-  if (document.querySelector("dialog[open], .confirm-modal")) return;
+  if (J.ecran !== "joc" || !root?.querySelector(".fls-joc") || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (document.querySelector("dialog[open], .confirm-modal") || scrieAltundeva(e, root)) return;
+  // Enter ținut apăsat ar sări peste explicație, pe care nu a citit-o încă nimeni.
+  if (e.repeat) { if (e.key === "Enter") e.preventDefault(); return; }
   const q = J.runda[J.loc];
   if (e.key === "Enter" && q?.raspuns) {
     if (e.target.closest?.('a, [data-fls="semnaleaza"], [data-fls="iesire"]')) return; // Enter pe alt buton e al lui

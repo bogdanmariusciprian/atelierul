@@ -49,7 +49,9 @@
 // with the body and read as shearing.
 //
 // It refuses to run when it shouldn't: „reduced motion" in the OS, narrow
-// screens, a hidden tab, or a tank scrolled out of view.
+// screens, a hidden tab, or a tank scrolled out of view. The „Jocuri" ball
+// (`mereuBila`) runs on narrow screens too, and under „reduced motion" it
+// holds still but stays a ball (tests.css): pupils are told to press the ball.
 // Content Romanian, identifiers English.
 // =========================================================
 
@@ -188,16 +190,25 @@ const reduceMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /** Start the float. Returns a stop() that undoes everything it hooked up. */
-export function initFloatingPlay(tank) {
+export function initFloatingPlay(tank, { mereuBila = false } = {}) {
   const ball = tank?.querySelector(".tcat__ball");
   const globe = tank?.querySelector(".tcat__ball__globe");
   const shadow = tank?.querySelector(".tcat__shadow");
   if (!tank || !ball || !globe) return () => {};
 
-  if (reduceMotion() || !window.matchMedia("(min-width: 981px)").matches) {
+  if (reduceMotion() || (!mereuBila && !window.matchMedia("(min-width: 981px)").matches)) {
     tank.classList.add("is-still");
     return () => tank.classList.remove("is-still");
   }
+
+  // On a phone nothing hovers, so nothing would ever turn the word toward the
+  // reader: there the „Jocuri" ball turns it round by itself once it lies still.
+  const facesReader = mereuBila && !window.matchMedia("(hover: hover) and (min-width: 981px)").matches;
+  // Square-on is the FIRST letter at the front, which leaves half the word round
+  // the side. Lying still, the middle of the word belongs there instead.
+  const lastLetter = [...globe.querySelectorAll('[data-r="0"]:not(.is-sep)')].pop();
+  const turn = facesReader ? (parseFloat(lastLetter?.style.getPropertyValue("--th")) || 0) / 2 * Math.PI / 180 : 0;
+  const SQUARE = [Math.cos(turn), 0, -Math.sin(turn), 0, 1, 0, Math.sin(turn), 0, Math.cos(turn)];
 
   const S = {
     x: 0, y: 0,
@@ -569,14 +580,13 @@ export function initFloatingPlay(tank) {
     // On the ground, friction drives the roll axis toward the one rolling
     // without slipping demands — for motion along x on a floor whose normal
     // points up, that is ω = (v × n)/r, which comes out along −z.
-    if (S.hot) {
+    if (S.hot || (facesReader && S.grounded && Math.abs(S.vx) < 12)) {
       // Pointed at: stop turning, and let the orientation ease back to square
-      // so the word faces the reader. Blending the matrix toward identity and
+      // so the word faces the reader. Blending the matrix toward that pose and
       // re-squaring it is the cheap, stable way to interpolate a rotation.
       const k = Math.min(1, SPIN_HOVER * dt);
       S.wx *= 1 - k; S.wy *= 1 - k; S.wz *= 1 - k;
-      const I = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-      for (let i = 0; i < 9; i++) S.R[i] += (I[i] - S.R[i]) * k;
+      for (let i = 0; i < 9; i++) S.R[i] += (SQUARE[i] - S.R[i]) * k;
       orthonormalize();
     } else {
       if (S.grounded) {
@@ -635,7 +645,9 @@ export function initFloatingPlay(tank) {
   };
 
   const hotSet = (on) => { S.hot = on; tank.classList.toggle("is-open", on); };
-  const onEnter = () => hotSet(true);
+  // A finger presses the ball, it doesn't hover: swelling into a card under the
+  // tap would only hide the ball (the „Jocuri" one lives on phones too).
+  const onEnter = (e) => { if (!(mereuBila && e?.pointerType === "touch")) hotSet(true); };
   const onLeave = () => hotSet(false);
   const onVis = () => (document.hidden ? stop() : start());
   const onResize = () => {
@@ -649,6 +661,7 @@ export function initFloatingPlay(tank) {
   // The pointer is tracked over the whole window, not just the tank: the pull
   // has to start BEFORE the cursor arrives, otherwise there's nothing to feel.
   const onMove = (e) => {
+    if (mereuBila && e.pointerType === "touch") return; // a lifted finger would pull forever
     if (!rect) freshRect();
     const x = e.clientX - rect.left, y = e.clientY - rect.top;
     // Only bother while the cursor is anywhere near the box.

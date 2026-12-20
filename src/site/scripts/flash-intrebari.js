@@ -63,7 +63,6 @@ let S = null;       // alegerile + căutarea și pagina (care nu se țin minte)
 
 export async function initFlashIntrebari(mountEl) {
   root = mountEl;
-  puneStilurile();
   if (!legat) { leagaEvenimente(); legat = true; }
   if (!S) S = stareaTinuta();
   root.className = "fi-wrap";
@@ -81,15 +80,6 @@ export async function initFlashIntrebari(mountEl) {
   const nr = Number(new URLSearchParams(location.search).get("intrebare"));
   const ceruta = nr && toate?.find((q) => q.nr === nr);
   if (ceruta) deschide(ceruta);
-}
-
-function puneStilurile() {
-  if (document.querySelector("link[data-fi-css]")) return;
-  const l = document.createElement("link");
-  l.rel = "stylesheet";
-  l.href = new URL("../styles/flash-intrebari.css", import.meta.url).href;
-  l.setAttribute("data-fi-css", "");
-  document.head.appendChild(l);
 }
 
 function stareaTinuta() {

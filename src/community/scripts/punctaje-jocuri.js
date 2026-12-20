@@ -1,5 +1,5 @@
 // =========================================================
-// PUNCTAJELE LA JOCURI, rundă cu rundă (jocuri_runde, migrarea 0143).
+// PUNCTAJELE LA JOCURI, rundă cu rundă (jocuri_runde, migrările 0143 și 0145).
 //
 // Același ecran în trei locuri din Comunitate, după ale cui runde le arată:
 //   • Spațiul meu → Jocuri: rundele elevului conectat;
@@ -13,7 +13,8 @@
 // căutarea, pagina și sortarea rămân cum erau. Alegerile din tabelul tuturor se țin
 // minte în browser. Paza e în bază: elevul primește numai rundele lui.
 // =========================================================
-import { aduRundele, revedeRunda, NUME_JOC, TEME_FLASH } from "../../shared/scripts/jocuri-repo.js";
+import { aduRundele, revedeRunda, JOCURI_SALVATE } from "../../shared/scripts/jocuri-repo.js";
+import { NIVELURI, TIMPURI, timpul, numeleFormei, cuPronume } from "../../shared/scripts/verb-coduri.js";
 import { iaLocal, punLocal } from "../../shared/scripts/session.js";
 import { countNoun, timeAgo } from "../../shared/scripts/format.js";
 
@@ -37,22 +38,29 @@ const CAND = [
   { key: "30", nume: "Ultimele 30 de zile", cine: (r) => Date.now() - r.cand < 30 * ZI },
 ];
 
-const cheiaTemei = (r) => r.tema || "toate";
-const numeTema = (k) => (k === "toate" ? "Toate temele" : TEME_FLASH.find((t) => t.key === k)?.nume || k);
+/* Temele sunt ale fiecărui joc: cheia le ține împreună cu el („verbgame:trecut”). */
+const cheiaTemei = (r) => `${r.joc}:${r.tema || "toate"}`;
+function numeTema(cheie) {
+  const [joc, tema] = cheie.split(":"), j = JOCURI_SALVATE[joc];
+  return tema === "toate" ? j?.toate || "Toate" : j?.teme.find((t) => t.key === tema)?.nume || tema;
+}
+const numeJoc = (r) => JOCURI_SALVATE[r.joc]?.nume || r.joc;
+const numeNivel = (r) => NIVELURI[r.nivel]?.nume || "";
 
 /* prima: direcția la primul clic pe cap (1 = crescător); fără ea, nu se sortează.
    toti: numai în tabelul tuturor. fixa: nu se poate ascunde. */
 const COLOANE = [
   { key: "elev", cap: "Elev", toti: true, fixa: true, prima: 1, v: (r) => persoana(r.elev)?.nume || "" },
   { key: "cand", cap: "Când", fixa: true, prima: -1, v: (r) => r.cand },
-  { key: "tema", cap: "Din ce", prima: 1, v: (r) => numeTema(cheiaTemei(r)) },
-  { key: "ceas", cap: "Cronometru", prima: 1, desc: "cât timp a avut la fiecare întrebare", v: (r) => r.ceas || 9999 },
+  { key: "joc", cap: "Jocul", prima: 1, desc: "cu nivelul, la VerbGame, și din ce a jucat", v: (r) => `${numeJoc(r)} ${r.nivel || ""} ${numeTema(cheiaTemei(r))}` },
+  { key: "ceas", cap: "Ceas", prima: 1, desc: "cronometrul: cât timp a avut la fiecare întrebare", v: (r) => r.ceas || 9999 },
   { key: "durata", cap: "Durata", prima: 1, desc: "de la prima întrebare la ultimul răspuns", v: (r) => r.durata },
   { key: "corecte", cap: "Corecte", prima: -1, v: (r) => r.corecte },
-  { key: "punctaj", cap: "Punctaj", fixa: true, prima: -1, desc: "din 100", v: (r) => r.punctaj },
+  { key: "puncte", cap: "Puncte", prima: -1, desc: "numai la VerbGame: după nivel, câte corecte la rând și câte vieți rămase", v: (r) => r.puncte },
+  { key: "punctaj", cap: "Punctaj", fixa: true, prima: -1, desc: "din 100: cât la sută din rundă a fost corect", v: (r) => r.punctaj },
   { key: "vezi", cap: "Runda", fixa: true },
 ];
-const IMPLICIT = { sort: "-cand", tema: "", cand: "", pePagina: 25, ascunse: [] };
+const IMPLICIT = { sort: "-cand", joc: "", tema: "", cand: "", pePagina: 25, ascunse: [] };
 
 let el = null;              // ecranul, unul singur, mutat dintr-un loc gol în altul
 let cine = null;            // ale cui runde arată: un id de cont ori „toti”
@@ -113,6 +121,8 @@ function stareaTinuta() {
   const s = { ...IMPLICIT, ...(iaLocal(CHEIE, {}) || {}), q: "", pagina: 1 };
   if (!PE_PAGINA.includes(s.pePagina)) s.pePagina = IMPLICIT.pePagina;
   if (!CAND.some((c) => c.key === s.cand)) s.cand = IMPLICIT.cand;
+  if (!JOCURI_SALVATE[s.joc]) s.joc = "";
+  if (!s.joc || !String(s.tema).startsWith(`${s.joc}:`)) s.tema = "";
   if (!Array.isArray(s.ascunse)) s.ascunse = IMPLICIT.ascunse;
   if (!COLOANE.some((c) => c.prima && c.key === String(s.sort).replace(/^-/, ""))) s.sort = IMPLICIT.sort;
   return s;
@@ -126,7 +136,8 @@ function potrivite(faraFiltrul = "") {
   const q = fara(S.q.trim());
   const cand = CAND.find((c) => c.key === S.cand);
   return runde.filter((r) =>
-    (faraFiltrul === "tema" || !S.tema || cheiaTemei(r) === S.tema)
+    (faraFiltrul === "joc" || !S.joc || r.joc === S.joc)
+    && (faraFiltrul === "tema" || faraFiltrul === "joc" || !S.tema || cheiaTemei(r) === S.tema)
     && (faraFiltrul === "cand" || cand.cine(r))
     && (!q || fara(persoana(r.elev)?.nume).includes(q)));
 }
@@ -136,9 +147,14 @@ function sortate(lista) {
   const { v } = COLOANE.find((c) => c.key === S.sort.replace(/^-/, ""));
   return [...lista].sort((a, b) => {
     const x = v(a), y = v(b);
+    if ((x == null) !== (y == null)) return x == null ? 1 : -1; // cele fără cifră, mereu la coadă
     return (typeof x === "string" ? x.localeCompare(y, "ro", { sensitivity: "base" }) : x - y) * dir || b.cand - a.cand;
   });
 }
+
+/* Coloanele care au ce arăta: elevul, numai în tabelul tuturor; punctele, numai dacă e
+   vreo rundă de VerbGame. */
+const coloane = () => COLOANE.filter((c) => (!c.toti || cine === TOTI) && (c.key !== "puncte" || runde.some((r) => r.puncte != null)));
 
 function deseneaza() {
   const corp = el.querySelector(".pj-corp");
@@ -155,7 +171,7 @@ function deseneaza() {
   S.pagina = Math.min(Math.max(1, S.pagina), pagini);
   const de = (S.pagina - 1) * pe;
   const felie = lista.slice(de, de + pe);
-  const col = COLOANE.filter((c) => (!c.toti || cine === TOTI) && (c.fixa || !S.ascunse.includes(c.key)));
+  const col = coloane().filter((c) => c.fixa || !S.ascunse.includes(c.key));
 
   corp.innerHTML = `${cifreHtml(lista)}
     ${filtreHtml()}
@@ -186,11 +202,13 @@ function cifreHtml(lista) {
   const n = lista.length;
   const medie = n ? Math.round(lista.reduce((a, r) => a + r.punctaj, 0) / n) : "—";
   const elevi = new Set(lista.map((r) => r.elev)).size;
+  // Numai VerbGame pe ecran: recordul e în puncte, cum îl știe elevul din joc.
+  const puncte = n > 0 && lista.every((r) => r.puncte != null);
   const cifre = [
     [n, n === 1 ? "rundă terminată" : "runde terminate"],
     cine === TOTI ? [elevi, elevi === 1 ? "elev" : "elevi"] : null,
     [medie, "media, din 100"],
-    cine === TOTI ? null : [n ? Math.max(...lista.map((r) => r.punctaj)) : "—", "recordul"],
+    cine === TOTI ? null : [n ? Math.max(...lista.map((r) => (puncte ? r.puncte : r.punctaj))) : "—", puncte ? "recordul, în puncte" : "recordul, din 100"],
   ].filter(Boolean);
   return `<ul class="pj-cifre">${cifre.map(([c, ce]) => `<li><b>${c}</b><span>${ce}</span></li>`).join("")}</ul>`;
 }
@@ -201,15 +219,22 @@ function pastile(ce, optiuni, eticheta) {
 }
 
 function filtreHtml() {
-  const dupaTema = potrivite("tema");
-  const teme = ["toate", ...TEME_FLASH.map((t) => t.key).filter(Boolean)].filter((k) => runde.some((r) => cheiaTemei(r) === k));
+  const dupaJoc = potrivite("joc"), dupaTema = potrivite("tema");
+  const jocuri = Object.keys(JOCURI_SALVATE).filter((k) => runde.some((r) => r.joc === k));
+  const pJocuri = jocuri.length < 2 ? "" : pastile("joc", [
+    { v: "", nume: "Toate jocurile", n: dupaJoc.length, on: !S.joc },
+    ...jocuri.map((k) => ({ v: k, nume: JOCURI_SALVATE[k].nume, n: dupaJoc.filter((r) => r.joc === k).length, on: S.joc === k })),
+  ], "Din ce joc");
+  // Temele sunt ale unui singur joc: apar când e ales, ori când e singurul jucat.
+  const joc = S.joc || (jocuri.length === 1 ? jocuri[0] : "");
+  const teme = !joc ? [] : JOCURI_SALVATE[joc].teme.map((t) => `${joc}:${t.key || "toate"}`).filter((k) => runde.some((r) => cheiaTemei(r) === k));
   const pTeme = teme.length < 2 ? "" : pastile("tema", [
     { v: "", nume: "Toate rundele", n: dupaTema.length, on: !S.tema },
-    ...teme.map((k) => ({ v: k, nume: k === "toate" ? "Din toate temele" : numeTema(k), n: dupaTema.filter((r) => cheiaTemei(r) === k).length, on: S.tema === k })),
+    ...teme.map((k) => ({ v: k, nume: numeTema(k), n: dupaTema.filter((r) => cheiaTemei(r) === k).length, on: S.tema === k })),
   ], "Din ce temă");
-  if (cine !== TOTI) return pTeme;
+  if (cine !== TOTI) return pJocuri + pTeme;
   const dupaCand = potrivite("cand");
-  return pastile("cand", CAND.map((c) => ({ v: c.key, nume: c.nume, n: dupaCand.filter(c.cine).length, on: S.cand === c.key })), "De când") + pTeme;
+  return pastile("cand", CAND.map((c) => ({ v: c.key, nume: c.nume, n: dupaCand.filter(c.cine).length, on: S.cand === c.key })), "De când") + pJocuri + pTeme;
 }
 
 function capHtml(c) {
@@ -224,10 +249,11 @@ function celula(key, r, capDeRand) {
   const cuprins = {
     elev: () => persoana(r.elev)?.html || "…",
     cand: () => `<span title="${esc(dataLunga(r.cand))}">${esc(timeAgo(r.cand))}</span>`,
-    tema: () => `${esc(numeTema(cheiaTemei(r)))}<small>${esc(NUME_JOC[r.joc] || r.joc)}</small>`,
+    joc: () => `${esc([numeJoc(r), numeNivel(r)].filter(Boolean).join(" · "))}<small>${esc(numeTema(cheiaTemei(r)))}</small>`,
     ceas: () => (r.ceas ? `${r.ceas} s` : "fără"),
     durata: () => durata(r.durata),
     corecte: () => `${r.corecte} din ${r.total}`,
+    puncte: () => r.puncte ?? "—",
     punctaj: () => `<b>${r.punctaj}</b>`,
     vezi: () => `<button type="button" class="btn-mini" data-pj="vezi" data-v="${r.id}">Vezi</button>`,
   }[key]();
@@ -255,7 +281,7 @@ function josHtml(n, de, cate, pagini) {
     <label class="ct-pp">Pe pagină <select class="cx-input ct-select" data-pj="pe-pagina">${PE_PAGINA.map((x) =>
       `<option value="${x}"${x === S.pePagina ? " selected" : ""}>${x || "toate"}</option>`).join("")}</select></label>
     <details class="ct-coloane pj-coloane"><summary class="btn-mini">Coloane</summary>
-      <div class="ct-coloane__lista" role="group" aria-label="Coloanele tabelului">${COLOANE.filter((c) => !c.fixa).map((c) =>
+      <div class="ct-coloane__lista" role="group" aria-label="Coloanele tabelului">${coloane().filter((c) => !c.fixa).map((c) =>
         `<label class="ct-col"><input type="checkbox" data-pj="coloana" data-v="${c.key}"${S.ascunse.includes(c.key) ? "" : " checked"} /><span>${esc(c.cap)}</span></label>`).join("")}</div>
     </details>`;
   return `<div class="ct-jos"><span>${interval}</span><span class="ct-jos__dr">${pager}${dreapta}</span></div>`;
@@ -266,13 +292,14 @@ function josHtml(n, de, cate, pagini) {
 async function arataRunda(r) {
   const dlg = document.createElement("dialog");
   dlg.className = "pj-dlg";
-  const numele = eu ? "" : persoana(r.elev)?.nume || "";
+  const numele = eu ? "" : persoana(r.elev)?.nume || "", verbe = r.joc === "verbgame";
   dlg.innerHTML = `<header class="pj-dlg__cap">
-      <div><h2>${numele ? `${esc(numele)}: ` : ""}${r.punctaj} din 100</h2>
-        <p>${esc(NUME_JOC[r.joc] || r.joc)}, ${esc(numeTema(cheiaTemei(r)).toLowerCase())} · ${esc(dataLunga(r.cand))} · ${durata(r.durata)}</p></div>
+      <div><h2>${numele ? `${esc(numele)}: ` : ""}${verbe ? `${countNoun(r.puncte, "punct", "puncte")}, ` : ""}${r.punctaj} din 100</h2>
+        <p>${[numeJoc(r), numeNivel(r), numeTema(cheiaTemei(r)), dataLunga(r.cand), durata(r.durata),
+          verbe ? (r.vieti ? countNoun(r.vieti, "viață rămasă", "vieți rămase") : "fără vieți la sfârșit") : ""].filter(Boolean).map(esc).join(" · ")}</p></div>
       <button type="button" class="pj-dlg__x" data-inchide aria-label="Închide">×</button>
     </header>
-    <div class="pj-dlg__corp" tabindex="0"><p class="pj-gol">Se aduc întrebările…</p></div>`;
+    <div class="pj-dlg__corp" tabindex="0"><p class="pj-gol">Se aduc ${verbe ? "verbele" : "întrebările"}…</p></div>`;
   document.body.appendChild(dlg);
   // „Înapoi” pe telefon schimbă ecranul de dedesubt: fereastra nu rămâne peste el.
   const inchide = () => dlg.close();
@@ -280,17 +307,17 @@ async function arataRunda(r) {
   dlg.addEventListener("close", () => { window.removeEventListener("hashchange", inchide); dlg.remove(); });
   dlg.addEventListener("click", (e) => { if (e.target === dlg || e.target.closest("[data-inchide]")) dlg.close(); });
   dlg.showModal();
-  const intrebari = await revedeRunda(r.id);
+  const intrebari = await revedeRunda(r);
   if (!dlg.isConnected) return;
   dlg.querySelector(".pj-dlg__corp").innerHTML = intrebari
-    ? intrebarileHtml(intrebari)
-    : `<p class="pj-gol">N-am putut aduce întrebările. Închide și mai încearcă o dată.</p>`;
+    ? intrebarileHtml(intrebari, verbe ? verbHtml : intrebareHtml)
+    : `<p class="pj-gol">N-am putut aduce runda. Închide și mai încearcă o dată.</p>`;
 }
 
-function intrebarileHtml(lista) {
+function intrebarileHtml(lista, unaHtml) {
   const gresite = lista.filter((q) => !q.bun), corecte = lista.filter((q) => q.bun);
-  return `${gresite.length ? `<h3>${eu ? "De reținut" : "Greșite"} (${gresite.length})</h3><ul>${gresite.map(intrebareHtml).join("")}</ul>` : ""}
-    ${corecte.length ? `<details${gresite.length ? "" : " open"}><summary><h3>Corecte (${corecte.length})</h3></summary><ul>${corecte.map(intrebareHtml).join("")}</ul></details>` : ""}`;
+  return `${gresite.length ? `<h3>${eu ? "De reținut" : "Greșite"} (${gresite.length})</h3><ul>${gresite.map(unaHtml).join("")}</ul>` : ""}
+    ${corecte.length ? `<details${gresite.length ? "" : " open"}><summary><h3>Corecte (${corecte.length})</h3></summary><ul>${corecte.map(unaHtml).join("")}</ul></details>` : ""}`;
 }
 
 function intrebareHtml(q) {
@@ -307,13 +334,26 @@ function intrebareHtml(q) {
     </li>`;
 }
 
+/* Un verb din VerbGame: forma, numele ei și, dacă a greșit, ce a ales. La verbul de aur
+   se alegea forma, la celelalte numele. */
+function verbHtml(q) {
+  const [pron, verb] = cuPronume(q.forma), facut = eu ? "Ai ales" : "A ales";
+  const ales = !q.ales ? `N-${eu ? "ai" : "a"} răspuns la timp.`
+    : q.aur ? `${facut} „${esc(q.ales.forma)}”: ${esc(numeleFormei(q.ales.cod))}.`
+      : `${facut} ${esc(numeleFormei(q.ales.cod))}: ar fi fost „${esc(q.ales.forma)}”.`;
+  return `<li class="pj-q ${q.bun ? "ok" : "no"}">
+      <p>${pron ? `${pron} ` : ""}<b>${esc(verb)}</b>${q.aur ? ` <span title="Verbul de aur: se dădea numele și se alegea forma">★</span>` : ""} · ${esc(numeleFormei(q.cod))}</p>
+      ${q.bun ? "" : `<p class="pj-q__ales">${ales}</p><p class="pj-q__de-ce">${esc(TIMPURI[timpul(q.cod)].regula)}</p>`}
+    </li>`;
+}
+
 // ---------- evenimente ----------
 
 function alege(campuri) {
   Object.assign(S, { pagina: 1 }, campuri);
   if (cine === TOTI) {
-    const { sort, tema, cand, pePagina, ascunse } = S;
-    punLocal(CHEIE, { sort, tema, cand, pePagina, ascunse });
+    const { sort, joc, tema, cand, pePagina, ascunse } = S;
+    punLocal(CHEIE, { sort, joc, tema, cand, pePagina, ascunse });
   }
   deseneaza();
 }
@@ -324,7 +364,8 @@ function leagaEvenimente() {
     if (!b) return;
     const v = b.dataset.v;
     switch (b.dataset.pj) {
-      case "tema": return alege({ tema: v });
+      case "joc": return alege({ joc: v, tema: "" });
+      case "tema": return alege({ tema: v, joc: v ? v.split(":")[0] : S.joc });
       case "cand": return alege({ cand: v });
       case "sorteaza": {
         const c = COLOANE.find((x) => x.key === v);
@@ -335,7 +376,7 @@ function leagaEvenimente() {
       case "goleste": {
         const c = el.querySelector(".pj-cauta");
         if (c) c.value = "";
-        return alege({ tema: "", cand: "", q: "" });
+        return alege({ joc: "", tema: "", cand: "", q: "" });
       }
       case "reia": runde = null; deseneaza(); return void adu();
       case "vezi": { const r = runde.find((x) => x.id === v); return void (r && arataRunda(r)); }

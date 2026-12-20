@@ -18,6 +18,7 @@
 .pj-tab tbody th.pj-c-cand { text-align: center; }
 .pj-c-cand, .pj-c-durata, .pj-c-corecte { white-space: nowrap; }
 .pj-c-punctaj b { font-size: 1.1rem; }
+.ct-tab td.pj-c-joc small { white-space: normal; }
 /* Lista de coloane stă jos, lângă „Pe pagină”: se deschide în sus. */
 .pj-coloane .ct-coloane__lista { top: auto; bottom: calc(100% + 0.35rem); min-width: 11rem; }
 
@@ -48,9 +49,9 @@
 .pj-q__ales { color: var(--color-danger); }
 .pj-q__de-ce { font-size: 0.92rem; color: var(--color-text-muted); }
 
-/* Pe telefon rămân data, tema și punctajul; restul se vede la „Vezi”. */
+/* Pe telefon rămân data, jocul și punctajul; restul se vede la „Vezi”. */
 @media (max-width: 720px) {
-  .pj-c-ceas, .pj-c-durata, .pj-c-corecte { display: none; }
+  .pj-c-ceas, .pj-c-durata, .pj-c-corecte, .pj-c-puncte { display: none; }
   .pj-tab :is(th, td) { padding-inline: 0.25rem; }
   .pj-c-cand { white-space: normal; }
   .pj-cifre b { font-size: 1.4rem; }

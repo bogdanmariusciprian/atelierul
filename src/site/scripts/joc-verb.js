@@ -1,0 +1,850 @@
+// =========================================================
+// VERBGAME (Teste → Clasa a 8-a → bila „Jocuri” → VerbGame).
+//
+// O rundă = 20 de verbe. Apare o formă, cu pronumele în față dacă e la un mod personal,
+// iar elevul îi alege numele (modul, timpul, persoana, numărul) din 2, 3 ori 4 variante:
+// câte variante, atât de greu. Fiecare al cincilea e VERBUL DE AUR, întors pe dos: se dă
+// numele și se alege forma; aduce puncte duble și o viață înapoi.
+//
+// VIEȚI: 3. O greșeală ori timpul trecut ia una; la zero, runda se încheie.
+// PUNCTE: după nivel, cu cât mai multe la rând, cu atât se înmulțesc (verb-coduri.js).
+//
+// CINE CORECTEAZĂ: serverul (0145). Verbele vin fără răspunsuri. Cu cont de elev, tot el
+// ține viețile și punctele și scrie runda în cont; fără cont, le ține pagina, după
+// aceeași regulă, iar recordul rămâne în browser.
+//
+// DESENUL. Cerul cu stele din spatele verbului e o bucată de canvas: la fiecare verb nou
+// se face un salt, iar după răspuns stelele merg înainte la viitor și înapoi la trecut.
+// Cine a cerut mai puțină mișcare are cerul nemișcat, fără zguduiri și fără trecerea
+// automată la verbul următor.
+//
+// Stilurile: joc-verb.css (aduse de jocuri.js odată cu jocul).
+// =========================================================
+import { aduRundaVerb, verificaVerb, semnaleazaVerbul } from "../../shared/scripts/verb-repo.js";
+import {
+  TIMPURI, PRONUME, NIVELURI, TEME_VERB, CEASURI, VERBE_PE_RUNDA, VIETI, TREPTE,
+  timpul, persoana, numeleTimpului, numelePersoanei, numeleFormei, cuPronume, semnele, deStiut,
+  inmultitor, puncteVerb, bonusulVietii,
+} from "../../shared/scripts/verb-coduri.js";
+import { jocurileMele } from "../../shared/scripts/jocuri-repo.js";
+import { iaLocal, punLocal, isLoggedIn, isAdmin } from "../../shared/scripts/session.js";
+import { intoarceAiciDupaConectare } from "../../shared/scripts/auth.js";
+import { showToast } from "../../shared/scripts/toast.js";
+import { confirmDialog } from "../../shared/scripts/confirm.js";
+import { countNoun } from "../../shared/scripts/format.js";
+import { esc, calm, scrieAltundeva, plusPuncte, confetti, urcaCifra, cereSemnalarea } from "./joc-comun.js";
+
+const CHEIE_ALEGERI = "verb:alegeri"; // { tema, nivel, ceas }
+const CHEIE_SUNET = "verb:sunet";     // false = oprit
+const CHEIE_RECORD = "verb:record";   // { "1": 420, … }: cele mai multe puncte, pe niveluri
+const CHEIE_VAZUTE = "verb:vazute";   // numerele formelor jucate, de la cea mai veche
+const CHEIE_GRESITE = "verb:gresite"; // cele greșite ultima oară: se întorc
+const CATE_VAZUTE = 2000, CATE_GRESITE = 100;
+const SINGUR = 1900;                  // ms până la verbul următor, după un răspuns bun
+
+const BRAVO = ["Exact!", "Corect!", "Așa e!", "Foarte bine!", "Bravo!"];
+const AUR = ["#fbbf24", "#fde68a", "#ffffff", "#67e8f9"];
+
+let root = null;
+let legat = false;
+let cer = null; // cerul cu stele de pe ecran, ca să se oprească la plecare
+const J = {
+  ecran: "start",      // start | incarc | eroare | joc | gata
+  tema: null, nivel: 1, ceas: 0, sunet: true,
+  runda: [],           // verbele, fiecare cu `raspuns` după ce s-a ales
+  id: null,            // runda din cont; null = nu se salvează
+  final: null,         // ce a scris serverul la sfârșit
+  loc: 0, vieti: VIETI, sir: 0, sirMax: 0, puncte: 0, bonus: 0,
+  seVerifica: false,
+  bilet: 0,            // a câta rundă cerută: un răspuns întârziat al alteia nu se mai ia în seamă
+  ramas: 0, tic: null, // cronometrul
+  singur: null,        // trecerea automată la verbul următor
+  semnalate: new Set(),
+  recordVechi: null, recordNou: false,
+};
+
+// ---------- intrarea și ieșirea (le cheamă jocuri.js) ----------
+
+export function initJocVerb(mountEl) {
+  root = mountEl;
+  if (!legat) { leagaEvenimente(); legat = true; }
+  // Pagina se redesenează și când se află cine e conectat: runda începută rămâne.
+  if (J.ecran === "joc" && root.querySelector(".vrb-joc")) return;
+  const t = iaLocal(CHEIE_ALEGERI, {}) || {};
+  J.tema = TEME_VERB.some((x) => x.key === t.tema) ? t.tema : null;
+  J.nivel = NIVELURI[t.nivel] ? t.nivel : 1;
+  J.ceas = CEASURI.some((c) => c.s === t.ceas) ? t.ceas : 0;
+  J.sunet = iaLocal(CHEIE_SUNET, true) !== false;
+  J.ecran = "start";
+  deseneaza();
+  aduRecordurile();
+}
+
+export function plecDinVerb() {
+  opresteCeasul();
+  clearTimeout(J.singur);
+  cer?.opreste(); cer = null;
+  J.bilet += 1;
+  J.ecran = "start";
+  J.runda = [];
+  eInRunda();
+}
+
+/* Cât ține runda, antetul site-ului se retrage (joc-verb.css), iar bordul stă în capul
+   ecranului: altfel antetul ar acoperi viețile, iar pe telefon n-ar încăpea variantele. */
+const eInRunda = () => document.body.classList.toggle("vrb-in-runda", J.ecran === "joc");
+function aduBordulSus() {
+  const bord = root.querySelector(".vrb-bord"), y = bord.getBoundingClientRect().top;
+  if (y < 0 || y > 60) bord.scrollIntoView({ block: "start", behavior: "instant" });
+  else window.scrollTo({ top: window.scrollY, behavior: "instant" }); // oprește coborârea lină spre verdict, dacă încă ține
+}
+
+// ---------- recordurile: cele mai multe puncte, pe fiecare nivel ----------
+
+const cuCont = () => isLoggedIn() && !isAdmin(); // numai elevilor li se salvează rundele
+let alContului; // undefined = încă se aduc; null = fără cont ori n-au venit: cele din browser
+const dinBrowser = () => iaLocal(CHEIE_RECORD, {}) || {};
+const recordul = () => (alContului || dinBrowser())[J.nivel] ?? null;
+
+async function aduRecordurile() {
+  const mele = cuCont() ? await jocurileMele() : null;
+  alContului = mele && (mele.verbgame?.puncte || {});
+  if (J.ecran === "start") subPornire();
+}
+
+/** Pentru cartonașul din „Jocuri”: recordul, ca HTML, ori "" dacă n-a jucat încă. */
+export async function bilantVerb() {
+  const mele = cuCont() ? await jocurileMele() : null;
+  const p = Object.entries(mele ? mele.verbgame?.puncte || {} : dinBrowser()).filter(([, n]) => Number.isFinite(n));
+  if (!p.length) return "";
+  const [nivel, puncte] = p.sort((a, b) => b[1] - a[1])[0];
+  return `Recordul tău: <b>${puncte}</b> de puncte, la ${NIVELURI[nivel]?.nume || ""}`
+    + (mele?.verbgame ? ` · ${countNoun(mele.verbgame.runde, "rundă", "runde")}` : "");
+}
+
+const cuDe = (n) => countNoun(n, "punct", "puncte");
+
+// ---------- sunetele: făcute pe loc, nimic de descărcat ----------
+
+let ctx = null;
+/* [frecvența, când începe (s), cât ține (s), felul undei] */
+const SUNETE = {
+  start: [[330, 0, 0.1], [440, 0.1, 0.1], [660, 0.2, 0.18]],
+  rau: [[196, 0, 0.16, "sawtooth"], [131, 0.13, 0.26, "sawtooth"]],
+  aur: [[784, 0, 0.09], [988, 0.09, 0.09], [1175, 0.18, 0.09], [1568, 0.27, 0.26]],
+  treapta: [[523, 0, 0.07], [659, 0.06, 0.07], [784, 0.12, 0.07], [1047, 0.18, 0.2]],
+  tic: [[1250, 0, 0.04]],
+  capat: [[523, 0, 0.12], [659, 0.12, 0.12], [784, 0.24, 0.12], [1047, 0.36, 0.34]],
+  pierdut: [[392, 0, 0.18], [330, 0.18, 0.18], [262, 0.36, 0.36]],
+};
+function canta(ce) {
+  if (!J.sunet) return;
+  try {
+    ctx ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === "suspended") ctx.resume();
+    // La fiecare răspuns bun la rând, sunetul urcă o treaptă: șirul se și aude.
+    const urca = 2 ** (Math.min(J.sir, 12) / 12);
+    for (const [f, cand, cat, unda = "triangle"] of SUNETE[ce] || [[587 * urca, 0, 0.09], [880 * urca, 0.08, 0.16]]) {
+      const t = ctx.currentTime + cand, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = unda;
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(unda === "sawtooth" ? 0.05 : 0.11, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + cat);
+      o.connect(g).connect(ctx.destination);
+      o.start(t);
+      o.stop(t + cat + 0.02);
+    }
+  } catch { /* fără sunet se joacă la fel */ }
+}
+function vibreaza(model) {
+  if (J.sunet && !calm()) navigator.vibrate?.(model);
+}
+
+const sunetHtml = () => `<button type="button" class="vrb-sunet" data-vrb="sunet" aria-pressed="${J.sunet}">
+    <span aria-hidden="true">${J.sunet ? "🔊" : "🔇"}</span> <span class="vrb-sunet__t">Sunet ${J.sunet ? "pornit" : "oprit"}</span></button>`;
+
+// ---------- cerul cu stele ----------
+
+/* Stele văzute din mers: fiecare are un loc pe cer și o depărtare, iar pe ecran se vede
+   la loc ÷ depărtare. Viteza e depărtarea pierdută pe secundă; negativă, merg înapoi. */
+function faCerul(canvas) {
+  const c = canvas.getContext("2d");
+  const steaua = () => ({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random() * 0.98 + 0.02, k: Math.random() });
+  const stele = Array.from({ length: 120 }, steaua);
+  const LIN = 0.05;
+  let viteza = LIN, tinta = LIN, pana = 0, raf = 0, ultim = 0, w = 0, h = 0, nuanta = "185, 235, 255";
+
+  const masoara = () => {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    w = canvas.clientWidth; h = canvas.clientHeight;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!raf) cadru(0);
+  };
+  const cadru = (dt) => {
+    c.clearRect(0, 0, w, h);
+    const f = Math.max(w, h) * 0.5;
+    for (const s of stele) {
+      const inainte = s.z;
+      s.z -= viteza * dt;
+      if (s.z < 0.03 || s.z > 1) { Object.assign(s, steaua(), { z: viteza >= 0 ? 1 : 0.04 }); continue; }
+      const x = w / 2 + (s.x / s.z) * f * 0.6, y = h / 2 + (s.y / s.z) * f * 0.6;
+      if (x < -60 || x > w + 60 || y < -60 || y > h + 60) { if (viteza >= 0) s.z = 1; continue; }
+      const departe = Math.min(1, (1 - s.z) * 1.5);
+      const x0 = w / 2 + (s.x / inainte) * f * 0.6, y0 = h / 2 + (s.y / inainte) * f * 0.6;
+      c.strokeStyle = `rgba(${s.k > 0.75 ? "196, 181, 253" : nuanta}, ${(0.15 + 0.75 * departe).toFixed(2)})`;
+      c.lineWidth = 0.6 + 1.7 * departe;
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(x0, y0);
+      c.lineTo(x + 0.01, y);
+      c.stroke();
+    }
+  };
+  const pas = (t) => {
+    raf = requestAnimationFrame(pas);
+    const dt = Math.min(0.05, (t - (ultim || t)) / 1000);
+    ultim = t;
+    if (t > pana) tinta = LIN;
+    viteza += (tinta - viteza) * Math.min(1, dt * 7);
+    cadru(dt);
+  };
+  const ro = new ResizeObserver(masoara);
+  ro.observe(canvas);
+  masoara();
+  if (!calm()) raf = requestAnimationFrame(pas);
+  return {
+    /** O vreme, cu altă viteză: 1 = saltul dintre verbe, negativ = înapoi în timp. */
+    mergi(v, ms) { if (raf) { tinta = v; pana = performance.now() + ms; } },
+    coloreaza(rgb) { nuanta = rgb || "185, 235, 255"; },
+    opreste() { cancelAnimationFrame(raf); raf = 0; ro.disconnect(); },
+  };
+}
+
+// ---------- runda ----------
+
+async function pornesteRunda() {
+  const bilet = ++J.bilet;
+  opresteCeasul();
+  clearTimeout(J.singur);
+  canta("start"); // pe clic: de aici încolo browserul lasă și celelalte sunete
+  J.ecran = "incarc";
+  deseneaza();
+  const noua = await aduRundaVerb({ tema: J.tema, nivel: J.nivel, ceas: J.ceas,
+    vazute: iaLocal(CHEIE_VAZUTE, []) || [], gresite: iaLocal(CHEIE_GRESITE, []) || [] });
+  if (bilet !== J.bilet) return;
+  if (!noua?.verbe.length) { J.ecran = "eroare"; return deseneaza(); }
+  Object.assign(J, { runda: noua.verbe.map((q) => ({ ...q, raspuns: null })), id: noua.id, final: null, loc: 0,
+    vieti: VIETI, sir: 0, sirMax: 0, puncte: 0, bonus: 0, seVerifica: false, ecran: "joc" });
+  deseneaza();
+}
+
+/** `i`: a câta variantă, în ordinea de pe ecran; null = a trecut timpul. */
+async function raspunde(i) {
+  const q = J.runda[J.loc];
+  if (J.ecran !== "joc" || !q || q.raspuns || J.seVerifica || (i != null && !(i in q.variante))) return;
+  J.seVerifica = true;
+  opresteCeasul();
+  const cutie = root.querySelector(".vrb-variante");
+  cutie.classList.add("is-verific");
+  cutie.querySelector(`[data-i="${i}"]`)?.classList.add("opt-picked");
+  const bilet = J.bilet;
+  const v = await verificaVerb({ q, i, runda: J.id, loc: J.loc });
+  if (bilet !== J.bilet) return;
+  J.seVerifica = false;
+  if (!v) {
+    cutie.classList.remove("is-verific");
+    cutie.querySelector(".opt-picked")?.classList.remove("opt-picked");
+    showToast("N-am putut verifica răspunsul. Mai încearcă o dată.", { kind: "error", duration: 4000 });
+    if (J.ceas) pornesteCeasul(Math.max(J.ramas, 3000));
+    return;
+  }
+
+  const vieti = J.vieti, treapta = inmultitor(J.sir);
+  let castigat, viata;
+  if (v.salvat) {
+    ({ puncteAcum: castigat, viata } = v);
+    J.sir = v.sir; J.vieti = v.vieti; J.puncte = v.puncte; J.final = v.final;
+  } else {
+    J.id = null; // dacă era o rundă din cont, de aici nu se mai salvează
+    J.sir = v.bun ? J.sir + 1 : 0;
+    castigat = v.bun ? puncteVerb(J.nivel, J.ceas, J.sir, q.aur) : 0;
+    viata = v.bun && q.aur && vieti < VIETI;
+    J.vieti += v.bun ? (viata ? 1 : 0) : -1;
+    J.puncte += castigat;
+  }
+  J.sirMax = Math.max(J.sirMax, J.sir);
+  q.raspuns = { ...v, castigat, viata, urcat: v.bun && inmultitor(J.sir) > treapta };
+  tineMinte(q.id, v.bun);
+  arataVerdictul(q);
+}
+
+function tineMinte(id, bun) {
+  const fara = (cheie) => (iaLocal(cheie, []) || []).filter((x) => x !== id);
+  punLocal(CHEIE_VAZUTE, [...fara(CHEIE_VAZUTE), id].slice(-CATE_VAZUTE));
+  punLocal(CHEIE_GRESITE, bun ? fara(CHEIE_GRESITE) : [...fara(CHEIE_GRESITE), id].slice(-CATE_GRESITE));
+}
+
+const eUltimul = () => J.vieti === 0 || J.loc === J.runda.length - 1;
+
+function maiDeparte() {
+  clearTimeout(J.singur);
+  if (J.ecran !== "joc" || !J.runda[J.loc]?.raspuns) return;
+  if (!eUltimul()) { J.loc += 1; return arataVerbul(); }
+
+  // Sfârșitul: fiecare viață rămasă aduce puncte, dar numai dacă s-a ajuns până la capăt.
+  J.bonus = J.final ? J.final.bonus : J.vieti * bonusulVietii(J.nivel);
+  J.puncte = J.final ? J.final.puncte : J.puncte + J.bonus;
+  J.recordVechi = J.final ? J.final.record : recordul();
+  // O rundă de elev care nu s-a putut salva nu se laudă cu record: în cont n-ar fi.
+  J.recordNou = J.recordVechi != null && J.puncte > J.recordVechi && (!!J.final || !cuCont());
+  if (J.final) alContului = { ...alContului, [J.nivel]: Math.max(J.puncte, J.recordVechi ?? 0) };
+  punLocal(CHEIE_RECORD, { ...dinBrowser(), [J.nivel]: Math.max(J.puncte, dinBrowser()[J.nivel] ?? 0) });
+  J.ecran = "gata";
+  deseneaza();
+}
+
+// ---------- cronometrul (numai dacă l-a ales) ----------
+
+function opresteCeasul() {
+  clearInterval(J.tic);
+  J.tic = null;
+}
+
+function pornesteCeasul(ms = J.ceas * 1000) {
+  opresteCeasul();
+  J.ramas = ms;
+  if (!J.ceas) return;
+  const capat = performance.now() + ms;
+  const bara = root.querySelector(".vrb-ceas");
+  let secunda = Math.ceil(ms / 1000);
+  const pas = () => {
+    J.ramas = Math.max(0, capat - performance.now());
+    if (!bara?.isConnected) return opresteCeasul();
+    bara.firstElementChild.style.transform = `scaleX(${J.ramas / (J.ceas * 1000)})`;
+    bara.classList.toggle("is-putin", J.ramas < 5000);
+    const s = Math.ceil(J.ramas / 1000);
+    if (s < secunda && s <= 5 && s > 0) canta("tic");
+    secunda = s;
+    if (J.ramas <= 0) raspunde(null);
+  };
+  bara.classList.remove("is-oprit");
+  pas();
+  J.tic = setInterval(pas, 100);
+}
+
+// ---------- ecranul de pornire ----------
+
+function deseneaza() {
+  cer?.opreste(); cer = null;
+  root.className = "vrb-wrap";
+  eInRunda();
+  if (J.ecran === "start") {
+    root.innerHTML = startHtml();
+    arataProba();
+    subPornire();
+    // „Schimbă” duce la configurator, deci e de folos numai cât timp el nu se vede.
+    const schimba = root.querySelector('[data-vrb="schimba"]');
+    new IntersectionObserver(([x]) => { schimba.hidden = x.isIntersecting; }, { rootMargin: "0px 0px -35% 0px" })
+      .observe(root.querySelector(".vrb-regie"));
+  } else if (J.ecran === "incarc") {
+    root.innerHTML = `<div class="vrb vrb-stare" role="status"><span class="vrb-stare__semn" aria-hidden="true">⏳</span><p>Se pregătesc verbele…</p></div>`;
+  } else if (J.ecran === "eroare") {
+    root.innerHTML = `<div class="vrb vrb-stare"><p>N-am putut aduce verbele. Verifică internetul și mai încearcă o dată.</p>
+      <button type="button" class="tgame-btn tgame-btn--primary" data-vrb="porneste">Încearcă din nou</button></div>`;
+  } else if (J.ecran === "joc") {
+    root.innerHTML = jocHtml();
+    cer = faCerul(root.querySelector(".vrb-cer"));
+    arataVerbul();
+  } else {
+    root.innerHTML = gataHtml();
+    window.scrollTo({ top: 0 });
+    urcaCifra(root.querySelector(".vrb-total b"), J.puncte, { cat: 1100 });
+    canta(J.vieti ? "capat" : "pierdut");
+    if (J.vieti === VIETI || J.recordNou) confetti(root.querySelector(".vrb-total"), { cate: 64, culori: AUR });
+  }
+}
+
+/* O alegere din configurator: un buton radio îmbrăcat. Merge și de la tastatură. */
+const optiune = (nume, val, ales, cuprins, cls = "") => `<label class="vrb-op ${cls}">
+    <input type="radio" name="vrb-${nume}" value="${val ?? ""}"${val === ales ? " checked" : ""} /><span>${cuprins}</span></label>`;
+
+function startHtml() {
+  return `<div class="vrb vrb-start">
+    <header class="vrb-cap">
+      <h1 class="vrb-titlu">Verb<span>Game</span></h1>
+      <p class="vrb-sub">O călătorie prin timpurile verbului: ${VERBE_PE_RUNDA} de verbe, ${VIETI} vieți.</p>
+    </header>
+    <div class="vrb-sus">
+      <section class="vrb-cum" aria-labelledby="vrb-cum">
+        <h2 class="tgame-cfg-lab" id="vrb-cum">Cum se joacă</h2>
+        <ol>
+          <li><b>Apare un verb.</b> Cu pronume în față, e la un mod personal; fără, la unul nepersonal.</li>
+          <li><b>Apeși pe numele lui:</b> modul, timpul, persoana și numărul.</li>
+          <li><b>Ai grijă de vieți.</b> <span class="vrb-inimi" role="img" aria-label="Două vieți din trei">${inimi(2)}</span> O greșeală îți ia una. La zero, runda se încheie.</li>
+          <li><b>Ține-o tot așa.</b> La ${TREPTE[2][0]} răspunsuri bune la rând punctele se dublează, la ${TREPTE[1][0]} se triplează, la ${TREPTE[0][0]} se fac de patru ori mai multe.</li>
+          <li class="vrb-cum__aur"><b>Verbul de aur</b> vine la fiecare al cincilea: alegi forma, nu numele. Aduce puncte duble și o viață înapoi.</li>
+        </ol>
+      </section>
+      <section class="vrb-proba" aria-labelledby="vrb-proba">
+        <h2 class="tgame-cfg-lab" id="vrb-proba">Încearcă aici, fără miză</h2>
+        <div class="vrb-proba__loc"></div>
+      </section>
+    </div>
+    <section class="vrb-regie" aria-labelledby="vrb-regie">
+      <h2 id="vrb-regie">Pregătește runda</h2>
+      <div class="vrb-regie__rand">
+        <fieldset><legend><i>1</i> Cât de greu?</legend>
+          <div class="vrb-ops vrb-ops--niveluri">${Object.entries(NIVELURI).map(([n, x]) => optiune("nivel", Number(n), J.nivel,
+            `<b>${x.nume}</b><em aria-hidden="true">${"<i></i>".repeat(x.variante)}</em><small>${x.variante} variante</small><small>${n * 10} de puncte</small>`.replace("10 de puncte", "10 puncte"), "vrb-op--nivel")).join("")}</div>
+          <p class="vrb-spune">Cu cât mai multe variante, cu atât mai greu și mai multe puncte la fiecare răspuns bun.</p>
+        </fieldset>
+        <fieldset><legend><i>2</i> Ce verbe?</legend>
+          <div class="vrb-ops">${TEME_VERB.map((t) => optiune("tema", t.key, J.tema, esc(t.nume))).join("")}</div>
+          <p class="vrb-spune" data-spune="tema"></p>
+        </fieldset>
+        <fieldset><legend><i>3</i> Cu cronometru?</legend>
+          <div class="vrb-ops">${CEASURI.map((c) => optiune("ceas", c.s, J.ceas, esc(c.nume))).join("")}</div>
+          <p class="vrb-spune" data-spune="ceas"></p>
+        </fieldset>
+      </div>
+    </section>
+    <div class="vrb-plecare">
+      <p class="vrb-rezumat"><span data-spune="rezumat" aria-live="polite"></span>
+        <button type="button" class="vrb-leg" data-vrb="schimba">Schimbă</button></p>
+      <button type="button" class="tgame-btn tgame-btn--primary tgame-btn--lg" data-vrb="porneste">Pornește</button>
+    </div>
+    <p class="vrb-record"><span data-spune="record"></span> ${sunetHtml()}</p>
+  </div>`;
+}
+
+const CONT = `<a href="/comunitate/login/" data-vrb="cont">Intră în cont</a>`;
+
+/* Rândurile care se schimbă odată cu alegerile: ce înseamnă fiecare, rezumatul, recordul. */
+function subPornire() {
+  const spune = (ce, html) => { const el = root.querySelector(`[data-spune="${ce}"]`); if (el) el.innerHTML = html; };
+  const tema = TEME_VERB.find((t) => t.key === J.tema), c = CEASURI.find((x) => x.s === J.ceas);
+  spune("tema", esc(tema.spune));
+  spune("ceas", c.s ? `Atât ai la fiecare verb. În schimb, fiecare răspuns bun aduce ${c.bonus} puncte în plus.` : "Te gândești cât vrei.");
+  const rec = recordul();
+  const spus = rec == null ? "" : `Recordul tău la ${NIVELURI[J.nivel].nume}: <b>${cuDe(rec)}</b>.`;
+  spune("record", isAdmin() ? "Rundele tale, de profesor, nu se salvează. Ale elevilor, da."
+    : cuCont() ? (alContului === undefined ? "" : spus || "Punctele fiecărei runde rămân în contul tău.")
+    : `${spus} Fără cont, punctele nu se salvează. ${CONT}`);
+  spune("rezumat", `<b>${VERBE_PE_RUNDA} de verbe</b> ${tema.la}, cu câte ${NIVELURI[J.nivel].variante} variante, ${c.s ? `${c.nume} la fiecare` : "fără cronometru"}.`);
+}
+
+/* Proba: un verb din tema aleasă, cu atâtea variante câte are nivelul ales. Nu cere
+   serverului nimic și nu se numără. Greșelile: în ordinea în care se adaugă. */
+const PROBE = {
+  toate: { forma: "noi cântaserăm", cod: 28, gresite: [10, 22, 16] },
+  indicativ: { forma: "ea va pleca", cod: 33, gresite: [39, 3, 57] },
+  trecut: { forma: "eu citeam", cod: 7, gresite: [19, 25, 13] },
+  personale: { forma: "tu să fi plecat", cod: 50, gresite: [44, 38, 62] },
+  nepersonale: { forma: "scriind", cod: 73, gresite: [74, 71, 75] },
+};
+let proba = null; // { q, ales }
+
+function arataProba(ales = null) {
+  const loc = root.querySelector(".vrb-proba__loc");
+  if (!loc) return;
+  const p = PROBE[J.tema || "toate"];
+  const variante = [p.gresite[0], p.cod, ...p.gresite.slice(1)].slice(0, NIVELURI[J.nivel].variante);
+  const q = { forma: p.forma, cod: null, aur: false, variante,
+    raspuns: ales == null ? null : { bun: variante[ales] === p.cod, cod: p.cod, forma: p.forma, i: ales, ales: null } };
+  proba = { variante };
+  const bun = q.raspuns?.bun;
+  loc.innerHTML = `<div class="vrb-scena vrb-scena--mica${q.raspuns ? (bun ? " is-bun" : " is-gresit") : ""}">${scenaHtml(q)}</div>
+    <div class="vrb-variante" data-cate="${variante.length}">${varianteHtml(q, "proba")}</div>
+    <p class="vrb-proba__spus" aria-live="polite">${!q.raspuns ? "Apasă pe numele verbului de sus."
+      : bun ? `<b class="ok">Exact, așa se joacă!</b> Alege mai jos cum vrei runda și apasă pe „Pornește”.`
+      : `<b class="no">Nu e aceasta.</b> ${esc(TIMPURI[timpul(p.cod)].regula)} <button type="button" class="vrb-leg" data-vrb="proba-iar">Mai încearcă</button>`}</p>`;
+}
+
+// ---------- ecranul jocului ----------
+
+/* O inimă: conturul, apoi cele două jumătăți. Pline, se lipesc; pierdută, se rup. */
+const INIMA = `<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21 2.9 12A6 6 0 0 1 11.3 3.4l.7.7.7-.7A6 6 0 0 1 21.1 12Z"/></svg>`;
+const inimi = (cate, schimbata = -1, cum = "") => Array.from({ length: VIETI }, (_, k) =>
+  `<i class="vrb-inima${k < cate ? "" : " is-goala"}${k === schimbata ? ` ${cum}` : ""}">${INIMA.repeat(3)}</i>`).join("");
+
+function jocHtml() {
+  return `<div class="vrb vrb-joc">
+    <div class="vrb-bord">
+      <a class="tgame-back" href="#jocuri" data-vrb="iesire">← Ieși</a>
+      <span class="vrb-bord__nume"><span>VerbGame · </span>${esc(NIVELURI[J.nivel].nume)}</span>
+      ${sunetHtml()}
+      <span class="vrb-vieti" role="img"></span>
+      <span class="vrb-sir"></span>
+      <span class="vrb-puncte">Puncte <b>${J.puncte}</b></span>
+    </div>
+    <div class="vrb-drum" role="img"></div>
+    ${J.ceas ? `<div class="vrb-ceas" aria-hidden="true"><i></i></div>` : ""}
+    <div class="vrb-scena"><canvas class="vrb-cer" aria-hidden="true"></canvas><div class="vrb-scena__in" tabindex="-1"></div></div>
+    <div class="vrb-variante"></div>
+    <div class="vrb-verdict" aria-live="polite"></div>
+  </div>`;
+}
+
+/* Viețile, șirul și drumul de 20 de verbe. `schimbare`: ce s-a întâmplat acum cu viețile. */
+function arataBordul(schimbare = "") {
+  const v = root.querySelector(".vrb-vieti");
+  v.innerHTML = schimbare === "luata" ? inimi(J.vieti, J.vieti, "se-rupe") : schimbare === "data" ? inimi(J.vieti, J.vieti - 1, "vine") : inimi(J.vieti);
+  v.setAttribute("aria-label", `${countNoun(J.vieti, "viață", "vieți")} din ${VIETI}`);
+
+  const x = inmultitor(J.sir), urmatoarea = TREPTE.filter(([de]) => de > J.sir).pop();
+  const deLa = TREPTE.find(([de]) => J.sir >= de)[0];
+  const s = root.querySelector(".vrb-sir");
+  s.dataset.x = x;
+  s.innerHTML = `<b>×${x}</b><small>${J.sir} la rând${urmatoarea ? `, ×${urmatoarea[1]} la ${urmatoarea[0]}` : ""}</small>
+    <i style="--k:${urmatoarea ? (J.sir - deLa) / (urmatoarea[0] - deLa) : 1}"></i>`;
+
+  const d = root.querySelector(".vrb-drum");
+  d.innerHTML = J.runda.map((q, i) => `<i class="${[q.aur ? "aur" : "", q.raspuns ? (q.raspuns.bun ? "ok" : "no") : "",
+    i === J.loc ? "acum" : ""].filter(Boolean).join(" ")}"></i>`).join("");
+  d.setAttribute("aria-label", `Verbul ${J.loc + 1} din ${J.runda.length}`);
+}
+
+/* Cuprinsul scenei: verbul (ori, la cel de aur, numele lui), apoi, după răspuns, unde
+   stă pe axa timpului. */
+function scenaHtml(q) {
+  const r = q.raspuns;
+  if (q.aur) {
+    return `<p class="vrb-cerinta vrb-cerinta--aur">★ Verbul de aur: puncte duble${J.vieti < VIETI && !r ? ", +1 viață" : ""}</p>
+      <p class="vrb-descriere"><b>${esc(numeleTimpului(timpul(q.cod)))}</b><span>${esc(numelePersoanei(q.cod))}</span></p>
+      ${r ? sensHtml(q.cod) : `<p class="vrb-sens">Care dintre forme e?</p>`}`;
+  }
+  const [pron, verb] = cuPronume(r ? r.forma : q.forma);
+  return `<p class="vrb-cerinta">${r?.infinitiv ? `a ${esc(r.infinitiv)}, conjugarea ${CONJUGAREA[r.conjugare]}` : `${q.revenit && !r ? "↻ L-ai greșit altă dată. " : ""}Ce formă e?`}</p>
+    <p class="vrb-verb">${pron ? `<span>${pron}</span> ` : ""}<b>${r ? cuSemn(verb, r.cod) : esc(verb)}</b></p>
+    ${r ? sensHtml(r.cod) : `<p class="vrb-sens" aria-hidden="true">&nbsp;</p>`}`;
+}
+
+const CONJUGAREA = { I: "I", II: "a II-a", III: "a III-a", IV: "a IV-a" };
+const cuSemn = (verb, cod) => semnele(verb, cod).map(([t, semn]) => (semn ? `<mark>${esc(t)}</mark>` : esc(t))).join("");
+
+/* Ce înseamnă timpul. La indicativ, și locul lui pe axa trecut – acum – viitor, în procente. */
+const SENS = { 1: [50, "se petrece acum"], 2: [27, "era în desfășurare"], 3: [24, "s-a încheiat"], 4: [40, "s-a încheiat de curând"],
+  5: [9, "înaintea altei acțiuni trecute"], 6: [90, "se va petrece"], 7: [72, "se va încheia înaintea altei acțiuni viitoare"] };
+function sensHtml(cod) {
+  const g = timpul(cod);
+  if (SENS[g]) {
+    return `<div class="vrb-axa" style="--x:${SENS[g][0]}%"><i></i><span>trecut</span><span>acum</span><span>viitor</span></div>
+      <p class="vrb-sens">${SENS[g][1]}</p>`;
+  }
+  return `<p class="vrb-sens">${g <= 9 ? "acțiune posibilă" : g <= 11 ? "acțiune dorită ori condiționată" : g === 12 ? "ordin ori îndemn" : "fără persoană, deci fără pronume"}</p>`;
+}
+
+/* Butoanele cu variante, și în joc, și la probă. */
+function varianteHtml(q, act = "alege") {
+  const r = q.raspuns;
+  const bunul = r ? (q.aur ? q.variante.indexOf(r.forma) : q.variante.indexOf(r.cod)) : -1;
+  return q.variante.map((v, i) => {
+    const cls = ["vrb-opt", r ? (i === bunul ? "opt-correct" : i === r.i ? "opt-wrong" : "is-stinsa") : ""].join(" ");
+    const [pron, verb] = q.aur ? cuPronume(v) : [];
+    const cuprins = q.aur
+      ? `<b class="vrb-opt__forma">${pron ? `<span>${pron}</span> ` : ""}${i === bunul ? cuSemn(verb, r.cod) : esc(verb)}</b>`
+      : `<b>${esc(numeleTimpului(timpul(v)))}</b><small>${esc(numelePersoanei(v))}</small>`;
+    return `<button type="button" class="${cls}" data-vrb="${act}" data-i="${i}"${r ? " disabled" : ""}>
+        <kbd>${r && i === bunul ? "✓" : r && i === r.i ? "✗" : i + 1}</kbd><span class="vrb-opt__t">${cuprins}</span></button>`;
+  }).join("");
+}
+
+function arataVerbul() {
+  const q = J.runda[J.loc];
+  const scena = root.querySelector(".vrb-scena"), cutie = root.querySelector(".vrb-variante");
+  arataBordul();
+  scena.className = `vrb-scena${q.aur ? " is-aur" : ""}`;
+  scena.querySelector(".vrb-scena__in").innerHTML = scenaHtml(q);
+  cutie.className = "vrb-variante is-noua";
+  cutie.dataset.cate = q.variante.length;
+  cutie.innerHTML = varianteHtml(q);
+  const verdict = root.querySelector(".vrb-verdict");
+  verdict.className = "vrb-verdict";
+  verdict.innerHTML = `<p class="vrb-indemn">${q.aur ? "Apasă pe forma potrivită." : "Apasă pe numele potrivit."}
+    <span class="vrb-taste">Ori tastele 1–${q.variante.length}.</span></p>`;
+  cer?.coloreaza(q.aur ? "253, 224, 130" : "");
+  cer?.mergi(1.5, 260);
+  pornesteCeasul();
+  scena.querySelector(".vrb-scena__in").focus({ preventScroll: true }); // de aici pleacă Tab și cititorul de ecran
+  aduBordulSus();
+}
+
+// ---------- verdictul ----------
+
+const semnalareHtml = (q) => (J.semnalate.has(q.id)
+  ? `<span class="tgame-report vrb-semnalat">⚑ semnalat</span>`
+  : `<button type="button" class="tgame-report" data-vrb="semnaleaza" data-id="${q.id}">⚑ Semnalează o greșeală</button>`);
+
+/* Ce a ales, spus limpede: „viitor” e „noi vom pleca”. La verbul de aur, invers. */
+function greseala(q) {
+  const r = q.raspuns;
+  if (!r.ales) return "A trecut timpul.";
+  return q.aur ? `Ai ales „${esc(r.ales.forma)}”: e la ${esc(numeleFormei(r.ales.cod))}.`
+    : `Ai ales ${esc(numeleFormei(r.ales.cod))}: ar fi fost „${esc(r.ales.forma)}”.`;
+}
+
+/* Tot timpul conjugat, cu forma întrebată scoasă în față. */
+function randulHtml(r) {
+  const g = timpul(r.cod);
+  const cap = g <= 11 ? PRONUME.slice(1) : g === 12 ? ["tu", "voi", "tu", "voi"] : ["infinitiv prezent", "infinitiv perfect", "gerunziu", "participiu", "supin"];
+  const acum = g <= 11 ? persoana(r.cod) - 1 : g === 12 ? r.cod - 67 : r.cod - 71;
+  return `<ul class="vrb-rand${g > 12 ? " vrb-rand--nepers" : ""}">${r.rand.map((f, i) => (f == null ? "" : `<li class="${i === acum ? "acum" : ""}"><small>${cap[i]}</small> ${esc(f)}</li>`)).join("")}</ul>`;
+}
+
+function explicatiaHtml(q) {
+  const r = q.raspuns, note = deStiut(r.cod, r.infinitiv, cuPronume(r.forma)[1]);
+  return `<p class="vrb-regula">${esc(TIMPURI[timpul(r.cod)].regula)}</p>
+    ${note ? `<p class="vrb-nota">${esc(note)}</p>` : ""}`;
+}
+
+function verdictHtml(q) {
+  const r = q.raspuns, gata = eUltimul();
+  const inainte = `<button type="button" class="tgame-btn tgame-btn--primary vrb-inainte" data-vrb="urmatorul">${gata ? "Vezi punctele" : "Următorul verb"} →</button>`;
+  if (r.bun) {
+    const ce = q.aur ? `„${esc(r.forma)}”` : esc(numeleFormei(r.cod)); // lipit jos, verdictul poate acoperi varianta bună
+    return `<p class="tgame-verdict ok">${BRAVO[(q.id + J.loc) % BRAVO.length]} <b>+${r.castigat}</b> <em>${ce}</em>${inmultitor(r.sir ?? J.sir) > 1 ? ` <span>${J.sir} la rând, puncte ×${inmultitor(J.sir)}</span>` : ""}${r.viata ? ` <span class="vrb-viata">+1 viață</span>` : ""}</p>
+      ${explicatiaHtml(q)}
+      <div class="vrb-mers">${semnalareHtml(q)}<button type="button" class="tgame-btn vrb-stai" data-vrb="stai" hidden>Stai puțin</button>${inainte}</div>`;
+  }
+  return `<p class="tgame-verdict no">${r.ales ? "Nu" : "A trecut timpul"}: ${q.aur ? `forma bună era „${esc(r.forma)}”` : `e la ${esc(numeleFormei(r.cod))}`}.</p>
+    ${r.ales ? `<p class="vrb-ales">${greseala(q)}</p>` : ""}
+    ${explicatiaHtml(q)}
+    ${randulHtml(r)}
+    <div class="vrb-mers">${semnalareHtml(q)}${inainte}</div>`;
+}
+
+function arataVerdictul(q) {
+  const joc = root.querySelector(".vrb-joc");
+  if (!joc) return;
+  const r = q.raspuns, g = timpul(r.cod);
+  arataBordul(r.bun ? (r.viata ? "data" : "") : "luata");
+  const scena = joc.querySelector(".vrb-scena");
+  scena.classList.add(r.bun ? "is-bun" : "is-gresit");
+  scena.querySelector(".vrb-scena__in").innerHTML = scenaHtml(q);
+  const cutie = joc.querySelector(".vrb-variante");
+  cutie.className = "vrb-variante is-gata";
+  cutie.innerHTML = varianteHtml(q);
+  const verdict = joc.querySelector(".vrb-verdict");
+  verdict.innerHTML = verdictHtml(q);
+  // Cel bun se lipește de marginea de jos, dacă nu încape: pagina nu se mișcă la fiecare verb.
+  verdict.classList.toggle("is-lipit", r.bun);
+  joc.querySelector(".vrb-ceas")?.classList.add("is-oprit");
+
+  // Înainte la viitor, înapoi la trecut.
+  cer?.coloreaza(r.bun ? "134, 239, 172" : "252, 165, 165");
+  if (g >= 2 && g <= 5) cer?.mergi(-0.45, 1400); else if (g === 6 || g === 7) cer?.mergi(0.6, 1400);
+
+  const puncte = joc.querySelector(".vrb-puncte b");
+  if (r.bun) {
+    canta(q.aur ? "aur" : r.urcat ? "treapta" : "bun");
+    urcaCifra(puncte, J.puncte, { dela: J.puncte - r.castigat, cat: 500 });
+    plusPuncte(joc.querySelector(".vrb-puncte"), `+${r.castigat}`, "vrb-plus");
+    if (q.aur) confetti(scena, { cate: 30, culori: AUR });
+    if (r.urcat) arataTreapta(scena);
+  } else {
+    canta("rau");
+    vibreaza([40, 60, 90]);
+    if (!calm()) joc.classList.add("is-zguduit");
+    setTimeout(() => joc.classList.remove("is-zguduit"), 500);
+  }
+
+  const buton = joc.querySelector('[data-vrb="urmatorul"]');
+  buton.focus({ preventScroll: true });
+  // Cel greșit e mai lung și se citește pe îndelete: pagina coboară până la el.
+  if (!r.bun) verdict.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
+  // După un răspuns bun se merge singur mai departe; „Stai puțin” oprește, ca să poți citi.
+  if (r.bun && !calm()) {
+    buton.style.setProperty("--cat", `${SINGUR}ms`);
+    buton.classList.add("se-umple");
+    joc.querySelector('[data-vrb="stai"]').hidden = false;
+    // Cu fila în spate nu începe un verb nou, cu tot cu ceasul lui: așteaptă să te întorci.
+    J.singur = setTimeout(() => (document.hidden ? stai() : maiDeparte()), SINGUR);
+  }
+}
+
+/* Oprește trecerea automată, dacă e pornită: la un răspuns greșit ori fără mișcare nu e. */
+function stai() {
+  clearTimeout(J.singur);
+  const oprire = root.querySelector('[data-vrb="stai"]');
+  if (!oprire || oprire.hidden) return;
+  oprire.hidden = true;
+  const b = root.querySelector('[data-vrb="urmatorul"]');
+  b.classList.remove("se-umple");
+  b.focus({ preventScroll: true });
+}
+
+/* „×2!” pe marginea de sus a scenei, când punctele încep să se înmulțească. */
+function arataTreapta(scena) {
+  if (calm()) return;
+  const n = document.createElement("span");
+  n.className = "vrb-treapta";
+  n.setAttribute("aria-hidden", "true");
+  n.textContent = `puncte ×${inmultitor(J.sir)}!`;
+  n.style.top = `${scena.offsetTop}px`;
+  scena.after(n);
+  setTimeout(() => n.remove(), 1300);
+}
+
+// ---------- ecranul de la sfârșit ----------
+
+const raspunse = () => J.runda.filter((q) => q.raspuns);
+
+function salvareHtml() {
+  if (J.final) return `<p class="vrb-salvat is-da">✓ Runda e salvată în contul tău. <a href="/comunitate/#jocuri">Vezi toate rundele</a></p>`;
+  if (isAdmin()) return `<p class="vrb-salvat">Rundele tale, de profesor, nu se salvează. <a href="/comunitate/#admin/jocuri">Punctajele elevilor</a></p>`;
+  if (cuCont()) return `<p class="vrb-salvat">Runda aceasta nu s-a putut salva în cont.</p>`;
+  return `<p class="vrb-salvat">Fără cont, punctele nu se salvează. ${CONT} pentru rundele următoare.</p>`;
+}
+
+/* Timpurile întâlnite, pe moduri: verde = știute, roșu = de reluat. */
+const MODURI = [["Indicativ", 1, 7], ["Conjunctiv", 8, 9], ["Condițional-optativ", 10, 11], ["Imperativ", 12, 12], ["Moduri nepersonale", 13, 17]];
+function hartaHtml() {
+  const peTimp = new Map();
+  for (const q of raspunse()) {
+    const g = timpul(q.raspuns.cod), t = peTimp.get(g) || { n: 0, bune: 0 };
+    t.n += 1; t.bune += q.raspuns.bun ? 1 : 0;
+    peTimp.set(g, t);
+  }
+  return `<section class="vrb-harta"><h2 class="tgame-cfg-lab">Harta timpurilor</h2>
+    ${MODURI.map(([nume, de, la]) => {
+      const t = [...peTimp].filter(([g]) => g >= de && g <= la).sort((a, b) => a[0] - b[0]);
+      return t.length ? `<div><h3>${nume}</h3><ul>${t.map(([g, x]) => {
+        const { mod, timp } = TIMPURI[g], scurt = de === 13 ? `${mod} ${timp}` : timp || mod;
+        return `<li class="${x.bune === x.n ? "ok" : x.bune ? "mix" : "no"}">${esc(scurt)} <b>${x.bune}/${x.n}</b></li>`;
+      }).join("")}</ul></div>` : "";
+    }).join("")}</section>`;
+}
+
+function recapHtml(q) {
+  const r = q.raspuns, [pron, verb] = cuPronume(r.forma);
+  return `<li class="vrb-recap ${r.bun ? "ok" : "no"}">
+      <p class="vrb-recap__f">${pron ? `${pron} ` : ""}<b>${cuSemn(verb, r.cod)}</b>${q.aur ? ` <span title="Verbul de aur">★</span>` : ""}</p>
+      <p>${esc(numeleFormei(r.cod))}</p>
+      ${r.bun ? "" : `<p class="vrb-recap__t">${greseala(q)}</p>${explicatiaHtml(q)}`}
+      ${semnalareHtml(q)}
+    </li>`;
+}
+
+function gataHtml() {
+  const jucate = raspunse(), bune = jucate.filter((q) => q.raspuns.bun), gresite = jucate.filter((q) => !q.raspuns.bun);
+  const capat = J.vieti > 0, laNivel = `la ${NIVELURI[J.nivel].nume}`;
+  const titlu = !capat ? `Ai rămas fără vieți la verbul ${J.loc + 1}.` : gresite.length ? "Ai ajuns la capăt!" : "Fără nicio greșeală!";
+  const altul = capat && J.vieti >= 2 && J.nivel < 3 ? J.nivel + 1 : !capat && J.nivel > 1 ? J.nivel - 1 : 0;
+  const randuri = [["Răspunsuri bune", `${bune.length} din ${J.runda.length}`, J.puncte - J.bonus],
+    ["Vieți rămase", capat ? `${J.vieti} × ${bonusulVietii(J.nivel)}` : "niciuna", J.bonus], ["Cel mai lung șir", `${J.sirMax} la rând`]];
+  return `<div class="vrb vrb-gata">
+    <header class="vrb-final">
+      <div class="vrb-total${capat ? "" : " is-pierdut"}" role="img" aria-label="${cuDe(J.puncte)}">
+        <span class="vrb-inimi" aria-hidden="true">${inimi(J.vieti)}</span>
+        <b>${J.puncte}</b><small>${countNoun(J.puncte, "punct", "puncte").replace(/^\d+ /, "")} · ${esc(NIVELURI[J.nivel].nume)}</small>
+      </div>
+      <div>
+        <h1 class="vrb-titlu">${titlu}</h1>
+        <p class="vrb-sub">${J.recordNou ? `<b class="vrb-recordnou">Record nou ${laNivel}!</b> Cel vechi era ${cuDe(J.recordVechi)}.`
+          : J.recordVechi == null ? `E prima ta rundă ${laNivel}.` : `Recordul tău ${laNivel}: ${cuDe(J.recordVechi)}.`}</p>
+        <dl class="vrb-socoteala">${randuri.map(([ce, cat, p]) => `<div><dt>${ce}</dt><dd>${cat}</dd><dd>${p == null ? "" : `+${p}`}</dd></div>`).join("")}</dl>
+        <div class="vrb-final__acte">
+          <button type="button" class="tgame-btn tgame-btn--primary" data-vrb="porneste">Încă o rundă</button>
+          ${altul ? `<button type="button" class="tgame-btn" data-vrb="nivel" data-v="${altul}">${altul > J.nivel ? "Treci la" : "Încearcă la"} ${NIVELURI[altul].nume}</button>` : ""}
+          <button type="button" class="tgame-btn" data-vrb="acasa">Schimbă runda</button>
+        </div>
+        ${salvareHtml()}
+      </div>
+    </header>
+    ${hartaHtml()}
+    ${gresite.length ? `<section class="vrb-lista"><h2 class="tgame-cfg-lab">De reținut (${gresite.length})</h2><ul>${gresite.map(recapHtml).join("")}</ul></section>` : ""}
+    ${bune.length ? `<details class="vrb-lista"><summary class="tgame-cfg-lab">Răspunsurile bune (${bune.length})</summary><ul>${bune.map(recapHtml).join("")}</ul></details>` : ""}
+  </div>`;
+}
+
+// ---------- „semnalează o greșeală” ----------
+
+function intreabaCeNuEBine(id) {
+  const q = J.runda.find((x) => x.id === id);
+  if (!q || J.semnalate.has(id)) return;
+  const r = q.raspuns || {};
+  cereSemnalarea(root, {
+    titlu: `Ce nu e în regulă la „${r.forma || q.forma}”?`,
+    exemplu: "de pildă: și a doua variantă se potrivește, fiindcă…",
+    trimite: (motiv) => semnaleazaVerbul(id, motiv, r.ales ? numeleFormei(r.ales.cod) : null),
+    gata: () => {
+      J.semnalate.add(id);
+      root.querySelectorAll(`[data-vrb="semnaleaza"][data-id="${id}"]`).forEach((b) => { b.outerHTML = semnalareHtml(q); });
+    },
+  });
+}
+
+// ---------- evenimente ----------
+
+async function ieseDinRunda() {
+  const da = await confirmDialog("Runda începută se pierde, cu tot cu puncte.", {
+    title: "Ieși din joc?", okLabel: "Ies", cancelLabel: "Rămân" });
+  if (da) location.hash = "#jocuri";
+}
+
+function peApasare(e) {
+  const b = e.target.closest("[data-vrb]");
+  if (!b || !root.contains(b)) return;
+  switch (b.dataset.vrb) {
+    case "porneste": return void pornesteRunda();
+    case "nivel": J.nivel = Number(b.dataset.v); tineAlegerile(); return void pornesteRunda();
+    case "acasa": J.ecran = "start"; deseneaza(); return window.scrollTo({ top: 0 });
+    case "schimba": return root.querySelector(".vrb-regie").scrollIntoView({ behavior: calm() ? "auto" : "smooth" });
+    case "proba": return arataProba(Number(b.dataset.i));
+    case "proba-iar": return arataProba();
+    case "alege": return void raspunde(Number(b.dataset.i));
+    case "urmatorul": return maiDeparte();
+    case "stai": return stai();
+    case "semnaleaza": stai(); return intreabaCeNuEBine(Number(b.dataset.id));
+    case "sunet":
+      J.sunet = !J.sunet;
+      punLocal(CHEIE_SUNET, J.sunet);
+      b.outerHTML = sunetHtml();
+      root.querySelector('[data-vrb="sunet"]').focus();
+      return canta("treapta");
+    case "cont": return intoarceAiciDupaConectare(); // legătura își vede de drum
+    case "iesire":
+      if (!raspunse().length) return; // nimic de pierdut: merge legătura
+      e.preventDefault();
+      stai();
+      return void ieseDinRunda();
+    default: return;
+  }
+}
+
+const tineAlegerile = () => punLocal(CHEIE_ALEGERI, { tema: J.tema, nivel: J.nivel, ceas: J.ceas });
+
+/* O alegere din configurator: se schimbă pe loc proba, explicațiile și rezumatul. */
+function peAlegere(e) {
+  const ce = /^vrb-(nivel|tema|ceas)$/.exec(e.target.name || "")?.[1];
+  if (!ce) return;
+  J[ce] = ce === "tema" ? e.target.value || null : Number(e.target.value);
+  tineAlegerile();
+  if (ce !== "ceas") arataProba();
+  subPornire();
+}
+
+/* 1–4 alege varianta, Enter merge mai departe. */
+function peTasta(e) {
+  if (J.ecran !== "joc" || !root?.querySelector(".vrb-joc") || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (document.querySelector("dialog[open], .confirm-modal") || scrieAltundeva(e, root)) return;
+  // Enter ținut apăsat ar sări peste verdict, pe care nu l-a citit încă nimeni.
+  if (e.repeat) { if (e.key === "Enter") e.preventDefault(); return; }
+  const raspuns = J.runda[J.loc]?.raspuns;
+  if (e.key === "Enter" && raspuns) {
+    if (e.target.closest?.('a, [data-vrb]:not([data-vrb="urmatorul"])')) return; // Enter pe alt buton e al lui
+    e.preventDefault();
+    return maiDeparte();
+  }
+  if (raspuns || !/^[1-4]$/.test(e.key)) return;
+  e.preventDefault();
+  raspunde(Number(e.key) - 1);
+}
+
+function leagaEvenimente() {
+  root.addEventListener("click", peApasare);
+  root.addEventListener("change", peAlegere);
+  document.addEventListener("keydown", peTasta);
+}

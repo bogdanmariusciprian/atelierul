@@ -1,25 +1,25 @@
 // =========================================================
 // JOCURILE unei categorii de teste: ecranul în care duce bila „Jocuri”.
 //
-//   #jocuri                  cartonașele cu jocuri
-//   #flashgame               jocul (joc-flash.js)
-//   #flashgame-intrebari     întrebările lui, numai pentru profesor (flash-intrebari.js)
+//   #jocuri                               cartonașele cu jocuri
+//   #flashgame, #verbgame                 jocul (joc-flash.js, joc-verb.js)
+//   #flashgame-intrebari, #verbgame-verbe tabelul lui, numai pentru profesor
 //
-// UN JOC NOU = un rând în JOCURI (cum arată cartonașul și ce fișier îl pornește)
-// și cheia lui în `jocuri` la categoria din test-categories.js. Fiecare joc stă în
-// fișierul lui și se aduce abia când intri în el: paginile fără jocuri nu încarcă
-// nimic în plus.
+// UN JOC NOU = un rând în JOCURI (cum arată cartonașul și ce fișier îl pornește),
+// cheia lui în `jocuri` la categoria din test-categories.js și, dacă se salvează,
+// numele și temele lui în jocuri-repo.js. Fiecare joc stă în fișierul lui și se aduce
+// abia când intri în el: paginile fără jocuri nu încarcă nimic în plus.
 //
 // PUNCTAJELE rămân în contul elevului (jocuri_runde, 0143) și se văd în Comunitate:
 // elevul la „Jocuri”, profesorul la Useri → Jocuri și pe profilul fiecăruia.
 // =========================================================
 import { isLoggedIn } from "../../shared/scripts/session.js";
 import { intoarceAiciDupaConectare } from "../../shared/scripts/auth.js";
-import { countNoun } from "../../shared/scripts/format.js";
+import { esc } from "./joc-comun.js";
 
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
-  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
+/* `aduce`: fișierul jocului. `intra(root)` îl desenează, `pleaca()` îi oprește ceasul,
+   `bilant()` dă recordul, ca HTML. `stiluri`: foile lui, pe lângă joc-flash.css.
+   `profesor`: tabelul lui; `pas` e numele din drumul paginii. */
 const JOCURI = {
   flashgame: {
     nume: "FlashGame", semn: "⚡",
@@ -27,20 +27,40 @@ const JOCURI = {
     feluri: ["Grilă", "Completare", "Eliminarea intrusului"],
     aduce: () => import("./joc-flash.js").then((m) => ({
       intra: m.initJocFlash, pleaca: m.plecDinFlash, bilant: m.bilantFlash })),
-    profesor: { hash: "flashgame-intrebari", nume: "Întrebările jocului" },
+    profesor: { hash: "flashgame-intrebari", nume: "Întrebările jocului", pas: "Întrebările",
+      stiluri: ["flash-intrebari.css"],
+      aduce: () => import("./flash-intrebari.js").then((m) => m.initFlashIntrebari) },
+  },
+  verbgame: {
+    nume: "VerbGame", semn: "🚀", stiluri: ["joc-verb.css"],
+    spune: "O călătorie prin timpurile verbului: vezi o formă și îi alegi modul, timpul, persoana și numărul. Ai 3 vieți.",
+    feluri: ["10.000 de forme", "3 niveluri", "Verbul de aur"],
+    aduce: () => import("./joc-verb.js").then((m) => ({
+      intra: m.initJocVerb, pleaca: m.plecDinVerb, bilant: m.bilantVerb })),
+    profesor: { hash: "verbgame-verbe", nume: "Verbele jocului", pas: "Verbele",
+      stiluri: ["flash-intrebari.css", "verb-tabel.css"],
+      aduce: () => import("./verb-tabel.js").then((m) => m.initVerbTabel) },
   },
 };
 
 let deschis = null; // { cheie, joc }: jocul în care ești acum, ca să i se oprească ceasul când pleci
 let bilet = 0;      // ultima cerere; una mai veche, venită târziu, nu mai desenează
+let peEcran = null; // ce se vede acum; un ecran nou începe de sus
 
-function puneStilurile() {
-  if (document.querySelector("link[data-jocuri-css]")) return;
-  const l = document.createElement("link");
-  l.rel = "stylesheet";
-  l.href = new URL("../styles/joc-flash.css", import.meta.url).href;
-  l.setAttribute("data-jocuri-css", "");
-  document.head.appendChild(l);
+/* Aduce o foaie de stil, dacă nu e deja pe pagină, și așteaptă să vină: ecranul nu se
+   arată neîmbrăcat. Dacă nu vine, e ca un modul care n-a venit (test-category.js mai
+   încearcă o dată, apoi o spune). */
+function puneStilul(fisier) {
+  const href = new URL(`../styles/${fisier}`, import.meta.url).href;
+  if ([...document.styleSheets].some((s) => s.href === href)) return null;
+  return new Promise((gata, pica) => {
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = href;
+    l.onload = gata;
+    l.onerror = () => { l.remove(); pica(new Error(`module: ${fisier}`)); };
+    document.head.appendChild(l);
+  });
 }
 
 /* „Acasă › Teste › Clasa a 8-a › Jocuri › FlashGame”: drumul de sus al paginii se
@@ -60,18 +80,28 @@ function drumul(cat, ...mai) {
 /** Desenează ce cere adresa (`unde` = hash-ul, fără „#”). */
 export async function arataJocurile(root, cat, unde, { profesor = false } = {}) {
   const acesta = ++bilet;
-  puneStilurile();
-  if (unde === "flashgame-intrebari" && profesor) {
+  if (peEcran && peEcran !== unde) window.scrollTo({ top: 0, behavior: "instant" });
+  peEcran = unde;
+  const alSau = profesor && (cat.jocuri || []).find((k) => JOCURI[k]?.profesor?.hash === unde);
+  if (alSau) {
+    const { nume, profesor: tabel } = JOCURI[alSau];
     pleacaDinJoc();
-    drumul(cat, ["flashgame", "FlashGame"], ["", "Întrebările"]);
-    const { initFlashIntrebari } = await import("./flash-intrebari.js");
-    if (acesta === bilet) initFlashIntrebari(root);
+    drumul(cat, [alSau, nume], ["", tabel.pas]);
+    const [deschideTabelul] = await Promise.all([tabel.aduce(), ...tabel.stiluri.map(puneStilul)]);
+    if (acesta === bilet) deschideTabelul(root);
     return;
   }
-  const cheie = (cat.jocuri || []).find((k) => k === unde);
-  if (!cheie) { pleacaDinJoc(); drumul(cat); return ecranulCuJocuri(root, cat, profesor, acesta); }
+  const cheie = (cat.jocuri || []).find((k) => k === unde && JOCURI[k]);
+  if (!cheie) {
+    pleacaDinJoc();
+    drumul(cat);
+    await puneStilul("joc-flash.css");
+    if (acesta === bilet) await ecranulCuJocuri(root, cat, profesor, acesta);
+    return;
+  }
   drumul(cat, [cheie, JOCURI[cheie].nume]);
-  const joc = await JOCURI[cheie].aduce();
+  const { aduce, stiluri = [] } = JOCURI[cheie];
+  const [joc] = await Promise.all([aduce(), ...["joc-flash.css", ...stiluri].map(puneStilul)]);
   if (acesta !== bilet) return;
   // Același joc, desenat din nou (s-a aflat cine e conectat): runda începută rămâne.
   if (deschis?.cheie !== cheie) pleacaDinJoc();
@@ -82,6 +112,7 @@ export async function arataJocurile(root, cat, unde, { profesor = false } = {}) 
 /** Ai plecat de la jocuri (înapoi la pagina clasei). */
 export function pleacaDeLaJocuri() {
   bilet += 1;
+  peEcran = null;
   drumul(null);
   pleacaDinJoc();
 }
@@ -113,9 +144,9 @@ async function ecranulCuJocuri(root, cat, profesor, acesta) {
   // Dacă nu vine, lista rămâne fără record, iar fișierul se mai cere o dată când intri în joc.
   for (const k of chei) {
     const joc = await JOCURI[k].aduce().catch(() => null);
-    const b = await joc?.bilant?.();
+    const record = await joc?.bilant();
     const loc = acesta === bilet && root.querySelector(`[data-record="${k}"]`);
-    if (loc && b) loc.innerHTML = `Recordul tău: <b>${b.record}</b> din 100${b.runde ? ` · ${countNoun(b.runde, "rundă", "runde")}` : ""}`;
+    if (loc && record) loc.innerHTML = record;
   }
 }
 

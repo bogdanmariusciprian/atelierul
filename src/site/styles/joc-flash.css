@@ -8,7 +8,7 @@
    (.tgame-*), ca o întrebare să arate la fel oriunde e pusă.
    ========================================================= */
 :root { --fls-fulger: #facc15; }
-.jcr, .fls, .fls-dlg { --color-primary: var(--fls-fulger); }
+.jcr, .fls, .joc-dlg { --color-primary: var(--fls-fulger); }
 
 /* ---------------------------------------------------------
    Ecranul cu jocuri
@@ -223,19 +223,19 @@
 /* ---------------------------------------------------------
    „Semnalează o greșeală”
    --------------------------------------------------------- */
-.fls-dlg {
+.joc-dlg {
   width: min(32rem, calc(100% - 2rem)); margin: auto; padding: 0; border: 1px solid var(--color-border); border-radius: 18px;
   background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-md);
 }
-.fls-dlg::backdrop { background: rgb(0 0 0 / 0.55); }
-.fls-dlg form { padding: 1.4rem; }
-.fls-dlg h2 { margin: 0 0 0.4rem; font-size: 1.1rem; }
-.fls-dlg p { margin: 0 0 0.8rem; font-size: 0.9rem; color: var(--color-text-muted); }
-.fls-dlg textarea {
+.joc-dlg::backdrop { background: rgb(0 0 0 / 0.55); }
+.joc-dlg form { padding: 1.4rem; }
+.joc-dlg h2 { margin: 0 0 0.4rem; font-size: 1.1rem; }
+.joc-dlg p { margin: 0 0 0.8rem; font-size: 0.9rem; color: var(--color-text-muted); }
+.joc-dlg textarea {
   width: 100%; font: inherit; line-height: 1.6; padding: 0.6rem 0.75rem; border-radius: 10px; resize: vertical;
   border: 1.5px solid var(--color-border); background: var(--color-bg); color: var(--color-text);
 }
-.fls-dlg menu { display: flex; justify-content: flex-end; gap: 0.6rem; margin: 0.9rem 0 0; padding: 0; }
+.joc-dlg menu { display: flex; justify-content: flex-end; gap: 0.6rem; margin: 0.9rem 0 0; padding: 0; }
 
 @media (max-width: 680px) {
   .fls-feluri { grid-template-columns: 1fr; }

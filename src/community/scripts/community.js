@@ -2569,10 +2569,13 @@ export function renderCommunity(basePath = "") {
       const who = `<span class="cx-muted">semnalat de ${escapeHtml(r.reporterName)} · ${relTime(Math.max(0, Date.now() - r.createdAt))}</span>`;
       // Anything that isn't a flagged item keeps the old compact row.
       if (r.targetType !== "test_item") {
+        // Din jocuri: legătura deschide tabelul profesorului chiar la întrebarea ori verbul acela.
+        const joc = r.meta.flash ? { nume: "întrebare din FlashGame", spre: `?intrebare=${Number(r.meta.flash)}#flashgame-intrebari`, deschide: "deschide întrebarea" }
+          : r.meta.verb ? { nume: "verb din VerbGame", spre: `?verb=${Number(r.meta.verb)}#verbgame-verbe`, deschide: "deschide verbul" } : null;
         return `<div class="cx-moditem">
             <div class="cx-moditem__body">
-              <p class="cx-moditem__text"><b>${r.meta.flash ? "întrebare din joc" : RTYPE[r.targetType] || escapeHtml(r.targetType)}</b>${r.reason ? ` — „${escapeHtml(r.reason)}”` : ""}</p>
-              <p class="cx-moditem__meta">${who}${r.meta.flash ? `${r.meta.raspuns ? ` <span class="cx-muted">· răspunsese „${escapeHtml(r.meta.raspuns)}”</span>` : ""} · <a href="${basePath}teste/clasa-8/?intrebare=${Number(r.meta.flash)}#flashgame-intrebari">deschide întrebarea ↗</a>` : ""}</p>
+              <p class="cx-moditem__text"><b>${joc ? joc.nume : RTYPE[r.targetType] || escapeHtml(r.targetType)}</b>${r.reason ? ` — „${escapeHtml(r.reason)}”` : ""}</p>
+              <p class="cx-moditem__meta">${who}${joc ? `${r.meta.raspuns ? ` <span class="cx-muted">· răspunsese „${escapeHtml(r.meta.raspuns)}”</span>` : ""} · <a href="${basePath}teste/clasa-8/${joc.spre}">${joc.deschide} ↗</a>` : ""}</p>
             </div>
             <span class="cx-moditem__act"><button type="button" class="btn-mini btn-mini--ok" data-action="report-resolve" data-id="${r.id}">✓ Rezolvă</button></span>
           </div>`;

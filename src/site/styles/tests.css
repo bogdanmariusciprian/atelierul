@@ -760,6 +760,24 @@ body.tg-mode .container { max-width: none; padding-left: 10px; padding-right: 10
   .tcat__tank { position: static; height: auto; }
 }
 
+/* BILA „JOCURI” RĂMÂNE BILĂ. Elevilor li se spune „apasă pe bilă”, deci trebuie s-o
+   vadă oriunde: pe ecrane înguste sare la fel, într-un loc mai scund; cine a cerut mai
+   puțină mișcare o vede pe loc, tot rotundă. Sub ea scrie ce e de făcut, fiindcă acolo
+   nu se deschide la trecerea mouse-ului. */
+.tcat__tank__sub { display: none; margin: 0; text-align: center; font-size: 0.92rem; font-weight: 600; color: var(--color-text-muted); }
+.tcat__tank--jocuri .tcat__ball__l { font-size: 1.05rem; } /* cuvânt scurt: literele au loc să fie mai mari */
+.tcat__tank--jocuri.is-still { display: grid; justify-items: center; align-content: center; gap: 0.9rem; border-style: dashed; }
+.tcat__tank--jocuri.is-still .tcat__ball { position: relative; width: 132px; height: 132px; border-radius: 50%; padding: 0; }
+.tcat__tank--jocuri.is-still .tcat__ball__shade { opacity: 1; }
+.tcat__tank--jocuri.is-still .tcat__ball__in { padding: 0; gap: 0.2rem; }
+.tcat__tank--jocuri.is-still .tcat__ball__more { display: none; }
+.tcat__tank--jocuri.is-still .tcat__tank__sub { display: block; }
+@media (max-width: 980px) {
+  .tcat__tank--jocuri:not(.is-still) { position: relative; top: auto; height: 250px; }
+  .tcat__tank--jocuri .tcat__tank__sub { display: block; }
+  .tcat__tank--jocuri:not(.is-still) .tcat__tank__sub { position: absolute; top: 0.8rem; left: 0; right: 0; }
+}
+
 .tcat__ph { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.6rem; font-size: 1.05rem; }
 .tcat__soon { margin: 0; color: var(--color-text-muted); font-style: italic; }
 

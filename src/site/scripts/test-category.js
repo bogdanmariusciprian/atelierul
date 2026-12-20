@@ -90,7 +90,7 @@ const JOCURI = {
 };
 const joculPentru = (slug) => JOCURI[slug] || initTestGame;
 
-/* JOCURILE. Adresa lor (#jocuri, #flashgame, #flashgame-intrebari), dacă ea cere
+/* JOCURILE. Adresa lor (#jocuri, #flashgame, #verbgame-verbe), dacă ea cere
    un joc și categoria are jocuri; altfel null. Fișierul lor se aduce abia atunci,
    deci paginile fără jocuri nu încarcă nimic în plus. */
 function jocDinHash() {
@@ -101,10 +101,10 @@ function jocDinHash() {
 let jocuri = null; // jocuri.js, odată adus
 
 async function intraLaJocuri(unde, aDoua = false) {
-  const intrebarile = unde.endsWith("-intrebari") && adminMode; // tabelul profesorului: pagină deschisă la culoare
+  const tabelul = unde.includes("-") && adminMode; // al profesorului: pagină deschisă la culoare
   leaveAdminMode();
   const eraJoc = document.body.classList.contains("tgame-active");
-  document.body.classList.toggle("tgame-active", !intrebarile);
+  document.body.classList.toggle("tgame-active", !tabelul);
   stopFloat?.(); stopFloat = null;
   if (!eraJoc) window.scrollTo({ top: 0 }); // din mijlocul paginii clasei, ecranul nou începe de sus
   try {
@@ -603,8 +603,8 @@ function bilaDeJocuri() {
       <span class="tcat__ball__in">
         <span class="tcat__ball__ic" aria-hidden="true">🎮</span>
         <span class="tcat__ball__title" aria-hidden="true">Jocuri</span>
-        <span class="tcat__ball__more"><b>Gramatică și literatură.</b> Primul joc: FlashGame,
-          10 întrebări rapide, cu punctajul la final.</span>
+        <span class="tcat__ball__more"><b>Gramatică și literatură.</b> Alegi un joc, iar la
+          final îți vezi punctele.</span>
       </span>
     </a>`;
 }
@@ -648,9 +648,10 @@ function renderIntro() {
            come back. What changes is only what it says and whether it leads
            anywhere — a ball that isn't a link can't promise a game that
            doesn't exist yet. -->
-      <aside class="tcat__tank${poateIntra() || cat.jocuri ? "" : " is-soon"}">
+      <aside class="tcat__tank${cat.jocuri ? " tcat__tank--jocuri" : poateIntra() ? "" : " is-soon"}">
         <span class="tcat__shadow" aria-hidden="true"></span>
         ${ballHtml()}
+        ${cat.jocuri ? `<p class="tcat__tank__sub">Apasă pe bilă ca să joci.</p>` : ""}
       </aside>
     </div>`;
 
@@ -658,7 +659,7 @@ function renderIntro() {
   // loop and its listeners have to go before a new one starts — otherwise
   // they stack up, each pushing the same button.
   stopFloat?.();
-  stopFloat = initFloatingPlay(root.querySelector(".tcat__tank"));
+  stopFloat = initFloatingPlay(root.querySelector(".tcat__tank"), { mereuBila: !!cat.jocuri });
   legBanda();
 }
 

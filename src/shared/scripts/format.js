@@ -18,14 +18,13 @@ export function localDayNumber(d = new Date()) {
   return Math.floor((localMidnight.getTime() - localMidnight.getTimezoneOffset() * 60000) / 86_400_000);
 }
 
-/** Romanian plural of a noun for a count:
- *   1 → `one` (membru), 2..19 → `few` (membri), 0/20..99 → "de " + few (de membri).
- *  plural(1,"membru","membri")="membru"; plural(20,…)="de membri". */
+/** Romanian plural of a noun for a count, by its last two digits:
+ *   1 → `one` (membru); 0, 2..19, 101..119 and 1.5 → `few` (0 membri, 101 membri);
+ *   20..100, 120..200 → "de " + few (20 de membri). */
 export function plural(n, one, few) {
-  const t = Math.abs(Math.trunc(n)) % 100;
-  if (t === 1) return one;
-  if (t >= 2 && t <= 19) return few;
-  return `de ${few}`;
+  const x = Math.abs(Number(n)), t = x % 100;
+  if (x === 1) return one;
+  return x === 0 || !Number.isInteger(x) || (t >= 1 && t <= 19) ? few : `de ${few}`;
 }
 
 /** Number + correctly-inflected noun: countNoun(1,"membru","membri")="1 membru",
