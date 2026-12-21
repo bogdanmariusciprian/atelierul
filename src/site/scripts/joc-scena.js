@@ -22,7 +22,8 @@
 import { timp as ceas } from "./joc-comun.js";
 import { calitate } from "./joc-calitate.js";
 import { faOrizontul, TEME, luminaLumii, lumeaTimpului } from "./joc-orizont.js";
-import { VARF, COMUN, MUNTI, MUNTI2, MOALE, NORI, MARE, CER, PODEA, MUNTI_DESEN, APROAPE, SIMPLU } from "./joc-scena-gl.js";
+import { VARF, COMUN, MUNTI, MUNTI2, MOALE, NORI, MARE, CER, PODEA, MUNTI_DESEN, APROAPE, SIMPLU, OBIECT_V, OBIECT_F } from "./joc-scena-gl.js";
+import { FELURI, SACI, CW, CH, faAtlas } from "./joc-scena-obiecte.js";
 import { TINUTURI, ORDINE, LUMI, LOC_MOMENTE } from "./joc-scena-tinuturi.js";
 
 // ---------- culorile ----------
@@ -140,7 +141,15 @@ export function faScena(canvas, opt = {}) {
     x.stare = 1; return 1;
   };
   const toateGata = (l) => l.reduce((s, x) => Math.min(s, gata(x)), 1);
-  let tampon = null, tinte = null, gataLa = 0;
+  /* Programul obiectelor de pe margine: alt vârf (patru colțuri pe obiect), patru intrări. */
+  const programObiect = () => {
+    const p = gl.createProgram(), vs = gl.createShader(gl.VERTEX_SHADER), fs = gl.createShader(gl.FRAGMENT_SHADER);
+    gl.shaderSource(vs, OBIECT_V); gl.compileShader(vs); gl.shaderSource(fs, OBIECT_F); gl.compileShader(fs);
+    gl.attachShader(p, vs); gl.attachShader(p, fs);
+    ["aP", "aUV", "aK", "aC"].forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p);
+    return { p, fs, u: null, stare: 0 };
+  };
+  let tampon = null, tinte = null, gataLa = 0, atlas = null, atlasPanza = null, atlasCerut = false, tampObiecte = null;
   /* Desenul cel mare, după treapta aparatului: pe cele slabe (treapta 0), fără mărunțișuri (LITE). Podeaua și munții au câte
      două feluri; cerul și ce e aproape, unul. Dacă un fel nu merge pe placa asta, rămâne celălalt; până sunt gata, SIMPLU. */
   const LITE = "#define LITE 1\n";
@@ -159,13 +168,13 @@ export function faScena(canvas, opt = {}) {
     // întâi cel simplu, așteptat pe loc (e mic); apoi toate celelalte, în fundal
     prog = { simplu: program(MARE + SIMPLU) };
     if (gata(prog.simplu, true) !== 1) throw new Error("desenul nu se pregătește");
-    Object.assign(prog, { munti: program(MUNTI), munti2: program(MUNTI2), moale: program(MOALE), nori: program(NORI), cer: program(MARE + CER), aproape: program(MARE + APROAPE) });
+    Object.assign(prog, { munti: program(MUNTI), munti2: program(MUNTI2), moale: program(MOALE), nori: program(NORI), cer: program(MARE + CER), aproape: program(MARE + APROAPE), obiect: programObiect() });
     prog.baza = [prog.munti, prog.munti2, prog.moale, prog.nori, prog.cer];
     const slab = calitate.treapta === 0; prog[slab ? "lite" : "plin"] = varianta(slab);
     tampon = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, tampon);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    tinte = null;
+    tinte = null; atlas = null; atlasCerut = false; tampObiecte = gl.createBuffer();
   };
   /* Când nu merge încontinuu (liniștea), scena se redesenează singură cât e gata desenul cel mare. */
   let pandesc = 0;
@@ -200,6 +209,8 @@ export function faScena(canvas, opt = {}) {
     lumeT: { fel: 0, c: [0, 0, 0], e: [0, 0, 0], r: 0, rt: 0, sem: 0, astept: 0 },
     mom: { fel: 0, de: 0, la: 0, v: 0, vt: 0 }, arc: { w: 0, v: 0 },
     far: 0, farT: 0, farV: 0, farParte: 1, ordine: ORDINE, momente: {},
+    // reperele: statuia (la verbul al zecelea, lângă drum), stația spațială (de la al cincisprezecelea, pe cer)
+    statuie: null, statie: null, statieP: null, statieC: null, nObiecte: 0,
   };
   const lume = (k) => { if (!TEME[k] || k === S.lume.la) return; S.lume = { de: S.lume.la, la: k, t: liniste ? 1 : 0 }; };
   const tinut = (k) => { if (!TINUTURI[k] || k === S.tinut.la) return; S.tinut = { de: S.tinut.la, la: k, t: liniste ? 99 : 0 }; };
@@ -251,20 +262,123 @@ export function faScena(canvas, opt = {}) {
     if (v) { const r = v.getBoundingClientRect(); linisteaza = [(r.left + r.width / 2 - c.left) * px - vp[0], (c.bottom - r.top - r.height / 2) * px - vp[1], Math.max(20, r.width * 0.62 * px), Math.max(14, r.height * 0.8 * px)]; }
     else linisteaza = [0, H * 0.3, W * 0.25, H * 0.12];
     const sus = opt.sus && par.querySelector(opt.sus);
-    zona = { sus: sus ? dr(sus.getBoundingClientRect())[1] : 1e9, ocol: [] };
-    for (const e of par.querySelectorAll(opt.ocoleste || ".msc, .vrb-cerinta, .vrb-verb, .vrb-titlu, .vrb-sub")) {
+    const msc = par.querySelector(".msc")?.getBoundingClientRect();
+    zona = { sus: sus ? dr(sus.getBoundingClientRect())[1] : 1e9, ocol: [], msc: msc && msc.width ? dr(msc) : null };
+    for (const e of par.querySelectorAll(opt.ocoleste || ".msc, .vrb-cerinta, .vrb-verb, .vrb-descriere, .vrb-titlu, .vrb-sub")) {
       const r = e.getBoundingClientRect();
       if (r.width && r.height) zona.ocol.push(dr(r, 10 * px));
     }
   };
   /** Cât trebuie mutat în lături un astru (centrul x, y; jumătățile hx, hy), ca să nu stea în spatele mascotei ori al scrisului. */
-  const ocoleste = (x, y, hx, hy) => {
+  const loc = (x, y, hx, hy, alte = []) => {
     for (const k of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8]) {
       const xx = x + k * 0.04 * W;
       if (xx - hx < -W / 2 + 4 * px || xx + hx > W / 2 - 4 * px) continue;
-      if (!zona.ocol.some((o) => xx + hx > o[0] && xx - hx < o[2] && y + hy > o[1] && y - hy < o[3])) return k * 0.04 * W;
+      if (![...zona.ocol, ...alte].some((o) => xx + hx > o[0] && xx - hx < o[2] && y + hy > o[1] && y - hy < o[3])) return k * 0.04 * W;
     }
-    return 0;
+    return null;
+  };
+  const ocoleste = (x, y, hx, hy, alte) => loc(x, y, hx, hy, alte) ?? 0;
+
+  // ---------- obiectele de pe margine și reperele ----------
+  /* Atlasul se desenează când e liniște (o dată, cam 15–25 ms), apoi urcă pe placă; până atunci, drumul e fără obiecte. */
+  const atlasul = () => {
+    if (atlas) return atlas;
+    if (atlasPanza) {
+      atlas = gl.createTexture(); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, atlas);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasPanza);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      gl.activeTexture(gl.TEXTURE0); atlasPanza = null;
+      return atlas;
+    }
+    if (!atlasCerut) {
+      atlasCerut = true;
+      const f = () => { try { atlasPanza = faAtlas(calitate.treapta >= 2 ? 1 : 0.5); } catch (e) { console.warn("scena:", e.message); return; } if (!raf) deseneaza(0); };
+      if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 700 }); else setTimeout(f, 40);
+    }
+    return null;
+  };
+  const PAS = 3.3, VLEN = 11, MAXV = 2400;          // carouri între două obiecte de pe aceeași parte; numere pe colț; colțuri
+  const varfuri = new Float32Array(MAXV * VLEN), culori = new Map();
+  const culoarea = (h) => { let c = culori.get(h); if (!c) { c = rgb(h); culori.set(h, c); } return c; };
+  let nv = 0;
+  /* Un dreptunghi (două triunghiuri): colțurile jos-stânga, jos-dreapta, sus-stânga, sus-dreapta, cu locurile lor din atlas. */
+  const patru = (P, T, k0, k1, k2, k3, c) => {
+    if (nv + 6 > MAXV) return;
+    for (const j of [0, 1, 2, 2, 1, 3]) {
+      const o = nv++ * VLEN;
+      varfuri[o] = P[j][0]; varfuri[o + 1] = P[j][1]; varfuri[o + 2] = T[j][0]; varfuri[o + 3] = T[j][1];
+      varfuri[o + 4] = k0; varfuri[o + 5] = k1; varfuri[o + 6] = k2; varfuri[o + 7] = k3; varfuri[o + 8] = c[0]; varfuri[o + 9] = c[1]; varfuri[o + 10] = c[2];
+    }
+  };
+  const UNU = [1, 1, 1], PATRAT = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+  /* Cât arde o lumină acum: 0 stă, 1 respiră, 2 clipește, 3 pâlpâie ca flacăra, 4 clipește rar. */
+  const arde = (fel, faza) => {
+    const t = S.timp + faza * 7.3, f = (x) => x - Math.floor(x);
+    if (fel === 1) return 0.84 + 0.16 * Math.sin(t * 1.7);
+    if (fel === 2) { const q = f(t * 0.75); return 0.12 + 0.88 * neted(0.36, 0.42, q) * (1 - neted(0.72, 0.78, q)); }
+    if (fel === 3) return 0.8 + 0.12 * Math.sin(t * 9.1) + 0.08 * Math.sin(t * 23.7 + 1.3);
+    if (fel === 4) return 0.08 + 0.92 * (1 - neted(0.03, 0.1, f(t * 0.42)));
+    return 1;
+  };
+  /* Un obiect: corpul din atlas, în dreptunghiul lui (x la mijloc, y jos, lățimea, înălțimea, în puncte; întors ori nu,
+     înclinat cu `ung`), apoi luminile lui. k: ceața, cât se vede, cât de luminat; c: nuanța; tarie: cât ard luminile. */
+  const obiect = (fel, x, y, l, h, intors, ung, ceata, vede, lum, c, tarie, faza) => {
+    const F_ = FELURI[fel], [col, rnd, n = 1] = F_.c, A = 2048;
+    const u0 = (col * CW + 0.5) / A, u1 = ((col + n) * CW - 0.5) / A, v0 = (rnd * CH + 0.5) / A, v1 = ((rnd + 1) * CH - 0.5) / A;
+    const cs = Math.cos(ung), sn = Math.sin(ung), cy = y + h / 2;
+    const P = [[-l / 2, -h / 2], [l / 2, -h / 2], [-l / 2, h / 2], [l / 2, h / 2]].map(([a, b]) => [x + a * cs - b * sn, cy + a * sn + b * cs]);
+    const T = intors ? [[u1, v1], [u0, v1], [u1, v0], [u0, v0]] : [[u0, v1], [u1, v1], [u0, v0], [u1, v0]];
+    patru(P, T, ceata, 0, vede, lum, c);
+    F_.lum.forEach(([lx, ly, lr, hex, mod], i) => {
+      const a = (intors ? 0.5 - lx : lx - 0.5) * l, b = (0.5 - ly) * h, R = lr * h * 3;
+      const px_ = x + a * cs - b * sn, py_ = cy + a * sn + b * cs;
+      patru(PATRAT.map(([p, q]) => [px_ + p * R, py_ + q * R]), PATRAT, ceata, 1, vede, tarie * arde(mod, faza + i * 0.37), culoarea(hex));
+    });
+  };
+  /* Obiectele de pe margine, de departe spre aproape: din sloturi la PAS carouri, pe fiecare parte, fiecare cu felul din
+     sacul amestecat al ținutului în care stă (în fața frontului, ținutul vechi). Întoarce [{Zr, ...}], cel mai departe întâi. */
+  const saci = new Map();
+  const ordinea = (tin, nr, s0, L) => {
+    const k = `${tin}|${nr}|${s0}`;
+    let o = saci.get(k);
+    if (!o) { if (saci.size > 96) saci.clear(); o = amestecat([...Array(L).keys()], noroc((nr * 7919) ^ s0 ^ (tin.length * 131))); saci.set(k, o); }
+    return o;
+  };
+  const obiectele = (o) => {
+    const lista = [], mom = S.mom;
+    const inS = (w, m) => neted(mom.de, mom.de + m, w) * (1 - neted(mom.la - m, mom.la, w)) * mom.v;
+    for (const parte of [-1, 1]) {
+      const off = parte < 0 ? 0 : PAS / 2, s0 = (sem ^ (parte < 0 ? 0x2f1 : 0x9c7)) | 0;
+      for (let n = Math.ceil((S.Z - 2 - off) / PAS); n * PAS + off < S.Z + 28; n++) {
+        const r = (k) => amesteca32(n * 13 + k, s0);
+        if (r(1) < 0.18) continue;
+        const w = n * PAS + off + (r(2) - 0.5) * PAS * 0.45, Zr = w - S.Z;
+        if (Zr < 0.3 || Zr > 26) continue;
+        if (S.arc.w && Math.abs(w - S.arc.w) < 1.8) continue;                               // nu lângă stâlpii porții
+        if (S.statuie && parte === S.statuie.parte && Math.abs(w - S.statuie.w) < 3.2) continue; // nici lângă statuie
+        const tin = o.inFront && Zr < o.Df ? S.tinut.de : S.tinut.la, sac = SACI[tin] || SACI.start;
+        // sacul: fiecare fel de două ori, amestecate; un sac nou, altă ordine
+        const L = sac.length * 2, poz = ((n % L) + L) % L, ord = ordinea(tin, Math.floor(n / L), s0, L);
+        const fel = sac[ord[poz] % sac.length], F_ = FELURI[fel];
+        const h = F_.h * (0.85 + 0.3 * r(3)), dist = F_.u[0] + r(5) * (F_.u[1] - F_.u[0]);
+        let vede = neted(26, 20, Zr) * neted(0.3, 0.9, Zr);
+        if (mom.fel === 1) vede *= 1 - inS(w, 0.3);                                          // pe pod, sub noi e prăpastia
+        if (mom.fel === 2 && dist > 1.3) vede *= 1 - inS(w, 1.2);                            // în canion, numai ce e între pereți
+        if (vede < 0.004) continue;
+        const sus = F_.pluteste ? F_.pluteste + 0.06 * Math.sin(S.timp * 0.9 + r(6) * 6) : F_.apa ? 0.035 * Math.sin(S.timp * 1.4 + r(6) * 6) - 0.04 : 0;
+        lista.push({ Zr, u: parte * (DRUM + dist), sus, fel, h, intors: r(4) < 0.5, vede, faza: r(7) * 6, lum: 1, c: UNU });
+      }
+    }
+    // statuia: mare, lângă drum, luminată de jos noaptea
+    if (S.statuie) {
+      const Zr = S.statuie.w - S.Z, h = FELURI.statuia.h;
+      if (Zr > 0.4 && Zr < 26) lista.push({ Zr, u: S.statuie.parte * (DRUM + 0.8 + h * 0.21), sus: 0, fel: "statuia", h, intors: S.statuie.parte > 0, vede: S.statuie.v * neted(26, 20, Zr) * neted(0.4, 1.4, Zr), faza: 0, lum: 1.05 + 0.3 * o.noapte, c: [1.08, 1, 0.9] });
+    }
+    return lista.sort((a, b) => b.Zr - a.Zr);
   };
 
   // ---------- un cadru ----------
@@ -305,6 +419,8 @@ export function faScena(canvas, opt = {}) {
     S.far += (S.farT - S.far) * Math.min(1, dt * 0.8);
     S.farV += ((S.joc ? 1 : 0) - S.farV) * Math.min(1, dt * 1.2);
     S.aurora += (S.auroraT - S.aurora) * Math.min(1, dt * 0.8);
+    if (S.statuie) { S.statuie.v += (1 - S.statuie.v) * Math.min(1, dt * 1.2); if (S.statuie.w - S.Z < -2) S.statuie = null; }
+    if (S.statie && S.timp >= (S.statie.de || 0)) S.statie.v += ((S.statie.vt ?? 1) - S.statie.v) * Math.min(1, dt * 0.7);
     // stelele căzătoare: mai dese cu cât sunt mai multe răspunsuri bune la rând
     S.urmStea -= dt * (S.x >= 3 ? 2.6 : 1) * (S.T > 0.2 && S.T < 0.9 ? 1 : 0.15);
     if (S.urmStea <= 0) {
@@ -320,6 +436,7 @@ export function faScena(canvas, opt = {}) {
     if (dt) avanseaza(dt);
     const yH = Math.round(orizont(cssH) * px), skyH = yH; // de sus până la orizont
     const vp = [W / 2, H - yH], F = (H - yH) / 0.445;
+    S.skyH = skyH; S.FW = F / W;
     const latCarou = prins(0.3 * W, 70 * px, 330 * px), Hc = (H - yH) / latCarou * (1 - 0.16 * prins((S.x - 2) / 2)); // la ×4, camera coboară spre drum
     const Zfar = 90, T = S.T, Ash = S.A * 0.006, Bsh = S.B * 0.00035; // cotitura și dealul, în unitățile drumului
     // paleta: noaptea de acum, colorată după lume
@@ -337,7 +454,9 @@ export function faScena(canvas, opt = {}) {
     const luna = [-0.31 * W + lunaU * 0.12 * W, -0.05 * skyH + Math.sin(Math.PI * Math.min(1, lunaU * 1.35)) * (susL + 0.05 * skyH), rL, neted(0.16, 0.24, T) * (1 - 0.6 * neted(0.9, 1, T))];
     const plan = [0.29 * W - planU * 0.06 * W, -0.06 * skyH + Math.sin(Math.PI * Math.min(1, planU * 1.25)) * (susP + 0.06 * skyH), rP, neted(0.28, 0.36, T) * (1 - 0.7 * neted(0.88, 1, T))];
     // se mută lin în lături dacă ar sta în spatele mascotei ori al scrisului
-    const dl = ocoleste(luna[0] + panCer, luna[1], rL * 1.2, rL * 1.2), dp = ocoleste(plan[0] + panCer, plan[1], rP * 2.35, rP * 1.1);
+    // (și din fața stației spațiale, când e pe cer)
+    const alte = S.statie && S.statieRect ? [S.statieRect] : [];
+    const dl = ocoleste(luna[0] + panCer, luna[1], rL * 1.2, rL * 1.2, alte), dp = ocoleste(plan[0] + panCer, plan[1], rP * 2.35, rP * 1.1, alte);
     const lin = dt ? Math.min(1, dt * 1.4) : 1;
     S.dLuna += (dl - S.dLuna) * lin; S.dPlan += (dp - S.dPlan) * lin;
     luna[0] += panCer + S.dLuna; plan[0] += panCer + S.dPlan;
@@ -471,14 +590,93 @@ export function faScena(canvas, opt = {}) {
       if (u.uNoriT) gl.uniform1i(u.uNoriT, 1);
     };
     const deseneazaCu = (x, ...alte) => { gl.useProgram(x.p); mari(x.u); for (let i = 0; i < alte.length; i += 2) pune(x.u, alte[i], alte[i + 1]); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+    // obiectele: întâi stația (pe cer), apoi cele de pe margine, de departe spre aproape; cele dincolo de poartă, înaintea ei
+    nv = 0;
+    let nStatie = 0, nDeparte = 0, nTot = 0;
+    const aproape = (S.arc.w && S.arc.v > 0.002) || (S.mom.fel >= 2 && S.mom.v > 0.002);
+    if (set && gata(prog.obiect) === 1 && atlasul()) {
+      const orz = [0, 1, 2].map((i) => (pal.cer[4][i] + 0.115 * pal.cer[3][i]) / 1.115);
+      const ambO = [0, 1, 2].map((i) => (pal.cer[4][i] * 0.62 + pal.cer[3][i] * 0.38) * 0.95 + pal.soare[1][i] * soare[3] * 0.3 + [0.94, 0.92, 1][i] * luna[3] * 0.2 + 0.06);
+      S.ambO = ambO; S.orzO = orz;
+      const tarie = 0.45 + 0.55 * noapte;
+      if (S.statie) {
+        // stația: mare și departe, joasă pe cer, în partea fără far, cu poalele după munți; luminată de soare și noaptea
+        // (e sus, unde soarele încă bate), prin aerul gros de lângă orizont; se mută lin din calea mascotei și a verbului
+        // de partea în care e mascota nu stă: se stinge și se arată de partea cealaltă
+        const mx = zona.msc ? (zona.msc[0] + zona.msc[2]) / 2 : 0, st_ = S.statie;
+        if (mx && Math.sign(mx) === st_.parte) {
+          if (!dt || st_.v < 0.02) { st_.parte = -st_.parte; st_.vt = 1; S.statieP = S.statieC = null; if (!dt) st_.v = 1; } else st_.vt = 0;
+        } else st_.vt = 1;
+        // locul: întâi jos, cât de mare se poate; dacă acolo nu încape între mascotă și scris, mai sus, apoi mai mică;
+        // dacă nu încape nicăieri (ecrane foarte înguste), se stinge până la verbul următor
+        const L0 = Math.min(0.62 * skyH, 0.42 * W), x0 = st_.parte * 0.3 * W + panCer * 0.5 + Math.sin(S.timp * 0.05) * 0.015 * W;
+        // (căutarea se reface când se schimbă așezarea paginii ori partea, și o dată pe secundă, pentru cerul care se rotește)
+        const C = S.statieC;
+        if (!C || C.m !== masurat || C.p !== st_.parte || Math.abs(S.timp - C.t) > 1) {
+          let t_ = null;
+          // (întâi deasupra munților și a insulelor, apoi mai sus; jos, pe lângă orizont, numai dacă altundeva nu e loc)
+          const FY = [...Array(17).keys()].map((i) => 0.42 + i * 0.03).concat([...Array(8).keys()].map((i) => 0.39 - i * 0.03));
+          cauta: for (const m of [1, 0.8, 0.64, 0.52, 0.42]) for (const fy of FY) {
+            const L = L0 * m, y = fy * skyH;
+            if (y + L * 0.22 > zona.sus) continue;
+            const dx = loc(x0, y, L * 0.49, L * 0.15);
+            if (dx != null) { t_ = [dx, y, L]; break cauta; }
+          }
+          S.statieC = { m: masurat, p: st_.parte, t: S.timp, tinta: t_ };
+        }
+        const tinta = S.statieC.tinta;
+        if (!tinta) st_.vt = 0;
+        const P = (S.statieP ||= tinta || [0, 0.3 * skyH, L0]);
+        if (tinta) { const r = !dt || st_.v < 0.02 ? 1 : Math.min(1, dt * 1.2); for (let i = 0; i < 3; i++) P[i] += (tinta[i] - P[i]) * r; }
+        const [dxS, y0, L] = P;
+        S.statieRect = [x0 + dxS - L * 0.49, y0 - L * 0.15, x0 + dxS + L * 0.49, y0 + L * 0.2];
+        obiect("statia", x0 + dxS, y0 - L / 2, L, L, false, Math.sin(S.timp * 0.07) * 0.04, 0.3, S.statie.v, 1.3, [1, 0.98, 0.95], 0.6 + 0.4 * noapte, 0);
+      }
+      nStatie = nv;
+      const lista = obiectele({ inFront, Df, Hc, noapte });
+      const zTaiat = S.arc.w && S.arc.v > 0.002 ? S.arc.w - S.Z : S.mom.fel === 2 && S.mom.v > 0.002 ? 1e9 : -1;
+      nDeparte = -1;
+      for (const b of lista) {
+        if (nDeparte < 0 && b.Zr < zTaiat) nDeparte = nv;
+        const Zr = b.Zr, s_ = F / Zr, x = F * (b.u / Zr - S.yaw + (Ash * Zr) / (1 + Zr / 22)), y = (F * (-Hc + Bsh * Math.min(Zr, Zfar) ** 2 + b.sus)) / Zr;
+        const banda = inFront ? Math.exp(-(((Zr - Df) / (Df * 0.14 + 0.4)) ** 2)) * fp : 0;
+        const [col, , n = 1] = FELURI[b.fel].c;
+        obiect(b.fel, x, y, (b.h * CW * n * s_) / CH, b.h * s_, b.intors, 0, Math.max((1 - Math.exp(-Zr / 26)) * 0.94, banda), b.vede, b.lum, b.c, tarie, b.faza + col);
+      }
+      if (nDeparte < 0) nDeparte = nv;
+      nTot = nv; S.nObiecte = lista.length;
+      gl.bindBuffer(gl.ARRAY_BUFFER, tampObiecte); gl.bufferData(gl.ARRAY_BUFFER, varfuri.subarray(0, nv * VLEN), gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, tampon);
+    }
+    const deseneazaObiecte = (de, la) => {
+      if (la <= de) return;
+      const x = prog.obiect, u = x.u;
+      gl.useProgram(x.p);
+      gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uVp, vp[0], vp[1]); gl.uniform1f(u.uRoll, S.roll);
+      gl.uniform3f(u.uAmb, ...S.ambO); gl.uniform3f(u.uCeata, ...S.orzO); gl.uniform1i(u.uAtlas, 4); gl.uniform4f(u.uLinis, ...linisteaza);
+      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.activeTexture(gl.TEXTURE0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, tampObiecte);
+      const st = VLEN * 4;
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, st, 0);
+      for (const [i, n, o] of [[1, 2, 8], [2, 4, 16], [3, 3, 32]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, st, o); }
+      gl.drawArrays(gl.TRIANGLES, de, la - de);
+      for (const i of [1, 2, 3]) gl.disableVertexAttribArray(i);
+      gl.bindBuffer(gl.ARRAY_BUFFER, tampon); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    };
     if (set) {
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, moale.t);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, nori.t);
-      deseneazaCu(prog.cer); deseneazaCu(set.podea);
+      deseneazaCu(prog.cer);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      deseneazaObiecte(0, nStatie);
+      gl.disable(gl.BLEND);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, moale.t);
+      deseneazaCu(set.podea);
+      gl.enable(gl.BLEND);
       deseneazaCu(set.munti);
-      const aproape = (S.arc.w && S.arc.v > 0.002) || (S.mom.fel >= 2 && S.mom.v > 0.002);
+      deseneazaObiecte(nStatie, nDeparte);
       if (aproape && gata(prog.aproape) === 1) deseneazaCu(prog.aproape);
+      deseneazaObiecte(nDeparte, nTot);
       if (!gataLa) gataLa = performance.now();
     }
     // desenul simplu: singur, cât se pregătește cel mare; după aceea, încă o clipă, peste el, stingându-se (numai când scena merge)
@@ -499,7 +697,7 @@ export function faScena(canvas, opt = {}) {
   ro.observe(canvas);
   const nuMaiAsculta = calitate.asculta(masoara);
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); pierdut = true; });
-  canvas.addEventListener("webglcontextrestored", () => { pierdut = false; moale = nori = m1 = m2 = null; try { pregateste(); masoara(); } catch (e) { console.warn("scena:", e.message); } });
+  canvas.addEventListener("webglcontextrestored", () => { pierdut = false; moale = nori = m1 = m2 = null; atlasPanza = null; try { pregateste(); masoara(); } catch (e) { console.warn("scena:", e.message); } });
   masoara();
   if (!liniste) raf = requestAnimationFrame(pas);
   const oData = () => { if (!raf) deseneaza(0); };
@@ -513,7 +711,7 @@ export function faScena(canvas, opt = {}) {
     tema(cheie) { lume(cheie); oData(); },
     /** Un verb nou: al `k`-lea din `n`; saltul, cu o cotitură ori un deal; noaptea înaintează. */
     verb({ k = 0, n = 20, aur = false, x = 1 } = {}) {
-      if (k === 0 && S.Pt > 0) { resemanare(Math.random() * 1e9); S.T = S.Tt = 0; S.P = 0; S.far = S.farT = 0; S.arc = { w: 0, v: 0 }; }
+      if (k === 0 && S.Pt > 0) { resemanare(Math.random() * 1e9); S.T = S.Tt = 0; S.P = 0; S.far = S.farT = 0; S.arc = { w: 0, v: 0 }; S.statuie = S.statie = S.statieP = S.statieC = null; }
       S.n = n; S.Pt = k; S.Tt = (k / n) * 0.95 + 0.01; S.x = x; S.verbLa = S.timp; S.joc = true;
       lume(aur ? "aur" : "apus");
       S.repaus = LENT * (1 + 0.7 * (x - 1));
@@ -532,8 +730,16 @@ export function faScena(canvas, opt = {}) {
         S.Bt = r > 0.35 && pana <= 0 ? (Math.random() < 0.5 ? -1 : 1) * (0.5 + 0.5 * Math.random()) : 0;
         S.cotPana = performance.now() + 1100;
       }
-      if (raf && !aur && S.momente[k]) S.mom = { fel: S.momente[k], de: S.Z + 1.5, la: S.Z + 1e4, v: 0, vt: 1 };
+      // (podul, canionul și tunelul se termină înaintea statuii)
+      if (raf && !aur && S.momente[k]) S.mom = { fel: S.momente[k], de: S.Z + 1.5, la: S.statuie && S.statuie.w > S.Z + 4 ? S.statuie.w - 2.5 : S.Z + 1e4, v: 0, vt: 1 };
       if (raf && k === 4) S.arc = { w: S.Z + 9.5, v: 0 };
+      // reperele: statuia la al zecelea verb (în partea fără far), stația la al cincisprezecelea
+      // (pe ecranele înguste se vede numai de departe: acolo apare mai departe, ca să rămână în cadru cam cât pe cele late)
+      const uS = DRUM + 0.8 + FELURI.statuia.h * 0.21;
+      // (statuia, de partea fără mascotă, cât se poate; stația se arată după ce s-a așezat pagina, ca să nu fugă din calea scrisului)
+      const mx = zona.msc ? Math.sign(zona.msc[0] + zona.msc[2]) : 0, fara = mx ? -mx : -S.farParte;
+      if (k === 9 && n >= 12) S.statuie = { w: S.Z + prins((uS * (S.FW || 0)) / 0.25, 10.5, 19), parte: fara, v: liniste ? 1 : 0 };
+      if (k === 14 && n >= 16 && !S.statie) S.statie = { parte: fara, v: liniste ? 1 : 0, de: liniste ? 0 : S.timp + 1.1 };
       if (liniste) { S.P = S.Pt; S.T = S.Tt; S.far = S.farT; S.farV = 1; }
       oData();
     },
@@ -564,7 +770,7 @@ export function faScena(canvas, opt = {}) {
     proba: {
       stare(o) {
         cancelAnimationFrame(raf); raf = 0;
-        const { lume: lu, sem: se, Z, tinut: ti, front, lumeT: lt, mom, far, arc, ...rest } = o;
+        const { lume: lu, sem: se, Z, tinut: ti, front, lumeT: lt, mom, far, arc, statuie, statie, ...rest } = o;
         Object.assign(S, rest);
         if (lu) S.lume = { de: lu, la: lu, t: 1 };
         if (se != null) resemanare(se);
@@ -575,6 +781,8 @@ export function faScena(canvas, opt = {}) {
         if (mom) S.mom = { fel: FELURI_MOMENT[mom], de: S.Z - 3, la: S.Z + 1e4, v: 1, vt: 1 };
         if (far != null) { S.far = S.farT = far; S.joc = true; S.farV = 1; }
         if (arc != null) S.arc = { w: S.Z + arc, v: 1 };
+        if (statuie != null) S.statuie = statuie ? { w: S.Z + statuie, parte: -S.farParte, v: 1 } : null;
+        if (statie != null) { S.statie = statie ? { parte: -S.farParte, v: 1 } : null; S.statieP = S.statieC = null; }
         deseneaza(0);
       },
       pas(ms) { const n = Math.max(1, Math.round(ms / 16.7)); for (let i = 0; i < n; i++) deseneaza(1 / 60); },
@@ -586,9 +794,12 @@ export function faScena(canvas, opt = {}) {
         return { ms: (performance.now() - t0) / n, placa: r ? gl.getParameter(r.UNMASKED_RENDERER_WEBGL) : "?" };
       },
       /** Când e gata desenul cel mare (ori s-a văzut că nu merge). */
-      gata: () => new Promise((rez) => { const t = () => (setul() || toateGata(prog.baza) === -1 ? rez(!!setul()) : setTimeout(t, 30)); t(); }),
+      gata: () => new Promise((rez) => {
+        const t = () => { if (toateGata(prog.baza) === -1) return rez(false); if (setul() && gata(prog.obiect) !== 0 && (gata(prog.obiect) === -1 || atlasul())) { deseneaza(0); return rez(true); } deseneaza(0); setTimeout(t, 30); };
+        t();
+      }),
       info: () => ({ W, H, px, treapta: calitate.treapta, deriv, par: !!par, gata: !!setul(), lite: !!setul()?.lite, T: S.T, P: S.P, Z: S.Z, A: S.A, B: S.B, yaw: S.yaw, zona, luna: S.lunaPoz,
-        tinut: { ...S.tinut }, ordine: S.ordine, momente: S.momente, lumeT: S.lumeT.r, mom: { ...S.mom }, arc: { ...S.arc }, far: S.farPoz, Df: S.Df, Hc: S.Hc }),
+        tinut: { ...S.tinut }, ordine: S.ordine, momente: S.momente, lumeT: S.lumeT.r, mom: { ...S.mom }, arc: { ...S.arc }, far: S.farPoz, Df: S.Df, Hc: S.Hc, obiecte: S.nObiecte, atlas: !!atlas, statie: S.statieC && S.statieC.tinta, skyH: S.skyH }),
     },
   };
 }

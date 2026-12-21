@@ -1097,27 +1097,37 @@ void main() {
 }
 `;
 
-/* OBIECTELE de pe margine, reperele, inelele tunelului: imagini dintr-un atlas (corpul sus, luminile jos), în perspectivă,
-   cu ceața depărtării și lumina nopții. Alfa e înmulțit în culoare. */
+/* OBIECTELE de pe margine și reperele (joc-scena-obiecte.js): imagini dintr-un atlas, puse în perspectivă de motor,
+   cu ceața depărtării și lumina din jur; peste ele, petele de lumină (felinare, becuri, cristale). Alfa e înmulțit în culoare.
+   aP: punctul, în coordonatele scenei (față de punctul de fugă, y în sus, fără înclinarea camerei); aUV: în atlas (la petele
+   de lumină: −1…1 față de mijloc); aK: ceața, felul (0 corp, 1 lumină), cât se vede, cât de luminat ori cât arde; aC: culoarea. */
 export const OBIECT_V = `
-attribute vec2 aP; attribute vec2 aUV; attribute vec4 aK;
-uniform vec2 uEcran; uniform float uRoll;
-varying vec2 vUV; varying vec4 vK;
+attribute vec2 aP; attribute vec2 aUV; attribute vec4 aK; attribute vec3 aC;
+uniform vec2 uRes, uVp; uniform float uRoll;
+varying vec2 vUV, vP; varying vec4 vK; varying vec3 vC;
 void main() {
-  float cr = cos(-uRoll), sr = sin(-uRoll);
-  vec2 p = vec2(cr * aP.x - sr * aP.y, sr * aP.x + cr * aP.y);
-  gl_Position = vec4(p / uEcran, 0., 1.);
-  vUV = aUV; vK = aK;
+  float cr = cos(uRoll), sr = sin(uRoll);
+  vec2 r = vec2(cr * aP.x + sr * aP.y, -sr * aP.x + cr * aP.y) + uVp;
+  gl_Position = vec4(r / uRes * 2. - 1., 0., 1.);
+  vUV = aUV; vP = aP; vK = aK; vC = aC;
 }`;
 export const OBIECT_F = `
 precision mediump float;
 uniform sampler2D uAtlas;
 uniform vec3 uAmb, uCeata;
-varying vec2 vUV; varying vec4 vK;    // vK: ceața, cât lumină din jur, cât ard luminile, cât se vede
+uniform vec4 uLinis;                  // în spatele verbului, obiectele se întunecă (scrisul rămâne citeț)
+varying vec2 vUV, vP; varying vec4 vK; varying vec3 vC;
 void main() {
-  vec4 corp = texture2D(uAtlas, vUV);
-  vec4 lum = texture2D(uAtlas, vUV + vec2(0., .5));
-  vec3 c = corp.rgb * uAmb * vK.y + lum.rgb * vK.z;
-  c = mix(c, uCeata * corp.a, vK.x);
-  gl_FragColor = vec4(c, corp.a) * vK.w;
+  vec2 L = (vP - uLinis.xy) / uLinis.zw; float linis = exp(-dot(L, L));
+  if (vK.y > .5) {
+    // pata de lumină: miezul, aura, o strălucire largă și slabă; prin ceață, mai stinsă
+    float d = length(vUV) * 3., g = exp(-d * d * 6.) * .85 + exp(-d * d * .9) * .3 + exp(-d * 1.8) * .08;
+    gl_FragColor = vec4(vC * g * vK.w * vK.z * (1. - vK.x * .75) * (1. - .6 * linis), 0.);
+    return;
+  }
+  vec4 t = texture2D(uAtlas, vUV);
+  vec3 c = t.rgb * uAmb * vC * vK.w;
+  c = mix(c, uCeata * t.a, vK.x) * (1. - .5 * linis);
+  float g = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+  gl_FragColor = vec4(c + (g - .5) / 255. * t.a, t.a) * vK.z;
 }`;
