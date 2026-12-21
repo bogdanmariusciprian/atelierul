@@ -57,6 +57,7 @@ import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { plural, countNoun } from "../../shared/scripts/format.js";
 import { esc, calm, inRunda, aduSus, scrieAltundeva, amesteca, plusPuncte, confetti, urcaCifra, drumDeFulger, cereSemnalarea, arataAlbumul, ALBUM, RASPLATA } from "./joc-comun.js";
 import { efect, fanfara, muzica, intensitate, butoaneSunet, pregatesteSunetul, subApa } from "./joc-sunet.js";
+import { butonSetari, ecran } from "./joc-ecran.js";
 import { tresare, impinge, incetinitor, sparge, poza, vibreaza } from "./joc-simt.js";
 import { faMascota } from "./joc-mascota.js";
 import { raftHtml, citeste, CARTE } from "./joc-flash-text.js";
@@ -527,7 +528,7 @@ function panouHtml() {
     <div class="fls-pornire">
       <button type="button" class="tgame-btn tgame-btn--primary tgame-btn--lg" data-fls="porneste">Începe runda</button>
       <p class="fls-record">${subPornireHtml()}</p>
-      ${butoaneSunet()}
+      ${butoaneSunet(butonSetari())}
     </div>
   </div>`;
 }
@@ -561,7 +562,7 @@ function baraHtml() {
   return `<div class="fls-bara">
       <a class="tgame-back" href="#jocuri" data-fls="iesire">← Ieși</a>
       <span class="fls-bara__nume">${tema ? `<i>FlashGame · </i>${esc(tema)}` : "FlashGame"}</span>
-      ${butoaneSunet()}
+      ${butoaneSunet(butonSetari())}
       ${puteriHtml("flash", J.puteri, feluri(), poate())}
       <span class="fls-puncte">Punctaj <b>${bune() * PUNCTE}</b>${bonus() ? `<em title="Bonus, din întrebările speciale">+${bonus()}</em>` : ""}${scanteile() ? `<em class="sc" title="Scântei, din timpul rămas">${SCANTEIE}<span>${scanteile()}</span></em>` : ""}</span>
     </div>`;

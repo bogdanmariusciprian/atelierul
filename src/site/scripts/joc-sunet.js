@@ -248,11 +248,12 @@ const SEMNE = {
 const stare = () => ({ sunet: S.sunet, muzica: S.sunet && S.muzica });
 const TITLU = { sunet: ["Pornește sunetul", "Oprește tot sunetul"], muzica: ["Pornește muzica", "Oprește numai muzica"] };
 
-/** Butoanele „Sunet” și „Muzică”. Merg oriunde sunt puse; jocul n-are nimic de legat. */
-export const butoaneSunet = () => `<span class="joc-sunete" role="group" aria-label="Sunetul jocului">${[["sunet", "Sunet"], ["muzica", "Muzică"]].map(([ce, nume]) => {
+/** Butoanele „Sunet” și „Muzică”. Merg oriunde sunt puse; jocul n-are nimic de legat.
+ *  `dupa`: încă un buton în același rând (la jocuri, „Setări”, din joc-ecran.js). */
+export const butoaneSunet = (dupa = "") => `<span class="joc-sunete" role="group" aria-label="${dupa ? "Sunetul și setările jocului" : "Sunetul jocului"}">${[["sunet", "Sunet"], ["muzica", "Muzică"]].map(([ce, nume]) => {
   const da = stare()[ce];
   return `<button type="button" class="joc-sunet" data-sunet="${ce}" aria-pressed="${da}" title="${TITLU[ce][+da]}"><svg viewBox="0 0 24 24" aria-hidden="true">${SEMNE[ce]}<path class="joc-sunet__nu" d="M4 4l16 16"/></svg><span>${nume}</span></button>`;
-}).join("")}</span>`;
+}).join("")}${dupa}</span>`;
 
 document.addEventListener("click", (e) => {
   const ce = e.target.closest?.("[data-sunet]")?.dataset.sunet;

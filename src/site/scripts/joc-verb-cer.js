@@ -11,6 +11,7 @@
 // =========================================================
 import { calm, amesteca, puneStilul } from "./joc-comun.js";
 import { calitate } from "./joc-calitate.js";
+import { ecran } from "./joc-ecran.js";
 import { BUCURIE, SUPARARE, SUPARARE_TIMP, IRONIE, IRONIE_TIMP } from "./joc-verb-cer-lista.js";
 import { BUCURIE_C } from "./joc-verb-cer-bucurie.js";
 import { BUCURIE2_C } from "./joc-verb-cer-bucurie2.js";
@@ -181,8 +182,9 @@ function unelte(S) {
   zona.w = zona.x1 - zona.x0; zona.h = zona.y1 - zona.y0;
   // scena întâmplării: cel mai mare dreptunghi de cer în care nu e nimic de citit fără fundal (verbul, descrierea, axa
   // timpului, ceasul, balonul); cerința și sensul au fundalul lor, deci se pot citi și cu o întâmplare în spate
-  const loc = scenaLibera(zona, [astro, ...[".vrb-verb", ".vrb-descriere", ".vrb-axa", ".vrb-ceas"].map((s) => rel(lume.querySelector(s)))].filter(Boolean), rel(document.querySelector(".vbl")));
-  const scara = la(Math.min(loc.w / 300, loc.h / 135), 0.5, 1.6), m = (x) => x * scara;
+  // Porțile stau de obicei sub cer; la videoproiector (joc-ecran.css) sunt pe cer, în dreapta: și ele sunt piedici.
+  const loc = scenaLibera(zona, [astro, ...[".vrb-verb", ".vrb-descriere", ".vrb-axa", ".vrb-ceas", ".vrb-variante"].map((s) => rel(lume.querySelector(s)))].filter(Boolean), rel(document.querySelector(".vbl")));
+  const scara = la(Math.min(loc.w / 300, loc.h / 135), 0.5 * ecran.k, 1.6 * ecran.k), m = (x) => x * scara; // pe tablă, mărit cu tot jocul (joc-ecran.js)
   const cate = (n) => Math.max(1, Math.round(n * (S.slab ? 0.5 : W < 600 ? 0.7 : 1)));
   const zar = S.zar || Math.random, intre = (a, b) => a + zar() * (b - a), unul = (l) => l[Math.floor(zar() * l.length)];
   // „cer”: un strat tăiat la orizont, pentru ce răsare ori pleacă de pe pământ (soarele, o rachetă, Saturn)

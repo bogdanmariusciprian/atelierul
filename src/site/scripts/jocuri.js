@@ -23,6 +23,7 @@ import { intoarceAiciDupaConectare } from "../../shared/scripts/auth.js";
 import { showToast } from "../../shared/scripts/toast.js";
 import { countNoun } from "../../shared/scripts/format.js";
 import { esc, puneStilul, puneLitera } from "./joc-comun.js";
+import { pornesteEcranul, opresteEcranul } from "./joc-ecran.js";
 
 /* `aduce`: fișierul jocului. `intra(root)` îl desenează, `pleaca()` îi oprește ceasul,
    `bilant()` dă recordul, ca HTML. `lume`: culorile paginii cât ești în el (jocuri.css).
@@ -117,12 +118,13 @@ export async function arataJocurile(root, cat, unde, { profesor = false } = {}) 
   drumul(cat, [cheie, JOCURI[cheie].nume]);
   const { aduce, stiluri, lume, font } = JOCURI[cheie];
   puneLitera(font);
-  const [joc] = await Promise.all([aduce(), ...["jocuri.css", ...stiluri].map(puneStilul)]);
+  const [joc] = await Promise.all([aduce(), ...["jocuri.css", "joc-ecran.css", ...stiluri].map(puneStilul)]);
   if (acesta !== bilet) return;
   puneLumea(lume);
   // Același joc, desenat din nou (s-a aflat cine e conectat): runda începută rămâne.
   if (deschis?.cheie !== cheie) pleacaDinJoc();
   deschis = { cheie, joc };
+  pornesteEcranul(); // dispunerea aleasă în „Setări” (joc-ecran.js), înainte de primul desen
   joc.intra(root);
 }
 
@@ -139,6 +141,7 @@ export function pleacaDeLaJocuri() {
 function pleacaDinJoc() {
   deschis?.joc.pleaca();
   deschis = null;
+  opresteEcranul();
 }
 
 /* Elevii primesc imaginile albumului bucată cu bucată, iar bucățile le taie browserul profesorului. De

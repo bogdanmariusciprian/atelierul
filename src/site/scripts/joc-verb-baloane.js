@@ -14,6 +14,7 @@
 // =========================================================
 import { calm, amesteca, puneStilul } from "./joc-comun.js";
 import { VORBE } from "./joc-verb-vorbe.js";
+import { ecran } from "./joc-ecran.js";
 
 puneStilul("joc-verb-baloane.css")?.catch(() => {});
 
@@ -580,7 +581,7 @@ export function spune(cine, unde, ce = {}) {
   // Mărimea crește cu treapta. Locul cel mai bun e deasupra căștii: dacă acolo nu încape, balonul se strânge (litera
   // puțin mai mică, apoi tot ce are în jur mai aproape); abia apoi stă alături ori mai jos. Forma cerută de vorbă
   // rămâne oriunde ar sta; cea aleasă la întâmplare lasă locul unei forme mai strânse, dacă aceea încape sus.
-  const mic = Math.min(innerWidth, 1100) < 600, baza = (mic ? 14.5 : 16.5) * [1, 1.06, 1.13, 1.22][treapta - 1] * (tip === "aur" ? 1.08 : 1);
+  const mic = Math.min(ecran.latime(), 1100) < 600, baza = (mic ? 14.5 : 16.5) * ecran.k * [1, 1.06, 1.13, 1.22][treapta - 1] * (tip === "aur" ? 1.08 : 1); // ecranul ales în „Setări” (joc-ecran.js)
   let fs = baza, w = 0, h = 0, forma = "bula", paleta = "neon", text = "", masurat = new Map();
   let lin = 0; // 1: tot pe un rând, pentru fâșiile înguste de lângă cască
   const masoara = () => {

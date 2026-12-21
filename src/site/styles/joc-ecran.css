@@ -1,0 +1,251 @@
+/* =========================================================
+   Ecranul jocurilor (joc-ecran.js): foaia „Setări” și cele șase dispuneri.
+
+   `html[data-ecran]` e pus numai cât e un joc pe ecran și numai când s-a ales altceva
+   decât „Automat”. Regulile @media ale foilor jocurilor sunt deja socotite pentru ecranul de
+   referință al dispunerii, iar litera de pe <html> e mărită cât să-l umple pe cel adevărat;
+   aici e numai ce are fiecare dispunere în plus, al ei.
+     --ecran-w, --ecran-h   ecranul de referință, mărit (cât ocupă jocul pe ecranul adevărat)
+     [data-ecran-lat]       16:9 (tablă, videoproiector, laptop): astronautul stă în stânga
+     [data-ecran-deget]     se joacă atingând ecranul
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   Foaia „Setări”, lângă rotiță. Stă în <main>, deci ia culorile lumii jocului.
+   --------------------------------------------------------- */
+.joc-setari svg { stroke-width: 1.9; }
+/* În rundă, rotița e numai rotiță: bordul e și așa plin. */
+:is(.vrb-bord, .fls-bara) .joc-setari { width: 2.3rem; padding: 0; justify-content: center; }
+:is(.vrb-bord, .fls-bara) .joc-setari span { display: none; }
+.fls-bara .joc-setari { width: 2.4rem; }
+.joc-ecran {
+  position: fixed; inset: auto; margin: 0; z-index: 1000; box-sizing: border-box;
+  width: min(23rem, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; overscroll-behavior: contain;
+  padding: 0.85rem 0.85rem 0.9rem; border-radius: 22px; border: 2px solid var(--tc-accent, #7c3aed);
+  background: #170741; color: #fff; font-size: 1rem; line-height: 1.3;
+  box-shadow: 0 22px 60px -14px rgb(0 0 0 / 0.65), 0 0 36px -12px var(--tc-accent, #7c3aed);
+}
+.joc-ecran[hidden] { display: none; }
+.joc-ecran::backdrop { background: transparent; }
+.joc-ecran__cap { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin: 0 0.15rem 0.55rem 0.35rem; }
+.joc-ecran__t { margin: 0; font-weight: 800; font-size: 1.05rem; }
+.joc-ecran__x {
+  flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; padding: 0 0 0.12rem; border-radius: 50%;
+  border: 2px solid currentColor; background: none; color: inherit; font: 700 1.35rem/1 system-ui, sans-serif; cursor: pointer;
+}
+.joc-ecran__ops { display: grid; gap: 0.25rem; }
+.joc-ecran__op {
+  position: relative; display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); align-items: center; gap: 0.75rem;
+  padding: 0.45rem 0.7rem; border-radius: 15px; border: 2px solid transparent; cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.joc-ecran__op input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.joc-ecran__op svg { width: 2.2rem; height: 2.2rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0.8; }
+.joc-ecran__op b { display: block; font-size: 0.97rem; }
+.joc-ecran__op small { display: block; margin-top: 0.05rem; font-size: 0.8rem; opacity: 0.86; text-align: justify; hyphens: auto; }
+.joc-ecran__op:hover { background: rgb(255 255 255 / 0.08); }
+.joc-ecran__op:has(input:checked) { border-color: var(--tc-accent, #7c3aed); background: color-mix(in srgb, var(--tc-accent, #7c3aed) 20%, transparent); }
+.joc-ecran__op input:checked + svg { opacity: 1; color: var(--tc-accent, #7c3aed); }
+.joc-ecran__op:has(input:focus-visible) { outline: 3px solid currentColor; outline-offset: 2px; }
+.joc-ecran__tot {
+  display: flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; min-height: 2.7rem; margin-top: 0.65rem;
+  border-radius: 999px; border: 2px solid var(--tc-accent, #7c3aed); background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer;
+}
+.joc-ecran__tot[hidden] { display: none; }
+.joc-ecran__tot svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.joc-ecran :is(.joc-ecran__x, .joc-ecran__tot):focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+/* FlashGame: foaie de bandă desenată, cu tuș gros. */
+body[data-lume="flash"] .joc-ecran { border: 3px solid var(--tus, #1a1033); border-radius: 20px; background: #fffdf3; color: var(--tus, #1a1033); box-shadow: 7px 7px 0 var(--tus, #1a1033); }
+body[data-lume="flash"] .joc-ecran__t { font: 400 1.45rem/1.1 "Bangers", "Arial Black", sans-serif; letter-spacing: 0.04em; }
+body[data-lume="flash"] .joc-ecran__x { border-width: 3px; }
+body[data-lume="flash"] .joc-ecran__op:hover { background: #fff3b0; }
+body[data-lume="flash"] .joc-ecran__op:has(input:checked) { border: 3px solid var(--tus, #1a1033); background: #ffe873; box-shadow: 3px 3px 0 var(--tus, #1a1033); }
+body[data-lume="flash"] .joc-ecran__op input:checked + svg { color: var(--tus, #1a1033); }
+body[data-lume="flash"] .joc-ecran__tot { border: 3px solid var(--tus, #1a1033); background: #fff; box-shadow: 3px 3px 0 var(--tus, #1a1033); }
+
+
+/* Mărimile date în „vw” (titlurile, astronautul de la start) se socotesc și ele pe ecranul de referință. */
+html[data-ecran] { --vw: calc(var(--ecran-w) / 100); --vh: calc(var(--ecran-h) / 100); }
+
+/* Mărimile în pixeli ale foii paginii și ale jocurilor, în „rem”: cresc odată cu restul. */
+html[data-ecran] body.tcat-page.tgame-active:not(.tg-mode) main.container { max-width: calc(80rem + 2 * var(--space-lg)); }
+html[data-ecran] :is(.vrb, .fls) { max-width: 65rem; }
+/* Jocul în „telefon”, în „telefonul culcat” și în „tabletă”, pe un ecran mai mare decât ele:
+   stă la mijloc, cât ecranul de referință, mărit. */
+html:is([data-ecran="telefon"], [data-ecran="culcat"], [data-ecran="tableta"]) body.tcat-page.tgame-active:not(.tg-mode) main.container { max-width: var(--ecran-w); }
+
+/* =========================================================
+   Scena cât ecranul: tablă, videoproiector, laptop și tabletă. Cât ține runda, jocul umple
+   ecranul întreg, fără derulare: sus bordul, dedesubt lumea, jos verdictul.
+   ========================================================= */
+html[data-ecran-lat] body.joc-in-runda.tcat-page.tgame-active:not(.tg-mode) main.container {
+  max-width: none; margin-block: 0; padding: 0.6rem; border-radius: 0;
+}
+html[data-ecran="tableta"] body.joc-in-runda.tcat-page.tgame-active:not(.tg-mode) main.container { margin-block: 0; padding: 0.6rem; border-radius: 0; }
+html:is([data-ecran-lat], [data-ecran="tableta"]) :is(.vrb, .fls):is(.vrb-joc, .fls-joc) { max-width: none; margin: 0; }
+
+/* ---------- VerbGame ---------- */
+/* Lumea e „container” pe înălțime: verbul, porțile și astronautul se potrivesc după cât loc
+   are ea (cqh), deci se strâng singure când verdictul e lung. */
+html:is([data-ecran-lat], [data-ecran="tableta"]) .vrb-joc { display: flex; flex-direction: column; gap: 0.6rem; height: calc(100dvh - 1.2rem); }
+html:is([data-ecran-lat], [data-ecran="tableta"]) .vrb-joc .vrb-lume {
+  flex: 1 1 0; min-height: 0; container-type: size; display: flex; flex-direction: column; padding-bottom: 1.1rem; scroll-margin-top: 0.6rem;
+}
+html:is([data-ecran-lat], [data-ecran="tableta"]) .vrb-joc .vrb-scena { flex: 1 1 0; min-height: 0; }
+html:is([data-ecran-lat], [data-ecran="tableta"]) .vrb-joc .vrb-scena__in { min-height: 0; }
+html:is([data-ecran-lat], [data-ecran="tableta"]) .vrb-joc .vrb-variante { flex: none; }
+/* Verdictul are locul lui ținut de la început (cât unul bun), ca lumea să nu sară la fiecare
+   răspuns bun; unul lung o strânge, iar dacă tot nu încape, se derulează el, nu pagina. Pe lat,
+   butoanele stau în dreapta textului, iar formele timpului, pe un singur rând. */
+html:is([data-ecran-lat], [data-ecran="tableta"]) .vrb-joc .vrb-verdict {
+  flex: none; min-height: 6.4rem; max-height: 46%; margin: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+}
+html[data-ecran-lat] .vrb-joc .vrb-verdict:has(.tgame-verdict) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.6rem; align-content: center; padding-block: 0.8rem 0.9rem; }
+html[data-ecran-lat] .vrb-joc .vrb-verdict > * { grid-column: 1; }
+html[data-ecran-lat] .vrb-joc .vrb-verdict > p { margin-bottom: 0.3rem; }
+html[data-ecran-lat] .vrb-joc .vrb-verdict > .vrb-mers { grid-column: 2; grid-row: 1 / span 9; align-self: end; flex-direction: column; align-items: stretch; gap: 0.5rem; margin: 0; }
+html[data-ecran-lat] .vrb-joc .vrb-verdict .vrb-mers .tgame-report { order: 3; margin: 0; align-self: center; }
+html[data-ecran-lat] .vrb-joc .vrb-verdict .vrb-rand { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 0.4rem; }
+html[data-ecran-lat] .vrb-joc .vrb-verdict .vrb-rand--nepers { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+html[data-ecran-lat] .vrb-joc .vrb-verdict .vrb-rand li { padding: 0.35rem 0.7rem; }
+/* Cât ține runda, drumul paginii („Acasă › Teste…”) nu mai stă deasupra scenei. */
+html:is([data-ecran-lat], [data-ecran="tableta"]) body.joc-in-runda .page-crumbs { display: none; }
+html:is([data-ecran-lat], [data-ecran="tableta"]) .vrb-joc .vrb-verdict.is-lipit { position: static; }
+html:is([data-ecran-lat], [data-ecran="tableta"]) .vrb-joc .vrb-verdict:not(:has(.tgame-verdict)) { display: grid; place-items: center; border-radius: 26px; background: rgb(20 4 47 / 0.45); box-shadow: inset 0 0 0 1.5px var(--color-border); }
+html:is([data-ecran-lat], [data-ecran="tableta"]) .vrb-joc .vrb-indemn { margin: 0; font-size: 1.15rem; }
+/* 16:9: astronautul nu trece de partea cealaltă (joc-verb.js), stă în stânga. */
+html[data-ecran-lat] .vrb-scena .msc[data-parte="dr"] { translate: none; }
+html[data-ecran-lat] .vrb-scena .msc[data-parte="dr"] .msc-balon { left: 82%; right: auto; }
+
+/* Tabla smart: astronautul e gazda, pe coloana lui, în stânga, cât jumătate din lume; verbul
+   și cele patru porți stau în dreapta lui, mari, de atins cu degetul. */
+html[data-ecran="tabla"] .vrb-joc .vrb-lume { --kol: min(17.5rem, 27cqw, 64cqh); }
+html[data-ecran="tabla"] .vrb-joc .vrb-scena { position: static; --msc: var(--kol); --loc: 0rem; }
+html[data-ecran="tabla"] .vrb-joc .vrb-scena .vrb-mascota { left: var(--lat); bottom: 1rem; width: var(--kol); }
+html[data-ecran="tabla"] .vrb-joc :is(.vrb-scena__in, .vrb-variante) { margin-left: calc(var(--kol) + 0.8rem); }
+html[data-ecran="tabla"] .vrb-joc .vrb-scena__in { grid-template-rows: auto 1fr 3.4rem; padding-top: 0.6rem; }
+html[data-ecran="tabla"] .vrb-joc .vrb-scena:has(.vrb-axa) .vrb-scena__in { grid-template-rows: auto 1fr 2.2rem 2.4rem; }
+html[data-ecran="tabla"] .vrb-joc .vrb-verb { font-size: clamp(2.4rem, min(17cqh, (100cqi - var(--kol) - 2rem) / (var(--lung, 12) * 0.58)), 8.6rem); }
+html[data-ecran="tabla"] .vrb-joc .vrb-descriere b { font-size: clamp(2rem, min(12cqh, 6cqi), 5rem); }
+html[data-ecran="tabla"] .vrb-joc :is(.vrb-cerinta, .vrb-sens) { font-size: 1.2rem; padding: 0.2rem 1.2rem; }
+html[data-ecran="tabla"] .vrb-joc .vrb-axa { width: min(40rem, 100%); font-size: 1rem; }
+html[data-ecran="tabla"] .vrb-joc .vrb-variante { margin-top: 1.7rem; gap: 1.1rem; }
+html[data-ecran="tabla"] .vrb-joc .vrb-opt { min-height: clamp(4.6rem, 21cqh, 8.8rem); padding: 1.6rem 0.9rem 0.9rem; font-size: 1.4rem; line-height: 1.25; }
+html[data-ecran="tabla"] .vrb-joc .vrb-opt__forma { font-size: 1.6rem; }
+html[data-ecran="tabla"] .vrb-joc .vrb-opt kbd { width: 2.6rem; height: 2.6rem; top: -1.35rem; margin-left: -1.3rem; font-size: 1.2rem; }
+html[data-ecran="tabla"] .vrb-joc .vrb-bord { padding-block: 0.7rem 0.65rem; }
+html[data-ecran="tabla"] .vrb-joc .vrb-bord :is(.joc-sunet, .tgame-back) { min-height: 2.7rem; }
+
+/* Videoproiectorul: trei coloane. Astronautul în stânga, verbul la mijloc, cât se poate de mare,
+   porțile una sub alta, în dreapta, cu numele pe un rând. Contrast tare: din fundul clasei,
+   pe o pânză care spală culorile, se văd numai literele groase și marginile late. */
+html[data-ecran="proiector"] .vrb-joc .vrb-lume { --kol: min(13.5rem, 20cqw, 50cqh); --dr: min(25rem, 33cqw); }
+html[data-ecran="proiector"] .vrb-joc .vrb-scena { position: static; --msc: var(--kol); --loc: 0rem; }
+html[data-ecran="proiector"] .vrb-joc .vrb-scena .vrb-mascota { left: var(--lat); bottom: 1rem; width: var(--kol); }
+html[data-ecran="proiector"] .vrb-joc .vrb-scena__in { margin: 0 calc(var(--dr) + 1rem) 0 calc(var(--kol) + 0.4rem); grid-template-rows: auto 1fr 3.6rem; padding-top: 0.8rem; }
+html[data-ecran="proiector"] .vrb-joc .vrb-scena:has(.vrb-axa) .vrb-scena__in { grid-template-rows: auto 1fr 2.3rem 2.6rem; }
+html[data-ecran="proiector"] .vrb-joc .vrb-verb {
+  font-size: clamp(2.6rem, min(22cqh, (100cqi - var(--kol) - var(--dr) - 2rem) / (var(--lung, 12) * 0.56)), 10rem);
+  -webkit-text-stroke-width: 0.15em; line-height: 1.05;
+}
+html[data-ecran="proiector"] .vrb-joc .vrb-descriere b { font-size: clamp(2rem, min(13cqh, 5cqi), 5.4rem); }
+html[data-ecran="proiector"] .vrb-joc :is(.vrb-cerinta, .vrb-sens) { font-size: 1.3rem; padding: 0.25rem 1.3rem; background: #14042f; box-shadow: 0 0 0 2px rgb(255 255 255 / 0.5); }
+html[data-ecran="proiector"] .vrb-joc .vrb-axa { width: min(36rem, 100%); font-size: 1.1rem; background-size: 100% 3px; }
+html[data-ecran="proiector"] .vrb-joc .vrb-variante {
+  position: absolute; z-index: 3; right: var(--lat); top: 6.4rem; bottom: 1.1rem; width: var(--dr); margin: 0;
+  display: flex; flex-direction: column; justify-content: center; gap: 0.75rem; perspective: none;
+}
+html[data-ecran="proiector"] .vrb-joc .vrb-lume:has(.vrb-ceas) .vrb-variante { top: 7.4rem; }
+html[data-ecran="proiector"] .vrb-joc .vrb-opt {
+  --sus: 0deg !important; flex: 1 1 0; max-height: 6.4rem; min-height: 0; flex-direction: row; justify-content: flex-start; gap: 1rem;
+  padding: 0.4rem 1.2rem; text-align: left; font-size: 1.45rem; line-height: 1.2; border-width: 3.5px; border-radius: 24px;
+  background: rgb(18 5 56 / 0.96); box-shadow: 0 0 22px -6px var(--p), inset 0 0 22px -12px var(--p);
+}
+html[data-ecran="proiector"] .vrb-joc .vrb-opt kbd { position: static; flex: none; width: 2.7rem; height: 2.7rem; margin: 0; font-size: 1.35rem; border-width: 3px; }
+html[data-ecran="proiector"] .vrb-joc .vrb-opt__forma { font-size: 1.55rem; }
+html[data-ecran="proiector"] .vrb-joc .vrb-opt__t small { font-size: 1rem; }
+html[data-ecran="proiector"] .vrb-joc .vrb-opt:not(:disabled):hover { transform: translateX(-6px) scale(1.02); }
+html[data-ecran="proiector"] .vrb-joc .vrb-variante.is-noua .vrb-opt { animation-name: ecran-vine-din-dreapta; }
+@keyframes ecran-vine-din-dreapta { from { opacity: 0; transform: translateX(3rem); } }
+html[data-ecran="proiector"] .vrb-joc .vrb-drum { height: 1.8rem; }
+html[data-ecran="proiector"] .vrb-joc .vrb-drum i { height: 10px; }
+html[data-ecran="proiector"] .vrb-joc .vrb-drum i.aur { height: 17px; }
+html[data-ecran="proiector"] .vrb-joc .vrb-ceas { height: 11px; }
+html[data-ecran="proiector"] .vrb-joc .vrb-verdict { font-size: 1.12rem; }
+html[data-ecran="proiector"] .vrb-joc .vrb-verdict:has(.tgame-verdict) { background: #1e0850; box-shadow: inset 0 0 0 2.5px rgb(255 255 255 / 0.45); }
+
+/* Laptopul: așezarea de până acum, cât ecranul. Astronautul stă lângă verb, în stânga, iar
+   porțile, sub el, pe tot drumul. */
+html[data-ecran="laptop"] .vrb-joc .vrb-scena { min-height: 0; --msc: min(12rem, 42cqh); --loc: calc(var(--msc) * 0.8); }
+html[data-ecran="laptop"] .vrb-joc .vrb-verb { font-size: clamp(2rem, min(15cqh, 9cqi, (100cqi - 2 * var(--loc)) / (var(--lung, 12) * 0.58)), 5.6rem); }
+html[data-ecran="laptop"] .vrb-joc .vrb-opt { min-height: clamp(4.6rem, 15cqh, 6.6rem); }
+
+/* Tableta: porțile câte două pe rând, mari, pentru deget; astronautul lângă verb. */
+html[data-ecran="tableta"] .vrb-joc .vrb-scena { min-height: 0; --msc: min(10rem, 34cqh); --loc: calc(var(--msc) * 0.8); }
+html[data-ecran="tableta"] .vrb-joc .vrb-verb { font-size: clamp(2rem, min(14cqh, 9cqi, (100cqi - 2 * var(--loc)) / (var(--lung, 12) * 0.58)), 5.2rem); }
+html[data-ecran="tableta"] .vrb-joc .vrb-variante[data-cate="4"] { --col: 2; row-gap: 1.6rem; }
+html[data-ecran="tableta"] .vrb-joc [data-cate="4"] .vrb-opt:nth-child(odd) { --sus: 8deg; }
+html[data-ecran="tableta"] .vrb-joc [data-cate="4"] .vrb-opt:nth-child(even) { --sus: -8deg; }
+html[data-ecran="tableta"] .vrb-joc .vrb-opt { min-height: clamp(4.4rem, 12cqh, 5.8rem); padding-block: 1.3rem 0.7rem; font-size: 1.12rem; }
+html[data-ecran="tableta"] .vrb-taste { display: none; }
+
+/* ---------- FlashGame ---------- */
+html:is([data-ecran-lat], [data-ecran="tableta"]) .fls-joc { display: flex; flex-direction: column; height: calc(100dvh - 1.2rem); }
+html:is([data-ecran-lat], [data-ecran="tableta"]) .fls-joc .fls-bara { flex: none; margin-bottom: 1.1rem; scroll-margin-top: 0.6rem; }
+html:is([data-ecran-lat], [data-ecran="tableta"]) .fls-joc .fls-masa { flex: 1 1 0; min-height: 0; }
+html:is([data-ecran-lat], [data-ecran="tableta"]) .fls-joc .fls-masa > div:not(.fls-baterie) { display: flex; flex-direction: column; min-height: 0; }
+html:is([data-ecran-lat], [data-ecran="tableta"]) .fls-joc .fls-asaza { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; margin-bottom: 0.7rem; }
+html:is([data-ecran-lat], [data-ecran="tableta"]) .fls-joc .fls-card { flex: 1 1 auto; }
+
+/* Tabla smart: foaia la mijloc, bateria în stânga, fulgerul în picioare, mare, în dreapta. */
+html[data-ecran="tabla"] .fls-joc { --erou: min(14rem, 19vw); }
+html[data-ecran="tabla"] .fls-joc .fls-masa { grid-template-columns: 6.2rem minmax(0, 1fr); gap: 1.6rem; }
+html[data-ecran="tabla"] .fls-joc .fls-asaza { flex-direction: row; align-items: stretch; gap: 1.2rem; }
+html[data-ecran="tabla"] .fls-joc .fls-asaza .fls-card { flex: 1 1 0; min-width: 0; }
+html[data-ecran="tabla"] .fls-joc .fls-asaza .fls-mascota { position: relative; inset: auto; order: 2; flex: none; width: var(--erou); height: auto; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
+html[data-ecran="tabla"] .fls-joc .fls-asaza .msc { --dupa: 0; --msc: var(--erou); position: relative; right: auto; bottom: 0; }
+html[data-ecran="tabla"] .fls-joc .fls-asaza .msc-balon { right: 62%; }
+html[data-ecran="tabla"] .fls-joc .fls-q { font-size: 1.75rem; line-height: 1.45; }
+html[data-ecran="tabla"] .fls-joc .fls-variante { gap: 1.1rem 1.2rem; }
+html[data-ecran="tabla"] .fls-joc .fls-opt { min-height: 5.6rem; font-size: 1.4rem; padding: 0.7rem 1.1rem; }
+html[data-ecran="tabla"] .fls-joc .fls-opt .tgame-opt__k { width: 2.6rem; height: 2.6rem; font-size: 1.5rem; }
+html[data-ecran="tabla"] .fls-joc .fls-meta { font-size: 1.05rem; }
+html[data-ecran="tabla"] .fls-joc .fls-jos { min-height: 7rem; font-size: 1.15rem; }
+html[data-ecran="tabla"] .fls-joc .fls-baterie i { min-height: 1.7rem; }
+
+/* Videoproiectorul: bateria culcată, sus, ca o bară de progres; foaia, cât tot ecranul, cu
+   întrebarea mare; fulgerul în colțul din dreapta jos. Tuș gros, umbre tari. */
+html[data-ecran="proiector"] .fls-joc { --erou: min(12rem, 17vw); --tus-gros: 5px; }
+html[data-ecran="proiector"] .fls-joc .fls-masa { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; grid-template-rows: auto minmax(0, 1fr); }
+html[data-ecran="proiector"] .fls-joc .fls-baterie { flex-direction: row; gap: 6px; margin: 0 1.2rem 0 0; padding: 6px; border-width: 5px; border-radius: 16px; }
+html[data-ecran="proiector"] .fls-joc .fls-baterie::before { left: auto; right: -1.25rem; top: 22%; bottom: 22%; width: 0.85rem; height: auto; border-radius: 0 7px 7px 0; }
+html[data-ecran="proiector"] .fls-joc .fls-baterie i { min-height: 2rem; border-radius: 8px; font-size: 1.1rem; }
+html[data-ecran="proiector"] .fls-joc .fls-baterie i.stea { flex: 0 0 2rem; }
+html[data-ecran="proiector"] .fls-joc .fls-baterie .stea svg { width: 2rem; height: 2rem; }
+html[data-ecran="proiector"] .fls-joc .fls-ceas { margin: 1.1rem 0.6rem 0; height: 11px; }
+html[data-ecran="proiector"] .fls-joc .fls-asaza { margin-top: 1.6rem; }
+html[data-ecran="proiector"] .fls-joc .fls-card { padding: 2.3rem 2rem 1.3rem; border-width: 5px; box-shadow: 10px 10px 0 var(--tus); }
+/* Fulgerul, în dreapta foii, cu picioarele pe marginea de jos a ecranului. */
+html[data-ecran="proiector"] .fls-joc .fls-asaza { flex-direction: row; align-items: stretch; gap: 0.8rem; }
+html[data-ecran="proiector"] .fls-joc .fls-asaza .fls-card { flex: 1 1 0; min-width: 0; }
+html[data-ecran="proiector"] .fls-joc .fls-asaza .fls-mascota { position: relative; inset: auto; order: 2; flex: none; width: var(--erou); height: auto; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
+html[data-ecran="proiector"] .fls-joc .fls-asaza .msc { --dupa: 0; --msc: var(--erou); position: relative; right: auto; bottom: 0; }
+html[data-ecran="proiector"] .fls-joc .fls-asaza .msc-balon { right: 62%; }
+html[data-ecran="proiector"] .fls-joc .fls-q { font-size: 2rem; line-height: 1.4; }
+html[data-ecran="proiector"] .fls-joc .fls-variante { gap: 1.1rem 1.3rem; }
+html[data-ecran="proiector"] .fls-joc .fls-opt { min-height: 5.2rem; font-size: 1.55rem; padding: 0.6rem 1.1rem; border-width: 4px; box-shadow: 5px 5px 0 var(--tus); }
+html[data-ecran="proiector"] .fls-joc .fls-opt .tgame-opt__k { width: 2.8rem; height: 2.8rem; font-size: 1.65rem; border-width: 4px; }
+html[data-ecran="proiector"] .fls-joc .fls-meta { font-size: 1.1rem; color: var(--tus); }
+html[data-ecran="proiector"] .fls-joc :is(.fls-fel, .fls-special) { font-size: 1.85rem; border-width: 5px; }
+html[data-ecran="proiector"] .fls-joc .fls-jos { min-height: 6.5rem; font-size: 1.2rem; }
+html[data-ecran="proiector"] .fls-joc .fls-jos .tgame-verdict { font-size: 2rem; }
+html[data-ecran="proiector"] .fls-joc .fls-explicatie { color: var(--tus); }
+
+/* Laptopul: ca până acum, cât ecranul (fulgerul stă lângă foaie, în dreapta). */
+html[data-ecran="laptop"] .fls.fls-joc { max-width: 65rem; margin-inline: auto; }
+html[data-ecran="laptop"] .fls-joc .fls-asaza .fls-mascota { --msc: min(11.4rem, 30vh); }
+html[data-ecran="laptop"] .fls-joc .fls-asaza .msc { --msc: min(11.4rem, 30vh); }
+
+/* Tableta: variante mari, pentru deget. */
+html[data-ecran="tableta"] .fls-joc .fls-opt { min-height: 5rem; font-size: 1.12rem; }
+html[data-ecran="tableta"] .fls-joc .fls-q { font-size: 1.4rem; }

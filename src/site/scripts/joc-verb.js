@@ -49,6 +49,7 @@ import { esc, calm, inRunda, aduSus, scrieAltundeva, plusPuncte, confetti, urcaC
 import { lumeaTimpului, luminaLumii } from "./joc-orizont.js";
 import { faScena } from "./joc-scena.js";
 import { efect, fanfara, muzica, intensitate, butoaneSunet, pregatesteSunetul, subApa } from "./joc-sunet.js";
+import { butonSetari, ecran } from "./joc-ecran.js";
 import { tresare, impinge, incetinitor, scantei, sparge, poza, vibreaza } from "./joc-simt.js";
 import { rezervorHtml, arataRezervorul, umpleRezervorul, curge } from "./joc-rezervor.js";
 import { faMascota } from "./joc-mascota.js";
@@ -515,7 +516,7 @@ function startHtml() {
         <button type="button" class="vrb-leg" data-vrb="schimba">Schimbă</button></p>
       <button type="button" class="tgame-btn tgame-btn--primary tgame-btn--lg" data-vrb="porneste">Pornește</button>
     </div>
-    <div class="vrb-record"><span data-spune="record"></span>${rezervorHtml("verb", rezervor, cuCont() || isAdmin() ? "Plin, aduce o piesă pentru album." : "Se umple numai în cont.")}${butoaneSunet()}</div>
+    <div class="vrb-record"><span data-spune="record"></span>${rezervorHtml("verb", rezervor, cuCont() || isAdmin() ? "Plin, aduce o piesă pentru album." : "Se umple numai în cont.")}${butoaneSunet(butonSetari())}</div>
   </div>`;
 }
 
@@ -581,7 +582,7 @@ function jocHtml() {
         <div class="vrb-bord">
           <a class="tgame-back" href="#jocuri" data-vrb="iesire">← Ieși</a>
           <span class="vrb-bord__nume"><span>VerbGame · </span>${esc(NIVELURI[J.nivel].nume)}</span>
-          ${butoaneSunet()}
+          ${butoaneSunet(butonSetari())}
           <span class="vrb-vieti" role="img"></span>
           <span class="vrb-sir"></span>
           ${puteriHtml("verb", J.puteri, feluri())}
@@ -770,7 +771,8 @@ function arataVerdictul(q) {
     if (r.viteza) aduceTimpul(joc, r.viteza);
     if (q.aur) confetti(scena, { cate: 30, culori: AUR });
     mascota.trepte(treaptaBuna(J.sir), 0); // gesturile cresc cu șirul
-    if (r.urcat) { arataTreapta(scena); mascota.zboara("dans"); } else mascota.stare(q.aur || r.viata ? "dans" : "bucurie", q.aur ? 1800 : undefined);
+    // Pe ecranele late (tablă, videoproiector, laptop), astronautul stă mereu în stânga: dansează pe loc.
+    if (r.urcat) { arataTreapta(scena); if (ecran.lat) mascota.stare("dans", 2600); else mascota.zboara("dans"); } else mascota.stare(q.aur || r.viata ? "dans" : "bucurie", q.aur ? 1800 : undefined);
     vibreaza(q.aur ? "aur" : r.urcat ? "treapta" : "bun");
     impinge(lume, r.urcat ? 1.022 : 1.01);
     scantei(cutie.querySelector(".opt-correct"), { cate: 14 + x * 5, departe: 70 + x * 18, culori: q.aur ? AUR : undefined });

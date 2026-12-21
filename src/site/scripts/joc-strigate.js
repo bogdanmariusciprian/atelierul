@@ -16,6 +16,7 @@
 import { calm, amesteca, drumDeFulger, puneStilul, timp } from "./joc-comun.js";
 import { BUNE, GRESITE, EXPIRATE, ANUNTURI, SPECIALE, SPECIALE_GRESITE, OBIECTE } from "./joc-strigate-lista.js";
 import { alege as alegeMesajul } from "./joc-mesaje.js";
+import { ecran } from "./joc-ecran.js";
 
 puneStilul("joc-strigate.css")?.catch(() => {});
 
@@ -228,7 +229,7 @@ function deseneaza(g, p, k) {
 /* S: { x, y: mijlocul strigătului; a, b: jumătate din lățimea și înălțimea lui; k: treapta, 1–10 }.
    Numerele din unelte sunt pentru un ecran de calculator; pe telefon se micșorează singure. */
 function unelte(S) {
-  const W = innerWidth, H = innerHeight, mic = la(Math.min(W, 1100) / 1100, 0.55, 1), rar = S.slab ? 0.5 : mic < 0.75 ? 0.7 : 1;
+  const W = innerWidth, H = innerHeight, mic = la(Math.min(ecran.latime(), 1100) / 1100, 0.55, 1) * ecran.k, rar = S.slab ? 0.5 : mic < 0.75 ? 0.7 : 1; // pe tablă, mărit cu tot jocul
   const cate = (n) => Math.max(1, Math.round(n * rar)), dupa = (t) => -t / 1000, clipiri = (S.clipiri ||= []);
   const arunca = (f, n, o = {}) => {
     const { c = VESELE, v = [260, 620], m = [5, 9], u = [0, TAU], gr = 620, fr = 1.1, viata = [0.7, 1.3], t = 0, x = S.x, y = S.y, imp = 0.5, vr = 8, peste = true } = o;
@@ -417,16 +418,16 @@ export function striga(strigat, { langa, masa, sir = 0 }) {
   document.body.append(loc);
   const misca = loc.firstChild, [contur, text] = loc.querySelectorAll(".stg-text");
   // Mărimea: crește cu treapta, dar cuvântul încape mereu pe ecran.
-  let m = rau ? 40 : 38 + k * 7.2;
+  let m = (rau ? 40 : 38 + k * 7.2) * ecran.k; // pe tablă, mărit cu tot jocul (joc-ecran.js)
   text.style.fontSize = `${m}px`;
-  m *= Math.min(1, (W * 0.8) / text.offsetWidth, (H * 0.3) / text.offsetHeight) * (W < 600 ? 0.9 : 1);
+  m *= Math.min(1, (W * 0.8) / text.offsetWidth, (H * 0.3) / text.offsetHeight) * (ecran.latime() < 600 ? 0.9 : 1);
   text.style.fontSize = contur.style.fontSize = `${m}px`;
   const w = text.offsetWidth, h = text.offsetHeight, [a, b] = [w / 2, h / 2];
   // Primele trepte stau lângă variantă; de la a patra, strigătul trece în mijloc.
   const mijloc = k >= 4 && !rau, marg = Math.min(W / 2, a + 46);
   const x = mijloc || W < 600 ? W / 2 + (mijloc ? 0 : intre(-0.06, 0.06) * W) : la(r.right - 40, marg, W - marg), y = mijloc ? H * 0.4 : la(r.top - 6, b + 46, H - b - 40);
   misca.style.cssText = `left:${x}px;top:${y}px;--h:${h}px`;
-  const S = { x, y, a, b, k, cat, loc, masa, scara: la(m / 60, 0.7, 1.6), slab: SLAB, misca, text, contur, ceasuri: [], zar: strigat.zar }, U = unelte(S);
+  const S = { x, y, a, b, k, cat, loc, masa, scara: la(m / 60, 0.7, 1.6 * ecran.k), slab: SLAB, misca, text, contur, ceasuri: [], zar: strigat.zar }, U = unelte(S);
 
   /* Balonul: ce formă, ce culori, cum intră, cum joacă literele, cum pleacă. */
   U.balon = (forma, culori, intra = "pocneste", litere = "", pleaca = "topeste", o = {}) => {
