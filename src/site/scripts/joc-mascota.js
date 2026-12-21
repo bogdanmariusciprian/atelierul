@@ -433,6 +433,12 @@ export function faMascota(loc, cine, { manual = false } = {}) {
       ["g0", "g1", "g2", "gp", "gs"].forEach((a, j) => { const x = q.g[j] + osc(a + i) + (poz.gj?.[i][j] || 0); t[a + i] = j < 3 ? prins(x, -0.05, 1.05) : x; }); // degetul mare poate merge și înapoi
       t[`co${i}`] = q.c;
       if (lipite) lipite[i] = (intarzie ? tintaMainii(cine, vrea, i, k.T, H, margine).loc[0] : q.loc[0]) + (poz.mj?.[i][0] || 0);
+      if (G && !linistita) { // cât ține o poză, mâna nu încremenește: plutește câțiva milimetri, ca la un om (palmele lipite, împreună)
+        const s = (G.sem || 0) + (lipite ? 0 : i * 1.9), s2 = (G.sem || 0) + i * 1.9;
+        t[`mx${i}`] += 0.0045 * (Math.sin(ceas * 0.83 + s) + 0.6 * Math.sin(ceas * 1.37 + 2 * s));
+        t[`my${i}`] += 0.0045 * (Math.sin(ceas * 0.71 + 3 * s2) + 0.5 * Math.sin(ceas * 1.91 + s2));
+        t[`mz${i}`] += 0.0035 * Math.sin(ceas * 0.59 + 4 * s2);
+      }
       if (aer && fara) { t[`my${i}`] += 0.02 * Math.sin(ceas * 1.6 + i * 2); t[`mx${i}`] += 0.012 * Math.sin(ceas * 1.1 + i); }
     }
   };
