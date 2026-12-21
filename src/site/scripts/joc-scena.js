@@ -21,6 +21,7 @@
 
 import { timp as ceas } from "./joc-comun.js";
 import { calitate } from "./joc-calitate.js";
+import { ambient } from "./joc-sunet.js";
 import { faOrizontul, TEME, luminaLumii, lumeaTimpului } from "./joc-orizont.js";
 import { VARF, COMUN, MUNTI, MUNTI2, MOALE, NORI, MARE, CER, PODEA, MUNTI_DESEN, APROAPE, SIMPLU, OBIECT_V, OBIECT_F } from "./joc-scena-gl.js";
 import { FELURI, SACI, CW, CH, faAtlas } from "./joc-scena-obiecte.js";
@@ -211,9 +212,16 @@ export function faScena(canvas, opt = {}) {
     far: 0, farT: 0, farV: 0, farParte: 1, ordine: ORDINE, momente: {},
     // reperele: statuia (la verbul al zecelea, lângă drum), stația spațială (de la al cincisprezecelea, pe cer)
     statuie: null, statie: null, statieP: null, statieC: null, nObiecte: 0,
+    // ce ține minte runda: o stea pe cer la fiecare răspuns (aprinsă la cel bun, stinsă la cel greșit); privirea de sus, la final
+    amintiri: [], aurAcum: false, zbor: null,
+    // întâmplările rare de pe cer (alese pe rundă) și cele de acum (cu cometele de la verbul de aur și de la record)
+    planEv: {}, ev: [],
   };
   const lume = (k) => { if (!TEME[k] || k === S.lume.la) return; S.lume = { de: S.lume.la, la: k, t: liniste ? 1 : 0 }; };
   const tinut = (k) => { if (!TINUTURI[k] || k === S.tinut.la) return; S.tinut = { de: S.tinut.la, la: k, t: liniste ? 99 : 0 }; };
+  const ULTIMA = "joc:scena:ultima";
+  const citesteUltima = () => { try { return JSON.parse(localStorage.getItem(ULTIMA)) || {}; } catch { return {}; } };
+  const tineMinteRunda = () => { try { localStorage.setItem(ULTIMA, JSON.stringify({ tinut: S.ordine[0], ev: Object.values(S.planEv) })); } catch {} };
   /* Sămânța rundei: munții, stelele, ordinea ținuturilor, unde cad momentele de drum, de ce parte e farul. */
   const resemanare = (x) => {
     sem = x | 0; const r = noroc(sem); S.sem = r() * 100; S.Z = r() * 40;
@@ -223,6 +231,14 @@ export function faScena(canvas, opt = {}) {
     const feluri = amestecat([1, 2, 3], r);
     S.momente = Object.fromEntries(ales.map((k, i) => [k, feluri[i]]));
     S.farParte = r() < 0.5 ? -1 : 1;
+    // întâmplările rare: una ori două pe rundă, la verbe fără repere și fără momente de drum
+    const cand = amestecat([2, 3, 6, 7, 8, 11, 12, 16, 17], r).filter((k) => !S.momente[k]), cate = r() < 0.45 ? 1 : 2;
+    const feluri_ = amestecat(["satelit", "racheta", "balena", "meteorit"], r);
+    // jocul ține minte ce a arătat data trecută: alt ținut la început, întâi întâmplările nevăzute atunci
+    const ultima = citesteUltima();
+    if (ultima.tinut && S.ordine[0] === ultima.tinut) S.ordine.push(S.ordine.shift());
+    feluri_.sort((a, b) => (ultima.ev || []).includes(a) - (ultima.ev || []).includes(b));
+    S.planEv = Object.fromEntries(cand.slice(0, cate).map((k, i) => [k, feluri_[i]]));
   };
   resemanare(sem);
 
@@ -326,13 +342,13 @@ export function faScena(canvas, opt = {}) {
   };
   /* Un obiect: corpul din atlas, în dreptunghiul lui (x la mijloc, y jos, lățimea, înălțimea, în puncte; întors ori nu,
      înclinat cu `ung`), apoi luminile lui. k: ceața, cât se vede, cât de luminat; c: nuanța; tarie: cât ard luminile. */
-  const obiect = (fel, x, y, l, h, intors, ung, ceata, vede, lum, c, tarie, faza) => {
+  const obiect = (fel, x, y, l, h, intors, ung, ceata, vede, lum, c, tarie, faza, tip = 0) => {
     const F_ = FELURI[fel], [col, rnd, n = 1] = F_.c, A = 2048;
     const u0 = (col * CW + 0.5) / A, u1 = ((col + n) * CW - 0.5) / A, v0 = (rnd * CH + 0.5) / A, v1 = ((rnd + 1) * CH - 0.5) / A;
     const cs = Math.cos(ung), sn = Math.sin(ung), cy = y + h / 2;
     const P = [[-l / 2, -h / 2], [l / 2, -h / 2], [-l / 2, h / 2], [l / 2, h / 2]].map(([a, b]) => [x + a * cs - b * sn, cy + a * sn + b * cs]);
     const T = intors ? [[u1, v1], [u0, v1], [u1, v0], [u0, v0]] : [[u0, v1], [u1, v1], [u0, v0], [u1, v0]];
-    patru(P, T, ceata, 0, vede, lum, c);
+    patru(P, T, ceata, tip, vede, lum, c);
     F_.lum.forEach(([lx, ly, lr, hex, mod], i) => {
       const a = (intors ? 0.5 - lx : lx - 0.5) * l, b = (0.5 - ly) * h, R = lr * h * 3;
       const px_ = x + a * cs - b * sn, py_ = cy + a * sn + b * cs;
@@ -383,6 +399,7 @@ export function faScena(canvas, opt = {}) {
 
   // ---------- un cadru ----------
   const SUS = (x) => x * x * (3 - 2 * x);
+  const SUS_INV = (y) => 0.5 - Math.sin(Math.asin(1 - 2 * prins(y)) / 3);
   function avanseaza(dt) {
     S.timp += dt;
     const acum = performance.now();
@@ -471,13 +488,118 @@ export function faScena(canvas, opt = {}) {
     return [x0 + dxS, y0, L];
   };
 
+  /* Întâmplările de pe cer: satelitul care trece încet (și intră în umbră), racheta de marfă care pleacă de după munți,
+     balena de lumină care înoată prin nebuloasă, meteoritul care cade după munți și îi luminează din spate; cometa (la
+     verbul de aur și la record). Fiecare: cât ține, de ce parte, o sămânță. */
+  const DUR_EV = { satelit: 15, racheta: 8.5, balena: 21, meteorit: 2.8, cometa: 8 };
+  const intamplare = (fel, dupa = 0) => ({ fel, de: S.timp + dupa, dur: DUR_EV[fel], parte: Math.random() < 0.5 ? -1 : 1, s: Math.random() * 6 });
+  const patrat = (x, y, R) => PATRAT.map(([a, b]) => [x + a * R, y + b * R]);
+  const A_COADA = [(6 * CW + 2) / 2048, (8 * CW - 2) / 2048, (3 * CH + 176) / 2048, (3 * CH + 336) / 2048];
+  /* Coada (a cometei ori a meteoritului): din cap, în direcția `d` (unitar), lungă `L`, lată `l`. */
+  const coada_ = (x, y, d, L, l, tarie, c) => {
+    const n = [-d[1] * l / 2, d[0] * l / 2], T = [x + d[0] * L, y + d[1] * L], [u0, u1, v0, v1] = A_COADA;
+    patru([[x + n[0], y + n[1]], [x - n[0], y - n[1]], [T[0] + n[0], T[1] + n[1]], [T[0] - n[0], T[1] - n[1]]], [[u1, v0], [u1, v1], [u0, v0], [u0, v1]], 0, 2, 1, tarie, c);
+  };
+  const intamplari = (skyH_, panCer, noapte) => {
+    S.ev = S.ev.filter((e) => S.timp < e.de + e.dur);
+    const skyH = Math.max(40 * px, Math.min(skyH_, zona.sus - 12 * px)); // (cerul care se vede, sub bara de sus)
+    for (const e of S.ev) {
+      const t = (S.timp - e.de) / e.dur, p = e.parte;
+      if (t < 0) continue;
+      const intra = neted(0, 0.07, t) * (1 - neted(0.9, 1, t));
+      if (e.fel === "satelit") {
+        // un punct care trece drept și încet, sus; clipește roșu; spre capăt intră în umbra Pământului
+        const x = p * (-0.56 + 1.12 * t) * W + panCer * 0.6, y = (0.66 + 0.12 * Math.sin(t * Math.PI)) * skyH, umbra = 1 - neted(0.72, 0.84, t);
+        patru(patrat(x, y, 15 * px), PATRAT, 0, 1, intra * umbra, 1.7 + 0.2 * Math.sin(S.timp * 2.7 + e.s), [0.92, 0.95, 1]);
+        patru(patrat(x + 4 * px, y, 9 * px), PATRAT, 0, 1, intra * umbra, 1.4 * arde(2, e.s), [1, 0.35, 0.3]);
+      } else if (e.fel === "racheta") {
+        // pleacă de după munți, tot mai iute, și se apleacă spre orizont; în urmă, flacăra și o dâră de fum luminat
+        const loc_ = (q) => [p * (0.3 + 0.16 * q * q) * W + panCer * 0.5, (-0.08 + 1.35 * Math.pow(q, 1.7)) * skyH];
+        // (loc_ dă mijlocul rachetei; ajutajul e la jumătate de lungime în urmă, pe direcția zborului)
+        const [x, y] = loc_(t), [x2, y2] = loc_(t + 0.01), ung = Math.atan2(-(x2 - x), y2 - y), L = 0.2 * skyH, sus_ = [-Math.sin(ung), Math.cos(ung)];
+        const sc = 0.6 + 0.4 * skyH / 300;
+        for (let j = 30; j >= 1; j--) {
+          const q = t - j * 0.007;
+          if (q < 0) continue;
+          const [xa, ya] = loc_(q), k = j / 30, R = (9 + 46 * k) * px * sc;
+          patru(patrat(xa - sus_[0] * L * 0.5, ya - sus_[1] * L * 0.5, R), PATRAT, 0.1, 1, intra * Math.pow(1 - k, 1.3), 1.1 * (1 - k * 0.5), amesteca([1, 0.74, 0.44], [0.6, 0.6, 0.72], Math.sqrt(k)));
+        }
+        // flacăra, la ajutaj: un miez alb și o aură portocalie, care pâlpâie
+        const fx = x - sus_[0] * L * 0.52, fy = y - sus_[1] * L * 0.52, fl = arde(3, e.s);
+        patru(patrat(fx, fy, L * 0.55), PATRAT, 0, 1, intra, 1.6 * fl, [1, 0.66, 0.34]);
+        patru(patrat(fx, fy, L * 0.22), PATRAT, 0, 1, intra, 1.8 * fl, [1, 0.95, 0.85]);
+        obiect("racheta", x, y - L / 2, L / 2, L, false, ung, 0.2, intra, 1.7, UNU, 1.4, e.s);
+      } else if (e.fel === "balena") {
+        // înoată de-a curmezișul, încet, cu trupul care urcă și coboară; din lumină, ca o nălucă prin nebuloasă
+        const L = Math.min(0.75 * skyH, 0.42 * W), x = p * (-0.5 - L / W + (1 + 2 * L / W) * t) * W + panCer * 0.4;
+        const val = Math.sin(t * Math.PI * 2 * 1.6 + e.s), y = (0.58 + 0.045 * val) * skyH;
+        obiect("balena", x, y - L / 2, L, L, p < 0, 0.07 * Math.cos(t * Math.PI * 2 * 1.6 + e.s) * p, 0, intra * 0.62, 0.62 + 0.38 * noapte, [0.8, 0.95, 1], 0.9, e.s, 2);
+      } else if (e.fel === "meteorit") {
+        // o dâră care cade repede după munți; acolo, o lumină care se aprinde și se stinge, cu munții în fața ei
+        const x0 = p * 0.14 * W + panCer * 0.5, y0 = 0.92 * skyH, x1 = p * 0.38 * W + panCer * 0.5, y1 = 0.01 * skyH, cade = 0.26;
+        if (t < cade) {
+          const q = t / cade, x = x0 + (x1 - x0) * q * q, y = y0 + (y1 - y0) * q * q, d = [x0 - x1, y0 - y1], dl = Math.hypot(...d);
+          coada_(x, y, [d[0] / dl, d[1] / dl], 0.16 * W * (0.4 + 0.6 * q), 0.022 * W, 1.6, [1, 0.88, 0.7]);
+          patru(patrat(x, y, 16 * px), PATRAT, 0, 1, 1, 1.8, [1, 0.9, 0.75]);
+        } else {
+          const q = (t - cade) * e.dur, lum = Math.exp(-q * 1.7) * (1 - Math.exp(-q * 30));
+          patru(patrat(x1, y1 - 0.02 * skyH, 0.8 * skyH), PATRAT, 0, 1, 1, 3 * lum, [1, 0.74, 0.46]);
+          patru(patrat(x1, y1, 0.16 * skyH), PATRAT, 0, 1, 1, 3 * lum, [1, 0.92, 0.8]);
+        }
+      } else if (e.fel === "cometa") {
+        // trece încet, sus, de la o margine la alta; coada (de gaz și de praf) stă mereu în spatele ei, ridicată puțin
+        const x = p * (-0.56 + 1.12 * t) * W + panCer * 0.6, y = (0.78 - 0.2 * t) * skyH, d = [-p * Math.cos(0.26), Math.sin(0.26)];
+        const dl = Math.hypot(...d);
+        coada_(x, y, [d[0] / dl, d[1] / dl], 0.26 * W, 0.06 * W, 2.2 * intra, [0.85, 0.94, 1]);
+        patru(patrat(x, y, 26 * px), PATRAT, 0, 1, intra, 1.4, [0.86, 0.95, 1]);
+        patru(patrat(x, y, 9 * px), PATRAT, 0, 1, intra, 1.7, [1, 1, 1]);
+      }
+    }
+  };
+  /* Stelele rundei (ce ține minte runda): câte una la fiecare răspuns, pe un drum de stele peste cer, de la stânga la
+     dreapta; cea bună se aprinde (aurie la verbul de aur), cea greșită rămâne un loc stins. Între două bune, o linie
+     subțire, ca la constelații; la final, liniile se trag pe rând și stelele ard mai tare. */
+  const STEA = [1, 0.96, 0.86], STEA_AUR = [1, 0.83, 0.42], STINSA = [0.42, 0.45, 0.58], LINIE = [0.72, 0.78, 1];
+  // (un arc peste cer, ca drumul lunii: urcă din stânga, trece pe sus, coboară în dreapta; cu mici abateri, ca la stele)
+  const loculStelei = (i, n, skyH, panCer) => {
+    const r = (k) => amesteca32(i * 31 + k, sem ^ 0x5a1), f = n > 1 ? i / (n - 1) : 0.5;
+    const sus = Math.min(0.9 * skyH, zona.sus - 14 * px), jos = 0.2 * skyH;
+    const x = (-0.45 + 0.9 * f + (r(1) - 0.5) * 0.02) * W + panCer * 0.3;
+    const y = jos + (sus - jos) * Math.sin(Math.PI * (0.06 + 0.88 * f)) + (r(2) - 0.5) * 0.06 * skyH;
+    return [x, Math.min(y, zona.sus - 10 * px)];
+  };
+  const steleleRundei = (skyH, panCer, zb, noapte) => {
+    const A = S.amintiri, n = Math.max(S.n || 20, A.length);
+    if (!A.length) return;
+    const loc_ = A.map((a) => loculStelei(a.k, n, skyH, panCer));
+    // liniile: între două răspunsuri bune la rând; la final se trag pe rând, de la prima la ultima
+    for (let i = 1; i < A.length; i++) {
+      if (!A[i].bun || !A[i - 1].bun || A[i].k !== A[i - 1].k + 1) continue;
+      const tras = zb ? prins(zb * (A.length + 3) - i) : 1, [a, b] = [loc_[i - 1], loc_[i]];
+      if (tras <= 0) continue;
+      const e = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(...e) || 1, nn = [(-e[1] / l) * 2.4 * px, (e[0] / l) * 2.4 * px];
+      const c = [a[0] + e[0] * tras, a[1] + e[1] * tras];
+      patru([[a[0] - nn[0], a[1] - nn[1]], [c[0] - nn[0], c[1] - nn[1]], [a[0] + nn[0], a[1] + nn[1]], [c[0] + nn[0], c[1] + nn[1]]], [[0, -1], [0, -1], [0, 1], [0, 1]], 0, 1, 1, (0.16 + 0.3 * zb) * (1 + 0.9 * (1 - noapte)), LINIE);
+    }
+    A.forEach((a, i) => {
+      const [x, y] = loc_[i], v = liniste ? 9 : S.timp - a.t, nastere = Math.exp(-v * 3.2);
+      const scl = a.bun ? (1 + 1.4 * Math.exp(-v * 4)) * (a.aur ? 1.45 : 1) : 0.6, R = 15 * px * scl;
+      const lic = 0.86 + 0.14 * Math.sin(S.timp * 2.1 + i * 1.7);
+      // (în amurg și în zori cerul e luminos: stelele ard mai tare, ca să se vadă)
+      const tarie = (a.bun ? (1.25 + 2.2 * nastere) * lic * (1 + 0.7 * zb) : 0.3 + 1.2 * nastere) * (1 + 0.9 * (1 - noapte));
+      patru(PATRAT.map(([p, q]) => [x + p * R, y + q * R]), PATRAT, 0, 1, 1, tarie, a.bun ? (a.aur ? STEA_AUR : STEA) : STINSA);
+    });
+  };
+
   function deseneaza(dt) {
     if (!W || !H || pierdut) return;
     if (dt) avanseaza(dt);
-    const yH = Math.round(orizont(cssH) * px), skyH = yH; // de sus până la orizont
-    const vp = [W / 2, H - yH], F = (H - yH) / 0.445;
+    // la final, privirea de sus: camera urcă, iar orizontul se ridică puțin pe ecran (privim în jos); depărtările rămân
+    const zb = S.zbor ? SUS(prins((S.timp - S.zbor.de) / 2.4)) : 0;
+    const yH0 = Math.round(orizont(cssH) * px), yH = Math.round(yH0 * (1 - 0.14 * zb)), skyH = yH; // de sus până la orizont
+    const vp = [W / 2, H - yH], F = (H - yH0) / 0.445;
     S.skyH = skyH; S.FW = F / W;
-    const latCarou = prins(0.3 * W, 70 * px, 330 * px), Hc = (H - yH) / latCarou * (1 - 0.16 * prins((S.x - 2) / 2)); // la ×4, camera coboară spre drum
+    const latCarou = prins(0.3 * W, 70 * px, 330 * px), Hc = (H - yH0) / latCarou * (1 - 0.16 * prins((S.x - 2) / 2)) * (1 + 3.2 * zb); // la ×4, camera coboară spre drum
     const Zfar = 90, T = S.T, Ash = S.A * 0.006, Bsh = S.B * 0.00035; // cotitura și dealul, în unitățile drumului
     // paleta: noaptea de acum, colorată după lume
     const pal = amestecaPaleta(paleta(S.lume.de, T), paleta(S.lume.la, T), SUS(S.lume.t));
@@ -644,6 +766,8 @@ export function faScena(canvas, opt = {}) {
         const [xS, y0, L] = statiaLa;
         obiect("statia", xS, y0 - L / 2, L, L, false, Math.sin(S.timp * 0.07) * 0.04, 0.3, S.statie.v, 1.3, [1, 0.98, 0.95], 0.6 + 0.4 * noapte, 0);
       }
+      intamplari(skyH, panCer, noapte);
+      steleleRundei(skyH, panCer, zb, noapte);
       nStatie = nv;
       const lista = obiectele({ inFront, Df, Hc, noapte });
       const zTaiat = S.arc.w && S.arc.v > 0.002 ? S.arc.w - S.Z : S.mom.fel === 2 && S.mom.v > 0.002 ? 1e9 : -1;
@@ -714,7 +838,7 @@ export function faScena(canvas, opt = {}) {
   if (!liniste) raf = requestAnimationFrame(pas);
   const oData = () => { if (!raf) deseneaza(0); };
 
-  return {
+  const api = {
     /** O vreme, cu altă viteză: 3 = saltul dintre verbe, negativ = înapoi în timp. */
     mergi(v, ms) { if (raf) { S.tinta = v; S.pana = performance.now() + ms; } },
     /** Mersul obișnuit: crește cu șirul de răspunsuri bune. */
@@ -724,11 +848,16 @@ export function faScena(canvas, opt = {}) {
     /** Un verb nou: al `k`-lea din `n`; saltul, cu o cotitură ori un deal; noaptea înaintează. */
     verb({ k = 0, n = 20, aur = false, x = 1 } = {}) {
       if (k === 0 && S.Pt > 0) { resemanare(Math.random() * 1e9); S.T = S.Tt = 0; S.P = 0; S.far = S.farT = 0; S.arc = { w: 0, v: 0 }; S.statuie = S.statie = S.statieP = S.statieC = null; }
-      S.n = n; S.Pt = k; S.Tt = (k / n) * 0.95 + 0.01; S.x = x; S.verbLa = S.timp; S.joc = true;
+      if (k === 0) { S.amintiri = []; S.zbor = null; S.ev = []; if (!liniste) tineMinteRunda(); }
+      if (raf && S.planEv[k]) S.ev.push(intamplare(S.planEv[k], 1.4));
+      // cometa: la verbul de aur, dacă e ajuns cu un șir (×2 ori mai mult), cel mult una pe minut
+      if (raf && aur && x >= 2 && S.timp - (S.cometaT ?? -99) > 60) { S.ev.push(intamplare("cometa", 0.9)); S.cometaT = S.timp; }
+      S.n = n; S.Pt = k; S.Tt = (k / n) * 0.95 + 0.01; S.x = x; S.verbLa = S.timp; S.joc = true; S.aurAcum = aur;
       lume(aur ? "aur" : "apus");
       S.repaus = LENT * (1 + 0.7 * (x - 1));
       // ținutul: câte o cincime din rundă fiecare (patru verbe, la 20), în ordinea rundei; farul se apropie
       tinut(S.ordine[Math.min(4, Math.floor((k * 5) / n))]);
+      ambient(S.tinut.la); // sunetul ținutului, foarte încet, sub muzică
       S.farT = n > 1 ? k / (n - 1) : 1;
       // arătarea timpului de la răspunsul trecut coboară; momentul de drum trecut, la fel
       S.lumeT.rt = 0; S.lumeT.astept = 0;
@@ -756,8 +885,9 @@ export function faScena(canvas, opt = {}) {
       oData();
     },
     /** După răspuns: lumea timpului `g`, drumul înainte (viitor) ori înapoi (trecut); aurora de la 10 la rând. */
-    raspuns({ g, x = 1, sir = 0 } = {}) {
+    raspuns({ g, x = 1, sir = 0, bun } = {}) {
       const cheie = lumeaTimpului(g), L = LUMI[cheie];
+      if (bun != null && !S.amintiri.some((a) => a.k === S.Pt)) S.amintiri.push({ k: S.Pt, bun: !!bun, aur: S.aurAcum, t: S.timp });
       lume(cheie);
       if (L) S.lumeT = { fel: L.fel, c: rgb(L.c), e: rgb(L.e), r: liniste ? 1 : 0, rt: 1, sem: Math.random() * 100, astept: liniste ? 0 : 0.25 };
       S.x = x; S.sir = sir; S.auroraT = sir >= 10 ? 1 : 0;
@@ -771,18 +901,44 @@ export function faScena(canvas, opt = {}) {
       const soare = 1 - neted(0.1, 0.16, T) * (1 - neted(0.86, 0.93, T));
       return { sus: hex(p.cer[1]), orizont: hex(p.cer[4]), jos: hex(p.jos[0]), rim1: hex(amesteca([0.75, 0.8, 1], p.soare[1], soare)), rim2: hex(p.linii) };
     },
-    final: () => Promise.resolve(),
+    /** La sfârșitul rundei: privirea de sus (camera urcă, stelele rundei se leagă), cam 4 s; o atingere ori o tastă o
+        scurtează. În liniște ori când scena nu merge, nimic. Întoarce o promisiune, gata când s-a terminat. */
+    final({ record = false } = {}) {
+      if (liniste || !raf || S.zbor || pierdut) return Promise.resolve();
+      S.zbor = { de: S.timp };
+      if (record) S.ev.push(intamplare("cometa", 0.5));
+      S.tinta = 0.45; S.pana = performance.now() + 6000;
+      S.At = 0; S.Bt = 0;
+      return new Promise((rez) => {
+        let gata = false;
+        const de = performance.now();
+        const sari = (e) => {
+          if (performance.now() - de < 450) return; // (nu din aceeași atingere care a pornit-o, nici dintr-o apăsare dublă)
+          if (e.type === "keydown" && ["Tab", "Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
+          if (e.type === "pointerdown" && e.target.closest?.("button, a, input, select, textarea, [role=button]")) return;
+          sfarsit();
+        };
+        const sfarsit = () => {
+          if (gata) return;
+          gata = true; clearTimeout(t);
+          removeEventListener("pointerdown", sari, true); removeEventListener("keydown", sari, true);
+          rez();
+        };
+        const t = setTimeout(sfarsit, 4300);
+        addEventListener("pointerdown", sari, true); addEventListener("keydown", sari, true);
+      });
+    },
     /** Se oprește cât nu se vede și pornește la loc. */
     doarme(da) {
       if (liniste || da === !raf) return;
       if (da) { cancelAnimationFrame(raf); raf = 0; } else { ultim = 0; raf = requestAnimationFrame(pas); }
     },
-    opreste() { cancelAnimationFrame(raf); raf = 0; ro.disconnect(); nuMaiAsculta(); gl.getExtension("WEBGL_lose_context")?.loseContext(); },
+    opreste() { cancelAnimationFrame(raf); raf = 0; ro.disconnect(); nuMaiAsculta(); if (S.joc) ambient(null); gl.getExtension("WEBGL_lose_context")?.loseContext(); },
     /** Pentru probe: o stare bătută în cuie și cadre deterministe. */
     proba: {
       stare(o) {
         cancelAnimationFrame(raf); raf = 0;
-        const { lume: lu, sem: se, Z, tinut: ti, front, lumeT: lt, mom, far, arc, statuie, statie, ...rest } = o;
+        const { lume: lu, sem: se, Z, tinut: ti, front, lumeT: lt, mom, far, arc, statuie, statie, amintiri, zbor, ev, ...rest } = o;
         Object.assign(S, rest);
         if (lu) S.lume = { de: lu, la: lu, t: 1 };
         if (se != null) resemanare(se);
@@ -795,6 +951,11 @@ export function faScena(canvas, opt = {}) {
         if (arc != null) S.arc = { w: S.Z + arc, v: 1 };
         if (statuie != null) S.statuie = statuie ? { w: S.Z + statuie, parte: -S.farParte, v: 1 } : null;
         if (statie != null) { S.statie = statie ? { parte: -S.farParte, v: 1 } : null; S.statieP = S.statieC = null; }
+        // amintiri: un șir, câte o literă pe verb: b bun, g greșit, a bun la verbul de aur
+        if (amintiri != null) S.amintiri = [...String(amintiri)].map((c, k) => ({ k, bun: c !== "g", aur: c === "a", t: -99 }));
+        if (zbor != null) S.zbor = zbor ? { de: S.timp - SUS_INV(zbor) * 2.4 } : null;
+        // ev: „fel~cât~parte”, ex. „balena~0.4~1”; mai multe, despărțite prin „+”; 0: niciuna
+        if (ev != null) S.ev = !ev ? [] : String(ev).split("+").map((x) => { const [fel, t, p] = x.split("~"); const e = intamplare(fel); e.de = S.timp - Number(t) * e.dur; e.parte = Number(p) || 1; e.s = 1.3; return e; });
         deseneaza(0);
       },
       pas(ms) { const n = Math.max(1, Math.round(ms / 16.7)); for (let i = 0; i < n; i++) deseneaza(1 / 60); },
@@ -811,9 +972,12 @@ export function faScena(canvas, opt = {}) {
         t();
       }),
       info: () => ({ W, H, px, treapta: calitate.treapta, deriv, par: !!par, gata: !!setul(), lite: !!setul()?.lite, T: S.T, P: S.P, Z: S.Z, A: S.A, B: S.B, yaw: S.yaw, zona, luna: S.lunaPoz,
-        tinut: { ...S.tinut }, ordine: S.ordine, momente: S.momente, lumeT: S.lumeT.r, mom: { ...S.mom }, arc: { ...S.arc }, far: S.farPoz, Df: S.Df, Hc: S.Hc, obiecte: S.nObiecte, atlas: !!atlas, statie: S.statieC && S.statieC.tinta, skyH: S.skyH }),
+        tinut: { ...S.tinut }, ordine: S.ordine, momente: S.momente, lumeT: S.lumeT.r, mom: { ...S.mom }, arc: { ...S.arc }, far: S.farPoz, Df: S.Df, Hc: S.Hc, obiecte: S.nObiecte, atlas: !!atlas, statie: S.statieC && S.statieC.tinta, skyH: S.skyH,
+        merge: !!raf, liniste, pierdut, zbor: !!S.zbor, amintiri: S.amintiri.length, ev: S.ev.map((e) => e.fel), planEv: S.planEv }),
     },
   };
+  if (window.PROBA) window.PROBA.scena = api; // (numai pe bancul de probă)
+  return api;
 }
 
 /* Culorile nebuloaselor, după lume. */

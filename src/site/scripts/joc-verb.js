@@ -272,8 +272,16 @@ function maiDeparte() {
   J.recordNou = J.recordVechi != null && J.puncte > J.recordVechi && (!!J.final || !cuCont());
   if (J.final) alContului = { ...alContului, [J.nivel]: Math.max(J.puncte, J.recordVechi ?? 0) };
   punLocal(CHEIE_RECORD, { ...dinBrowser(), [J.nivel]: Math.max(J.puncte, dinBrowser()[J.nivel] ?? 0) });
-  J.ecran = "gata";
-  deseneaza();
+  // Înaintea rezultatelor, privirea de sus: camera urcă, stelele rundei se leagă (o atingere ori o tastă o scurtează);
+  // la record, trece și o cometă.
+  const bilet = J.bilet;
+  J.ecran = "zbor";
+  root.querySelector(".vrb-joc")?.classList.add("is-zbor");
+  (cer ? cer.final({ record: J.recordNou }) : Promise.resolve()).then(() => {
+    if (J.ecran !== "zbor" || J.bilet !== bilet) return;
+    J.ecran = "gata";
+    deseneaza();
+  });
 }
 
 // ---------- cronometrul (numai dacă l-a ales) ----------
@@ -661,7 +669,7 @@ function arataVerdictul(q) {
   joc.querySelector(".vrb-ceas")?.classList.add("is-oprit");
 
   // După răspuns, lumea timpului: înainte la viitor, înapoi la trecut.
-  cer?.raspuns({ g, x: inmultitor(J.sir), sir: J.sir });
+  cer?.raspuns({ g, x: inmultitor(J.sir), sir: J.sir, bun: r.bun });
   mascota?.lumina(cer ? cer.lumina(lumeaTimpului(g)) : luminaLumii(lumeaTimpului(g))); // astronautul prinde lumina lumii noi
 
   const puncte = joc.querySelector(".vrb-puncte b");
@@ -985,7 +993,7 @@ function peApasare(e) {
     case "semnaleaza": stai(); return intreabaCeNuEBine(Number(b.dataset.id));
     case "cont": return intoarceAiciDupaConectare(); // legătura își vede de drum
     case "iesire":
-      if (!raspunse().length) return; // nimic de pierdut: merge legătura
+      if (!raspunse().length || J.ecran === "zbor") return; // nimic de pierdut: merge legătura
       e.preventDefault();
       stai();
       return void ieseDinRunda();

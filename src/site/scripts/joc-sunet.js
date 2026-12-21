@@ -138,6 +138,30 @@ export function fanfara({ sunet, k, tarie }, curent = true) {
 
 export const sunetPornit = () => S.sunet;
 
+// ---------- sunetul ținutului (VerbGame): foarte încet, sub muzică (joc-ambient.js) ----------
+let ambDorit = null, amb = null; // amb: { nume, opreste }
+
+/** Ținutul în care e drumul acum („dune”, „ocean”...); null = liniște. Merge cu muzica: cine o oprește
+ *  rămâne numai cu efectele. */
+export function ambient(nume) {
+  ambDorit = nume;
+  potrivesteAmbient();
+}
+
+async function potrivesteAmbient() {
+  const vrea = S.sunet && S.muzica ? ambDorit : null;
+  if ((amb?.nume ?? null) === vrea) return;
+  amb?.opreste(); amb = null;
+  const c = vrea && contextul();
+  if (!c) return;
+  const acesta = amb = { nume: vrea, opreste() {} };
+  try {
+    const x = (await import("./joc-ambient.js")).porneste(c, vrea, c.destination);
+    if (amb !== acesta) return x?.opreste(); // între timp s-a schimbat ținutul ori s-a oprit sunetul
+    if (x) acesta.opreste = () => x.opreste();
+  } catch { if (amb === acesta) amb = null; }
+}
+
 // ---------- muzica ----------
 
 /** Ce cântec să se audă de acum: „verb”, „flash”, „puzzle”; null = niciunul. Se cheamă de pe o
@@ -234,6 +258,7 @@ document.addEventListener("click", (e) => {
   });
   efect("tic");
   potriveste();
+  potrivesteAmbient();
 });
 
 /** La intrarea în joc: citește alegerile și pregătește instrumentele, ca muzica să pornească

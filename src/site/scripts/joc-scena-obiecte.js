@@ -47,6 +47,10 @@ export const FELURI = {
   // reperele
   statuia: { c: [0, 3], h: 5.2, u: [2.2, 2.2], lum: [[0.5, 0.11, 0.1, "#ffe2a0", 1], [0.5, 0.853, 0.05, "#ffd27a", 0], [0.2, 0.968, 0.035, "#ffe2a0", 0], [0.8, 0.968, 0.035, "#ffe2a0", 0]] },
   statia: { c: [1, 3, 2], h: 9, u: [0, 0], lum: [[0.08, 0.5, 0.035, "#ff4a4a", 2], [0.92, 0.5, 0.035, "#5dff8a", 2], [0.5, 0.28, 0.03, "#ffffff", 4], [0.5, 0.5, 0.05, "#bfe8ff", 1]] },
+  // întâmplările rare de pe cer: balena care înoată prin nebuloasă (cu petele ei de lumină), racheta de marfă, coada cometei
+  balena: { c: [3, 3, 2], h: 1, u: [0, 0], lum: [[0.84, 0.47, 0.012, "#bff6ff", 1], [0.72, 0.42, 0.01, "#9fe8ff", 1], [0.62, 0.41, 0.01, "#9fe8ff", 1], [0.52, 0.42, 0.009, "#8fdcff", 1], [0.42, 0.44, 0.008, "#8fdcff", 1], [0.33, 0.46, 0.007, "#7fd0ff", 1], [0.25, 0.48, 0.006, "#7fd0ff", 1]] },
+  racheta: { c: [5, 3], h: 1, u: [0, 0], lum: [[0.5, 0.33, 0.012, "#ffe7b0", 0], [0.5, 0.96, 0.05, "#ffb060", 3]] },
+  coada: { c: [6, 3, 2], h: 1, u: [0, 0], lum: [] },
 };
 
 /* Ce stă pe marginea drumului în fiecare ținut. */
@@ -608,7 +612,98 @@ function statia(g) {
   g.fillStyle = "#c8ccd8"; g.beginPath(); g.ellipse(cx, cy - 112, 22, 8, 0, 0, 6.2832); g.fill();
 }
 
-const DESENE = { neon, piramida, panou, cub, cactus, stanca, obelisc, felinarD, ciorchine, ciuperci, lampaC, ac, coloana, felinarO, arc, zid, geamandura, stalpi, marcaj, stancaM, plutitor, copac, felinarI, pastai, statuia, statia };
+function balena(g) {
+  // celula e dublă: 512 × 512; balena înoată spre dreapta, din lumină (pe cer se adună peste nebuloasă, ca o nălucă)
+  const corp = () => {
+    g.beginPath();
+    g.moveTo(492, 250);                                         // botul
+    g.bezierCurveTo(490, 205, 440, 186, 380, 190);              // fruntea
+    g.bezierCurveTo(300, 194, 210, 214, 150, 236);              // spatele
+    g.bezierCurveTo(120, 246, 100, 252, 84, 256);               // coada subțire
+    g.bezierCurveTo(100, 262, 122, 268, 150, 276);
+    g.bezierCurveTo(230, 300, 330, 318, 400, 310);              // burta
+    g.bezierCurveTo(450, 304, 488, 288, 492, 250);
+    g.closePath();
+  };
+  g.save();
+  g.shadowColor = "rgba(120, 220, 255, 0.55)"; g.shadowBlur = 26;
+  g.fillStyle = lin(g, 0, 186, 0, 316, [[0, "rgba(40, 110, 170, 0.75)"], [0.45, "rgba(70, 170, 220, 0.7)"], [0.8, "rgba(150, 230, 255, 0.75)"], [1, "rgba(190, 245, 255, 0.8)"]]);
+  // aripioara de pe piept, în jos și înapoi (întâi ea, ca trupul s-o acopere unde se prinde)
+  g.beginPath(); g.moveTo(380, 296); g.bezierCurveTo(352, 330, 318, 352, 292, 358); g.bezierCurveTo(312, 336, 326, 312, 334, 292); g.closePath(); g.fill();
+  g.shadowBlur = 0; g.fillStyle = "rgba(20, 60, 110, 1)"; corp(); g.globalCompositeOperation = "destination-out"; g.fill(); g.globalCompositeOperation = "source-over";
+  g.shadowBlur = 26;
+  g.fillStyle = lin(g, 0, 186, 0, 316, [[0, "rgba(40, 110, 170, 0.75)"], [0.45, "rgba(70, 170, 220, 0.7)"], [0.8, "rgba(150, 230, 255, 0.75)"], [1, "rgba(190, 245, 255, 0.8)"]]);
+  corp(); g.fill();
+  // coada: două lobi, întinși în sus și în jos
+  g.beginPath();
+  g.moveTo(92, 256);
+  g.bezierCurveTo(70, 238, 46, 206, 22, 196); g.bezierCurveTo(40, 222, 48, 244, 60, 256);
+  g.bezierCurveTo(48, 268, 40, 290, 22, 316); g.bezierCurveTo(46, 306, 70, 274, 92, 256);
+  g.closePath(); g.fill();
+  g.restore();
+  // lumina dinăuntru: mai tare spre cap
+  g.save(); corp(); g.clip();
+  g.fillStyle = rad(g, 410, 250, 4, 200, [[0, "rgba(200, 250, 255, 0.45)"], [1, "rgba(200, 250, 255, 0)"]]); g.fillRect(150, 180, 360, 150);
+  // dungile de sub bărbie, lungi, până spre mijloc
+  g.strokeStyle = "rgba(220, 250, 255, 0.4)"; g.lineWidth = 1.6;
+  for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(482 - i * 3, 268 + i * 5); g.bezierCurveTo(430, 292 + i * 3, 360, 304 + i * 2, 300, 300 + i * 2); g.stroke(); }
+  g.restore();
+  // ochiul și gura
+  g.fillStyle = "rgba(10, 30, 60, 0.75)"; g.beginPath(); g.ellipse(446, 262, 4.5, 3.5, 0, 0, 6.2832); g.fill();
+  g.fillStyle = "rgba(230, 255, 255, 0.9)"; g.beginPath(); g.arc(447.5, 261, 1.3, 0, 6.2832); g.fill();
+  g.strokeStyle = "rgba(20, 60, 100, 0.55)"; g.lineWidth = 2; g.beginPath(); g.moveTo(490, 262); g.bezierCurveTo(470, 270, 448, 274, 426, 272); g.stroke();
+  // petele de lumină de pe flanc
+  for (const [x, y, r] of [[430, 240, 4], [368, 216, 3.6], [318, 212, 3.4], [266, 218, 3.2], [216, 228, 3], [170, 240, 2.6], [128, 248, 2.2]]) {
+    g.fillStyle = rad(g, x, y, 0, r * 2.4, [[0, "rgba(230, 255, 255, 0.95)"], [0.4, "rgba(150, 235, 255, 0.5)"], [1, "rgba(150, 235, 255, 0)"]]);
+    g.beginPath(); g.arc(x, y, r * 2.4, 0, 6.2832); g.fill();
+  }
+}
+function racheta(g) {
+  // racheta de marfă: albă, cu o dungă, hublouri, aripioare; ajutajul jos (flacăra o pune scena, ca lumină)
+  const cx = 128, sus = 70, jos = 452, l = 30;
+  g.fillStyle = lin(g, cx - l, 0, cx + l, 0, [[0, "#9aa0ae"], [0.35, "#f4f6fa"], [0.7, "#d6dae4"], [1, "#7c8292"]]);
+  g.beginPath(); g.moveTo(cx - l, jos); g.lineTo(cx - l, sus + 110); g.bezierCurveTo(cx - l, sus + 40, cx - 8, sus + 4, cx, sus); g.bezierCurveTo(cx + 8, sus + 4, cx + l, sus + 40, cx + l, sus + 110); g.lineTo(cx + l, jos); g.closePath(); g.fill();
+  // vârful, roșu
+  g.save(); g.clip();
+  g.fillStyle = lin(g, cx - l, 0, cx + l, 0, [[0, "#8a2430"], [0.4, "#e0485a"], [1, "#6a1a24"]]); g.fillRect(cx - l, sus - 2, 2 * l, 62);
+  // dunga și cusăturile
+  g.fillStyle = lin(g, cx - l, 0, cx + l, 0, [[0, "#22305a"], [0.4, "#3a58a8"], [1, "#1a2448"]]); g.fillRect(cx - l, 300, 2 * l, 22);
+  g.strokeStyle = "rgba(60, 70, 90, 0.35)"; g.lineWidth = 1.2;
+  for (const y of [190, 250, 360, 410]) { g.beginPath(); g.moveTo(cx - l, y); g.lineTo(cx + l, y); g.stroke(); }
+  g.restore();
+  // hubloul
+  g.fillStyle = "#3a4258"; g.beginPath(); g.arc(cx, 232, 9, 0, 6.2832); g.fill();
+  g.fillStyle = rad(g, cx - 2, 230, 0, 8, [[0, "#fff4cc"], [1, "#e0a850"]]); g.beginPath(); g.arc(cx, 232, 6.5, 0, 6.2832); g.fill();
+  // aripioarele
+  g.fillStyle = lin(g, 0, 380, 0, 470, [[0, "#c03848"], [1, "#6a1a24"]]);
+  poli(g, [cx - l, 390, cx - l - 34, 452, cx - l - 34, 474, cx - l, 452]); g.fill();
+  poli(g, [cx + l, 390, cx + l + 34, 452, cx + l + 34, 474, cx + l, 452]); g.fill();
+  g.fillStyle = "#8a2430"; g.fillRect(cx - 3, 400, 6, 70);
+  // ajutajul
+  g.fillStyle = lin(g, cx - 24, 0, cx + 24, 0, [[0, "#3a3e48"], [0.4, "#8a8e98"], [1, "#2a2e36"]]);
+  poli(g, [cx - 16, jos, cx + 16, jos, cx + 24, 488, cx - 24, 488]); g.fill();
+}
+function coada(g) {
+  // coada cometei, culcată: capul în dreapta (strâmt, alb), coada spre stânga, tot mai lată și mai stinsă, fără margini tari
+  g.save();
+  g.globalCompositeOperation = "lighter";
+  for (let i = 0; i < 72; i++) {
+    const k = i / 71, x = 500 - k * 500, ry = 4 + k * 70, rx = 10 + k * 26, a = 0.16 * Math.pow(1 - k, 1.6) + 0.012 * (1 - k);
+    const r_ = Math.round(225 - 95 * k), v_ = Math.round(242 - 62 * k);
+    g.save(); g.translate(x, 256); g.scale(rx / ry, 1);
+    g.fillStyle = rad(g, 0, 0, 0, ry, [[0, `rgba(${r_}, ${v_}, 255, ${a})`], [0.55, `rgba(${r_}, ${v_}, 255, ${a * 0.45})`], [1, "rgba(120, 170, 255, 0)"]]);
+    g.beginPath(); g.arc(0, 0, ry, 0, 6.2832); g.fill(); g.restore();
+  }
+  // dârele subțiri ale cozii de gaz, ușor desfăcute
+  g.lineWidth = 1.3;
+  for (const [dy, a] of [[-30, 0.12], [-14, 0.18], [4, 0.16], [18, 0.12], [34, 0.08]]) {
+    g.strokeStyle = lin(g, 0, 0, 512, 0, [[0, "rgba(140, 200, 255, 0)"], [0.65, `rgba(170, 215, 255, ${a})`], [1, "rgba(220, 240, 255, 0)"]]);
+    g.beginPath(); g.moveTo(496, 256); g.quadraticCurveTo(260, 256 + dy * 0.5, 0, 256 + dy * 2); g.stroke();
+  }
+  g.restore();
+}
+
+const DESENE = { neon, piramida, panou, cub, cactus, stanca, obelisc, felinarD, ciorchine, ciuperci, lampaC, ac, coloana, felinarO, arc, zid, geamandura, stalpi, marcaj, stancaM, plutitor, copac, felinarI, pastai, statuia, statia, balena, racheta, coada };
 
 /** Atlasul: un canvas de 2048 × 2048 (scara 1) ori 1024 × 1024 (scara 0,5), cu toate obiectele. */
 export function faAtlas(scara = 1) {

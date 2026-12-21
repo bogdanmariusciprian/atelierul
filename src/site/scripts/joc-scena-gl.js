@@ -1119,6 +1119,12 @@ uniform vec4 uLinis;                  // în spatele verbului, obiectele se înt
 varying vec2 vUV, vP; varying vec4 vK; varying vec3 vC;
 void main() {
   vec2 L = (vP - uLinis.xy) / uLinis.zw; float linis = exp(-dot(L, L));
+  if (vK.y > 1.5) {
+    // desen care strălucește din sine (coada cometei, balena de lumină): se adună peste ce e dedesubt
+    vec4 t = texture2D(uAtlas, vUV);
+    gl_FragColor = vec4(t.rgb * vC * vK.w * vK.z * (1. - vK.x * .75) * (1. - .6 * linis), 0.);
+    return;
+  }
   if (vK.y > .5) {
     // pata de lumină: miezul, aura, o strălucire largă și slabă; prin ceață, mai stinsă
     float d = length(vUV) * 3., g = exp(-d * d * 6.) * .85 + exp(-d * d * .9) * .3 + exp(-d * 1.8) * .08;
