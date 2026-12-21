@@ -21,19 +21,27 @@ const opt = [0, 1, 2, 3, 4, 5, 6, 7];
 
 export const GESTURI = {
   // ——— salutul ———
-  salutMana: { ms: 2700, calm: 1, k: [
+  salutMana: { ms: 2750, calm: 2, k: [ // te recunoaște (sprâncenele sar o clipă, ca la oameni), ridică mâna și flutură; fluturatul se domolește încet
     [0, { f: "zambet", dr: "fluturaMic", b: { tx: 0.07, cp: 0.12, cr: 0.04, us1: 0.2 }, ochi: "tu" }],
-    [170, { f: "bucuros", dr: "flutura", st: "usor", b: { tx: -0.06, tz: 0.08, cr: 0.17, cp: -0.06, us1: 0.8, bz: -0.06 }, o: { dx1: [0.6, 2.6], mx1: [0.05, 2.6, 0.5] }, v: 1.35 }],
-    [1450, { f: "incurajare", dr: "fluturaMic", b: { tx: 0.02, cr: 0.1, cp: 0.04 }, o: {} }],
-    [1850, { f: "zambet", dr: "sold", st: "usor", b: { tz: -0.05, bz: 0.07, cr: -0.06 } }]] },
-  salutDegete: { ms: 2200, calm: 1, k: [ // două degete la tâmplă, apoi spre tine
+    [110, { x: { si0: 0.95, si1: 0.95, se0: 0.85, se1: 0.85, ps0: 1.18, ps1: 1.18 }, b: { tx: 0.03, cp: -0.04, cr: 0.06, us1: 0.3 }, v: 1.6 }],
+    [300, { f: "bucuros", x: {}, dr: "flutura", st: "usor", b: { tx: -0.06, tz: 0.08, cr: 0.17, cp: -0.06, us1: 0.8, bz: -0.06 }, o: { dx1: [0.6, 2.6], mx1: [0.05, 2.6, 0.5] }, v: 1.35 }],
+    [1050, { b: { tx: -0.04, tz: 0.06, cr: 0.12, cp: -0.03, us1: 0.72, bz: -0.05 }, o: { dx1: [0.42, 2.6], mx1: [0.034, 2.6, 0.5] } }],
+    [1500, { f: "incurajare", dr: "fluturaMic", b: { tx: 0.02, cr: 0.1, cp: 0.04 }, o: { dx1: [0.18, 2.4] } }],
+    [1900, { f: "zambet", dr: "sold", st: "usor", o: {}, b: { tz: -0.05, bz: 0.07, cr: -0.06 } }]] },
+  salutDegete: { ms: 2300, calm: 2, k: [ // două degete la tâmplă, o mică plecăciune din cap, apoi le zvâcnește spre tine
     [0, { f: "atent", dr: "salutOstas", st: "sold", b: { cp: 0.1, cr: -0.08, us1: 0.5 }, v: 1.3, ochi: "tu" }],
-    [420, { f: "cuochiul", dr: "victorie", b: { cp: -0.1, cr: 0.16, tz: 0.06, ty: -0.1, us1: 0.7 }, v: 1.9, imp: { cp: -2 } }],
-    [1250, { f: "zambet", dr: "fluturaMic", b: { cr: 0.06 } }], [1600, { dr: "sold", b: { tz: -0.05, bz: 0.07 } }]] },
-  salutErou: { ms: 2600, numai: "flash", calm: 1, k: [ // mâna la mască, pieptul înainte, mantia în vânt
+    [330, { b: { cp: 0.18, cr: -0.06, us1: 0.55, tx: 0.04 }, v: 1.5 }],
+    [500, { f: "cuochiul", dr: "victorie", b: { cp: -0.1, cr: 0.16, tz: 0.06, ty: -0.1, us1: 0.7 }, v: 2, imp: { cp: -2 } }],
+    [800, { b: { cp: -0.06, cr: 0.13, tz: 0.05, ty: -0.08, us1: 0.6 }, v: 1.4 }],
+    [1300, { f: "zambet", dr: "fluturaMic", b: { cr: 0.06 } }],
+    [1700, { dr: "sold", b: { tz: -0.05, bz: 0.07 } }]] },
+  salutErou: { ms: 2700, numai: "flash", calm: 2, k: [ // trage aer în piept, mâna la mască, bărbia sus, mantia tot mai în vânt
     [0, { f: "hotarat", dr: "pumnGata", st: "soldPumn", b: { tx: 0.12, cp: 0.14, sq: -0.05 }, ochi: "tu" }],
-    [200, { f: "mandru", dr: "salutOstas", b: { tx: -0.12, cp: -0.12, us1: 0.6, sq: 0.03, vant: 0.7 }, v: 1.6 }],
-    [1250, { f: "cuochiul", dr: "victorie", b: { tx: -0.04, cr: 0.14, cp: -0.04, vant: 0.5 }, v: 1.6 }], [1950, { f: "zambet", dr: "soldPumn", b: { vant: 0.3 } }]] },
+    [150, { b: { tx: 0.06, cp: 0.04, sq: 0.02, us: 0.3 }, v: 1.4 }],
+    [300, { f: "mandru", dr: "salutOstas", b: { tx: -0.12, cp: -0.12, us1: 0.6, sq: 0.03, vant: 0.7 }, v: 1.6 }],
+    [800, { b: { tx: -0.13, cp: -0.16, us1: 0.6, sq: 0.04, vant: 0.95 }, v: 1.1 }],
+    [1300, { f: "cuochiul", dr: "victorie", b: { tx: -0.04, cr: 0.14, cp: -0.04, vant: 0.5 }, v: 1.6 }],
+    [2000, { f: "zambet", dr: "soldPumn", b: { vant: 0.3 } }]] },
 
   // ——— un răspuns bun ———
   pumnul: { ms: 1650, calm: 2, k: [ // „da!”: își dă seama, adună pumnul jos, îl aruncă sus cu un salt mic, îl trage înapoi tare, un ecou mai mic, apoi răsuflă
@@ -145,15 +153,22 @@ export const GESTURI = {
     b: { ty: i % 2 ? -0.45 : 0.45, bz: i % 2 ? 0.1 : -0.1, cy: i % 2 ? 0.3 : -0.3, sq: -0.02 * (i < 4 ? i : 7 - i), tx: 0.06, cr: i % 2 ? 0.08 : -0.08, flacara: 0.5 }, v: 1.7, em: i === 2 ? ["nota"] : [] }]) },
 
   // ——— mirarea: întrebarea specială, verbul de aur ———
-  mirare: { ms: 2300, calm: 2, k: [
+  mirare: { ms: 2500, calm: 3, k: [ // „privirea dublă”: vede, își ia ochii, apoi se întoarce brusc, cu sprâncenele sus
     [0, { f: "bine", x: { ps0: 0, ps1: 0 }, am: "usor", b: { cp: 0.06 }, v: 1.5 }],
-    [120, { f: "tresarit", x: {}, am: "fluturaMic", b: { tx: -0.2, cp: -0.06, us: 1, sq: 0.05, cz: -0.02 }, v: 2.3, em: ["exclama"] }],
-    [430, { f: "uimit", am: "obrajii", b: { tx: 0.04, cp: -0.04, cr: 0.08, us: 0.9, cz: 0.02 }, v: 1.5 }],
-    [980, { f: "incantat", am: "impreunate", b: { tx: 0.05, cr: -0.12, cp: -0.06, us: 0.7 }, o: { sq: [0.012, 5] }, em: ["scantei"] }], [1800, { f: "hotarat", am: "pumnGata", o: {}, b: { tx: 0.1, cp: 0.06, us: 0.2 }, v: 1.5 }]] },
-  mirareMare: { ms: 2200, calm: 2, k: [
+    [110, { f: "atent", x: {}, b: { cp: 0.02, cy: 0.12, tx: 0.03 }, v: 1.6, ochi: "tinta" }],
+    [300, { f: "bine", b: { cp: 0.04, cy: -0.1, tx: 0.02 }, v: 1.4, ochi: [-0.6, 0.1] }],
+    [470, { f: "tresarit", am: "fluturaMic", b: { tx: -0.2, cp: -0.06, us: 1, sq: 0.05, cz: -0.02, cy: 0.08 }, v: 2.6, em: ["exclama"], ochi: "tinta" }],
+    [760, { f: "uimit", am: "obrajii", b: { tx: 0.04, cp: -0.04, cr: 0.08, us: 0.9, cz: 0.02 }, v: 1.5 }],
+    [1250, { f: "incantat", am: "impreunate", b: { tx: 0.05, cr: -0.12, cp: -0.06, us: 0.7 }, o: { sq: [0.012, 5] }, em: ["scantei"], ochi: "tu" }],
+    [2000, { f: "hotarat", am: "pumnGata", o: {}, b: { tx: 0.1, cp: 0.06, us: 0.2 }, v: 1.5 }]] },
+  mirareMare: { ms: 2400, calm: 2, k: [ // se apleacă să vadă mai bine, îi cade falca, se trage înapoi, apoi arată și strânge pumnii
     [0, { f: "atent", am: "usor", b: { tx: 0.1, cp: 0.02, cz: 0.03 }, ochi: "tinta" }],
-    [330, { f: "uimit", dr: "gura", st: "usor", b: { tx: -0.1, cp: -0.05, us1: 0.6 }, v: 1.9, em: ["exclama"] }],
-    [900, { f: "incantat", dr: "arata", st: "pumnGata", b: { tx: 0.06, ty: -0.14, cr: 0.1, uf1: 0.5 }, v: 1.7 }], [1400, { f: "bucuros", am: "pumnGata", b: { us: 0.8, cp: -0.08 }, o: { my0: [0.03, 7], my1: [0.03, 7] }, ochi: "tu" }], [1900, { f: "hotarat", o: {}, b: { tx: 0.08, cp: 0.05 } }]] },
+    [260, { b: { tx: 0.14, cp: 0.06, cz: 0.05 }, v: 0.9 }],
+    [420, { f: "uimit", dr: "gura", st: "usor", b: { tx: -0.1, cp: -0.05, us1: 0.6 }, v: 2, em: ["exclama"] }],
+    [700, { b: { tx: -0.15, cp: -0.1, us1: 0.7, us0: 0.3 }, v: 1.4 }],
+    [1000, { f: "incantat", dr: "arata", st: "pumnGata", b: { tx: 0.06, ty: -0.14, cr: 0.1, uf1: 0.5 }, v: 1.7 }],
+    [1500, { f: "bucuros", am: "pumnGata", b: { us: 0.8, cp: -0.08 }, o: { my0: [0.03, 7], my1: [0.03, 7] }, ochi: "tu" }],
+    [2050, { f: "hotarat", o: {}, b: { tx: 0.08, cp: 0.05 } }]] },
 
   // ——— o greșeală: tresare, strânge din dinți, se uită ———
   au: { ms: 1650, calm: 1, k: [ // tresare, strânge din dinți (de două ori, a doua oară mai încet), trage cu ochiul, apoi clatină din cap
@@ -194,9 +209,15 @@ export const GESTURI = {
     [700, { f: "ofteaza", b: { tx: 0.08, cp: 0.1, us: 0.5, uf: 0.4 }, v: 0.7, em: ["abur"] }], [1150, { f: "necaz", b: { tx: 0.14, cp: 0.16, us: -0.8, uf: 0.7 }, v: 0.7, ochi: "tu" }],
     [1750, { f: "cald", dr: "inima", b: { tx: 0.02, cp: 0.04, cr: -0.15, us: -0.1, bz: 0.05 }, v: 0.9, ochi: "tu", em: ["inimi"] }], [2650, { f: "incurajare", dr: "pumnGata", b: { tx: 0.06, cp: 0.1, cr: -0.06, us1: 0.3 }, v: 1.4 }], [2830, { b: { tx: 0.02, cp: -0.05, us1: 0.3 } }], [3000, { b: { tx: 0.06, cp: 0.1, us1: 0.3 } }],
     [3180, { dr: "degetMare", b: { cr: 0.1, cp: -0.02, uf1: 0.4 } }], [3900, { f: "zambet", dr: "usor", b: {} }]] },
-  ridicaUmerii: { ms: 3600, calm: 1, k: [ // „se mai întâmplă!”
-    [0, { f: "trist", am: "josMoale", b: { tx: 0.16, cp: 0.2, us: -0.8, uf: 0.7 }, v: 0.9 }], [750, { f: "necaz", x: { si0: 0.9, si1: 0.9, co0: -0.1, co1: -0.1, lat: 0.35, bot: 0.5 }, am: "ridic", b: { tx: -0.05, cp: 0.02, cr: 0.18, us: 1.4 }, v: 1.3, ochi: "tu" }],
-    [1650, { f: "cald", x: {}, am: "usor", b: { cr: 0.08, us: -0.2 }, v: 1 }], [2250, { f: "incurajare", dr: "degetMare", st: "sold", b: { cr: 0.12, uf1: 0.5, us1: 0.2, bz: 0.06 }, v: 1.4 }], [3200, { f: "zambet", dr: "usor", b: {} }]] },
+  ridicaUmerii: { ms: 3700, calm: 2, k: [ // „se mai întâmplă!”: oftează, ridică din umeri cu palmele în sus, îi lasă să cadă, apoi degetul mare
+    [0, { f: "trist", am: "josMoale", b: { tx: 0.16, cp: 0.2, us: -0.8, uf: 0.7 }, v: 0.9 }],
+    [600, { f: "ofteaza", b: { tx: 0.1, cp: 0.12, us: 0.2, uf: 0.4 }, v: 0.9, em: ["abur"] }],
+    [800, { f: "necaz", x: { si0: 0.9, si1: 0.9, co0: -0.1, co1: -0.1, lat: 0.35, bot: 0.5 }, am: "ridic", b: { tx: -0.05, cp: 0.02, cr: 0.18, us: 1.4 }, v: 1.5, ochi: "tu" }],
+    [1250, { b: { tx: -0.05, cp: 0.03, cr: 0.2, us: 1.5 }, v: 0.9 }],
+    [1450, { f: "cald", x: {}, am: "josMoale", b: { cr: 0.1, us: -0.35, tx: 0.03 }, v: 1.9 }],
+    [1750, { am: "usor", b: { cr: 0.08, us: -0.1 }, v: 1 }],
+    [2300, { f: "incurajare", dr: "degetMare", st: "sold", b: { cr: 0.12, uf1: 0.5, us1: 0.2, bz: 0.06 }, v: 1.4 }],
+    [3250, { f: "zambet", dr: "usor", b: {} }]] },
 
   // ——— timpul fuge ———
   unghii: { ms: 1900, bucla: 0, calm: 0, k: [
@@ -222,7 +243,13 @@ export const GESTURI = {
     [3300, { f: "gandeste", x: { gx: -0.75, si0: -0.35, si1: 0.75, se0: -0.1, se1: 0.85, ps0: 0.78, ps1: 1.02 }, b: { tx: -0.02, cp: -0.06, cr: 0.12, bz: 0.07 }, o: { g01: [0.2, 1.9] } }],
     [4100, { x: { gx: -0.55, si0: -0.2, si1: 0.55, bot: 0.25 }, b: { tx: -0.01, cp: -0.05, cr: 0.09, bz: 0.06 } }],
     [4700, { f: "atent", x: {}, o: {}, dr: "usor", st: "usor", b: {} }]] },
-  scarpina: { ms: 2500, calm: 1, k: [[0, { f: "indoiala", dr: "crestetLa", b: { cr: -0.06, us1: 0.6 }, v: 1.1 }], [300, { dr: "ceafa", b: { cr: -0.16, cp: 0.08, us1: 0.9, tz: 0.05 }, o: { mx1: [0.028, 5.5], g01: [0.2, 5.5], g11: [0.2, 5.5] }, ochi: "tinta" }], [1500, { o: {}, f: "gandeste", b: { cr: -0.1, us1: 0.8 } }], [2050, { f: "atent", dr: "usor", b: {} }]] },
+  scarpina: { ms: 2600, calm: 1, k: [ // se scarpină în cap în două reprize, cu o pauză între ele; ochii în sus, gura strâmbă
+    [0, { f: "indoiala", dr: "crestetLa", b: { cr: -0.06, us1: 0.6 }, v: 1.1 }],
+    [300, { dr: "ceafa", b: { cr: -0.16, cp: 0.08, us1: 0.9, tz: 0.05 }, o: { mx1: [0.028, 5.5], g01: [0.2, 5.5], g11: [0.2, 5.5] }, ochi: "tinta" }],
+    [850, { o: {}, b: { cr: -0.14, cp: 0.06, us1: 0.85, tz: 0.05 }, x: { asim: 0.6, bot: 0.3 }, ochi: [0.4, 0.7] }],
+    [1150, { o: { mx1: [0.024, 6.2], g01: [0.18, 6.2], g11: [0.18, 6.2, 0.6] }, x: {}, ochi: "tinta" }],
+    [1550, { o: {}, f: "gandeste", b: { cr: -0.1, us1: 0.8 } }],
+    [2100, { f: "atent", dr: "usor", b: {} }]] },
   seLeagana: { ms: 3400, calm: 0, k: [[0, { am: "inauntru", f: "bine", b: { tz: 0.07, bz: -0.09, cr: -0.07, pt: 0.1 }, v: 0.6 }], [900, { b: { tz: -0.07, bz: 0.09, cr: 0.07 }, ochi: [0.5, 0.5] }], [1800, { b: { tz: 0.07, bz: -0.09, cr: -0.07 }, ochi: [-0.4, 0.2] }], [2700, { am: "usor", b: {} }]] },
   brateIncrucisate: { ms: 4200, calm: 0, k: [[0, { st: "incrucisate", dr: "incrucisateSus", f: "bine", b: { tx: -0.05, cr: 0.08, bz: 0.09, tz: -0.05 }, v: 0.9 }], [1500, { f: "indoiala", b: { tx: -0.04, cr: -0.1, cp: 0.05, bz: 0.09, tz: -0.05 }, o: { g01: [0.25, 2.2] }, ochi: "tinta" }], [3000, { f: "atent", o: {}, b: { bz: 0.06, cr: 0.04 } }], [3700, { am: "usor", b: {} }]] },
   inRitm: { ms: 4200, calm: 0, muzica: true, k: opt.map((i) => [i * 525, { // dă din cap după muzică și pocnește din degete
@@ -232,18 +259,45 @@ export const GESTURI = {
   antenaAtinsa: { ms: 2100, numai: "verb", calm: 1, k: [[0, { f: "gandeste", dr: "antena", b: { cr: 0.1, us1: 0.6 }, v: 1.1 }], [520, { f: "cuochiul", dr: "antena", imp: { ax: 5 }, b: { cr: 0.12, us1: 0.6 } }], [900, { f: "zambet", dr: "fluturaMic", b: { cr: 0.04 } }], [1500, { dr: "usor", b: {} }]] },
 
   // ——— plictiseala și somnul ———
-  ochiPesteCap: { ms: 3000, calm: 0, k: [[0, { f: "plictisit", dr: "sold", st: "josMoale", b: { tz: -0.08, bz: 0.14, cr: 0.1, us: -0.4 }, v: 0.8 }], [500, { x: { gx: -0.8, gy: 0.3 } }], [750, { x: { gx: 0, gy: 1, ps0: 0.7, ps1: 0.7 } }], [1000, { x: { gx: 0.8, gy: 0.4 } }],
-    [1300, { x: {}, f: "ofteaza", b: { tz: -0.08, bz: 0.14, cr: 0.12, us: 0.5 }, em: ["abur"] }], [1800, { f: "plictisit", b: { tz: -0.08, bz: 0.14, cr: 0.14, us: -0.7, cp: 0.1 } }]] },
-  tropaie: { ms: 3200, intreg: true, calm: 0, k: [[0, { f: "plictisit", st: "incrucisate", dr: "incrucisateSus", b: { tx: -0.04, cr: -0.08, bz: 0.1 }, o: { pt1: [0.3, 2.3, 1.5] }, v: 0.9, ochi: "tinta" }], [1700, { ochi: "tu", f: "plictisit", x: { se0: 0.5, gx: 0, gy: 0 }, b: { tx: -0.04, cr: 0.1, bz: 0.1 } }], [2700, { x: {}, o: {}, am: "usor", b: {} }]] },
-  casca: { ms: 2900, calm: 1, k: [
-    [0, { f: "somnoros", st: "josMoale", dr: "usor", b: { cp: 0.05, us: -0.3 }, v: 0.8 }], [350, { f: "casca", dr: "cascat", b: { tx: -0.12, cp: -0.22, cr: 0.1, us: 0.9, sq: 0.03 }, v: 0.75 }], [1500, { f: "casca", x: { desc: 1.0 }, b: { tx: -0.12, cp: -0.2, cr: 0.12, us: 1, sq: 0.03 } }],
-    [1850, { f: "somnoros", x: {}, dr: "usor", b: { tx: 0.06, cp: 0.12, us: -0.7 }, v: 0.8 }], [2300, { f: "bine", x: { ps0: 0.55, ps1: 0.55 }, b: { cp: 0.05 } }]] },
-  seIntinde: { ms: 2800, calm: 1, k: [[0, { f: "somnoros", am: "josStrans", b: { tx: 0.12, cp: 0.12 }, v: 0.8 }], [350, { f: "casca", x: { desc: 0.5 }, am: "palmeSus", b: { tx: -0.2, cp: -0.2, us: 1.2, sq: 0.07, tz: 0.06 }, v: 0.75 }], [1400, { b: { tx: -0.2, cp: -0.2, us: 1.2, sq: 0.07, tz: -0.08 } }], [1900, { f: "usurat", x: {}, am: "josMoale", b: { tx: 0.1, cp: 0.1, us: -0.6, sq: -0.02 }, v: 0.9 }], [2400, { f: "zambet", am: "usor", b: {} }]] },
+  ochiPesteCap: { ms: 3100, calm: 0, k: [ // dă ochii peste cap: privirea face un arc, capul o urmează puțin; apoi oftează lung
+    [0, { f: "plictisit", dr: "sold", st: "josMoale", b: { tz: -0.08, bz: 0.14, cr: 0.1, us: -0.4 }, v: 0.8 }],
+    [450, { x: { gx: -0.8, gy: 0.3 }, b: { tz: -0.08, bz: 0.14, cr: 0.06, us: -0.4, cy: -0.05 } }],
+    [700, { x: { gx: 0, gy: 1, ps0: 0.7, ps1: 0.7 }, b: { tz: -0.08, bz: 0.14, cr: 0.1, us: -0.35, cp: -0.06 } }],
+    [950, { x: { gx: 0.8, gy: 0.4 }, b: { tz: -0.08, bz: 0.14, cr: 0.14, us: -0.4, cy: 0.05 } }],
+    [1250, { x: {}, f: "ofteaza", b: { tz: -0.08, bz: 0.14, cr: 0.12, us: 0.5, cp: -0.04 }, em: ["abur"], v: 0.8 }],
+    [1700, { f: "plictisit", b: { tz: -0.08, bz: 0.14, cr: 0.14, us: -0.7, cp: 0.1 }, v: 1.2 }],
+    [2400, { b: { tz: -0.07, bz: 0.13, cr: 0.12, us: -0.6, cp: 0.08 }, ochi: "tinta" }]] },
+  tropaie: { ms: 3300, intreg: true, calm: 0, k: [ // bate din picior și tamburinează cu degetele pe braț, în alt ritm decât piciorul
+    [0, { f: "plictisit", st: "incrucisate", dr: "incrucisateSus", b: { tx: -0.04, cr: -0.08, bz: 0.1 }, o: { pt1: [0.3, 2.3, 1.5], g01: [0.24, 4.4], g11: [0.22, 4.4, 1.2], g21: [0.2, 4.4, 2.4] }, v: 0.9, ochi: "tinta" }],
+    [1000, { o: { pt1: [0.3, 2.3, 1.5] } }],
+    [1450, { o: { pt1: [0.3, 2.3, 1.5], g01: [0.24, 4.4], g11: [0.22, 4.4, 1.2], g21: [0.2, 4.4, 2.4] } }],
+    [1800, { ochi: "tu", f: "plictisit", x: { se0: 0.5, gx: 0, gy: 0 }, b: { tx: -0.04, cr: 0.1, bz: 0.1 } }],
+    [2800, { x: {}, o: {}, am: "usor", b: {} }]] },
+  casca: { ms: 3000, calm: 2, k: [ // trage aer încet, gura se deschide tot mai larg, capul pe spate, tremură puțin la vârf, se închide repede; ochii rămân umezi
+    [0, { f: "somnoros", st: "josMoale", dr: "usor", b: { cp: 0.05, us: -0.3 }, v: 0.8 }],
+    [300, { f: "casca", x: { desc: 0.55 }, dr: "cascat", b: { tx: -0.06, cp: -0.1, cr: 0.05, us: 0.5 }, v: 0.7 }],
+    [800, { x: {}, b: { tx: -0.12, cp: -0.22, cr: 0.1, us: 0.9, sq: 0.03 }, v: 0.75 }],
+    [1300, { x: { desc: 1.0 }, b: { tx: -0.13, cp: -0.24, cr: 0.12, us: 1, sq: 0.03 }, o: { cp: [0.012, 6.5], us: [0.03, 6.5] } }],
+    [1650, { f: "somnoros", x: { lac: 0.6 }, o: {}, dr: "usor", b: { tx: 0.06, cp: 0.12, us: -0.7 }, v: 1.3 }],
+    [2000, { x: { lac: 0.5, ps0: 0.3, ps1: 0.3 }, b: { tx: 0.04, cp: 0.1, us: -0.6 }, v: 0.9 }],
+    [2400, { f: "bine", x: { ps0: 0.55, ps1: 0.55, lac: 0.35 }, b: { cp: 0.05 } }]] },
+  seIntinde: { ms: 2900, calm: 1, k: [ // brațele sus, tremură de efort la vârf, se răsucește într-o parte și în alta, apoi se lasă cu un „ah”
+    [0, { f: "somnoros", am: "josStrans", b: { tx: 0.12, cp: 0.12 }, v: 0.8 }],
+    [350, { f: "casca", x: { desc: 0.5 }, am: "palmeSus", b: { tx: -0.2, cp: -0.2, us: 1.2, sq: 0.07, tz: 0.06 }, v: 0.75 }],
+    [1000, { b: { tx: -0.21, cp: -0.21, us: 1.25, sq: 0.08, tz: 0.02 }, o: { us: [0.03, 8], mx0: [0.006, 8], mx1: [0.006, 8, 1.4] } }],
+    [1400, { o: {}, b: { tx: -0.2, cp: -0.2, us: 1.2, sq: 0.07, tz: -0.08 } }],
+    [1950, { f: "usurat", x: {}, am: "josMoale", b: { tx: 0.1, cp: 0.1, us: -0.6, sq: -0.02 }, v: 1.1, em: ["abur"] }],
+    [2450, { f: "zambet", am: "usor", b: {} }]] },
   atipeste: { ms: 9000, bucla: 4200, calm: 4, k: [
     [0, { f: "somnoros", am: "josMoale", b: { tx: 0.08, cp: 0.16, us: -0.6, cr: 0.05 }, v: 0.45 }], [1100, { f: "doarme", x: { desc: 0 }, b: { tx: 0.14, cp: 0.42, us: -0.9, cr: 0.1 }, v: 0.4 }], [2100, { f: "tresarit", x: { desc: 0, pal: 0, ps0: 0.9, ps1: 0.9 }, b: { tx: -0.02, cp: -0.06, us: 0.3 }, v: 1.8 }], [2500, { f: "somnoros", x: {}, b: { tx: 0.06, cp: 0.1, us: -0.5 }, v: 0.5 }],
     [3300, { f: "doarme", b: { tx: 0.16, cp: 0.3, us: -0.9, cr: 0.26, tz: 0.08, bz: 0.04 }, v: 0.35 }], [4200, { em: ["zzz"], b: { tx: 0.16, cp: 0.3, us: -0.9, cr: 0.26, tz: 0.08, bz: 0.04 } }], [6600, { em: ["zzz"], x: { co0: 0.6, co1: 0.6 } }], [7800, { x: {}, b: { tx: 0.17, cp: 0.32, us: -0.9, cr: 0.22, tz: 0.06, bz: 0.04 } }]] },
-  trezire: { ms: 2300, calm: 2, k: [
-    [0, { f: "tresarit", am: "fluturaMic", b: { tx: -0.2, cp: -0.14, us: 1.1, sq: 0.06 }, v: 2.6, em: ["exclama"] }], [380, { f: "somnoros", am: "frecOchi", b: { tx: 0.06, cp: 0.12, us: 0.5 }, o: { mx0: [0.018, 4], mx1: [0.018, 4, 3.1] }, v: 1.6 }], [1050, { f: "ranjet", o: {}, dr: "ceafa", st: "usor", b: { cr: -0.14, cp: 0.06, us1: 0.8 }, v: 1.4, ochi: "tu" }], [1800, { f: "zambet", dr: "usor", b: {} }]] },
+  trezire: { ms: 2400, calm: 2, k: [ // tresare din somn, clipește, se freacă la ochi, scutură capul, apoi râde stânjenit și se scarpină la ceafă
+    [0, { f: "tresarit", am: "fluturaMic", b: { tx: -0.2, cp: -0.14, us: 1.1, sq: 0.06 }, v: 2.6, em: ["exclama"] }],
+    [260, { x: { ps0: 0.1, ps1: 0.1 }, b: { tx: -0.1, cp: -0.08, us: 0.8 }, v: 1.8 }],
+    [340, { x: {}, f: "somnoros", am: "frecOchi", b: { tx: 0.06, cp: 0.12, us: 0.5 }, o: { mx0: [0.018, 4], mx1: [0.018, 4, 3.1] }, v: 1.6 }],
+    [900, { o: { cy: [0.08, 3.2] }, am: "usor", b: { tx: 0.02, cp: 0.04, us: 0.2 }, v: 1.5 }],
+    [1150, { f: "ranjet", o: {}, dr: "ceafa", st: "usor", b: { cr: -0.14, cp: 0.06, us1: 0.8 }, v: 1.4, ochi: "tu" }],
+    [1900, { f: "zambet", dr: "usor", b: {} }]] },
 
   // ——— sfârșitul ———
   mandrie: { ms: 5200, bucla: 900, calm: 1, k: [
