@@ -273,6 +273,24 @@ function unelte(c, la, t0) {
     cuc: (t, v = 0.2, n = 2) => { for (let i = 0; i < n; i++) { ton(t + i * 520, "sine", 784, 760, 170, v, 0.02); ton(t + i * 520 + 210, "sine", 622, 600, 260, v, 0.02); } },
     /** Hârtie: o foaie care se mototolește, se rupe ori se desface. */
     hartie: (t, cat = 380, v = 0.18) => { for (let i = 0; i < cat / 18; i++) zgomot(t + i * 18 + zar() * 10, 12 + zar() * 22, v * (0.4 + zar() * 0.6), "bandpass", 1800 + zar() * 3500, 0, 1.1, 0.001); },
+    // spațiul (întâmplările din cer, VerbGame: joc-verb-cer-*.js)
+    /** Un acord lung, care vine încet și se stinge încet: cerul care se deschide. `note`: „C4+E4+G4”. */
+    pad: (t, note = "C4+G4", cat = 1400, v = 0.1) => (typeof note === "number" ? [note] : note.split("+")).forEach((n) => {
+      const f = hz(n), g = plic(c, la, T(t), cat / 1000, v, { atac: Math.min(0.5, cat / 2800), tinut: true }), lp = filtru(c, g, "lowpass", Math.min(6000, f * 4), 0.7);
+      for (const d of [-9, 0, 9]) unda(c, lp, "sawtooth", T(t), f, cat / 1000, { dezacord: d });
+    }),
+    /** Un sonar: un „ping” curat, cu ecourile lui, tot mai stinse. */
+    sonar: (t, f = 1320, v = 0.16, ecouri = 3, pas = 260) => { for (let i = 0; i <= ecouri; i++) ton(t + i * pas, "sine", f, f * 0.995, 520, v * 0.5 ** i, 0.003); },
+    /** Un theremin: un ton care alunecă, cu vibrato. */
+    theremin: (t, de = 500, spre = 900, cat = 900, v = 0.12) => { unda(c, plic(c, la, T(t), cat / 1000, v, { atac: 0.08, tinut: true }), "sine", T(t), de, cat / 1000, { spre, vibrato: 30 }); },
+    /** O stație de radio: pârâit, iar printre el, bipuri scurte. */
+    radio: (t, cat = 700, v = 0.12) => { zgomot(t, cat, v * 0.7, "bandpass", 2200, 0, 0.9, 0.01); for (let i = 0; i < cat / 70; i++) if (zar() < 0.5) zgomot(t + i * 70 + zar() * 30, 12 + zar() * 25, v * 1.3, "bandpass", 900 + zar() * 2400, 0, 2, 0.001); },
+    /** Saltul în hiperspațiu: un șuierat care urcă și, sub el, un ton care urcă și el. `jos`: invers, ca la o gaură neagră. */
+    warp: (t, cat = 900, v = 0.18, jos = false) => { zgomot(t, cat, v, "bandpass", jos ? 6000 : 200, jos ? 200 : 6000, 2.2, cat / 1400); ton(t, "sawtooth", jos ? 900 : 60, jos ? 60 : 900, cat, v * 0.28, cat / 1400); },
+    /** Pulsarul: tic-uri la pas egal, cu un ecou de metal. */
+    puls: (t, n = 6, pas = 140, v = 0.16) => { for (let i = 0; i < n; i++) { zgomot(t + i * pas, 14, v, "bandpass", 1800, 0, 6, 0.001); ton(t + i * pas, "sine", 2600, 2500, 60, v * 0.35, 0.001); } },
+    /** Morse, din bipuri: „.” scurt, „-” lung, „ ” pauză. */
+    morse: (t, cod = "... .--.", f = 760, v = 0.11, u = 65) => { let q = t; for (const ch of cod) { if (ch === " ") { q += u * 2; continue; } const d = ch === "-" ? u * 3 : u; ton(q, "sine", f, f, d, v, 0.004); q += d + u; } },
     /** Elicea unui avion mic. */
     elice: (t, cat = 1200, v = 0.18) => { const lp = filtru(c, plic(c, la, T(t), cat / 1000, v, { atac: 0.2, tinut: true }), "lowpass", 700, 1.2); const o = unda(c, lp, "sawtooth", T(t), 72, cat / 1000), l = c.createOscillator(), a = c.createGain(); l.frequency.value = 22; a.gain.value = 30; l.connect(a).connect(o.frequency); l.start(T(t)); l.stop(T(t + cat)); },
   };

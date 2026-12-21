@@ -48,11 +48,12 @@ import { countNoun } from "../../shared/scripts/format.js";
 import { esc, calm, inRunda, aduSus, scrieAltundeva, plusPuncte, confetti, urcaCifra, cereSemnalarea, arataAlbumul, ALBUM, RASPLATA } from "./joc-comun.js";
 import { lumeaTimpului, luminaLumii } from "./joc-orizont.js";
 import { faScena } from "./joc-scena.js";
-import { efect, muzica, intensitate, butoaneSunet, pregatesteSunetul, subApa } from "./joc-sunet.js";
+import { efect, fanfara, muzica, intensitate, butoaneSunet, pregatesteSunetul, subApa } from "./joc-sunet.js";
 import { tresare, impinge, incetinitor, scantei, sparge, poza, vibreaza } from "./joc-simt.js";
 import { rezervorHtml, arataRezervorul, umpleRezervorul, curge } from "./joc-rezervor.js";
 import { faMascota } from "./joc-mascota.js";
 import { spune as spuneBalon, taci as taciBalonul } from "./joc-verb-baloane.js";
+import { alegeCer, intampla, stingeCerul } from "./joc-verb-cer.js";
 import { puteriHtml, arataPuterile, vinePuterea, stinge, scutul, ingheata, dezgheata, NUME as NUME_PUTERI } from "./joc-puteri.js";
 
 const CHEIE_ALEGERI = "verb:alegeri"; // { tema, nivel (cel ales, 1–3), persoane, ceas }
@@ -125,6 +126,7 @@ export function plecDinVerb() {
   opresteGheata();
   clearTimeout(J.singur);
   taciBalonul(true);
+  stingeCerul(true);
   cer?.opreste(); cer = null;
   mascota?.opreste(); mascota = null;
   muzica(null);
@@ -264,6 +266,7 @@ function maiDeparte() {
   opresteGheata();
   if (J.ecran !== "joc" || !J.runda[J.loc]?.raspuns) return;
   taciBalonul();
+  stingeCerul();
   if (!eUltimul()) { J.loc += 1; return arataVerbul(); }
 
   // Sfârșitul: fiecare viață rămasă aduce puncte, dar numai dacă s-a ajuns până la capăt.
@@ -344,6 +347,20 @@ function vorbeste(dupa, text, o = {}) {
   const m = mascota, bilet = J.bilet, ecran = J.ecran, loc = J.loc;
   setTimeout(() => { if (m && mascota === m && J.bilet === bilet && J.ecran === ecran && J.loc === loc) vorbesteAcum(m, text, o); }, dupa);
 }
+/* Întâmplarea din cer care însoțește vorba (joc-verb-cer.js), cu sunetul ei; tot numai dacă nu s-a trecut mai departe.
+   Astronautul se uită la ea. */
+function cerul(c, dupa) {
+  const bilet = J.bilet, ecran = J.ecran, loc = J.loc;
+  setTimeout(() => {
+    if (J.bilet !== bilet || J.ecran !== ecran || J.loc !== loc) return;
+    const lume = root.querySelector(".vrb-lume"), m = mascota, uita = (e) => m?.priveste(e.detail);
+    lume?.addEventListener("vrc-priveste", uita);
+    intampla(c, lume);
+    lume?.removeEventListener("vrc-priveste", uita);
+    fanfara({ sunet: c.sunet, k: c.k, tarie: c.tarie }, false);
+  }, dupa);
+}
+
 function vorbesteAcum(m, text, o) {
   const joc = J.ecran === "joc", start = J.ecran === "start", loc = root.querySelector(joc ? ".vrb-scena" : start ? ".vrb-cap" : ".vrb-total");
   if (!loc) return null;
@@ -388,6 +405,7 @@ function puneMascota() {
 
 function deseneaza() {
   taciBalonul(true);
+  stingeCerul(true);
   cer?.opreste(); cer = null;
   root.className = "vrb-wrap";
   inRunda(J.ecran === "joc");
@@ -762,7 +780,10 @@ function arataVerdictul(q) {
       // Astronautul spune ceva din cer, pe trepte după șir (joc-verb-vorbe.js); la treaptă nouă, după ce a zburat dincolo.
       const bune = raspunse().filter((y) => y.raspuns.bun).length, n = J.sir, treapta = n >= 10 ? 4 : n >= 5 ? 3 : n >= 3 ? 2 : 1;
       const fel = r.viata ? "viata" : q.aur ? "aur" : r.urcat ? "treapta" : bune === 1 ? "primul" : `t${treapta}`;
-      vorbeste(r.urcat ? 800 : 140, null, { fel, sir: n, x, treapta: q.aur ? Math.max(treapta, 3) : treapta });
+      // de cele mai multe ori, o vorbă cu întâmplarea ei din cer, pe cele șapte trepte ale bucuriei (joc-verb-cer.js)
+      const c = fel === `t${treapta}` ? alegeCer("bun", treaptaBuna(n)) : null;
+      if (c) { vorbeste(140, c.text, { fel, sir: n, x, treapta: c.treapta, forma: c.forma, paleta: c.paleta }); cerul(c, 140); }
+      else vorbeste(r.urcat ? 800 : 140, null, { fel, sir: n, x, treapta: q.aur ? Math.max(treapta, 3) : treapta });
     }
   } else if (r.scut) {
     // greșeala rămâne greșeală, dar scutul ține viața și șirul
@@ -781,9 +802,13 @@ function arataVerdictul(q) {
     if (moarta) { mascota.stare("gata"); setTimeout(() => incetinitor(1100), 130); }
     else {
       // supărarea crește cu greșelile la rând: de la un „hopa!” la cizmele desprinse de podea; apoi te încurajează
-      mascota.trepte(0, treaptaRea());
+      const rau = treaptaRea();
+      mascota.trepte(0, rau);
       mascota.stare("frica", undefined, "trist");
-      vorbeste(420, null, { fel: "gresit", cat: 2900 });
+      // supărarea din cer crește și ea; din când în când, ironică (mai des cu cât sunt mai multe la rând)
+      const c = alegeCer(r.ales ? "gresit" : "expirat", rau, releLaRand());
+      if (c) { vorbeste(420, c.text, { fel: "gresit", cat: 2900, forma: c.forma, paleta: c.paleta }); cerul(c, 420); }
+      else vorbeste(420, null, { fel: "gresit", cat: 2900 });
     }
   }
 
@@ -952,6 +977,7 @@ const raspunse = () => J.runda.filter((q) => q.raspuns);
    cu trei vieți, a treia la rând încheie de obicei runda, așa că la prima contează și cât de lung era șirul pierdut. */
 const PRAG_BUN = [1, 2, 3, 5, 7, 10, 15];
 const treaptaBuna = (n) => Math.max(1, PRAG_BUN.filter((p) => n >= p).length);
+const releLaRand = () => { const l = raspunse(); let n = 0; for (let i = l.length - 1; i >= 0 && !l[i].raspuns.bun; i--) n++; return n; };
 function treaptaRea() {
   const l = raspunse();
   let i = l.length - 1, rele = 0, pierdut = 0;

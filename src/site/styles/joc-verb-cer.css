@@ -1,0 +1,30 @@
+/* =========================================================
+   ÎNTÂMPLĂRILE DIN CER (VerbGame, joc-verb-cer.js): două straturi pe cerul lumii. Primul stă chiar peste
+   cer, în spatele bordului, al verbului și al variantelor, ca nimic de citit să nu fie acoperit; al doilea,
+   deasupra, numai pentru lucruri mici care trec (scântei, stele).
+   ========================================================= */
+.vrc { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.vrc--fata { z-index: 4; }
+.vrc > *, .vrc-pecer > * { position: absolute; will-change: transform, opacity; }
+.vrc-desen svg { display: block; width: 100%; height: auto; overflow: visible; }
+.vrc-urma { overflow: visible; }
+/* o stea cu patru raze: miezul alb, culoarea în jur */
+.vrc-stea { background: radial-gradient(closest-side, #fff 0 22%, currentColor 42%, transparent 100%); clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); }
+.vrc-scanteie { border-radius: 50%; background: #fff; box-shadow: 0 0 3px 1px currentColor, 0 0 9px 3px currentColor; }
+.vrc-lumina { border-radius: 50%; }
+.vrc-unda { border-radius: 50%; border-style: solid; box-shadow: 0 0 8px currentColor, inset 0 0 8px currentColor; }
+.vrc-noapte { background: radial-gradient(ellipse 70% 90% at 60% 55%, rgba(10, 5, 36, 0.7), rgba(6, 3, 24, 0.96)); -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+/* un text mic al întâmplării, ca pe un ecran de bord (nu vorba astronautului, care stă în balonul lui) */
+.vrc-scris { font: 700 0.9rem/1 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 0.08em; color: var(--c, #9ff3ff); text-shadow: 0 0 6px currentColor; white-space: nowrap; translate: -50% -50%; }
+.vrc-fum { border-radius: 50%; filter: blur(0.5px); }
+.vrc-raza { mix-blend-mode: screen; }
+/* părțile din desene care se mișcă singure (o elice, un panou, o lumină) se rotesc în jurul lor */
+.vrc-desen svg .p { transform-box: fill-box; transform-origin: center; }
+/* aurora: o perdea de lumină, care se unduiește; banda Căii Lactee: o dungă de lumină moale, cu praf de stele */
+.vrc-aurora { position: absolute; mix-blend-mode: screen; filter: blur(6px); border-radius: 50% 50% 0 0 / 30% 30% 0 0; mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); }
+.vrc-banda { position: absolute; mix-blend-mode: screen; filter: blur(10px); border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%, rgba(255,246,230,.75), rgba(200,170,255,.4) 40%, rgba(120,190,255,.18) 65%, transparent 72%); }
+/* flacăra crește din duză, în jos */
+.vrc-desen svg .foc { transform-origin: 50% 0; }
+/* ce stă pe pământ ori răsare: tăiat la orizont, ca să pară în spatele lui */
+.vrc-pecer { position: absolute; inset: 0; clip-path: inset(0 0 var(--orizont, 0) 0); }

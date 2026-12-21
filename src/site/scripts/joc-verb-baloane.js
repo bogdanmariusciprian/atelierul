@@ -546,7 +546,7 @@ export function spune(cine, unde, ce = {}) {
   const linistit = calm(), fel = ce.fel || null;
   // Vorba: cea dată ori una din listă; pentru cazul în care nu încape, încă trei, mai scurte, din aceeași listă.
   const vorbe = [];
-  if (ce.text) vorbe.push([ce.text, null]);
+  if (ce.text) vorbe.push([ce.text, null], ...(ce.rezerve || []).map((x) => [x, null])); // `rezerve`: mai scurte, dacă nu încape
   else if (fel && VORBE[fel]) {
     const v = dinPunga(fel, VORBE[fel]), cu = (x) => (Array.isArray(x) ? x : [x, null]);
     vorbe.push(cu(v), ...amesteca(VORBE[fel].map(cu).filter((x) => x[0] !== cu(v)[0])).slice(0, 8).sort((a, b) => a[0].length - b[0].length).slice(0, 3));
