@@ -16,7 +16,8 @@
 const TREPTE = [{ fin: 1, cer: 0.6 }, { fin: 1, cer: 0.8 }, { fin: 1.5, cer: 1 }, { fin: 2, cer: 1 }];
 const SUS = TREPTE.length - 1, CHEIE = "joc:treapta";
 
-const citeste = () => { try { const x = Number(localStorage.getItem(CHEIE)); return Number.isInteger(x) && x >= 0 && x <= SUS ? x : null; } catch { return null; } };
+/* Treapta ținută minte; nimic ținut minte: null (nu 0, cum ar ieși din Number(null)). */
+const citeste = () => { try { const v = localStorage.getItem(CHEIE); if (v === null || v === "") return null; const x = Number(v); return Number.isInteger(x) && x >= 0 && x <= SUS ? x : null; } catch { return null; } };
 const scrie = () => { try { localStorage.setItem(CHEIE, String(treapta)); } catch { /* fără loc */ } };
 /* Pentru probe: o treaptă bătută în cuie (joc:treapta! = 0…3). */
 const fixa = (() => { try { const x = localStorage.getItem(`${CHEIE}!`); return x === null ? null : Math.max(0, Math.min(SUS, Number(x) | 0)); } catch { return null; } })();
