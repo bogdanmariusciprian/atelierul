@@ -761,7 +761,7 @@ function arataVerdictul(q) {
       // Astronautul spune ceva din cer, pe trepte după șir (joc-verb-vorbe.js); la treaptă nouă, după ce a zburat dincolo.
       const bune = raspunse().filter((y) => y.raspuns.bun).length, n = J.sir, treapta = n >= 10 ? 4 : n >= 5 ? 3 : n >= 3 ? 2 : 1;
       const fel = r.viata ? "viata" : q.aur ? "aur" : r.urcat ? "treapta" : bune === 1 ? "primul" : `t${treapta}`;
-      vorbeste(r.urcat ? 560 : 140, null, { fel, sir: n, x, treapta: q.aur ? Math.max(treapta, 3) : treapta });
+      vorbeste(r.urcat ? 800 : 140, null, { fel, sir: n, x, treapta: q.aur ? Math.max(treapta, 3) : treapta });
     }
   } else if (r.scut) {
     // greșeala rămâne greșeală, dar scutul ține viața și șirul

@@ -294,7 +294,7 @@
 .vrb-mascota { position: absolute; z-index: 1; }
 .vrb-scena { --msc: 13rem; --loc: calc(var(--msc) * 0.8); }
 .vrb-scena .vrb-mascota { left: 0; bottom: 0.3rem; width: var(--msc); aspect-ratio: 240 / 262; }
-.vrb-scena .msc { left: 0; transition: translate 0.95s cubic-bezier(0.5, 0, 0.3, 1); }
+.vrb-scena .msc { left: 0; transition: translate 1.25s cubic-bezier(0.5, 0, 0.3, 1); } /* cât zborul lui, fără grabă (joc-mascota.js) */
 .vrb-scena .msc[data-parte="dr"] { translate: calc(100cqi - 100%) 0; }
 .vrb-joc .vrb-scena__in { position: relative; z-index: 2; pointer-events: none; }
 /* La final, privirea de sus: rămân cerul, drumul de verbe și astronautul; restul se stinge. */
