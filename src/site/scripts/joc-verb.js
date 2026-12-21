@@ -46,7 +46,8 @@ import { showToast } from "../../shared/scripts/toast.js";
 import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { countNoun } from "../../shared/scripts/format.js";
 import { esc, calm, inRunda, aduSus, scrieAltundeva, plusPuncte, confetti, urcaCifra, cereSemnalarea, arataAlbumul, ALBUM, RASPLATA } from "./joc-comun.js";
-import { faOrizontul, lumeaTimpului, luminaLumii } from "./joc-orizont.js";
+import { lumeaTimpului, luminaLumii } from "./joc-orizont.js";
+import { faScena } from "./joc-scena.js";
 import { efect, muzica, intensitate, butoaneSunet, pregatesteSunetul, subApa } from "./joc-sunet.js";
 import { tresare, impinge, incetinitor, scantei, sparge, poza, vibreaza } from "./joc-simt.js";
 import { rezervorHtml, arataRezervorul, umpleRezervorul, curge } from "./joc-rezervor.js";
@@ -66,7 +67,7 @@ const AUR = ["#fbbf24", "#fde68a", "#ffffff", "#67e8f9"];
 
 let root = null;
 let legat = false;
-let cer = null; // orizontul de pe ecran, ca să se oprească la plecare
+let cer = null; // scena de pe ecran (cerul, munții, drumul), ca să se oprească la plecare
 let mascota = null; // astronautul de pe ecran
 const J = {
   ecran: "start",      // start | incarc | eroare | joc | gata
@@ -325,7 +326,7 @@ function deseneaza() {
   inRunda(J.ecran === "joc");
   if (J.ecran === "start") {
     root.innerHTML = startHtml();
-    cer = faOrizontul(root.querySelector(".vrb-cap .vrb-cer"), { liniste: calm(), orizont: (h) => h * 0.74, soare: 0.42 });
+    cer = faScena(root.querySelector(".vrb-cap .vrb-cer"), { liniste: calm(), orizont: (h) => h * 0.74, soare: 0.42, verb: ".vrb-titlu", ocoleste: ".msc, .vrb-titlu, .vrb-sub, .joc-album" });
     puneMascota();
     mascota.stare("salut"); mascota.spune(primaOara ? "Salut!" : "Gata de zbor?");
     primaOara = false;
@@ -344,7 +345,7 @@ function deseneaza() {
   } else if (J.ecran === "joc") {
     root.innerHTML = jocHtml();
     const scena = root.querySelector(".vrb-scena"); // orizontul se ține de ea, oricâte porți ar fi dedesubt
-    cer = faOrizontul(root.querySelector(".vrb-cer"), { liniste: calm(), orizont: () => scena.offsetHeight * 0.77, soare: 0.26 });
+    cer = faScena(root.querySelector(".vrb-cer"), { liniste: calm(), orizont: () => scena.offsetHeight * 0.77, soare: 0.26, sus: ".vrb-drum" });
     puneMascota();
     mascota.poateDormi(!J.ceas);
     arataVerbul();
@@ -584,9 +585,9 @@ function arataVerbul() {
   verdict.className = "vrb-verdict";
   verdict.innerHTML = `<p class="vrb-indemn">${q.aur ? "Apasă pe forma potrivită." : "Apasă pe numele potrivit."}
     <span class="vrb-taste">Ori tastele 1–${q.variante.length}.</span></p>`;
-  cer?.tema(q.aur ? "aur" : "apus");
-  cer?.ritm(1 + 0.7 * (inmultitor(J.sir) - 1));
-  cer?.mergi(3.6, 300);
+  // Verbul următor: saltul, cu o cotitură ori un deal, iar noaptea înaintează. Cât se răspunde, scena nu arată timpul verbului.
+  cer?.verb({ k: J.loc, n: J.runda.length, aur: q.aur, x: inmultitor(J.sir) });
+  if (cer) mascota?.lumina(cer.lumina()); // astronautul, în lumina nopții de acum
   mascota.priveste(scena.querySelector(".vrb-verb, .vrb-descriere"));
   mascota.stare(q.aur ? "uimit" : "atent", q.aur ? 1800 : 0, "atent");
   pornesteCeasul();
@@ -659,10 +660,9 @@ function arataVerdictul(q) {
   verdict.classList.toggle("is-lipit", r.bun);
   joc.querySelector(".vrb-ceas")?.classList.add("is-oprit");
 
-  // Înainte la viitor, înapoi la trecut.
-  cer?.tema(lumeaTimpului(g));
-  mascota?.lumina(luminaLumii(lumeaTimpului(g))); // astronautul prinde lumina lumii noi
-  cer?.mergi(g >= 2 && g <= 5 ? -2.2 : g === 6 || g === 7 ? 2.8 : 0.7, 1500);
+  // După răspuns, lumea timpului: înainte la viitor, înapoi la trecut.
+  cer?.raspuns({ g, x: inmultitor(J.sir), sir: J.sir });
+  mascota?.lumina(cer ? cer.lumina(lumeaTimpului(g)) : luminaLumii(lumeaTimpului(g))); // astronautul prinde lumina lumii noi
 
   const puncte = joc.querySelector(".vrb-puncte b");
   intensitate(x);

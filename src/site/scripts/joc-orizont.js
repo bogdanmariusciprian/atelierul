@@ -11,8 +11,8 @@
 
 import { timp as ceas } from "./joc-comun.js";
 
-/* Fiecare temă: cerul de sus până la orizont, soarele, munții, podeaua, liniile. */
-const TEME = {
+/* Fiecare temă: cerul de sus până la orizont, soarele, munții, podeaua, liniile. Le folosește și scena nouă (joc-scena.js). */
+export const TEME = {
   apus: { cer: ["#1c0a4f", "#4c1791", "#a1209a", "#f0508a", "#ffb062"], soare: ["#ffe98a", "#ff4d8d"], munti: ["#5a1a8c", "#33106b"], jos: ["#3a0f73", "#14042f"], linii: "92, 242, 255" },
   aur: { cer: ["#2b1206", "#6b2f08", "#b8620c", "#f0a52a", "#ffe08a"], soare: ["#fffbe0", "#ffc531"], munti: ["#8a4a0c", "#4f2606"], jos: ["#5c2f08", "#1f0e02"], linii: "255, 226, 122" },
   trecut: { cer: ["#2a1230", "#5c2440", "#9c4a3c", "#d9824a", "#f7c98a"], soare: ["#fff0c2", "#f09a4e"], munti: ["#6e3440", "#3d1b30"], jos: ["#472038", "#190a18"], linii: "255, 190, 130" },
