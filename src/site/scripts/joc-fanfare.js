@@ -248,6 +248,33 @@ function unelte(c, la, t0) {
     tic: (t, f = 1900, v = 0.2) => { ton(t, "triangle", f, 0, 36, v, 0.001); zgomot(t, 10, v * 0.6, "highpass", 5000, 0, 0.8, 0.001); },
     alarma: (t, cat = 700, v = 0.2) => { for (let i = 0; i < cat / 46; i++) for (const f of [2093, 2637]) ton(t + i * 46, "sine", f * (i % 2 ? 1.06 : 1), 0, 60, v * 0.5, 0.002); },
     arbitru: (t, cat = 500, v = 0.2) => { const s = cat / 1000, g = plic(c, la, T(t), s, v, { atac: 0.01, tinut: true }), l = c.createOscillator(), a = c.createGain(); l.frequency.value = 38; a.gain.value = 130; l.connect(a); for (const f of [2350, 2480]) { const o = unda(c, g, "sine", T(t), f, s); a.connect(o.frequency); } l.start(T(t)); l.stop(T(t) + s + 0.1); zgomot(t, cat, v * 0.2, "bandpass", 2400, 0, 2, 0.01); },
+    // pentru mesajele cu subiect (joc-mesaje-*.js)
+    /** Ceva greu care se rostogolește: o bilă de popice, o minge pe parchet. */
+    rostogol: (t, cat = 900, v = 0.3) => { const x = zgomot(t, cat, v, "lowpass", 260, 0, 1.2, cat / 3000), q = x.frequency; q.setValueAtTime(180, T(t)); q.linearRampToValueAtTime(420, T(t + cat)); ton(t, "sine", 52, 64, cat, v * 0.5, cat / 3000); },
+    /** O ușă ori un capac care scârțâie. */
+    scartait: (t, cat = 500, v = 0.14, f = 300) => { for (let i = 0; i < cat / 34; i++) ton(t + i * 34 + zar() * 8, "sawtooth", f * (1 + 0.25 * Math.sin(i * 0.7)), f * 0.92, 40, v * (0.5 + zar() * 0.5), 0.004); },
+    /** O plăcuță de tabelă care se întoarce. */
+    placuta: (t, v = 0.16) => { zgomot(t, 14, v, "bandpass", 2600 + zar() * 1400, 0, 1.6, 0.001); ton(t, "triangle", 900 + zar() * 300, 0, 22, v * 0.4, 0.001); },
+    /** Un bip de aparat; `f` în herți. */
+    bip: (t, f = 880, cat = 110, v = 0.12) => ton(t, "square", f, f, cat, v, 0.003),
+    /** Bule care urcă: într-o eprubetă, într-un acvariu. */
+    bule: (t, n = 10, cat = 700, v = 0.12) => { for (let i = 0; i < n; i++) { const f = 300 + zar() * 700; ton(t + (i / n) * cat + zar() * 50, "sine", f, f * 2.2, 50, v, 0.005); } },
+    /** Sticlă care se sparge. */
+    sticla: (t, v = 0.3) => { zgomot(t, 260, v, "highpass", 3200, 0, 0.7, 0.001); for (let i = 0; i < 14; i++) { const f = 2600 + zar() * 4200, q = t + 8 + zar() * 320; ton(q, "sine", f, f * 0.98, 70 + zar() * 160, v * 0.35, 0.001); } },
+    /** Un bâzâit de concurs: „greșit!”. */
+    bazait: (t, cat = 520, v = 0.2) => { const lp = filtru(c, plic(c, la, T(t), cat / 1000, v, { atac: 0.01, tinut: true }), "lowpass", 1800, 1); for (const f of [110, 116.5]) unda(c, lp, "sawtooth", T(t), f, cat / 1000); },
+    /** Un disc zgâriat. */
+    zgariat: (t, v = 0.25) => { zgomot(t, 240, v, "bandpass", 1400, 300, 1.4, 0.003); ton(t, "sawtooth", 260, 90, 220, v * 0.4, 0.003); zgomot(t + 230, 160, v * 0.8, "bandpass", 500, 2600, 1.4, 0.003); },
+    /** Un greiere, în liniște. */
+    greier: (t, n = 3, v = 0.07) => { for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) ton(t + i * 380 + j * 26, "sine", 4400, 4300, 16, v, 0.002); },
+    /** Inima: două bătăi. */
+    inima: (t, v = 0.5) => { ton(t, "sine", 70, 40, 140, v, 0.004); ton(t + 190, "sine", 62, 38, 180, v * 0.75, 0.004); },
+    /** Cucul din ceas. */
+    cuc: (t, v = 0.2, n = 2) => { for (let i = 0; i < n; i++) { ton(t + i * 520, "sine", 784, 760, 170, v, 0.02); ton(t + i * 520 + 210, "sine", 622, 600, 260, v, 0.02); } },
+    /** Hârtie: o foaie care se mototolește, se rupe ori se desface. */
+    hartie: (t, cat = 380, v = 0.18) => { for (let i = 0; i < cat / 18; i++) zgomot(t + i * 18 + zar() * 10, 12 + zar() * 22, v * (0.4 + zar() * 0.6), "bandpass", 1800 + zar() * 3500, 0, 1.1, 0.001); },
+    /** Elicea unui avion mic. */
+    elice: (t, cat = 1200, v = 0.18) => { const lp = filtru(c, plic(c, la, T(t), cat / 1000, v, { atac: 0.2, tinut: true }), "lowpass", 700, 1.2); const o = unda(c, lp, "sawtooth", T(t), 72, cat / 1000), l = c.createOscillator(), a = c.createGain(); l.frequency.value = 22; a.gain.value = 30; l.connect(a).connect(o.frequency); l.start(T(t)); l.stop(T(t + cat)); },
   };
   return F;
 }

@@ -244,6 +244,9 @@ const bonus = () => bune(J.runda.filter((q) => q.special)) * BONUS;
 /* Câte răspunsuri bune la rând, cu tot cu cel de acum. O greșeală o ia de la capăt, dar nu una la o
    întrebare specială. */
 const sirul = () => J.runda.slice(0, J.loc + 1).reduce((n, q) => (q.raspuns?.bun ? n + 1 : q.special ? n : 0), 0);
+/* Câte greșeli la rând, cu tot cu cea de acum (cele speciale nu se socotesc): după câteva, vine mai des
+   un mesaj ironic, ca să mai destindă. */
+const greselile = () => { let n = 0; for (let i = J.loc; i >= 0; i--) { const q = J.runda[i]; if (q.special) continue; if (!q.raspuns || q.raspuns.bun) break; n++; } return n; };
 /* Zece puncte de întrebare. Dacă din tema aleasă au rămas sub zece întrebări
    active, runda e mai scurtă, dar punctajul se dă tot din 100. */
 const punctaj = () => obisnuite().length === 10 ? bune() * PUNCTE : Math.round((bune() / obisnuite().length) * 100);
@@ -686,7 +689,7 @@ function arataVerdictul(q) {
   joc.querySelector(".fls-ceas")?.classList.add("is-oprit");
   const buton = joc.querySelector('[data-fls="urmatoarea"]');
   buton?.focus({ preventScroll: true });
-  const sir = sirul(), strigat = strigate?.alegeStrigatul(q.special ? (q.raspuns.bun ? "special" : "special-gresit") : q.raspuns.bun ? "bun" : q.raspuns.expirat ? "expirat" : "gresit", sir);
+  const sir = sirul(), strigat = strigate?.alegeStrigatul(q.special ? (q.raspuns.bun ? "special" : "special-gresit") : q.raspuns.bun ? "bun" : q.raspuns.expirat ? "expirat" : "gresit", sir, greselile());
   if (strigat) fanfara(strigat, q.raspuns.bun);
   const asteapta = Math.max(SINGUR, strigat ? strigate.catTine(strigat) + 450 : 0);
   if (q.raspuns.bun && !calm()) {

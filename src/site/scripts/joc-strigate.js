@@ -15,6 +15,7 @@
 // =========================================================
 import { calm, amesteca, drumDeFulger, puneStilul, timp } from "./joc-comun.js";
 import { BUNE, GRESITE, EXPIRATE, ANUNTURI, SPECIALE, SPECIALE_GRESITE, OBIECTE } from "./joc-strigate-lista.js";
+import { alege as alegeMesajul } from "./joc-mesaje.js";
 
 puneStilul("joc-strigate.css")?.catch(() => {});
 
@@ -124,6 +125,7 @@ const INTRA = {
   pagina: (r) => [[tr("perspective(700px) rotateY(-100deg)", 0, 0), tr("perspective(700px) rotateY(18deg)", 0.66, 1), tr(`perspective(700px) rotateY(0deg) rotate(${r}deg)`, 1)], 620],
   rostogol: (r, W) => [[tr(`translateX(${W * 0.6}px) rotate(540deg)`, 0, 1), tr("translateX(-20px) rotate(-12deg)", 0.76), tr(`rotate(${r}deg)`, 1)], 760],
   bland: (r) => [[tr(`translateY(16px) rotate(${r}deg) scale(.86)`, 0, 0), tr(`rotate(${r}deg)`, 1, 1)], 340],
+  brusc: (r) => [[tr(`scale(1.05) rotate(${r}deg)`, 0, 0), tr(`scale(1.05) rotate(${r}deg)`, 0.01, 1), tr(`rotate(${r}deg)`, 1, 1)], 160],
   poticneste: (r) => [[tr("translate(-90px,-30px) rotate(-8deg)", 0, 0), tr("translate(-16px,0) rotate(4deg)", 0.4, 1), tr("translate(10px,16px) rotate(24deg)", 0.64), tr(`translate(0,6px) rotate(${r + 8}deg)`, 1)], 640],
   clatina: (r) => [[tr("scale(.5)", 0, 0), tr("scale(1.04) rotate(-9deg)", 0.3, 1), tr("rotate(8deg)", 0.5), tr("rotate(-5deg)", 0.7), tr(`rotate(${r}deg)`, 1)], 620],
   palpaie: (r) => [[tr(`scale(.9) rotate(${r}deg)`, 0, 0), tr(`scale(1.1) rotate(${r + 3}deg)`, 0.12, 1), tr(`rotate(${r - 4}deg)`, 0.3, 0.45), tr(`scale(1.06) rotate(${r + 3}deg)`, 0.5, 1), tr(`rotate(${r}deg)`, 1, 1)], 460],
@@ -227,7 +229,7 @@ function deseneaza(g, p, k) {
    Numerele din unelte sunt pentru un ecran de calculator; pe telefon se micșorează singure. */
 function unelte(S) {
   const W = innerWidth, H = innerHeight, mic = la(Math.min(W, 1100) / 1100, 0.55, 1), rar = S.slab ? 0.5 : mic < 0.75 ? 0.7 : 1;
-  const cate = (n) => Math.max(1, Math.round(n * rar)), dupa = (t) => -t / 1000, clipiri = [];
+  const cate = (n) => Math.max(1, Math.round(n * rar)), dupa = (t) => -t / 1000, clipiri = (S.clipiri ||= []);
   const arunca = (f, n, o = {}) => {
     const { c = VESELE, v = [260, 620], m = [5, 9], u = [0, TAU], gr = 620, fr = 1.1, viata = [0.7, 1.3], t = 0, x = S.x, y = S.y, imp = 0.5, vr = 8, peste = true } = o;
     (peste ? fata : spate).pune(...Array.from({ length: cate(n) }, () => {
@@ -327,6 +329,51 @@ function unelte(S) {
       d.animate(cadre, { duration: cat, delay: t, fill: "both", easing: "ease-out" });
       d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: pana ? 1 : 240, delay: pana || S.cat - 240, fill: "forwards" });
     },
+    /* Un desen al unui subiect (joc-mesaje-*.js): ca un obiect, dar desenul vine de-a gata și elementul se
+       întoarce, ca să fie mișcat mai departe. `x`, `y`: centrul, în px (altfel `la`, în jumătăți de cuvânt);
+       `w`: lățimea, pentru un ecran de calculator; `spate`: în spatele cuvântului; `pana`: când piere. */
+    desen: (svg, { x, y, la: [dx, dy] = [0, 0], w = 100, px, cadre, cat = 420, t = 0, pana = 0, spate: inapoi = false, usor = "ease-out", cls = "" } = {}) => {
+      const d = document.createElement("div"), q = px ?? U.m(w);
+      d.className = `stg-obiect stg-desen${inapoi ? " stg-obiect--spate" : ""} ${cls}`; d.innerHTML = svg;
+      Object.assign(d.style, { width: `${q}px`, left: `${(x ?? S.x + dx * S.a) - q / 2}px`, top: `${y ?? S.y + dy * S.b}px` });
+      S.loc.append(d);
+      if (cadre) d.animate(cadre, { duration: cat, delay: t, fill: "both", easing: usor });
+      d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: Math.max(0, (pana || S.cat) - 200), fill: "forwards" });
+      return d;
+    },
+    /* Un text al scenei, altul decât cuvântul: cifre, etichete, un titlu de ziar. `m`: mărimea literelor;
+       `cls`: înfățișarea (vezi joc-strigate.css). Se poate mișca mai departe, ca un desen. */
+    scris: (txt, { x, y, la: [dx, dy] = [0, 0], m = 26, cls = "", cadre, cat = 300, t = 0, pana = 0, spate: inapoi = false, usor = "ease-out" } = {}) => {
+      const d = document.createElement("div");
+      d.className = `stg-scris ${cls}${inapoi ? " stg-obiect--spate" : ""}`; d.textContent = txt;
+      Object.assign(d.style, { fontSize: `${m * (0.55 + 0.45 * mic) * S.scara}px`, left: `${x ?? S.x + dx * S.a}px`, top: `${y ?? S.y + dy * S.b}px` });
+      S.loc.append(d);
+      if (cadre) d.animate(cadre, { duration: cat, delay: t, fill: "both", easing: usor });
+      d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: Math.max(0, (pana || S.cat) - 200), fill: "forwards" });
+      return d;
+    },
+    /* Mută ceva (un desen, un text, ori cuvântul însuși: S.misca) prin puncte [x, y, rotire°, scară], în px
+       față de locul lui (al cincilea, dacă e: când, de la 0 la 1; al șaselea: cum). `add`: se adaugă peste ce
+       face deja, în loc să-l înlocuiască. */
+    drum: (el, puncte, { cat = 600, t = 0, usor = "linear", add = false, fill = add ? "none" : "both" } = {}) => {
+      if (!el) return;
+      const a = el.animate(puncte.map(([x = 0, y = 0, r = 0, s = 1, o, e]) => ({ transform: `translate(${x}px,${y}px) rotate(${r}deg) scale(${s})`, ...(o == null ? {} : { offset: o }), ...(e ? { easing: e } : {}) })), { duration: cat, delay: t, fill, easing: usor, composite: add ? "add" : "replace" });
+      // Una adăugată care rămâne (fill): altfel, când se termină, browserul o șterge pe cea de dedesubt.
+      if (add && fill !== "none") a.persist();
+      return a;
+    },
+    /* O aruncare: punctele unei parabole de la (x0, y0) la (x1, y1), cu vârful cu `h` px deasupra dreptei lor.
+       Pe orizontală merge la fel de repede, pe verticală ca sub greutate. */
+    aruncare: (x0, y0, x1, y1, h, { n = 18, rot = 0, s0 = 1, s1 = 1 } = {}) => Array.from({ length: n + 1 }, (_, i) => { const k = i / n; return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k - 4 * h * k * (1 - k), rot * k, s0 + (s1 - s0) * k]; }),
+    /* Ceva care se întâmplă mai târziu, pe ceasul scenei; nu mai vine dacă scena s-a stins între timp. */
+    cand: (t, f) => { S.ceasuri.push(setTimeout(f, t)); },
+    /* Aceleași unelte, dar cu mijlocul în altă parte (x, y), cu o „țintă” de a × b: scântei din gura unui
+       tun, raze dintr-un bec. Clipirile rămân socotite împreună. */
+    aici: (x, y, a = S.a * 0.5, b = S.b * 0.5) => unelte({ ...S, x, y, a, b }),
+    /* Câți px are, pe ecranul acesta și lângă cuvântul acesta, ceva desenat cu `w` px pe un calculator. */
+    m: (w = 1) => w * (0.55 + 0.45 * mic) * S.scara,
+    /* Un număr la întâmplare, dar mereu același pentru același mesaj: varianta lui. */
+    zar: S.zar || Math.random,
   };
   return U;
 }
@@ -340,9 +387,13 @@ function dinPunga(cheie, lista) {
 }
 
 /** Strigătul următor. `sir`: a câta întrebare bună la rând ar fi (1, 2, 3…); `fel`: „bun”, „gresit”,
- *  „expirat”, „anunt” (vine una specială), „special”, „special-gresit”. Întoarce rețeta: { cuvant, k,
- *  scena, sunet, tarie, rau, cat }. */
-export function alegeStrigatul(fel, sir = 1) {
+ *  „expirat”, „anunt” (vine una specială), „special”, „special-gresit”; `greseli`: câte greșeli sunt la
+ *  rând, cu tot cu aceasta. Întoarce rețeta: { cuvant, k, scena, sunet, tarie, rau, cat }. La bune, greșite
+ *  și expirate vin mai ales mesajele cu întâmplări (joc-mesaje.js); printre ele, și strigătele de aici. */
+export function alegeStrigatul(fel, sir = 1, greseli = 1) {
+  if (/^(bun|gresit|expirat)$/.test(fel)) {
+    try { const m = alegeMesajul(fel, sir, greseli); if (m) return m; } catch (e) { console.warn("mesajul:", e.message); }
+  }
   const k = la(sir, 1, BUNE.length), [cheie, lista, treapta] = { bun: [k, BUNE[k - 1], k], gresit: ["g", GRESITE, 2], expirat: ["e", EXPIRATE, 2], anunt: ["a", ANUNTURI, 5], special: ["s", SPECIALE, Math.max(7, k)], "special-gresit": ["sg", SPECIALE_GRESITE, 3] }[fel];
   const [cuvant, scena, sunet, tarie] = dinPunga(cheie, lista);
   return { cuvant, k: treapta, scena, sunet, tarie, rau: /gresit|expirat/.test(fel), cat: fel === "anunt" ? 1450 : 0 };
@@ -361,7 +412,8 @@ export function striga(strigat, { langa, masa, sir = 0 }) {
   const { cuvant, k, scena, rau } = strigat, cat = catTine(strigat), W = innerWidth, H = innerHeight, r = langa.getBoundingClientRect();
   const loc = Object.assign(document.createElement("div"), { className: "stg" });
   loc.setAttribute("aria-hidden", "true");
-  loc.innerHTML = `<div class="stg-misca"><svg class="stg-forma"></svg>${["stg-text stg-contur", "stg-text"].map((c) => `<b class="${c}">${[...cuvant].map((l) => `<span data-l="${l}">${l}</span>`).join("")}</b>`).join("")}${sir > 1 ? `<small class="stg-sir">${sir} la rând</small>` : ""}</div>`;
+  const { replica } = strigat;
+  loc.innerHTML = `<div class="stg-misca"><svg class="stg-forma"></svg>${["stg-text stg-contur", "stg-text"].map((c) => `<b class="${c}">${[...cuvant].map((l) => `<span data-l="${l}">${l}</span>`).join("")}</b>`).join("")}${replica ? `<i class="stg-replica">${replica}</i>` : ""}${sir > 1 ? `<small class="stg-sir">${sir} la rând</small>` : ""}</div>`;
   document.body.append(loc);
   const misca = loc.firstChild, [contur, text] = loc.querySelectorAll(".stg-text");
   // Mărimea: crește cu treapta, dar cuvântul încape mereu pe ecran.
@@ -374,7 +426,7 @@ export function striga(strigat, { langa, masa, sir = 0 }) {
   const mijloc = k >= 4 && !rau, marg = Math.min(W / 2, a + 46);
   const x = mijloc || W < 600 ? W / 2 + (mijloc ? 0 : intre(-0.06, 0.06) * W) : la(r.right - 40, marg, W - marg), y = mijloc ? H * 0.4 : la(r.top - 6, b + 46, H - b - 40);
   misca.style.cssText = `left:${x}px;top:${y}px;--h:${h}px`;
-  const S = { x, y, a, b, k, cat, loc, masa, scara: la(m / 60, 0.7, 1.6), slab: SLAB }, U = unelte(S);
+  const S = { x, y, a, b, k, cat, loc, masa, scara: la(m / 60, 0.7, 1.6), slab: SLAB, misca, text, contur, ceasuri: [], zar: strigat.zar }, U = unelte(S);
 
   /* Balonul: ce formă, ce culori, cum intră, cum joacă literele, cum pleacă. */
   U.balon = (forma, culori, intra = "pocneste", litere = "", pleaca = "topeste", o = {}) => {
@@ -391,6 +443,8 @@ export function striga(strigat, { langa, masa, sir = 0 }) {
     if (o.aur) text.classList.add("stg-text--aur");
     const [ci, di] = INTRA[intra](rr, W, H), [cp, dp] = PLEACA[pleaca](rr, W, H);
     misca.animate(ci, { duration: di, delay: o.d || 0, fill: "both", easing: "ease-out" });
+    // Cu întârziere (vine după întâmplare): până atunci nu se vede deloc, nici unde începe intrarea.
+    if (o.d) misca.animate([{ opacity: 0 }, { opacity: 0 }], { duration: o.d });
     misca.animate(cp, { duration: dp, delay: cat - dp, fill: "forwards", easing: "ease-in" });
     if (litere) [...text.children].forEach((l, i, toate) => {
       const q = LITERE[litere](i, toate.length), opt = { easing: "ease-in-out", ...q.o, delay: (q.o.delay || 0) + (o.d || 0) };
@@ -400,7 +454,8 @@ export function striga(strigat, { langa, masa, sir = 0 }) {
   };
   scena(U);
   const gata = setTimeout(() => { loc.remove(); if (deAcum?.loc === loc) deAcum = null; }, cat + 60);
-  deAcum = { loc, stinge() { clearTimeout(gata); loc.remove(); } };
+  S.ceasuri.push(gata);
+  deAcum = { loc, stinge() { S.ceasuri.forEach(clearTimeout); loc.remove(); } };
 }
 
 /** Scena se oprește de tot: a venit întrebarea următoare ori s-a ieșit din joc. */

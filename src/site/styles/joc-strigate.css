@@ -25,3 +25,43 @@
 .stg-text--aur span::after { content: attr(data-l); position: absolute; inset: 0; color: transparent; background: linear-gradient(176deg, #fffbe0 12%, #ffe34d 42%, #f39c00 56%, #ffe98a 78%); background-clip: text; -webkit-background-clip: text; }
 .stg-sir { padding: 0 0.7em; white-space: nowrap; border: 3px solid #1a1033; border-radius: 99px; background: #fff; color: #1a1033; box-shadow: 3px 3px 0 #1a1033; font: 400 1.15rem/1.5 "Bangers", "Arial Black", sans-serif; letter-spacing: 0.04em; transform: translateY(calc(var(--h) * 0.86 + 0.4rem)) rotate(-2deg); }
 .stg-obiect svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+/* ---------- mesajele cu subiect (joc-mesaje-*.js) ---------- */
+/* Desenele subiectelor; unele stau în spatele cuvântului. Părțile care se rotesc o fac în jurul lor
+   însele: .tb în jurul mijlocului, .tb-jos în jurul tălpii, .tb-sus, .tb-st, .tb-dr la fel. */
+.stg-obiect--spate { z-index: 9991; }
+.stg-desen svg .tb { transform-box: fill-box; transform-origin: 50% 50%; }
+.stg-desen svg .tb-jos { transform-box: fill-box; transform-origin: 50% 100%; }
+.stg-desen svg .tb-sus { transform-box: fill-box; transform-origin: 50% 0; }
+.stg-desen svg .tb-st { transform-box: fill-box; transform-origin: 0 50%; }
+.stg-desen svg .tb-dr { transform-box: fill-box; transform-origin: 100% 50%; }
+
+/* Textele scenei: cifre, etichete, titluri. Conturul e o umbră în opt direcții. */
+.stg-scris {
+  position: fixed; z-index: 9993; translate: -50% -50%; white-space: nowrap; will-change: transform;
+  font: 400 1em/1 "Bangers", "Arial Black", sans-serif; letter-spacing: 0.04em; color: #fff;
+  text-shadow: 0.06em 0 0 #1a1033, -0.06em 0 0 #1a1033, 0 0.06em 0 #1a1033, 0 -0.06em 0 #1a1033, 0.042em 0.042em 0 #1a1033, -0.042em 0.042em 0 #1a1033, 0.042em -0.042em 0 #1a1033, -0.042em -0.042em 0 #1a1033, 0.07em 0.1em 0 #1a1033;
+}
+/* pe un ecran: litere de calculator, care luminează */
+.stg-scris--ecran { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-weight: 700; letter-spacing: 0.02em; color: var(--c, #b9f56b); text-shadow: 0 0 0.35em color-mix(in srgb, var(--c, #b9f56b) 70%, transparent); }
+/* tipărit cu cerneală: fără contur, cu urme de ștampilă (o mască de zgomot) */
+.stg { --urme: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='7'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 0 0 -1'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+.stg-scris--cerneala, .stg--cerneala .stg-text:not(.stg-contur), .stg-desen--cerneala svg { text-shadow: none; color: var(--cer, #e0303c); -webkit-mask: var(--urme) 0 0 / 140px; mask: var(--urme) 0 0 / 140px; }
+.stg-scris--cerc { padding: 0.16em 0.24em 0.1em; border: 0.09em solid currentColor; border-radius: 50%; }
+.stg--cerneala .stg-contur { visibility: hidden; }
+/* scris de mână, cu creta ori cu pixul */
+.stg-scris--mana { font-family: "Segoe Print", "Comic Sans MS", "Bradley Hand", cursive; font-weight: 700; letter-spacing: 0; text-shadow: none; color: var(--c, #fff); }
+/* pe o tabelă de aeroport: câte o literă pe fiecare plăcuță */
+.stg-scris--placuta { padding: 0.12em 0.1em; min-width: 0.9em; text-align: center; border-radius: 0.12em; background: linear-gradient(#2b2440 0 49%, #120d22 51% 100%); color: #fff6c2; text-shadow: none; font-family: ui-monospace, Consolas, monospace; font-weight: 700; box-shadow: 0 0.06em 0 #000, inset 0 0 0 0.04em #4a4066; }
+/* pixeli, ca la jocurile vechi */
+.stg-scris--pixel { font-family: ui-monospace, Consolas, monospace; font-weight: 900; letter-spacing: 0.08em; color: var(--c, #ffe34d); text-shadow: 0.08em 0.08em 0 #1a1033, -0.04em 0 0 #1a1033, 0 -0.04em 0 #1a1033, 0.04em 0 0 #1a1033; image-rendering: pixelated; }
+
+/* Replica: rândul mic de deasupra cuvântului, ca în benzile desenate. */
+.stg-replica {
+  width: max-content; max-width: min(84vw, 26em); padding: 0.18em 0.65em; text-align: center; font-style: normal;
+  border: 3px solid #1a1033; background: #ffe34d; color: #1a1033; box-shadow: 3px 3px 0 #1a1033;
+  font: 400 1.08rem/1.25 "Bangers", "Arial Black", sans-serif; letter-spacing: 0.04em;
+  transform: translateY(calc(var(--h) * -0.92 - 0.7rem)) rotate(-2deg);
+  animation: stg-replica 0.36s 0.3s both cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes stg-replica { from { scale: 0; opacity: 0; } to { scale: 1; opacity: 1; } }
