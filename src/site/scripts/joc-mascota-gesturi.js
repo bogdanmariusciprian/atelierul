@@ -106,14 +106,16 @@ export const GESTURI = {
     [850, { f: "bucuros", am: "ridic", b: { tx: 0.2, sq: -0.13, cp: -0.04 }, v: 1.9 }],
     [1050, { am: "pumnGata", b: { tx: -0.05, us: 0.6, cp: -0.1 }, o: { my0: [0.04, 5.5], my1: [0.04, 5.5] }, v: 1.6 }],
     [1500, { f: "zambet", am: "usor", o: {}, b: {} }]], salt: [[290, 0.42, 560]] },
-  tumba: { ms: 2000, numai: "verb", calm: 2, k: [ // salt pe spate, cum se poate numai în spațiu
+  tumba: { ms: 2000, numai: "verb", calm: 3, k: [ // salt pe spate, cum se poate numai în spațiu: brațele sus la desprindere, strânse în rotire (se rotește mai iute), deschise la aterizare
     [0, { f: "hotarat", am: "inapoi", b: { tx: 0.4, cp: 0.1, sq: -0.08 }, v: 1.5 }],
-    [200, { f: "rade", am: "subCot", b: { tx: 0.5, cp: 0.3, py: 0.24, pz: 0.12, flacara: 1 }, v: 1.9 }],
-    [860, { f: "bucuros", am: "palmeSus", b: { tx: -0.16, cp: -0.16, us: 1, pe: 0.5, flacara: 0.8 }, v: 2, em: ["scantei"] }], [1450, { f: "ranjet", dr: "degetMare", st: "sold", b: { cr: 0.14, uf1: 0.5 }, ochi: "tu" }], [1800, { f: "zambet", dr: "usor", b: {} }]], salt: [[160, 0.3, 760]], rot: [[200, "rx", -1, 680]] },
-  piruieta: { ms: 1900, calm: 2, k: [
-    [0, { f: "zambet", st: "incrucisate", dr: "ridic", b: { ty: 0.5, sq: -0.07, tx: 0.06 }, v: 1.6 }],
-    [170, { f: "bucuros", am: "incrucisate", b: { sq: 0.05, us: 0.4, vant: 1 }, v: 2 }],
-    [760, { f: "rade", am: "ridic", b: { tx: -0.1, cp: -0.12, sq: -0.06, us: 0.7, tz: 0.06, cr: 0.12 }, v: 2, em: ["scantei"], ochi: "tu" }], [1250, { f: "mandru", am: "soldPumn", b: { tx: -0.06, cp: -0.08 } }], [1700, { f: "zambet", b: {} }]], salt: [[170, 0.16, 560]], rot: [[160, "ry", 1, 600]] },
+    [160, { f: "rade", am: "palmeSus", b: { tx: 0.12, cp: 0.06, us: 0.8, flacara: 1 }, v: 2.2 }],
+    [290, { am: "subCot", b: { tx: 0.5, cp: 0.3, py: 0.24, pz: 0.12, flacara: 1 }, v: 2.4 }],
+    [740, { f: "bucuros", am: "palmeSus", b: { tx: -0.16, cp: -0.16, us: 1, pe: 0.5, flacara: 0.8 }, v: 2, em: ["scantei"] }], [1450, { f: "ranjet", dr: "degetMare", st: "sold", b: { cr: 0.14, uf1: 0.5 }, ochi: "tu" }], [1800, { f: "zambet", dr: "usor", b: {} }]], salt: [[160, 0.3, 760]], rot: [[200, "rx", -1, 680]] },
+  piruieta: { ms: 2000, calm: 3, k: [ // ca patinatorii: pornește cu brațele desfăcute, le strânge la piept și se rotește tot mai iute, apoi le deschide și se oprește moale
+    [0, { f: "zambet", st: "plutesc", dr: "ridic", b: { ty: 0.5, sq: -0.07, tx: 0.06 }, v: 1.6 }],
+    [170, { f: "bucuros", am: "plutesc", b: { sq: 0.05, us: 0.3, vant: 1 }, v: 2 }],
+    [290, { am: "incrucisate", b: { sq: 0.06, us: 0.45, tx: -0.03, vant: 1 }, v: 2.6 }],
+    [650, { f: "rade", am: "ridic", b: { tx: -0.1, cp: -0.12, sq: -0.06, us: 0.7, tz: 0.06, cr: 0.12 }, v: 2, em: ["scantei"], ochi: "tu" }], [1350, { f: "mandru", am: "soldPumn", b: { tx: -0.06, cp: -0.08 } }], [1800, { f: "zambet", b: {} }]], salt: [[170, 0.16, 620]], rot: [[160, "ry", 1, 680]] },
   biceps: { ms: 2000, calm: 2, k: [ // își arată mușchii: se adună, ridică brațele, se uită la unul, apoi la celălalt, îi strânge de două ori, face cu ochiul
     [0, { f: "hotarat", am: "pumnJos", b: { tx: 0.14, sq: -0.06, cp: 0.1, us: -0.1 }, v: 1.5 }],
     [120, { b: { tx: 0.18, sq: -0.08, cp: 0.14, us: -0.2 }, v: 1.6 }],

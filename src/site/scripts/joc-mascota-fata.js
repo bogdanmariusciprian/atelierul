@@ -29,6 +29,7 @@ export const REPAUS = {
   li: 0, lc: 0,                   // limba (1 = în gură, 2 = scoasă) și limba la colțul gurii
   bot: 0, asim: 0, mus: 0,        // buza de jos împinsă, gura trasă într-o parte, buza mușcată
   rosu: 0.2, pal: 0, lac: 0, nas: 0,
+  mari: 0, ini: 0,               // ochii mai mari (la mirare și la încântare, ca la cei mici), pupilele-inimioare
 };
 
 /** Cum arată fața fiecăruia: unde sunt ochii și gura, cât de mari, ce culori au. */
@@ -78,7 +79,8 @@ function pana(g, puncte, gros) {
   g.beginPath(); st.forEach((p, k) => g[k ? "lineTo" : "moveTo"](...p)); dr.reverse().forEach((p) => g.lineTo(...p)); g.closePath(); g.fill();
 }
 
-function ochi(g, s, f, i) {
+function ochi(g, s0, f, i) {
+  const s = f.mari > 0.01 ? { ...s0, ow: s0.ow * (1 + 0.07 * f.mari), oh: s0.oh * (1 + 0.08 * f.mari), ir: s0.ir * (1 + 0.12 * f.mari) } : s0;
   const sg = i ? 1 : -1, cx = (s.cx || 0) + sg * s.ox, cy = (s.cy || 0) + s.oy, w = s.ow, h = s.oh;
   const [sus, jos] = pleoape(s, f, i), la = ([u, y]) => [cx + sg * u * w, cy + y * h];
   const S = sus.map(la), J = jos.map(la), inchis = prins(1 - f[`ps${i}`]);
@@ -109,9 +111,11 @@ function ochi(g, s, f, i) {
     g.globalAlpha = 0.35; g.lineWidth = r * 0.05; g.strokeStyle = s.iris[0];
     for (let k = 0; k < 14; k++) { const u = k * 0.449 + 0.2; g.beginPath(); g.moveTo(ix + Math.cos(u) * r * 0.55, iy + Math.sin(u) * r * 0.55); g.lineTo(ix + Math.cos(u) * r * 0.86, iy + Math.sin(u) * r * 0.86); g.stroke(); }
     g.globalAlpha = 1;
-    g.fillStyle = s.pupila; g.beginPath(); g.arc(ix, iy, r * prins(0.52 * f.pup, 0.16, 0.86), 0, 7); g.fill();
-    // luminile din ochi
-    const st = f.stral, hx = ix - r * 0.32, hy = iy + r * 0.38;
+    const rp = r * prins(0.52 * f.pup, 0.16, 0.86), ini = prins(f.ini || 0);
+    g.fillStyle = s.pupila; g.globalAlpha = 1 - ini; g.beginPath(); g.arc(ix, iy, rp * (1 - 0.3 * ini), 0, 7); g.fill(); g.globalAlpha = 1;
+    if (ini > 0.02) inimioara(g, ix, iy, rp * (0.6 + 0.62 * ini), -1, ini);
+    // luminile din ochi: cea mare stă spre lampă, oriîncotro s-ar uita ochiul, ca pe o bilă de sticlă umedă; cea mică merge cu irisul
+    const st = f.stral * (1 - 0.55 * ini), lx = cx + (ix - cx) * 0.35, ly = cy + (iy - cy) * 0.35, hx = lx - r * 0.32, hy = ly + r * 0.38;
     g.fillStyle = "#fff"; g.beginPath(); g.ellipse(hx, hy, r * (0.28 + st * 0.08), r * (0.32 + st * 0.08), 0.5, 0, 7); g.fill();
     g.globalAlpha = 0.9; g.beginPath(); g.arc(ix + r * 0.36, iy - r * 0.42, r * (0.13 + st * 0.09), 0, 7); g.fill(); g.globalAlpha = 1;
     if (st > 0.05) { // mirare: steluțe în ochi
@@ -266,6 +270,22 @@ export function picteaza(g, F, s, f) {
   spranceana(g, s, f, 0); spranceana(g, s, f, 1);
 }
 
+/** O pupilă-inimioară, la încântarea mare: roșie, cu o lucire mică. `sus` = −1 când y crește în sus (fața), 1 când crește în jos (irisul). */
+function inimioara(g, x, y, q, sus, a) {
+  const Y = (v) => y + v * q * sus;
+  g.save(); g.globalAlpha = a;
+  g.beginPath(); g.moveTo(x, Y(-0.32));
+  g.bezierCurveTo(x + q * 0.14, Y(-0.86), x + q * 1.04, Y(-0.78), x + q * 0.96, Y(-0.12));
+  g.bezierCurveTo(x + q * 0.9, Y(0.32), x + q * 0.36, Y(0.6), x, Y(0.96));
+  g.bezierCurveTo(x - q * 0.36, Y(0.6), x - q * 0.9, Y(0.32), x - q * 0.96, Y(-0.12));
+  g.bezierCurveTo(x - q * 1.04, Y(-0.78), x - q * 0.14, Y(-0.86), x, Y(-0.32));
+  g.closePath();
+  const p = g.createLinearGradient(x, Y(-0.8), x, Y(0.96)); p.addColorStop(0, "#ff6a9e"); p.addColorStop(1, "#d3124f");
+  g.fillStyle = p; g.fill();
+  g.globalAlpha = a * 0.9; g.fillStyle = "#fff"; g.beginPath(); g.ellipse(x - q * 0.46, Y(-0.4), q * 0.18, q * 0.11, -0.6, 0, 7); g.fill();
+  g.restore();
+}
+
 /** Irisul ochilor adevărați: un disc cât pânza, cu pupila, inelul și razele lui; lumina de pe el o pune placa video. */
 export function picteazaIrisul(g, F, s, f) {
   const r = F / 2;
@@ -278,10 +298,13 @@ export function picteazaIrisul(g, F, s, f) {
   g.globalAlpha = 0.5; g.strokeStyle = s.iris[2]; g.lineWidth = r * 0.03; // un inel mai deschis, în jurul pupilei
   g.beginPath(); g.arc(0, 0, r * prins(0.5 * f.pup, 0.16, 0.86) * 1.22, 0, 7); g.stroke();
   g.globalAlpha = 1; g.strokeStyle = s.iris[0]; g.lineWidth = r * 0.13; g.beginPath(); g.arc(0, 0, r * 0.92, 0, 7); g.stroke();
-  g.fillStyle = s.pupila; g.beginPath(); g.arc(0, 0, r * prins(0.5 * f.pup, 0.16, 0.86), 0, 7); g.fill();
+  const rp = r * prins(0.5 * f.pup, 0.16, 0.86), ini = prins(f.ini || 0);
+  g.fillStyle = s.pupila; g.globalAlpha = 1 - ini; g.beginPath(); g.arc(0, 0, rp * (1 - 0.3 * ini), 0, 7); g.fill(); g.globalAlpha = 1;
+  if (ini > 0.02) inimioara(g, 0, 0, rp * (0.62 + 0.62 * ini), 1, ini);
   if (f.stral > 0.05) { // mirare: steluțe în ochi
     const stea = (x, y, q) => { g.beginPath(); for (let k = 0; k < 8; k++) { const u = (k * Math.PI) / 4, d = k % 2 ? q * 0.3 : q; g[k ? "lineTo" : "moveTo"](x + Math.cos(u) * d, y + Math.sin(u) * d); } g.closePath(); g.fill(); };
-    g.fillStyle = "#fff"; g.globalAlpha = Math.min(1, f.stral * 1.5); stea(r * 0.34, r * 0.3, r * 0.4 * f.stral); stea(-r * 0.3, -r * 0.36, r * 0.3 * f.stral); g.globalAlpha = 1;
+    const st = f.stral * (1 - 0.55 * ini);
+    g.fillStyle = "#fff"; g.globalAlpha = Math.min(1, st * 1.5); stea(r * 0.34, r * 0.3, r * 0.4 * st); stea(-r * 0.3, -r * 0.36, r * 0.3 * st); g.globalAlpha = 1;
   }
 }
 
@@ -290,19 +313,19 @@ export const EXPRESII = {
   bine: {},
   atent: { si: 0.22, se: 0.22, ps: 1.06, co: 0.22 },
   zambet: { si: 0.18, se: 0.22, ps: 0.96, pi: 0.36, co: 0.78, lat: 0.3, rosu: 0.4 },
-  bucuros: { si: 0.4, se: 0.42, ps: 0.94, pi: 0.5, co: 1, lat: 0.5, desc: 0.62, ds: 1, li: 1, rosu: 0.55, pup: 1.12 },
+  bucuros: { si: 0.4, se: 0.42, ps: 0.94, pi: 0.5, co: 1, lat: 0.5, desc: 0.62, ds: 1, li: 1, rosu: 0.55, pup: 1.12, mari: 0.25 },
   rade: { si: 0.55, se: 0.35, ps: 0, pi: 1, co: 1, lat: 0.55, desc: 0.95, ds: 1, li: 1, rosu: 0.8, nas: 0.35 },
   ranjet: { si: 0.1, se: 0.45, ps: 0.84, pi: 0.55, co: 1, lat: 0.7, desc: 0.34, ds: 1, dj: 1, cl: 1, rosu: 0.45 },
-  incantat: { si: 0.85, se: 0.8, ps: 1.2, pi: 0.18, pup: 1.36, stral: 1, co: 0.85, lat: 0.15, desc: 0.5, ds: 0.9, li: 1, rosu: 0.65 },
-  uimit: { si: 1, se: 1, ps: 1.3, pi: 0, pup: 0.92, co: 0, lat: -0.42, desc: 0.78, li: 0.5 },
-  tresarit: { si: 1, se: 1, ps: 1.42, pi: 0, pup: 0.5, co: -0.15, lat: -0.15, desc: 0.55, dj: 0.4, pal: 0.25 },
+  incantat: { si: 0.85, se: 0.8, ps: 1.2, pi: 0.18, pup: 1.36, stral: 1, co: 0.85, lat: 0.15, desc: 0.5, ds: 0.9, li: 1, rosu: 0.65, mari: 1 },
+  uimit: { si: 1, se: 1, ps: 1.3, pi: 0, pup: 0.92, co: 0, lat: -0.42, desc: 0.78, li: 0.5, mari: 0.75 },
+  tresarit: { si: 1, se: 1, ps: 1.42, pi: 0, pup: 0.5, co: -0.15, lat: -0.15, desc: 0.55, dj: 0.4, pal: 0.25, mari: 0.45 },
   frica: { si: 1, se: 0.25, sq: 0.75, ps: 1.32, pi: 0.22, pup: 0.5, co: -0.55, lat: 0.62, desc: 0.4, ds: 1, dj: 1, cl: 1, pal: 0.7, rosu: 0 },
   panica: { si: 1, se: 0.55, sq: 0.5, ps: 1.36, pi: 0.1, pup: 0.46, co: -0.35, lat: 0.35, desc: 0.95, ds: 0.6, dj: 0.7, li: 0.8, pal: 0.45, rosu: 0.1 },
   au: { si: -0.55, se: -0.1, sq: 1, a: { ps: [0, 0.3], pi: [0.95, 0.7] }, co: -0.15, lat: 0.6, desc: 0.36, ds: 1, dj: 1, cl: 1, nas: 1 },
   trist: { si: 0.95, se: -0.45, sq: 0.45, ps: 0.82, pu: -0.5, pi: 0.16, gy: -0.45, pup: 1.2, co: -0.85, lat: -0.1, bot: 0.75, lac: 0.55, rosu: 0.2 },
   necaz: { si: 0.6, se: -0.25, sq: 0.5, ps: 0.66, pu: -0.3, pi: 0.2, gy: -0.3, co: -0.6, lat: 0.15, bot: 0.3 },
   ofteaza: { si: 0.7, se: -0.2, sq: 0.2, ps: 0.12, pi: 0.12, co: -0.25, lat: -0.6, desc: 0.2 },
-  cald: { si: 0.5, se: 0.15, ps: 0.92, pi: 0.42, co: 0.82, lat: 0.22, rosu: 0.5, pup: 1.15 },
+  cald: { si: 0.5, se: 0.15, ps: 0.92, pi: 0.42, co: 0.82, lat: 0.22, rosu: 0.5, pup: 1.15, mari: 0.3 },
   incurajare: { si: 0.55, se: 0.3, ps: 0.96, pi: 0.4, co: 0.95, lat: 0.35, desc: 0.34, ds: 1, li: 0.8, rosu: 0.5, pup: 1.12 },
   gandeste: { a: { si: [0.75, -0.35], se: [0.85, -0.1], ps: [1.02, 0.78], pi: [0.12, 0.38], co: [0.05, -0.25] }, sq: 0.25, gx: 0.75, gy: 0.75, lat: -0.35, asim: 0.55, bot: 0.25 },
   incordat: { si: -0.55, se: 0.05, sq: 0.6, ps: 0.76, pu: 0.35, pi: 0.4, co: 0.1, lat: -0.15, lc: 1, asim: 0.12 },

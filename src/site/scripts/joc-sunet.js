@@ -197,6 +197,16 @@ export function intensitate(n) {
   canta?.intensitate(n);
 }
 
+/** Cât de tare se aude muzica acum (0–1), ca mascota să „cânte” cu ea când dansează. Fără muzică, null. */
+export function tarie() {
+  if (!canta?.apa || ctx?.state !== "running") return null;
+  if (!canta.analiza) { try { canta.analiza = ctx.createAnalyser(); canta.analiza.fftSize = 512; canta.apa.connect(canta.analiza); canta.esant = new Float32Array(512); } catch { return null; } }
+  canta.analiza.getFloatTimeDomainData(canta.esant);
+  let s = 0;
+  for (const x of canta.esant) s += x * x;
+  return Math.sqrt(s / canta.esant.length);
+}
+
 /** Bătaia muzicii de acum: { bpm, faza 0–1 }, ca mascota să danseze pe ea. Fără muzică, null. */
 export const ritm = () => (canta && ctx?.state === "running" ? canta.ritm() : null);
 

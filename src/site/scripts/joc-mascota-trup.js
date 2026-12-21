@@ -22,11 +22,14 @@ export const MASURI = {
 
 /** Articulația dinaintea capătului: de la A la B, cu două oase, îndoită spre `spre`. */
 function cot(A, B, [l1, l2], spre) {
-  const d = aduna(B, A, -1), lung = Math.hypot(...d) || 1e-4, u = [d[0] / lung, d[1] / lung, d[2] / lung], k = Math.max(1, lung / ((l1 + l2) * 0.995));
-  const a = (lung * lung + (l1 * l1 - l2 * l2) * k * k) / (2 * lung), h = Math.sqrt(Math.max(0, l1 * l1 * k * k - a * a));
+  const d = aduna(B, A, -1), lung = Math.hypot(...d) || 1e-4, u = [d[0] / lung, d[1] / lung, d[2] / lung];
+  // Aproape de capăt, brațul nu se îndreaptă dintr-odată, ca o pocnitură: în ultimele cinci sutimi ale lungimii, oasele se
+  // îndreaptă tot mai încet (ca în Spine), iar ce lipsește până la țintă se ia întinzându-le pe amândouă, la fel.
+  const L = l1 + l2, m = L * 0.05, moale = lung > L - m ? L - m + m * (1 - Math.exp(-(lung - (L - m)) / m)) : lung, k = lung / moale;
+  const a = (moale * moale + l1 * l1 - l2 * l2) / (2 * moale), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
   let p = aduna(spre, u, -ori(spre, u));
   p = Math.hypot(...p) < 1e-3 ? [0, 0, 1] : unu(p);
-  return { C: aduna(aduna(A, u, a), p, h), n: unu(cruce(u, p)) };
+  return { C: aduna(aduna(A, u, a * k), p, h * k), n: unu(cruce(u, p)) };
 }
 const tub = (A, C, B, n, raze, k = 1) => [A, intre(A, C, k), intre(B, C, k), B, n, raze];
 
@@ -389,7 +392,7 @@ export function astronaut(M, k, f, x) {
 function ochii(pune, H, f, x) {
   const [ax, ay, az] = OCHI.r, piele = { c: [C.piele, C.pieleU, C.piele], grad: [-9, -8, 1, 0], luciu: [26, 0.12, 0.3], det: [8, 0, 0, 0], contur: 0, arunca: true, primeste: 0.8 };
   const corneea = { x: unu(directie(H, [1, 0, 0])), y: unu(directie(H, [0, 1, 0])), des: [0, 0, 0, 0] }; // axele capului, ca să se bombeze corneea
-  const ox = prins(f.gx, -1, 1) * 0.4, oy = prins(f.gy, -1, 1) * 0.32, ri = 0.0447 / ax, rj = 0.0447 / ay;
+  const mari = 1 + 0.12 * prins(f.mari || 0), ox = prins(f.gx, -1, 1) * 0.4, oy = prins(f.gy, -1, 1) * 0.32, ri = (0.0447 * mari) / ax, rj = (0.0447 * mari) / ay; // la mirare și la încântare, irisul crește puțin
   for (let i = 0; i < 2; i++) {
     const sg = i ? 1 : -1, Mo = inmulteste(H, muta(sg * OCHI.x, OCHI.y, OCHI.z));
     if (x.iris) { // irisul se pictează pe glob acolo unde se uită; spre margini se strânge, ca pe o sferă
@@ -435,6 +438,10 @@ export function faMantia() {
   }
   for (let j = 0; j < NY; j++) B.push([la(0, j), la(1, j)]);
   for (let i = 1; i < NX; i++) B.push([la(i, NY - 1), la(i, NY - 2)]);
+  // Lesele: fiecare punct e legat și direct de locul lui de prindere, cu o lesă cât pânza de acolo până la el (și 4% în plus).
+  // La tumbe ori în zbor, pelerina nu se mai poate lungi ca un elastic.
+  const lesa = new Float32Array(N);
+  for (let j = 1; j < NY; j++) for (let i = 0; i < NX; i++) lesa[la(i, j)] = 1.04 * Math.hypot((i / (NX - 1) - 0.5) * (lat(j) - lat(0)), (j / (NY - 1)) * L, 0.02 * j);
   for (let j = NY - 2; j >= 0; j--) B.push([la(NX - 1, j), la(NX - 2, j)]);
   const panza = { P: p, N: new Float32Array(N * 3), I: new Uint16Array(I), viu: true }, tiv = { P: new Float32Array(B.length * 6), N: new Float32Array(B.length * 6).map((_, i) => (i % 3 === 2 ? 1 : 0)), I: new Uint16Array((B.length - 1) * 6), viu: true };
   for (let k = 0; k < B.length - 1; k++) tiv.I.set([k * 2, k * 2 + 1, k * 2 + 3, k * 2, k * 2 + 3, k * 2 + 2], k * 6);
@@ -468,6 +475,10 @@ export function faMantia() {
             const c = ((d - l) / d) * (fixA || fixB ? 0.9 : 0.46);
             if (!fixA) { p[i] += dx * c; p[i + 1] += dy * c; p[i + 2] += dz * c; }
             if (!fixB) { p[j] -= dx * c; p[j + 1] -= dy * c; p[j + 2] -= dz * c; }
+          }
+          for (let k = NX; k < N; k++) {
+            const o = k * 3, a = (k % NX) * 3, dx = p[o] - p[a], dy = p[o + 1] - p[a + 1], dz = p[o + 2] - p[a + 2], d = Math.hypot(dx, dy, dz);
+            if (d > lesa[k]) { const c = lesa[k] / d; p[o] = p[a] + dx * c; p[o + 1] = p[a + 1] + dy * c; p[o + 2] = p[a + 2] + dz * c; }
           }
           for (let k = NX; k < N; k++) { const o = k * 3, d = (p[o] - O[0]) * fata[0] + (p[o + 2] - O[2]) * fata[2] + 0.15; if (d > 0) { p[o] -= fata[0] * d; p[o + 2] -= fata[2] * d; } if (p[o + 1] < 0.02) p[o + 1] = 0.02; }
         }
