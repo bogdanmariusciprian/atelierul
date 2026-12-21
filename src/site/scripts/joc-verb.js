@@ -304,20 +304,27 @@ function pornesteCeasul(ms = J.ceas * 1000) {
   if (ms === J.ceas * 1000) J.anuntat = J.id && anuntaIntrebarea(J.id, J.loc + 1);
   if (!J.ceas) return;
   const capat = performance.now() + ms;
-  const bara = root.querySelector(".vrb-ceas");
+  const bara = root.querySelector(".vrb-ceas"), cifra = bara?.querySelector("b");
   let secunda = Math.ceil(ms / 1000);
   const pas = () => {
     J.ramas = Math.max(0, capat - performance.now());
     if (!bara?.isConnected) return opresteCeasul();
-    bara.firstElementChild.style.transform = `scaleX(${J.ramas / (J.ceas * 1000)})`;
+    const k = J.ramas / (J.ceas * 1000);
+    bara.firstElementChild.style.transform = `scaleX(${k})`;
+    bara.style.setProperty("--k", k.toFixed(4));
     bara.classList.toggle("is-putin", J.ramas < 5000);
     const s = Math.ceil(J.ramas / 1000);
+    // Secundele, pe pastila de la capătul barei; în ultimele cinci, fiecare tresare odată cu ticăitul.
+    if (cifra && cifra.firstChild.nodeValue !== String(s)) {
+      cifra.firstChild.nodeValue = String(s);
+      if (s <= 5 && s > 0 && !calm()) cifra.animate([{ scale: 1 }, { scale: 1.24 }, { scale: 1 }], { duration: 320, easing: "ease-out" });
+    }
     if (s < secunda && s <= 5 && s > 0) { efect("tic"); vibreaza("tic"); }
     if (J.ramas < 5000 && mascota.acum !== "panica") mascota.stare("panica");
     secunda = s;
     if (J.ramas <= 0) raspunde(null);
   };
-  bara.classList.remove("is-oprit");
+  bara.classList.remove("is-oprit", "e-golit"); // bara e aceeași de la o întrebare la alta: se umple iar
   pas();
   J.tic = setInterval(pas, 100);
 }
@@ -329,7 +336,7 @@ let primaOara = true;
 /* Astronautul vorbește, într-un balon cu forma lui (joc-verb-baloane.js), care își caută singur loc: în joc, lângă cască,
    fără să acopere verbul, variantele ori verdictul; la sfârșit, lângă scor. `text` ori, în `o`, felul vorbei din listă
    (fel, sir, x, treapta); `o.forma`, `o.paleta`: un balon anume. */
-const FERI_JOC = [".vrb-bord", ".vrb-drum", ".vrb-cerinta", ".vrb-verb", ".vrb-descriere", ".vrb-sens", ".vrb-axa", ".vrb-ceas", ".vrb-variante", ".vrb-verdict"];
+const FERI_JOC = [".vrb-bord", ".vrb-drum", ".vrb-cerinta", ".vrb-verb", ".vrb-descriere", ".vrb-sens", ".vrb-axa", ".vrb-ceas", ".vrb-ceas b", ".vrb-variante", ".vrb-verdict"];
 const FERI_GATA = [".vrb-inimi", ".vrb-total > b", ".vrb-total > span:not(.vrb-inimi)", ".vrb-final > :not(.vrb-total)"];
 const FERI_START = [".vrb-titlu", ".vrb-sub", ".vrb-cap .joc-album"];
 function vorbeste(dupa, text, o = {}) {
@@ -563,7 +570,7 @@ function jocHtml() {
           <span class="vrb-puncte">Puncte <b>${J.puncte}</b></span>
         </div>
         <div class="vrb-drum" role="img"></div>
-        ${J.ceas ? `<div class="vrb-ceas" aria-hidden="true"><i></i></div>` : ""}
+        ${J.ceas ? `<div class="vrb-ceas" aria-hidden="true"><i></i><b>${J.ceas}<small>s</small></b></div>` : ""}
         <div class="vrb-mascota"></div>
         <div class="vrb-scena__in" tabindex="-1"></div>
       </div>
@@ -882,7 +889,7 @@ function laser(x0, y0, x1, y1) {
 
 /* Ce a rămas din cronometru curge în puncte. Fără cronometru, curge din verdict. */
 function aduceTimpul(joc, cat) {
-  const puncte = joc.querySelector(".vrb-puncte"), ceas = joc.querySelector(".vrb-ceas"), pana = J.puncte;
+  const puncte = joc.querySelector(".vrb-puncte"), ceas = joc.querySelector(".vrb-ceas"), pana = J.puncte, loc = J.loc;
   setTimeout(() => {
     if (!puncte.isConnected) return;
     curge(ceas ? ceas.firstElementChild : joc.querySelector(".vrb-timp"), puncte, { lume: "verb", cate: 4 + Math.round(cat / 2), laSosire() {
@@ -890,7 +897,7 @@ function aduceTimpul(joc, cat) {
       urcaCifra(puncte.querySelector("b"), pana, { dela: pana - cat, cat: 320 });
       plusPuncte(puncte, `+${cat}`, "vrb-plus vrb-plus--timp");
     } });
-    ceas?.classList.add("e-golit");
+    if (J.loc === loc) ceas?.classList.add("e-golit"); // dacă a trecut deja la verbul următor, bara lui rămâne plină
   }, 520);
 }
 

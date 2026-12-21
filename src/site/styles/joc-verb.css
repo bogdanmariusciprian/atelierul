@@ -205,12 +205,26 @@
 .vrb-drum i.no { background: #ff6b81; }
 .vrb-drum i.acum:is(.ok, .no) { box-shadow: 0 0 0 2px #fff; }
 
-.vrb-ceas { height: 7px; margin-bottom: 0.5rem; border-radius: 99px; overflow: hidden; background: rgb(20 4 47 / 0.6); }
+.vrb-ceas { position: relative; height: 8px; margin-bottom: 0.5rem; border-radius: 99px; background: rgb(20 4 47 / 0.6); }
 .vrb-ceas i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ff6fae, #ffe27a, var(--vrb-c)); transform-origin: left; transition: transform 0.1s linear; }
 .vrb-ceas.is-putin i { background: #ff6b81; }
 .vrb-ceas.is-putin { animation: vrb-palpaie 0.5s ease-in-out infinite alternate; }
 @keyframes vrb-palpaie { to { box-shadow: 0 0 16px 2px #ff6b81; } }
 .vrb-ceas.is-oprit { opacity: 0.35; animation: none; }
+/* Secundele rămase, pe o pastilă care merge odată cu capătul barei, ca să se vadă de departe. */
+.vrb-ceas b {
+  position: absolute; top: 50%; left: clamp(1.6rem, calc(var(--k, 1) * 100%), calc(100% - 1.6rem)); z-index: 1; translate: -50% -50%;
+  min-width: 3.1rem; padding: 0.08rem 0.6rem 0.14rem; border-radius: 99px; background: #1c0a4f; color: #fff;
+  box-shadow: 0 0 0 2px var(--vrb-c), 0 0 14px -2px var(--vrb-c); font: italic 900 1.05rem/1.2 var(--litera); text-align: center; white-space: nowrap;
+  font-variant-numeric: tabular-nums; transition: left 0.1s linear, background-color 0.25s ease, box-shadow 0.25s ease, opacity 0.3s ease;
+}
+.vrb-ceas b small { margin-left: 0.14em; font-size: 0.72em; font-weight: 700; opacity: 0.85; }
+.vrb-ceas.is-putin b { background: #ff4f6d; box-shadow: 0 0 0 2px #fff, 0 0 18px #ff6b81; }
+.vrb-ceas.is-oprit { opacity: 1; }
+.vrb-ceas.is-oprit > i { opacity: 0.35; }
+.vrb-ceas.is-oprit b { background: #2a1466; box-shadow: 0 0 0 2px rgb(255 255 255 / 0.45); }
+.vrb-ceas.is-inghetat b { background: #dff6ff; color: #1c0a4f; box-shadow: 0 0 0 2px #fff, 0 0 16px #7fd6ff; }
+.vrb-ceas.e-golit b { opacity: 0; }
 
 /* Verbul, pe cer; ce înseamnă timpul, pe drum, sub linia orizontului. */
 .vrb-scena { --s: var(--vrb-c); container-type: inline-size; position: relative; display: flex; flex-direction: column; min-height: 23rem; }
@@ -590,6 +604,7 @@ body.is-admin .vrb-verdict.is-lipit { bottom: 4.8rem; }
   .vrb-bord { padding-block: 0.3rem; }
   .vrb-drum { height: 1.1rem; }
   .vrb-ceas { height: 5px; margin-bottom: 0.2rem; }
+  .vrb-ceas b { min-width: 2.5rem; font-size: 0.84rem; padding-block: 0; }
   .vrb-joc .vrb-scena { min-height: 11.4rem; }
   .vrb-joc .vrb-scena { --msc: 6.4rem; --loc: calc(var(--msc) * 0.8); }
   .vrb-scena .vrb-mascota { bottom: 0; }
