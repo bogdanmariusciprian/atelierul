@@ -431,6 +431,46 @@ export function faScena(canvas, opt = {}) {
     S.stele = S.stele.filter((s) => (s.t += dt * s.v) < 1).slice(-3);
   }
 
+  /* Locul stației pe cer în cadrul ăsta: [x, y, latura], ori null; se socotește înaintea lunii și a planetei, care o ocolesc. */
+  const aseazaStatia = (dt, skyH, panCer, luna, plan) => {
+    if (!S.statie) return null;
+    // stația: mare și departe, pe cer, luminată de soare și noaptea (e sus, unde soarele încă bate); se mută lin din calea
+    // mascotei și a scrisului; de partea în care e mascota nu stă: se stinge și se arată de partea cealaltă
+    const mx = zona.msc ? (zona.msc[0] + zona.msc[2]) / 2 : 0, st_ = S.statie;
+    if (mx && Math.sign(mx) === st_.parte) {
+      if (!dt || st_.v < 0.02) { st_.parte = -st_.parte; st_.vt = 1; S.statieP = S.statieC = null; if (!dt) st_.v = 1; } else st_.vt = 0;
+    } else st_.vt = 1;
+    // locul: cât de mare se poate; dacă nu încape între mascotă și scris, mai mică; dacă nu încape nicăieri, se stinge
+    const L0 = Math.min(0.62 * skyH, 0.42 * W), x0 = st_.parte * 0.3 * W + panCer * 0.5 + Math.sin(S.timp * 0.05) * 0.015 * W;
+    // (căutarea se reface când se schimbă așezarea paginii ori partea, și o dată pe secundă, pentru cerul care se rotește)
+    const C = S.statieC;
+    if (!C || C.m !== masurat || C.p !== st_.parte || Math.abs(S.timp - C.t) > 1) {
+      let t_ = null;
+      // (nici peste lună și planetă, acolo unde stau acum; ele o ocolesc apoi pe ea și rămân pe loc)
+      const astri = [];
+      for (const [a, d, kx, ky] of [[luna, S.dLuna, 1.2, 1.2], [plan, S.dPlan, 2.35, 1.1]]) {
+        const x = a[0] + panCer + d;
+        if (a[3] > 0.05) astri.push([x - kx * a[2] - 6 * px, a[1] - ky * a[2] - 6 * px, x + kx * a[2] + 6 * px, a[1] + ky * a[2] + 6 * px]);
+      }
+      // (întâi deasupra munților și a insulelor, apoi mai sus; jos, pe lângă orizont, numai dacă altundeva nu e loc)
+      const FY = [...Array(17).keys()].map((i) => 0.42 + i * 0.03).concat([...Array(8).keys()].map((i) => 0.39 - i * 0.03));
+      cauta: for (const m of [1, 0.8, 0.64, 0.52, 0.42]) for (const fy of FY) {
+        const L = L0 * m, y = fy * skyH;
+        if (y + L * 0.22 > zona.sus) continue;
+        const dx = loc(x0, y, L * 0.49, L * 0.15, astri);
+        if (dx != null) { t_ = [dx, y, L]; break cauta; }
+      }
+      S.statieC = { m: masurat, p: st_.parte, t: S.timp, tinta: t_ };
+    }
+    const tinta = S.statieC.tinta;
+    if (!tinta) st_.vt = 0;
+    const P = (S.statieP ||= tinta || [0, 0.3 * skyH, L0]);
+    if (tinta) { const r = !dt || st_.v < 0.02 ? 1 : Math.min(1, dt * 1.2); for (let i = 0; i < 3; i++) P[i] += (tinta[i] - P[i]) * r; }
+    const [dxS, y0, L] = P;
+    S.statieRect = [x0 + dxS - L * 0.49, y0 - L * 0.15, x0 + dxS + L * 0.49, y0 + L * 0.2];
+    return [x0 + dxS, y0, L];
+  };
+
   function deseneaza(dt) {
     if (!W || !H || pierdut) return;
     if (dt) avanseaza(dt);
@@ -455,7 +495,8 @@ export function faScena(canvas, opt = {}) {
     const plan = [0.29 * W - planU * 0.06 * W, -0.06 * skyH + Math.sin(Math.PI * Math.min(1, planU * 1.25)) * (susP + 0.06 * skyH), rP, neted(0.28, 0.36, T) * (1 - 0.7 * neted(0.88, 1, T))];
     // se mută lin în lături dacă ar sta în spatele mascotei ori al scrisului
     // (și din fața stației spațiale, când e pe cer)
-    const alte = S.statie && S.statieRect ? [S.statieRect] : [];
+    const statiaLa = aseazaStatia(dt, skyH, panCer, luna, plan);
+    const alte = statiaLa ? [S.statieRect] : [];
     const dl = ocoleste(luna[0] + panCer, luna[1], rL * 1.2, rL * 1.2, alte), dp = ocoleste(plan[0] + panCer, plan[1], rP * 2.35, rP * 1.1, alte);
     const lin = dt ? Math.min(1, dt * 1.4) : 1;
     S.dLuna += (dl - S.dLuna) * lin; S.dPlan += (dp - S.dPlan) * lin;
@@ -599,38 +640,9 @@ export function faScena(canvas, opt = {}) {
       const ambO = [0, 1, 2].map((i) => (pal.cer[4][i] * 0.62 + pal.cer[3][i] * 0.38) * 0.95 + pal.soare[1][i] * soare[3] * 0.3 + [0.94, 0.92, 1][i] * luna[3] * 0.2 + 0.06);
       S.ambO = ambO; S.orzO = orz;
       const tarie = 0.45 + 0.55 * noapte;
-      if (S.statie) {
-        // stația: mare și departe, joasă pe cer, în partea fără far, cu poalele după munți; luminată de soare și noaptea
-        // (e sus, unde soarele încă bate), prin aerul gros de lângă orizont; se mută lin din calea mascotei și a verbului
-        // de partea în care e mascota nu stă: se stinge și se arată de partea cealaltă
-        const mx = zona.msc ? (zona.msc[0] + zona.msc[2]) / 2 : 0, st_ = S.statie;
-        if (mx && Math.sign(mx) === st_.parte) {
-          if (!dt || st_.v < 0.02) { st_.parte = -st_.parte; st_.vt = 1; S.statieP = S.statieC = null; if (!dt) st_.v = 1; } else st_.vt = 0;
-        } else st_.vt = 1;
-        // locul: întâi jos, cât de mare se poate; dacă acolo nu încape între mascotă și scris, mai sus, apoi mai mică;
-        // dacă nu încape nicăieri (ecrane foarte înguste), se stinge până la verbul următor
-        const L0 = Math.min(0.62 * skyH, 0.42 * W), x0 = st_.parte * 0.3 * W + panCer * 0.5 + Math.sin(S.timp * 0.05) * 0.015 * W;
-        // (căutarea se reface când se schimbă așezarea paginii ori partea, și o dată pe secundă, pentru cerul care se rotește)
-        const C = S.statieC;
-        if (!C || C.m !== masurat || C.p !== st_.parte || Math.abs(S.timp - C.t) > 1) {
-          let t_ = null;
-          // (întâi deasupra munților și a insulelor, apoi mai sus; jos, pe lângă orizont, numai dacă altundeva nu e loc)
-          const FY = [...Array(17).keys()].map((i) => 0.42 + i * 0.03).concat([...Array(8).keys()].map((i) => 0.39 - i * 0.03));
-          cauta: for (const m of [1, 0.8, 0.64, 0.52, 0.42]) for (const fy of FY) {
-            const L = L0 * m, y = fy * skyH;
-            if (y + L * 0.22 > zona.sus) continue;
-            const dx = loc(x0, y, L * 0.49, L * 0.15);
-            if (dx != null) { t_ = [dx, y, L]; break cauta; }
-          }
-          S.statieC = { m: masurat, p: st_.parte, t: S.timp, tinta: t_ };
-        }
-        const tinta = S.statieC.tinta;
-        if (!tinta) st_.vt = 0;
-        const P = (S.statieP ||= tinta || [0, 0.3 * skyH, L0]);
-        if (tinta) { const r = !dt || st_.v < 0.02 ? 1 : Math.min(1, dt * 1.2); for (let i = 0; i < 3; i++) P[i] += (tinta[i] - P[i]) * r; }
-        const [dxS, y0, L] = P;
-        S.statieRect = [x0 + dxS - L * 0.49, y0 - L * 0.15, x0 + dxS + L * 0.49, y0 + L * 0.2];
-        obiect("statia", x0 + dxS, y0 - L / 2, L, L, false, Math.sin(S.timp * 0.07) * 0.04, 0.3, S.statie.v, 1.3, [1, 0.98, 0.95], 0.6 + 0.4 * noapte, 0);
+      if (statiaLa) {
+        const [xS, y0, L] = statiaLa;
+        obiect("statia", xS, y0 - L / 2, L, L, false, Math.sin(S.timp * 0.07) * 0.04, 0.3, S.statie.v, 1.3, [1, 0.98, 0.95], 0.6 + 0.4 * noapte, 0);
       }
       nStatie = nv;
       const lista = obiectele({ inFront, Df, Hc, noapte });
