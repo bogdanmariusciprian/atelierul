@@ -358,7 +358,7 @@ function vorbesteAcum(m, text, o) {
   if (!spus && (text || o.rezerva)) m.spune(text || o.rezerva, 3900); // fără loc: balonul simplu
   return spus;
 }
-if (window.PROBA) window.PROBA.vorbeste = (text, o = {}) => mascota && vorbesteAcum(mascota, text, o);
+if (window.PROBA) Object.assign(window.PROBA, { vorbeste: (text, o = {}) => mascota && vorbesteAcum(mascota, text, o), mascota: () => mascota });
 /* Casca astronautului, acolo unde ajunge: dacă tocmai zboară de partea cealaltă a scenei, unde va fi la capăt. */
 function capulLaCapat(m) {
   const c = m.capul?.(), sc = m.el.closest(".vrb-scena");
@@ -751,6 +751,7 @@ function arataVerdictul(q) {
     plusPuncte(joc.querySelector(".vrb-puncte"), `+${r.castigat}`, "vrb-plus");
     if (r.viteza) aduceTimpul(joc, r.viteza);
     if (q.aur) confetti(scena, { cate: 30, culori: AUR });
+    mascota.trepte(treaptaBuna(J.sir), 0); // gesturile cresc cu șirul
     if (r.urcat) { arataTreapta(scena); mascota.zboara("dans"); } else mascota.stare(q.aur || r.viata ? "dans" : "bucurie", q.aur ? 1800 : undefined);
     vibreaza(q.aur ? "aur" : r.urcat ? "treapta" : "bun");
     impinge(lume, r.urcat ? 1.022 : 1.01);
@@ -777,7 +778,13 @@ function arataVerdictul(q) {
     vibreaza(moarta ? "pierdut" : "rau");
     tresare(lume, moarta ? 1.7 : 1, moarta ? 700 : 440);
     if (aleasa) sparge(cutie.querySelector(".opt-wrong"), aleasa);
-    if (moarta) { mascota.stare("gata"); setTimeout(() => incetinitor(1100), 130); } else { mascota.stare("frica", 1300, "trist"); vorbeste(420, null, { fel: "gresit", cat: 2900 }); }
+    if (moarta) { mascota.stare("gata"); setTimeout(() => incetinitor(1100), 130); }
+    else {
+      // supărarea crește cu greșelile la rând: de la un „hopa!” la cizmele desprinse de podea; apoi te încurajează
+      mascota.trepte(0, treaptaRea());
+      mascota.stare("frica", undefined, "trist");
+      vorbeste(420, null, { fel: "gresit", cat: 2900 });
+    }
   }
 
   const buton = joc.querySelector('[data-vrb="urmatorul"]');
@@ -940,6 +947,20 @@ function rezervorulHtml() {
 }
 
 const raspunse = () => J.runda.filter((q) => q.raspuns);
+/* Treptele bucuriei și ale supărării (1–7): după ele își alege astronautul gesturile, tot mai ample, și vorbele.
+   Bucuria: după câte bune sunt la rând (1, 2, 3–4, 5–6, 7–9, 10–14, 15+). Supărarea: după câte greșeli sunt la rând;
+   cu trei vieți, a treia la rând încheie de obicei runda, așa că la prima contează și cât de lung era șirul pierdut. */
+const PRAG_BUN = [1, 2, 3, 5, 7, 10, 15];
+const treaptaBuna = (n) => Math.max(1, PRAG_BUN.filter((p) => n >= p).length);
+function treaptaRea() {
+  const l = raspunse();
+  let i = l.length - 1, rele = 0, pierdut = 0;
+  for (; i >= 0 && !l[i].raspuns.bun; i--) rele++;
+  for (; i >= 0 && l[i].raspuns.bun; i--) pierdut++;
+  if (rele >= 3) return Math.min(7, rele + 3);
+  if (rele === 2) return J.vieti <= 1 ? 5 : 4;
+  return pierdut >= 10 ? 3 : pierdut >= 5 ? 2 : 1;
+}
 
 function salvareHtml() {
   if (J.final) return `<p class="vrb-salvat is-da">✓ Runda e salvată în contul tău. <a href="/comunitate/#jocuri">Vezi toate rundele</a></p>`;

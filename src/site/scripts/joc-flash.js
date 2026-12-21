@@ -701,7 +701,10 @@ function arataVerdictul(q) {
     J.singur = setTimeout(() => (document.hidden ? stai() : maiDeparte()), asteapta);
   }
   intensitate(sir >= 8 ? 4 : sir >= 5 ? 3 : sir >= 3 ? 2 : 1);
-  if (q.raspuns.bun) mascota?.stare(sir >= 3 || q.special ? "dans" : "bucurie", asteapta - 500); else mascota?.stare("frica", 1200, "trist");
+  // Bucuria eroului crește cu șirul, pe șapte trepte (1, 2, 3, 4–5, 6–7, 8–9, 10+); supărarea, cu greșelile la rând.
+  const rele = q.raspuns.bun ? 0 : Math.min(7, Math.max(1, greselile()));
+  mascota?.trepte(q.raspuns.bun ? [1, 2, 3, 4, 6, 8, 10].filter((p) => sir >= p).length || 1 : 0, rele);
+  if (q.raspuns.bun) mascota?.stare(q.special ? "dans" : "bucurie", asteapta - 500); else mascota?.stare("frica", rele >= 2 ? undefined : 1200, "trist");
   if (q.raspuns.putere) setTimeout(() => castigaPuterea(q.raspuns.putere, joc.querySelectorAll(".fls-baterie i")[J.loc]), 600);
   // Pe telefon verdictul poate cădea sub marginea ecranului.
   joc.querySelector(".fls-jos")?.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });

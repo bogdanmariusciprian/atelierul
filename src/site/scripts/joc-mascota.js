@@ -151,6 +151,8 @@ const VERIGA = (n) => (/^t[xyz]$/.test(n) ? 0.025 : /^c[yprz]$/.test(n) ? 0.04 :
    (`smucit`: cât rămâne din graba unei chei; `arc`: arcurile, încă puțin mai moi decât tempoul), iar mâinile (și cum
    se întorc palmele), trupul întreg, trunchiul, capul și umerii nu trec de o viteză, în unități (cam metri) ori radiani pe
    secundă, oricât de mare ar fi avântul: costumul nu le lasă. Eroul din FlashGame rămâne iute. */
+/* Cât de ample sunt gesturile pe fiecare treaptă: bucuria crește cu șirul, supărarea, cu greșelile la rând. */
+const BUN_AMPLU = [0.92, 0.96, 1, 1.04, 1.08, 1.13, 1.18], RAU_AMPLU = [0.84, 0.88, 0.92, 0.96, 1, 1.03, 1.06];
 const TEMPO = {
   verb: { tempo: 0.58, arc: 0.85, smucit: 0.4, maini: 2.4, palme: 7, trup: 2.4, roti: 3, trunchi: 2.2, cap: 3.2, umeri: 2.6 },
   flash: { tempo: 1, smucit: 1 },
@@ -291,6 +293,7 @@ export function faMascota(loc, cine, { manual = false } = {}) {
 
   // ——— ce face acum ———
   let acum = "", pana = 0, dupaEa = "bine", temelia = "bine", poz = {}, G = null, sir = 0, dispozitie = 0.15, foc = 0, parte = -1;
+  let tBun = 0, tRau = 0; // treptele date de joc (1–7): cât de mare e bucuria (bune la rând), cât de mare supărarea (greșeli la rând); 0 = nu se știe
   let viata = true, gata = false, doarme = true, seVede = true, dupa = false, margine = 1.03;
   let ceas = la(0, 50), cheia = 0, ultima = performance.now(), ultim = 0, raf = 0, urmMic = 0, odihna = ODIHNA[cine][0], urmOdihna = 0;
   let cutie = { w: 0, h: 0 }, kk = 1, kg = 1, pxu = 80, rect = null, rectLa = 0, pictate = null;
@@ -317,12 +320,20 @@ export function faMascota(loc, cine, { manual = false } = {}) {
     sac[cheie] = r; sac[`${cheie}!`] = g;
     return g;
   };
-  const alege = (s) => { const { gesturi, tare } = STARI[s], multe = s === "bucurie" && sir >= 3 && tare; return trageDin(s + (multe ? "+" : ""), multe ? tare : gesturi); };
+  const alege = (s) => {
+    // pe trepte, când jocul spune pe care e: de la treapta cerută în jos, prima care are gesturi pentru mascota asta
+    const { gesturi, tare, trepte } = STARI[s], n = s === "frica" || s === "trist" ? tRau : tBun;
+    if (trepte && n) for (let i = Math.min(n, trepte.length) - 1; i >= 0; i--) if (trepte[i].some(merge)) return trageDin(`${s}${i}`, trepte[i]);
+    const multe = s === "bucurie" && sir >= 3 && tare;
+    return trageDin(s + (multe ? "+" : ""), multe ? tare : gesturi);
+  };
   const clipeste = (incet = false, cat = 0) => { clip = 0; clipCat = cat || (incet ? 0.46 : la(0.17, 0.23)); clipDublu = !incet && Math.random() < 0.18; };
   /* Clipitul după ce face: cam de 17 ori pe minut când stă, de 26 când vorbește și de vreo 5 când citește. */
   const pauzaClip = () => (acum === "panica" ? la(0.4, 1.6) : acum === "plictisit" ? la(2, 4) : performance.now() < vorba ? la(1.2, 3.4) : poz.ochi === "citeste" ? la(6, 12) : la(2, 5.2));
   /* Exagerarea după moment: la multe răspunsuri bune la rând, aceleași gesturi, mai ample; după o greșeală, mai mici și mai blânde. */
-  const exagerare = () => (acum === "bucurie" || acum === "dans" ? 1 + 0.06 * Math.min(Math.max(sir - 1, 0), 4) : acum === "trist" || acum === "frica" ? 0.88 : 1);
+  const exagerare = () => (acum === "bucurie" || acum === "dans" ? (tBun ? BUN_AMPLU[tBun - 1] : 1 + 0.06 * Math.min(Math.max(sir - 1, 0), 4))
+    : acum === "frica" && tRau ? RAU_AMPLU[tRau - 1] : acum === "trist" || acum === "frica" ? 0.88 : 1);
+  const bucurieMare = (de) => (tBun ? tBun >= de + 1 : sir >= de); // pupilele inimioare, vorba strigată
 
   const ajunge = (c) => {
     const inainte = [poz.st, poz.dr];
@@ -512,7 +523,7 @@ export function faMascota(loc, cine, { manual = false } = {}) {
     if (acum === "somn") tf.desc += 0.08 * expira;
     const gafaie = prins((puls - 100) / 45); // după efort mai gâfâie o vreme: gura întredeschisă, mai ales la inspir
     if (!linistita && gafaie > 0 && ms >= vorba && tf.desc < 0.2) tf.desc += 0.2 * gafaie * (0.45 + 0.55 * Math.max(rsp, 0));
-    if (sir >= 3 && (acum === "bucurie" || acum === "dans") && tf.stral > 0.5) tf.ini = Math.max(tf.ini, prins((tf.stral - 0.5) * 2)); // la multe la rând, încântarea face pupilele inimioare
+    if (bucurieMare(3) && (acum === "bucurie" || acum === "dans") && tf.stral > 0.5) tf.ini = Math.max(tf.ini, prins((tf.stral - 0.5) * 2)); // la multe la rând, încântarea face pupilele inimioare
     // ochii sar, capul vine după ei, iar ochii se întorc la loc pe măsură ce ajunge capul
     const vrea = linistita ? (Array.isArray(poz.ochi) ? poz.ochi : [fata.gx, fata.gy]) : undeSeUita(ms), inchisi = tf.ps0 + tf.ps1 < 0.2;
     const g = linistita || !dt ? vrea : urmareste(vrea, dt), cap = linistita || !dt ? g : ochiul.cap;
@@ -837,6 +848,9 @@ export function faMascota(loc, cine, { manual = false } = {}) {
     muta(unde) { if (unde && el.parentNode !== unde) { unde.append(el); masoara(); } },
     /** La ce se uită: un element, ori null = pe unde vrea. */
     priveste(x) { tinta = x; Object.assign(privire, { la: "tinta", pana: ceas + 3, cuv: 0 }); },
+    /** Pe ce treaptă e bucuria (după câte răspunsuri bune sunt la rând) și supărarea (după câte greșeli), 1–7;
+     *  0 = nu se știe. Se spune înainte de stare: gesturile se aleg de pe treaptă și sunt tot mai ample. */
+    trepte(bun = 0, rau = 0) { tBun = Math.min(7, Math.max(0, bun | 0)); tRau = Math.min(7, Math.max(0, rau | 0)); },
     /** Poate ațipi? Cu cronometru, nu. */
     poateDormi(da) { doarme = da; },
     /** 0–1: cât de tare îi merg motoarele, ori îi bate vântul în mantie. */
@@ -883,7 +897,7 @@ export function faMascota(loc, cine, { manual = false } = {}) {
       // la multe răspunsuri bune la rând strigă cu gura mare; o întrebare se vede pe față la ultimul cuvânt.
       const l = rostire(text), tot = l.length ? l.at(-1).la + l.at(-1).cat : 0, inspir = linistita ? 0 : Math.min(380, 160 + tot * 0.05), k = Math.max(0.3, Math.min(1, (ms * 0.7 - inspir) / (tot || 1)));
       for (const x of l) x.la *= k;
-      const somnoros = acum === "somn" || acum === "plictisit" || acum === "trezit", striga = (acum === "bucurie" || acum === "dans") && sir >= 4, tare = /!\s*$/.test(text), incet = acum === "trist" || acum === "frica";
+      const somnoros = acum === "somn" || acum === "plictisit" || acum === "trezit", striga = (acum === "bucurie" || acum === "dans") && bucurieMare(4), tare = /!\s*$/.test(text), incet = acum === "trist" || acum === "frica";
       const ultim = l.findLastIndex((x) => x.v === "_" || x.v === ".");
       rostite = { de: performance.now() + inspir, l, i: 0, inspir, adanc: Math.min(1, 0.55 + tot / 2600), parte: Math.random() < 0.5 ? -1 : 1,
         ja: somnoros ? 0.5 : striga ? 1.4 : tare ? 1.15 : incet ? 0.75 : 1, li: somnoros ? 0.55 : striga ? 1.2 : tare ? 1.08 : incet ? 0.85 : 1,
@@ -921,6 +935,6 @@ export function faMascota(loc, cine, { manual = false } = {}) {
       if (!rezerva[cine]) rezerva[cine] = lucruri; else motor?.inchide();
     },
     /** Pentru probe: un gest anume, apoi cadre cerute cu mâna. */
-    proba: { gata: () => pregatesteMascota(cine), joaca(nume, og = false) { acum = Object.keys(STARI).find((s) => [...STARI[s].gesturi, ...(STARI[s].tare || [])].includes(nume)) || "bine"; pana = 0; incepe(nume, og); }, pas(ms) { traieste(ms / 1000, performance.now()); deseneaza(ms / 1000); }, palme: () => k.maini.map((h) => [...h.H]), cum: () => ({ q: deasupra(), p: { ...p }, f: { ...f }, puls, pupLum, viteza, faza }) },
+    proba: { gata: () => pregatesteMascota(cine), joaca(nume, og = false) { acum = Object.keys(STARI).find((s) => [...STARI[s].gesturi, ...(STARI[s].tare || []), ...(STARI[s].trepte || []).flat()].includes(nume)) || "bine"; pana = 0; incepe(nume, og); }, pas(ms) { traieste(ms / 1000, performance.now()); deseneaza(ms / 1000); }, palme: () => k.maini.map((h) => [...h.H]), cum: () => ({ q: deasupra(), p: { ...p }, f: { ...f }, puls, pupLum, viteza, faza, gest: G?.g.nume }) },
   };
 }
