@@ -61,7 +61,7 @@ const CHEIE_VAZUTE = "verb:vazute";   // numerele formelor jucate, de la cea mai
 const CHEIE_GRESITE = "verb:gresite"; // cele greșite ultima oară: se întorc
 const CHEIE_REINNOITA = "verb:reinnoita"; // în sessionStorage: pagina s-a reîncărcat deja o dată
 const CATE_VAZUTE = 2000, CATE_GRESITE = 100;
-const SINGUR = 1900;                  // ms până la verbul următor, după un răspuns bun
+const SINGUR = 2400;                  // ms până la verbul următor, după un răspuns bun (cât să se citească vorba astronautului)
 
 const BRAVO = ["Exact!", "Corect!", "Așa e!", "Foarte bine!", "Bravo!"];
 const AUR = ["#fbbf24", "#fde68a", "#ffffff", "#67e8f9"];
@@ -354,8 +354,8 @@ function vorbesteAcum(m, text, o) {
   const feri = (joc ? FERI_JOC.filter((x) => x !== ".vrb-drum") : start ? FERI_START : FERI_GATA).flatMap((x) => [...root.querySelectorAll(x)]);
   const unde = { loc, zona: root.querySelector(joc ? ".vrb-lume" : start ? ".vrb-cap" : ".vrb-final"), feri, lasa: joc ? [...root.querySelectorAll(".vrb-treapta")] : [],
     peste: joc ? [...root.querySelectorAll(".vrb-drum")] : [] };
-  const spus = spuneBalon(cine, unde, { text, cat: joc ? undefined : 3400, ...o });
-  if (!spus && (text || o.rezerva)) m.spune(text || o.rezerva, 3400); // fără loc: balonul simplu
+  const spus = spuneBalon(cine, unde, { text, cat: joc ? undefined : 3900, ...o });
+  if (!spus && (text || o.rezerva)) m.spune(text || o.rezerva, 3900); // fără loc: balonul simplu
   return spus;
 }
 if (window.PROBA) window.PROBA.vorbeste = (text, o = {}) => mascota && vorbesteAcum(mascota, text, o);
@@ -777,7 +777,7 @@ function arataVerdictul(q) {
     vibreaza(moarta ? "pierdut" : "rau");
     tresare(lume, moarta ? 1.7 : 1, moarta ? 700 : 440);
     if (aleasa) sparge(cutie.querySelector(".opt-wrong"), aleasa);
-    if (moarta) { mascota.stare("gata"); setTimeout(() => incetinitor(1100), 130); } else { mascota.stare("frica", 1300, "trist"); vorbeste(420, null, { fel: "gresit", cat: 2400 }); }
+    if (moarta) { mascota.stare("gata"); setTimeout(() => incetinitor(1100), 130); } else { mascota.stare("frica", 1300, "trist"); vorbeste(420, null, { fel: "gresit", cat: 2900 }); }
   }
 
   const buton = joc.querySelector('[data-vrb="urmatorul"]');
@@ -786,11 +786,13 @@ function arataVerdictul(q) {
   if (!r.bun) verdict.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
   // După un răspuns bun se merge singur mai departe; „Stai puțin” oprește, ca să poți citi.
   if (r.bun && !calm()) {
-    buton.style.setProperty("--cat", `${SINGUR}ms`);
+    // când vorba vine mai târziu (după zborul de partea cealaltă ori după o putere câștigată), se așteaptă și ea
+    const singur = r.urcat || r.putere ? Math.max(SINGUR, 3150) : SINGUR;
+    buton.style.setProperty("--cat", `${singur}ms`);
     buton.classList.add("se-umple");
     joc.querySelector('[data-vrb="stai"]').hidden = false;
     // Cu fila în spate nu începe un verb nou, cu tot cu ceasul lui: așteaptă să te întorci.
-    J.singur = setTimeout(() => (document.hidden ? stai() : maiDeparte()), SINGUR);
+    J.singur = setTimeout(() => (document.hidden ? stai() : maiDeparte()), singur);
   }
 }
 

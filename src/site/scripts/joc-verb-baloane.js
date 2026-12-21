@@ -663,7 +663,7 @@ export function spune(cine, unde, ce = {}) {
   Object.assign(el.style, { left: `${f1(cx)}px`, top: `${f1(cy)}px`, transformOrigin: `${f1(T[0])}px ${f1(T[1])}px`, visibility: "" });
 
   // cât stă și cum se mișcă
-  const cat = ce.cat || (linistit ? 2600 : 1750);
+  const cat = ce.cat || (linistit ? 3100 : 2250); // cât să apuci să citești, fără grabă
   const [intra, litere, pleaca] = alegeMiscarea(tip, forma, treapta);
   if (!linistit) {
     const [ci, di] = INTRA[intra](s);
