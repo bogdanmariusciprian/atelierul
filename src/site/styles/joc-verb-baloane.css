@@ -1,0 +1,58 @@
+/* =========================================================
+   Baloanele astronautului din VerbGame (joc-verb-baloane.js).
+   Balonul e un punct (mijlocul lui), din care se întind forma (SVG), literele și ce zboară în jur.
+   Literele sunt aplecate, ca toate din joc; cele albe au un contur închis, cele închise o lumină.
+   ========================================================= */
+.vbl { position: absolute; z-index: 3; width: 0; height: 0; pointer-events: none; }
+.vbl-forma { position: absolute; overflow: visible; filter: drop-shadow(0 0 6px var(--g)) drop-shadow(0 6px 10px rgb(8 2 30 / 0.45)); }
+.vbl-text {
+  position: absolute; z-index: 1; margin: 0; font: italic 900 1em/1.12 var(--litera, "Exo 2", "Segoe UI", sans-serif); letter-spacing: -0.005em;
+  text-align: center; text-wrap: balance; overflow-wrap: normal; hyphens: manual; white-space: normal;
+}
+.vbl-text--u { text-shadow: 0.045em 0.045em 0 var(--u), -0.04em 0.04em 0 var(--u), 0.04em -0.035em 0 var(--u), -0.04em -0.035em 0 var(--u), 0 0.07em 0.28em var(--u); }
+.vbl-text--d { text-shadow: 0 0.05em 0 rgb(255 255 255 / 0.55); }
+.vbl-cuv { display: inline-block; white-space: nowrap; }
+.vbl-l { display: inline-block; }
+
+/* Centura zodiacului: semnele trec încet. */
+.vbl-zod { position: absolute; overflow: hidden; display: flex; align-items: center; font-family: "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", "Noto Sans Symbols", "DejaVu Sans", sans-serif; line-height: 1; letter-spacing: 0.62em; opacity: 0.9; mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.vbl-zod span { display: block; white-space: nowrap; animation: vbl-zod var(--t, 12s) linear infinite; }
+.vbl-zod--jos span { animation-direction: reverse; }
+@keyframes vbl-zod { to { transform: translateX(-50%); } }
+
+/* Ce se mișcă pe forme. */
+.vbl-clipeste { animation: vbl-clipeste 0.9s steps(1, end) infinite; }
+@keyframes vbl-clipeste { 50% { opacity: 0.18; } }
+.vbl-flacara { transform-box: fill-box; transform-origin: var(--o, 100% 50%); animation: vbl-flacara 0.12s ease-in-out infinite alternate; }
+@keyframes vbl-flacara { from { transform: scale(0.8, 0.88); } to { transform: scale(1.08, 1.04); } }
+.vbl-raze { transform-box: view-box; transform-origin: 0 0; animation: vbl-raze 1.5s ease-in-out infinite alternate; }
+@keyframes vbl-raze { from { transform: scale(0.95); opacity: 0.82; } to { transform: scale(1.05); opacity: 1; } }
+.vbl-gira { transform-box: view-box; transform-origin: 0 0; animation: vbl-gira 20s linear infinite; }
+@keyframes vbl-gira { to { transform: rotate(-360deg); } }
+.vbl-unda { animation: vbl-unda 1.05s ease-out infinite; }
+@keyframes vbl-unda { 0% { opacity: 0.15; } 30% { opacity: 1; } 100% { opacity: 0.15; } }
+.vbl-linii { stroke-dasharray: var(--L); stroke-dashoffset: var(--L); animation: vbl-deseneaza 0.9s 0.12s ease-out forwards; }
+@keyframes vbl-deseneaza { to { stroke-dashoffset: 0; } }
+.vbl-sclipeste { transform-box: fill-box; transform-origin: center; animation: vbl-sclipeste 1.1s ease-in-out infinite; }
+@keyframes vbl-sclipeste { 0%, 100% { transform: scale(0.7); opacity: 0.65; } 50% { transform: scale(1.15); opacity: 1; } }
+.vbl-raza { animation: vbl-raza 0.45s ease-in-out infinite alternate; }
+@keyframes vbl-raza { from { opacity: 0.7; } to { opacity: 1; } }
+.vbl-disc { animation: vbl-disc 1.4s linear infinite; }
+@keyframes vbl-disc { to { stroke-dashoffset: -60; } }
+
+/* Ce zboară în jur: sclipiri, praf, stele, stele căzătoare, planete, unde, o lumină care se umflă. */
+.vbl-fx { position: absolute; left: 0; top: 0; }
+.vbl-fx i { position: absolute; display: block; }
+.vbl-sc { width: var(--m); height: var(--m); margin: calc(var(--m) / -2) 0 0 calc(var(--m) / -2); background: var(--c); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); filter: drop-shadow(0 0 3px var(--c)); }
+.vbl-pr { width: var(--m); height: var(--m); margin: calc(var(--m) / -2) 0 0 calc(var(--m) / -2); border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c); }
+.vbl-st { width: var(--m); height: var(--m); margin: calc(var(--m) / -2) 0 0 calc(var(--m) / -2); background: var(--c); clip-path: polygon(50% 0, 61.8% 35.4%, 100% 38.2%, 69.1% 61.8%, 80.9% 100%, 50% 76.4%, 19.1% 100%, 30.9% 61.8%, 0 38.2%, 38.2% 35.4%); }
+.vbl-cz { width: var(--l); height: 2px; margin: -1px 0 0 calc(var(--l) * -1); transform-origin: 100% 50%; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--c)); }
+.vbl-cz::after { content: ""; position: absolute; right: -2px; top: -2px; width: 6px; height: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px 2px var(--c); }
+.vbl-pl { left: 0; top: 0; width: var(--m); height: var(--m); margin: calc(var(--m) / -2) 0 0 calc(var(--m) / -2); border-radius: 50%; background: radial-gradient(circle at 34% 30%, #fff 0 12%, var(--c) 46%, color-mix(in srgb, var(--c) 40%, #12063a) 100%); box-shadow: 0 0 8px -1px var(--c); }
+.vbl-pu { border: 2px solid var(--c); border-radius: 50%; box-shadow: 0 0 10px var(--c), inset 0 0 10px var(--c); }
+.vbl-nv { z-index: -1; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--c) 70%, #fff) 0, transparent 62%); }
+
+/* Ce acoperă balonul (întrebarea „Ce formă e?”) se stinge cât stă el. */
+.vbl-sub { opacity: 0 !important; transition: opacity 0.18s ease; }
+
+@media (prefers-reduced-motion: reduce) { .vbl, .vbl * { animation: none !important; } }

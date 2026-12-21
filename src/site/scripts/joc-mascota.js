@@ -488,15 +488,23 @@ export function faMascota(loc, cine, { manual = false } = {}) {
     },
     /** Lumina lumii în care stă: { sus, orizont, jos, rim1, rim2 } (culori). Trece încet în ea. */
     lumina(l) { if (!l || !culori.cer) return; tintaLum = lumineaza(l); if (linistita || !raf) { apropieLumina(0); deseneaza(0); } },
-    /** Câteva vorbe, într-un balon; buzele se mișcă. */
-    spune(text, ms = 2600) {
+    /** Câteva vorbe, într-un balon; buzele se mișcă. `balon: false`: numai buzele (balonul îl face jocul). */
+    spune(text, ms = 2600, { balon = true } = {}) {
       el.querySelector(".msc-balon")?.remove();
       if (!text) return;
+      vorba = performance.now() + Math.min(ms * 0.7, 300 + text.length * 75);
+      if (!balon) return;
       const b = Object.assign(document.createElement("span"), { className: "msc-balon", textContent: text });
       b.style.setProperty("--cat", `${ms}ms`);
       el.append(b);
-      vorba = performance.now() + Math.min(ms * 0.7, 300 + text.length * 75);
       setTimeout(() => b.remove(), ms);
+    },
+    /** Unde e casca pe ecran: [x, y, raza], ca balonul jocului să-i iasă de lângă ea. Nevăzută: null. */
+    capul() {
+      const r = locul();
+      if (!r.width || !r.height || !el.isConnected) return null;
+      const [x, y] = peEcran(k.cap);
+      return [x, y, r.width * 0.15];
     },
     /** Întinde brațul spre un punct de pe ecran; întoarce vârful degetului, de unde pleacă fulgerul. */
     tinteste([x, y]) {

@@ -52,6 +52,7 @@ import { efect, muzica, intensitate, butoaneSunet, pregatesteSunetul, subApa } f
 import { tresare, impinge, incetinitor, scantei, sparge, poza, vibreaza } from "./joc-simt.js";
 import { rezervorHtml, arataRezervorul, umpleRezervorul, curge } from "./joc-rezervor.js";
 import { faMascota } from "./joc-mascota.js";
+import { spune as spuneBalon, taci as taciBalonul } from "./joc-verb-baloane.js";
 import { puteriHtml, arataPuterile, vinePuterea, stinge, scutul, ingheata, dezgheata, NUME as NUME_PUTERI } from "./joc-puteri.js";
 
 const CHEIE_ALEGERI = "verb:alegeri"; // { tema, nivel (cel ales, 1–3), persoane, ceas }
@@ -123,6 +124,7 @@ export function plecDinVerb() {
   opresteCeasul();
   opresteGheata();
   clearTimeout(J.singur);
+  taciBalonul(true);
   cer?.opreste(); cer = null;
   mascota?.opreste(); mascota = null;
   muzica(null);
@@ -261,6 +263,7 @@ function maiDeparte() {
   clearTimeout(J.singur);
   opresteGheata();
   if (J.ecran !== "joc" || !J.runda[J.loc]?.raspuns) return;
+  taciBalonul();
   if (!eUltimul()) { J.loc += 1; return arataVerbul(); }
 
   // Sfârșitul: fiecare viață rămasă aduce puncte, dar numai dacă s-a ajuns până la capăt.
@@ -320,7 +323,44 @@ function pornesteCeasul(ms = J.ceas * 1000) {
 
 /* Astronautul: pe cerul de la pornire, lângă verb în rundă, lângă punctaj la sfârșit. */
 let primaOara = true;
-const vorbeste = (dupa, text) => { const m = mascota; setTimeout(() => { if (mascota === m) m.spune(text, 3400); }, dupa); };
+/* Astronautul vorbește, într-un balon cu forma lui (joc-verb-baloane.js), care își caută singur loc: în joc, lângă cască,
+   fără să acopere verbul, variantele ori verdictul; la sfârșit, lângă scor. `text` ori, în `o`, felul vorbei din listă
+   (fel, sir, x, treapta); `o.forma`, `o.paleta`: un balon anume. */
+const FERI_JOC = [".vrb-bord", ".vrb-drum", ".vrb-cerinta", ".vrb-verb", ".vrb-descriere", ".vrb-sens", ".vrb-axa", ".vrb-ceas", ".vrb-variante", ".vrb-verdict"];
+const FERI_GATA = [".vrb-inimi", ".vrb-total > b", ".vrb-total > span:not(.vrb-inimi)", ".vrb-final > :not(.vrb-total)"];
+const FERI_START = [".vrb-titlu", ".vrb-sub", ".vrb-cap .joc-album"];
+function vorbeste(dupa, text, o = {}) {
+  // numai dacă nu s-a trecut între timp la alt verb, la alt ecran ori la altă rundă
+  const m = mascota, bilet = J.bilet, ecran = J.ecran, loc = J.loc;
+  setTimeout(() => { if (m && mascota === m && J.bilet === bilet && J.ecran === ecran && J.loc === loc) vorbesteAcum(m, text, o); }, dupa);
+}
+function vorbesteAcum(m, text, o) {
+  const joc = J.ecran === "joc", start = J.ecran === "start", loc = root.querySelector(joc ? ".vrb-scena" : start ? ".vrb-cap" : ".vrb-total");
+  if (!loc) return null;
+  const cine = { capul: () => capulLaCapat(m), buze: (t, ms) => m.spune(t, ms, { balon: false }) };
+  // Nu acoperă nimic de citit: nici întrebarea (după răspuns spune infinitivul și conjugarea), nici sensul. „Puncte ×3!”
+  // trece repede: dacă n-are încotro, o acoperă (și ea se stinge). Pe telefon, unde lângă cască e loc puțin, poate trece
+  // și peste drumul de verbe, cât se spune vorba.
+  const ingust = joc && root.querySelector(".vrb-scena").clientWidth < 560;
+  const feri = (joc ? FERI_JOC.filter((x) => !(ingust && x === ".vrb-drum")) : start ? FERI_START : FERI_GATA).flatMap((x) => [...root.querySelectorAll(x)]);
+  const unde = { loc, zona: root.querySelector(joc ? ".vrb-lume" : start ? ".vrb-cap" : ".vrb-final"), feri, lasa: joc ? [...root.querySelectorAll(".vrb-treapta")] : [],
+    peste: ingust ? [...root.querySelectorAll(".vrb-drum")] : [] };
+  const spus = spuneBalon(cine, unde, { text, cat: joc ? undefined : 3400, ...o });
+  if (!spus && (text || o.rezerva)) m.spune(text || o.rezerva, 3400); // fără loc: balonul simplu
+  return spus;
+}
+if (window.PROBA) window.PROBA.vorbeste = (text, o = {}) => mascota && vorbesteAcum(mascota, text, o);
+/* Casca astronautului, acolo unde ajunge: dacă tocmai zboară de partea cealaltă a scenei, unde va fi la capăt. */
+function capulLaCapat(m) {
+  const c = m.capul?.(), sc = m.el.closest(".vrb-scena");
+  if (!c || !sc) return c;
+  const cs = getComputedStyle(sc), lat = sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  // cât e deja dus (din locul lui în pagină, nu din `translate`, care poate fi un calc() ori la jumătatea drumului)
+  const p = m.el.offsetParent, r = m.el.getBoundingClientRect(), pr = p?.getBoundingClientRect();
+  const acum = p ? r.left + r.width / 2 - (pr.left + p.clientLeft + m.el.offsetLeft + m.el.offsetWidth / 2) : 0;
+  const tinta = m.el.dataset.parte === "dr" ? lat - m.el.offsetWidth : 0;
+  return [c[0] + tinta - acum, c[1], c[2]];
+}
 function puneMascota() {
   const loc = root.querySelector(".vrb-mascota");
   if (loc && mascota?.ecran === J.ecran) return mascota.muta(loc);
@@ -329,6 +369,7 @@ function puneMascota() {
 }
 
 function deseneaza() {
+  taciBalonul(true);
   cer?.opreste(); cer = null;
   root.className = "vrb-wrap";
   inRunda(J.ecran === "joc");
@@ -336,7 +377,8 @@ function deseneaza() {
     root.innerHTML = startHtml();
     cer = faScena(root.querySelector(".vrb-cap .vrb-cer"), { liniste: calm(), orizont: (h) => h * 0.74, soare: 0.42, verb: ".vrb-titlu", ocoleste: ".msc, .vrb-titlu, .vrb-sub, .joc-album" });
     puneMascota();
-    mascota.stare("salut"); mascota.spune(primaOara ? "Salut!" : "Gata de zbor?");
+    mascota.stare("salut");
+    vorbeste(450, null, primaOara ? { fel: "salut", rezerva: "Salut!" } : { fel: "iar", rezerva: "Gata de zbor?" });
     primaOara = false;
     arataProba();
     subPornire();
@@ -361,7 +403,9 @@ function deseneaza() {
     root.innerHTML = gataHtml();
     puneMascota();
     if (!J.vieti) mascota.stare("gata"); else mascota.stare(J.vieti === VIETI || J.recordNou ? "dans" : "bucurie", J.vieti === VIETI ? 7000 : 2600, "mandru");
-    vorbeste(J.vieti ? 900 : 5400, !J.vieti ? "Mai zburăm o dată?" : raspunse().every((q) => q.raspuns.bun) ? "Misiune îndeplinită!" : J.recordNou ? "Am doborât recordul!" : "Am aterizat cu bine!");
+    const perfecta = raspunse().every((q) => q.raspuns.bun);
+    vorbeste(J.vieti ? 900 : 5400, null, !J.vieti ? { fel: "pierdut", rezerva: "Mai zburăm o dată?" } : perfecta ? { fel: "perfect", treapta: 4, rezerva: "Misiune îndeplinită!" }
+      : J.recordNou ? { fel: "record", treapta: 4, rezerva: "Am doborât recordul!" } : { fel: "final", treapta: 2, rezerva: "Am aterizat cu bine!" });
     window.scrollTo({ top: 0 });
     urcaCifra(root.querySelector(".vrb-total b"), J.puncte, { cat: 1100 });
     muzica(null);
@@ -688,6 +732,12 @@ function arataVerdictul(q) {
     scantei(cutie.querySelector(".opt-correct"), { cate: 14 + x * 5, departe: 70 + x * 18, culori: q.aur ? AUR : undefined });
     if (eUltimul() && J.vieti === VIETI && J.runda.every((y) => y.raspuns.bun)) setTimeout(() => incetinitor(900), 200); // ultimul, și nicio greșeală
     if (r.putere) setTimeout(() => castigaPuterea(r.putere), 600);
+    else {
+      // Astronautul spune ceva din cer, pe trepte după șir (joc-verb-vorbe.js); la treaptă nouă, după ce a zburat dincolo.
+      const bune = raspunse().filter((y) => y.raspuns.bun).length, n = J.sir, treapta = n >= 10 ? 4 : n >= 5 ? 3 : n >= 3 ? 2 : 1;
+      const fel = r.viata ? "viata" : q.aur ? "aur" : r.urcat ? "treapta" : bune === 1 ? "primul" : `t${treapta}`;
+      vorbeste(r.urcat ? 560 : 140, null, { fel, sir: n, x, treapta: q.aur ? Math.max(treapta, 3) : treapta });
+    }
   } else if (r.scut) {
     // greșeala rămâne greșeală, dar scutul ține viața și șirul
     efect("rau");
@@ -695,14 +745,14 @@ function arataVerdictul(q) {
     if (aleasa) sparge(cutie.querySelector(".opt-wrong"), aleasa);
     setTimeout(() => scutul(root, joc.querySelector(".vrb-vieti"), "verb"), 260);
     mascota.stare("uimit", 1300, "bine");
-    vorbeste(500, "Ne-a apărat scutul!");
+    vorbeste(500, null, { fel: "scut" });
   } else {
     const moarta = J.vieti === 0;
     efect(moarta ? "cadere" : "rau");
     vibreaza(moarta ? "pierdut" : "rau");
     tresare(lume, moarta ? 1.7 : 1, moarta ? 700 : 440);
     if (aleasa) sparge(cutie.querySelector(".opt-wrong"), aleasa);
-    if (moarta) { mascota.stare("gata"); setTimeout(() => incetinitor(1100), 130); } else mascota.stare("frica", 1300, "trist");
+    if (moarta) { mascota.stare("gata"); setTimeout(() => incetinitor(1100), 130); } else { mascota.stare("frica", 1300, "trist"); vorbeste(420, null, { fel: "gresit", cat: 2400 }); }
   }
 
   const buton = joc.querySelector('[data-vrb="urmatorul"]');
@@ -733,11 +783,11 @@ function arataDock() {
   });
 }
 
-const SPUNE = { j: "Ai un 50:50!", t: "Poți îngheța timpul!", s: "Ai un scut!" };
+const SPUNE = { j: { rezerva: "Ai un 50:50!" }, t: { paleta: "gheata", rezerva: "Poți îngheța timpul!" }, s: { rezerva: "Ai un scut!" } };
 function castigaPuterea(ce) {
   if (J.ecran !== "joc") return;
   vinePuterea(root, ce, root.querySelector(".vrb-sir"), "verb");
-  vorbeste(250, SPUNE[ce]);
+  vorbeste(250, null, { fel: `putere_${ce}`, ...SPUNE[ce] });
 }
 
 /* O putere apăsată: 50:50 (j) ori timpul înghețat (t). În cont, întâi spune serverul. */
@@ -777,7 +827,7 @@ async function folosestePuterea_(ce) {
     subApa(INGHETAT);
     root.querySelector(".vrb-ceas")?.classList.remove("is-putin");
     mascota?.stare("uimit", 1200, "atent");
-    vorbeste(200, "Brrr! Timpul stă pe loc.");
+    vorbeste(200, "Brrr! Timpul stă pe loc.", { forma: "bula", paleta: "gheata" });
     J.dezgheata = setTimeout(topeste, INGHETAT);
   }
   arataDock();
