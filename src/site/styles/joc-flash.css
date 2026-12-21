@@ -154,6 +154,8 @@
 .fls-mascota { position: absolute; z-index: 1; }
 .fls-asaza .fls-mascota { z-index: 2; inset: 0 0 auto; height: 0; pointer-events: none; }
 .fls-asaza .msc { --dupa: 1; --msc: 9rem; right: 19.6rem; bottom: 0; }
+/* Între telefon și ecranul lat, fulgerul se uită peste foaie: îi facem loc, să nu acopere butoanele de sus. */
+@media (min-width: 861px) and (max-width: 1319px) { .fls-masa { margin-top: 3.5rem; } }
 @media (min-width: 1320px) {
   .fls-asaza .fls-mascota { --msc: 11.4rem; inset: 0 auto -0.7rem calc(100% - 1.6rem); width: var(--msc); height: auto; display: flex; flex-direction: column; justify-content: flex-end; }
   .fls-asaza .msc { --dupa: 0; --msc: 11.4rem; position: sticky; right: auto; bottom: 0.6rem; }

@@ -248,4 +248,6 @@ html[data-ecran="laptop"] .fls-joc .fls-asaza .msc { --msc: min(11.4rem, 30vh); 
 
 /* Tableta: variante mari, pentru deget. */
 html[data-ecran="tableta"] .fls-joc .fls-opt { min-height: 5rem; font-size: 1.12rem; }
+/* Ținută drept, bateria stă culcată deasupra foii: cât îi trebuie, iar foaia ia restul. */
+@media (max-width: 860px) { html[data-ecran="tableta"] .fls-joc .fls-masa { grid-template-rows: auto minmax(0, 1fr); } }
 html[data-ecran="tableta"] .fls-joc .fls-q { font-size: 1.4rem; }
