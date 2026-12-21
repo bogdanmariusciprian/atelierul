@@ -339,12 +339,11 @@ function vorbesteAcum(m, text, o) {
   if (!loc) return null;
   const cine = { capul: () => capulLaCapat(m), buze: (t, ms) => m.spune(t, ms, { balon: false }) };
   // Nu acoperă nimic de citit: nici întrebarea (după răspuns spune infinitivul și conjugarea), nici sensul. „Puncte ×3!”
-  // trece repede: dacă n-are încotro, o acoperă (și ea se stinge). Pe telefon, unde lângă cască e loc puțin, poate trece
-  // și peste drumul de verbe, cât se spune vorba.
-  const ingust = joc && root.querySelector(".vrb-scena").clientWidth < 560;
-  const feri = (joc ? FERI_JOC.filter((x) => !(ingust && x === ".vrb-drum")) : start ? FERI_START : FERI_GATA).flatMap((x) => [...root.querySelectorAll(x)]);
+  // trece repede: dacă n-are încotro, o acoperă (și ea se stinge). Peste drumul de verbe poate trece, cât se spune vorba,
+  // dacă altfel n-ar încăpea lângă cască (pe telefon, ori un balon mare pe laptop).
+  const feri = (joc ? FERI_JOC.filter((x) => x !== ".vrb-drum") : start ? FERI_START : FERI_GATA).flatMap((x) => [...root.querySelectorAll(x)]);
   const unde = { loc, zona: root.querySelector(joc ? ".vrb-lume" : start ? ".vrb-cap" : ".vrb-final"), feri, lasa: joc ? [...root.querySelectorAll(".vrb-treapta")] : [],
-    peste: ingust ? [...root.querySelectorAll(".vrb-drum")] : [] };
+    peste: joc ? [...root.querySelectorAll(".vrb-drum")] : [] };
   const spus = spuneBalon(cine, unde, { text, cat: joc ? undefined : 3400, ...o });
   if (!spus && (text || o.rezerva)) m.spune(text || o.rezerva, 3400); // fără loc: balonul simplu
   return spus;
