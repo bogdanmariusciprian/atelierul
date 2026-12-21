@@ -46,6 +46,13 @@ export const BUNE = [
       (F) => { F.fasait(60, 300, 2400, 250, 0.16); F.palma(330, 0.6); F.toba(330, 0.45); F.nota(470, "ciupit", "E5", 220, 0.26); }, 1.09],
     ["Da!", (U) => { U.balon("scut", "verde", "stampila"); U.scantei(12, { t: 150, c: ["#b9f56b", "#fff"] }); },
       (F) => { F.toba(150, 0.6); F.sir(250, "alama", "G4 C5", 110, 280, 0.28); }, 0.87],
+    // în engleză
+    ["Yes!", (U) => { U.balon("stea", "verde", "pocneste", "sar", "sus", { n: 11 }); U.cerc(1, { c: "#b9f56b", gros: 7, t: 150 }); U.arunca("stea", 9, { c: ["#b9f56b", "#ffe34d", "#fff"], m: [5, 9], u: [-2.5, -0.65], v: [320, 620], gr: 700, t: 160 }); },
+      (F) => { F.palma(150, 0.32); F.sir(190, "xilofon", "E5 G5 C6", 65, 300, 0.32); F.nota(320, "clopotel", "G6", 260, 0.08); }, 0.9],
+    ["Got it!", (U) => { U.balon("bula", "galben", "pocneste", "", "mic"); U.obiect("minge", { la: [1.3, -1.15], m: 38, t: 40, cat: 400, cadre: [{ transform: "translate(-260px,-150px) rotate(-420deg) scale(.7)", opacity: 1 }, { transform: "translate(0,8px) rotate(0deg) scale(1.18,.82)", opacity: 1, offset: 0.78 }, { transform: "none", opacity: 1 }] }); U.cerc(1, { c: "#fff27a", gros: 5, r: 0.6, t: 350 }); U.sclipiri(4, { t: 380 }); },
+      (F) => { F.fasait(40, 700, 2600, 300, 0.14); F.lemn(352, 760, 0.55); F.nota(420, "clopotel", "E6+A6", 420, 0.16); }, 1.2],
+    ["Correct!", (U) => { U.balon("romb", "turcoaz", "stampila", "", "mic"); U.cerc(2, { c: "#a6f5e6", gros: 6, t: 165, pas: 120 }); U.sclipiri(5, { t: 260 }); },
+      (F) => { F.toba(165, 0.4); F.sir(165, "harpa", "C5 E5 G5 C6", 55, 420, 0.24); }, 0.95],
   ],
   // ---------- 2 ----------
   [
@@ -67,6 +74,13 @@ export const BUNE = [
       (F) => { laFiecare([220, 298, 376, 532, 610], (t, i) => F.lemn(t, 500 + i * 130, 0.5)); F.nota(700, "clopotel", "G5+C6", 520, 0.24); }, 1.03],
     ["Ura!", (U) => { U.balon("nor", "portocaliu", "sare", "sar"); U.confetti(34, { t: 200 }); },
       (F) => { F.multime(90, 1050, 0.55); F.toba(220, 0.45); F.fluierat(440, 0.12); }, 0.64],
+    // în engleză
+    ["Sweet!", (U) => { U.balon("soare", "crem", "umfla", "sar", "mic"); U.arunca("punct", 16, { c: ["#ff9fc2", "#a6f5e6", "#ffe34d", "#c3a6ff", "#8fd0ff"], m: [3.5, 6], v: [240, 520], t: 240 }); U.arunca("hartie", 8, { c: ["#ff9fc2", "#a6f5e6", "#ffe34d"], m: [3, 5], gr: 700, t: 260 }); },
+      (F) => { F.poc(120, 0.35, 520); F.sir(220, "clopotel", "E6 G6 C7", 80, 520, 0.15); F.nota(220, "harpa", "C5+E5+G5", 420, 0.12); }, 1.02],
+    ["Oh yeah!", (U) => { U.balon("zimti", "roz", "stampila", "creste", "sus"); U.note(7, { t: 200, c: ["#1a1033", "#ff5a94", "#8b5cff"] }); U.cerc(1, { c: "#ff9fc2", gros: 8, t: 365 }); },
+      (F) => { F.sir(110, "bas", "G2 . Bb2 C3", 85, 300, 0.28); F.nota(365, "alama", "C5+E5+G5+Bb5", 380, 0.13); F.palma(365, 0.3); F.toba(365, 0.45); }, 0.38],
+    ["Well done!", (U) => { U.balon("scut", "galben", "umfla", "val", "topeste"); U.cerc(1, { c: "#ffe34d", t: 260 }); U.stele(9, { t: 300 }); },
+      (F) => { F.palma(130, 0.22); F.nota(150, "coarde", "G3+B3+D4", 230, 0.14); F.nota(400, "coarde", "C4+E4+G4+C5", 520, 0.14); F.nota(400, "clopotel", "E6", 520, 0.13); }, 1.22],
   ],
   // ---------- 3 ----------
   [
@@ -88,6 +102,13 @@ export const BUNE = [
       (F) => { laFiecare([90, 200, 310], (t) => F.fasait(t, 1800, 5200, 90, 0.26)); F.nota(430, "clopot", "E5", 900, 0.22); F.nota(580, "clopot", "C5", 900, 0.22); }, 0.85],
     ["Grozav!", (U) => { U.balon("pata", "verde", "cade"); U.crapaturi({ t: 300, n: 7, m: 0.7 }); U.fum(10, { t: 300 }); U.zguduie(8, 300); },
       (F) => { F.glis(40, 900, 160, 250, 0.16); F.timpan(300, "G1", 0.8); F.nota(480, "alama", "G4+B4+D5", 130, 0.17); F.nota(620, "alama", "C5+E5+G5", 420, 0.17); }, 0.6],
+    // în engleză
+    ["Nailed it!", (U) => { U.balon("hex", "rosu", "stampila", "cad", "topeste"); laFiecare([165, 400, 640], (t, i) => { U.zguduie(3 + i * 2, t, 170); U.scantei(6 + i * 5, { t, c: ["#fff27a", "#fff", "#cfc9dd"] }); }); U.cerc(1, { c: "#ff8a5c", gros: 10, t: 640 }); },
+      (F) => { laFiecare([165, 400, 640], (t, i) => { F.lemn(t, 520 + i * 110, 0.5); F.toba(t, 0.3 + i * 0.12); }); F.nota(640, "alama", "C5+E5+G5", 380, 0.15); F.nota(640, "clopotel", "C7", 320, 0.07); }, 0.94],
+    ["Hat trick!", (U) => { U.balon("bula", "verde", "umfla", "sar", "topeste"); laFiecare([-1.2, 0, 1.2], (x, i) => { const y = x ? -1.55 : -2.05, t = 260 + i * 160; U.obiect("minge", { la: [x, y], m: 34, t, cat: 300, cadre: RASARE }); U.aici(U.S.x + x * U.S.a, U.S.y + y * U.S.b, 18, 18).cerc(1, { c: "#b9f56b", gros: 4, r: 0.3, t: t + 120 }); }); U.confetti(26, { t: 840 }); },
+      (F) => { laFiecare(["C5", "E5", "G5"], (n, i) => { F.toba(380 + i * 160, 0.45); F.nota(380 + i * 160, "xilofon", n, 200, 0.34); }); F.multime(820, 360, 0.3); F.nota(840, "alama", "C5+E5+G5+C6", 240, 0.13); }, 0.85],
+    ["Bullseye!", (U) => { U.balon("tinta", "turcoaz", "pocneste", "", "mic"); U.obiect("sageata", { la: [1.2, 0.35], m: 96, t: 150, cat: 300, cadre: [{ transform: "translate(520px,70px) scaleX(-1) rotate(-8deg)", opacity: 1 }, { transform: "translate(-8px,-1px) scaleX(-1) rotate(-8deg)", opacity: 1, offset: 0.66 }, { transform: "translate(0,0) scaleX(-1) rotate(-4deg)", opacity: 1, offset: 0.78 }, { transform: "translate(0,0) scaleX(-1) rotate(-11deg)", opacity: 1, offset: 0.89 }, { transform: "translate(0,0) scaleX(-1) rotate(-8deg)", opacity: 1 }] }); U.cerc(3, { c: "#a6f5e6", gros: 6, t: 350, pas: 120 }); U.zguduie(4, 350, 200); U.sclipiri(6, { t: 420 }); },
+      (F) => { F.coarda(40, 147, 260, 0.22); F.fasait(150, 2600, 800, 200, 0.18); F.lemn(350, 380, 0.6); F.toba(350, 0.4); F.sir(450, "clopotel", "G5 C6 E6", 70, 520, 0.18); }, 0.99],
   ],
   // ---------- 4: de aici strigătul trece în mijlocul ecranului ----------
   [
@@ -109,6 +130,13 @@ export const BUNE = [
       (F) => { laFiecare([130, 340, 550, 760], (t, i) => F.tic(t, i % 2 ? 1500 : 2100, 0.45)); F.sir(235, "ciupit", "C4 G4 E4 G4 C5", 105, 300, 0.24); F.alarma(900, 280, 0.2); }, 1.05],
     ["Trăsnet!", (U) => { U.nori({ v: 1.5 }); U.balon("fulger", "noapte", "palpaie", "", "topeste", { d: 400 }); U.fulgere(3, { unde: "cer", t: 380, pas: 130, gros: 8 }); U.blit("#fff", 0.55, 240, 390); U.zguduie(12, 400); },
       (F) => { F.clic(390, 0.6, 6000); F.tunet(400, 0.9, 1200); F.nota(840, "alama", "C4+G4+C5", 440, 0.16); }, 0.55],
+    // în engleză
+    ["Level up!", (U) => { U.balon("romb", "verde", "erupe", "rotesc", "sus"); U.arunca("stea", 22, { c: ["#b9f56b", "#ffe34d", "#fff"], m: [6, 11], u: [-2.1, -1.05], v: [480, 980], gr: -140, fr: 1.4, imp: 0.9, t: 300 }); U.cerc(2, { c: "#b9f56b", gros: 10, t: 320, pas: 170 }); U.baterie(360); },
+      (F) => { F.urca(40, 380, 0.13); F.sir(300, "biti", "G4 C5 E5 G5 . C6", 62, 420, 0.2); F.nota(610, "sint", "C4+G4+C5+E5", 640, 0.18); F.timpan(610, "C2", 0.6); F.sclipici(640, 8, 0.08, 500); }, 0.61],
+    ["Let's go!", (U) => { U.balon("stea", "portocaliu", "sare", "sar", "zbura", { n: 14 }); laFiecare([120, 290, 520, 640, 760], (t) => U.cerc(1, { t, c: "#ffd23f", gros: 7, r: 0.55 })); U.confetti(44, { t: 900 }); U.zguduie(6, 900, 300); },
+      (F) => { laFiecare([120, 290, 520, 640, 760], (t, i) => { F.palma(t, 0.34); F.toba(t, i === 1 || i === 4 ? 0.55 : 0.25); }); F.nota(900, "alama", "D4+F#4+A4+D5", 520, 0.15); F.timpan(900, "D2", 0.7); F.talger(900, 0.2); F.toba(900, 0.7); }, 0.68],
+    ["Outstanding!", (U) => { U.raze({ n: 16, c: ["#ffe34d", "#fff1a6"], r: 0.62, v: 1.5 }); U.balon("soare", "auriu", "umfla", "", "topeste", { aur: true }); U.stele(16, { t: 420 }); U.cerc(1, { t: 420, c: "#ffe34d" }); },
+      (F) => { F.rapaiala(30, 360, 0.24); laFiecare([["C4+E4+G4+C5", 420, 150], ["D4+F4+A4+D5", 600, 150], ["E4+G4+C5+E5", 780, 640]], ([n, t, cat]) => F.nota(t, "alama", n, cat, 0.14)); F.timpan(420, "C2", 0.5); F.timpan(780, "C2", 0.75); F.talger(780, 0.18); }, 0.64],
   ],
   // ---------- 5 ----------
   [
@@ -130,6 +158,13 @@ export const BUNE = [
       (F) => { F.fasait(40, 6500, 3800, 500, 0.2, 0.8); F.bubuit(540, 1, 1000); F.nota(840, "alama", "G4+B4+D5+G5", 480, 0.15); }, 0.73],
     ["Goool!", (U) => { U.obiect("minge", { la: [0.1, -2.9], m: 84, cat: 420, cadre: [{ transform: "translate(-560px,520px) rotate(-900deg) scale(1.8)", opacity: 1 }, { transform: "none", opacity: 1 }] }); U.balon("nor", "verde", "umfla", "creste", "topeste", { d: 420 }); U.cerc(2, { t: 430, c: "#b9f56b" }); U.confetti(60, { t: 470 }); },
       (F) => { F.toba(40, 0.7); F.fasait(40, 400, 2600, 370, 0.2); F.fasait(420, 5200, 2400, 200, 0.26); F.multime(450, 1500, 0.8); F.arbitru(660, 400, 0.12); }, 0.58],
+    // în engleză
+    ["High five!", (U) => { U.balon("zimti", "turcoaz", "pocneste", "", "topeste"); U.zguduie(7, 190, 260); U.scantei(20, { t: 190 }); laFiecare(["#ff5a94", "#ff9d1f", "#ffe34d", "#3ccc5c", "#2f9bff"], (c, i) => U.cerc(1, { c, gros: 10, t: 200 + i * 120 })); U.confetti(50, { t: 800 }); },
+      (F) => { F.palma(190, 0.6); F.toba(190, 0.6); laFiecare(["C5", "D5", "E5", "G5", "C6"], (n, i) => F.nota(200 + i * 120, "xilofon", n, 200, 0.34)); F.nota(800, "alama", "C4+E4+G4+C5", 560, 0.15); F.timpan(800, "C2", 0.7); F.talger(800, 0.2); F.palma(800, 0.4); }, 0.7],
+    ["Unbelievable!", (U) => { U.balon("nor", "mov", "pulsuri", "rotesc", "topeste"); U.linii({ n: 28, t: 650, v: 0.75, c: "#8b5cff" }); U.cerc(2, { t: 715, c: "#c3a6ff", gros: 14 }); U.stele(18, { t: 720 }); U.sclipiri(14, { t: 760, v: 1.4 }); },
+      (F) => { F.timpan(130, "G1", 0.45); F.timpan(395, "G1", 0.55); F.glis(420, 400, 1500, 290, 0.07); F.nota(715, "alama", "C4+E4+G4+B4+D5", 640, 0.13); F.timpan(715, "C2", 0.8); F.talger(715, 0.22); F.sclipici(760, 10, 0.08, 600); }, 0.65],
+    ["Yes, yes, yes!", (U) => { U.balon("panglica", "roz", "sare", "sar", "topeste"); laFiecare([[-0.9, 180], [0.9, 420], [0, 660]], ([x, t]) => { U.aici(U.S.x + x * U.S.a, U.S.y - U.S.b * 1.4).scantei(16, { t }); U.zguduie(4, t, 150); }); U.confetti(44, { t: 660, imp: 1.1 }); U.cerc(2, { t: 660, c: "#ff9fc2" }); },
+      (F) => { laFiecare([["C5+E5", 180], ["D5+F5", 420], ["E5+G5+C6", 660]], ([n, t], i) => { F.nota(t, "alama", n, i < 2 ? 160 : 620, 0.15); F.toba(t, 0.5 + i * 0.1); }); F.palma(180, 0.3); F.palma(420, 0.3); F.timpan(660, "C2", 0.75); F.talger(660, 0.2); F.sclipici(700, 10, 0.08, 600); }, 0.69],
   ],
   // ---------- 6 ----------
   [
@@ -149,6 +184,11 @@ export const BUNE = [
       (F) => { F.vant(20, 1650, 0.55); F.tunet(300, 0.8, 800); F.tunet(830, 0.75, 900, 1.2); F.nota(1010, "alama", "A3+E4+A4+C5", 560, 0.15); F.timpan(1010, "A1", 0.7); }, 0.65],
     ["Vrăjitorie!", (U) => { U.umbra("#1d0b4a", 0.6, 1700); U.balon("gol", "mov", "bland", "aduna", "mic", { t: "#ffe34d" }); U.obiect("palarie", { la: [-0.95, -2.8], m: 110, t: 160, cadre: COBOARA }); U.obiect("bagheta", { la: [1.3, -2.1], m: 92, t: 320, cadre: RASARE }); U.orbite(12); U.stele(24, { t: 540, gr: -60 }); },
       (F) => { F.harpa(40, "C4", 18, 28, 0.16, [0, 2, 4, 6, 8, 10]); F.glis(480, 700, 3000, 420, 0.08); F.gong(540, 0.34, 131); F.sclipici(560, 12, 0.1, 700); }, 0.73],
+    // în engleză
+    ["On fire!", (U) => { U.flacari({ v: 1.7, n: 40 }); laFiecare([-1, 1], (s) => U.aici(U.S.x + s * U.S.a * 1.3, U.S.y, U.S.a * 0.3, U.S.b).flacari({ v: 1.7, n: 16 })); U.balon("flacara", "portocaliu", "umfla", "tremura", "topeste"); U.scantei(28, { u: [-2.5, -0.65], v: [520, 1100], t: 260 }); U.zguduie(6, 240, 360); U.fum(14, { t: 1000, y: U.S.y - U.S.b * 1.3, c: ["#8a7fb0", "#cfc9dd", "#e8e4f0"] }); },
+      (F) => { F.fasait(20, 180, 2400, 380, 0.3, 0.8); F.foc(60, 1600, 0.4); F.rapaiala(260, 300, 0.24); laFiecare([["D4+F#4+A4+D5", 560, 180, "D2"], ["E4+G#4+B4+E5", 780, 760, "E2"]], ([n, t, cat, jos]) => { F.nota(t, "alama", n, cat, 0.15); F.timpan(t, jos, 0.7); F.toba(t, 0.7); }); F.talger(780, 0.22); }, 0.69],
+    ["Next level!", (U) => { U.balon("hex", "noapte", "erupe", "aduna", "sus", { t: "#a6f5e6" }); U.arunca("linie", 30, { c: ["#8fd0ff", "#fff", "#c3a6ff"], u: [-2.5, -0.64], v: [900, 1500], m: [2.5, 4.5], gr: 0, fr: 0.6, viata: [0.35, 0.7], imp: 1.1, t: 600 }); U.cerc(3, { c: "#8fd0ff", gros: 12, t: 600, pas: 150 }); U.stele(22, { t: 640, c: ["#a6f5e6", "#fff", "#c3a6ff"] }); U.zguduie(7, 600, 300); },
+      (F) => { F.warp(20, 560, 0.15); F.nota(600, "sint", "C4+E4+G4+C5", 280, 0.2); F.toba(600, 0.6); F.timpan(600, "C2", 0.6); F.nota(900, "sint", "D4+F#4+A4+D5", 820, 0.22); F.toba(900, 0.7); F.timpan(900, "D2", 0.85); F.talger(900, 0.22); F.sclipici(940, 10, 0.08, 700); }, 0.68],
   ],
   // ---------- 7 ----------
   [
@@ -168,6 +208,11 @@ export const BUNE = [
       (F) => { F.glis(20, 180, 1400, 690, 0.1, "sawtooth"); F.urca(80, 630, 0.22); F.bubuit(720, 0.9, 1000); F.nota(720, "sint", "E4+G4+B4+D5+E5", 900, 0.24); F.sclipici(780, 14, 0.09, 900); }, 0.7],
     ["Fulminant!", (U) => { U.balon("fulger", "galben", "palpaie", "tremura"); U.fulgere(9, { t: 140, pas: 60, gros: 6 }); U.blit("#fff27a", 0.5, 280, 150); U.fulgerase(24, { t: 200 }); U.zguduie(13, 150, 600); },
       (F) => { F.laser(70, 0.22, 3600, 120, 260); F.tunet(150, 0.6, 600, 1.5); laFiecare([["E3", 430, 190], ["G3", 650, 180], ["E3", 850, 820]], ([n, t, cat]) => { F.nota(t, "chitara", n, cat, 0.34); F.toba(t, 0.7); }); F.talger(850, 0.24); }, 0.72],
+    // în engleză
+    ["World class!", (U) => { U.raze({ n: 20, c: ["#2f9bff", "#3ccc5c", "#ffe34d", "#ff4b4b", "#fff"], v: 1.9, a: 0.55 }); U.balon("scut", "mov", "zare", "", "topeste", { aur: true }); U.obiect("cupa", { la: [0, -2.8], m: 112, t: 380, cadre: URCA }); U.orbite(9, { f: "punct", c: ["#2f9bff", "#3ccc5c", "#ffe34d", "#ff4b4b"], m: 11, v: 1.8, w: 3, t: 300 }); U.tunuri(70, 970); U.zguduie(9, 970, 400); },
+      (F) => { F.nota(80, "coarde", "C3+G3+C4", 560, 0.2); F.timpan(80, "C2", 0.6); F.sir(420, "alama", "G4 C5 D5 E5 - G5", 110, 700, 0.18); F.nota(970, "coarde", "C4+E4+G4+C5", 880, 0.16); F.timpan(970, "C2", 0.85); F.talger(970, 0.22); F.aplauze(1000, 950, 0.3); }, 0.68],
+    ["Phenomenal!", (U) => { U.umbra("#0b1f4a", 0.45, 1900); U.raze({ c: ["#3ccc5c", "#19c9c0", "#8b5cff", "#a6f5e6"], n: 16, v: 1.9, vr: 0.35, a: 0.5, r: 0.9 }); U.balon("unda", "turcoaz", "umfla", "plutesc", "topeste"); U.sclipiri(18, { t: 500, c: "#eefaff" }); U.zguduie(8, 760, 360); U.stele(22, { t: 760, c: ["#a6f5e6", "#fff", "#c3a6ff"], gr: -40 }); },
+      (F) => { F.pad(40, "C4+G4+D5", 1300, 0.1); F.harpa(300, "C5", 14, 36, 0.14); F.nota(760, "voci", "C4+E4+G4+B4", 1000, 0.13); F.nota(760, "clopotel", "E6+B6", 900, 0.16); F.timpan(760, "C2", 0.6); F.toba(760, 0.7); F.talger(760, 0.2); F.sclipici(800, 12, 0.09, 900); }, 0.67],
   ],
   // ---------- 8 ----------
   [
@@ -187,6 +232,11 @@ export const BUNE = [
       (F) => { F.sir(200, "alama", "G4 . G4 G4 C5+E5 - - E5+G5 - - G5+C6", 84, 860, 0.22); F.rapaiala(200, 330, 0.22); laFiecare([536, 788, 1040], (t) => { F.timpan(t, "C2", 0.8); F.talger(t, 0.16, 700); }); F.nota(1040, "corn", "C3+G3+C4+E4", 860, 0.22); }, 0.66],
     ["De neînvins!", (U) => { U.balon("scut", "albastru", "stampila"); laFiecare([200, 520, 840], (t) => { U.cerc(1, { t, c: "#8fd0ff", gros: 16 }); U.scantei(26, { t }); U.zguduie(9, t, 220); }); U.raze({ t: 840, c: ["#8fd0ff", "#fff"], v: 1.2 }); },
       (F) => { laFiecare([["E5+F5", 200], ["G5+G#5", 520], ["B5+C6", 840]], ([n, t]) => { F.nota(t, "clopotel", n, 520, 0.28); F.clic(t, 0.5, 5600); F.toba(t, 0.7); }); F.nota(840, "chitara", "C3", 1000, 0.32); F.nota(840, "alama", "C4+E4+G4+C5", 960, 0.14); F.talger(840, 0.22); }, 0.79],
+    // în engleză
+    ["Legendary!", (U) => { U.umbra("#1d0b4a", 0.55, 2000); U.raze({ c: ["#ff9d1f", "#ffb800", "#fff1a6"], n: 18, v: 2.1, a: 0.6 }); U.balon("stea", "portocaliu", "zare", "rotesc", "topeste", { aur: true, n: 20 }); U.orbite(10, { c: ["#ffb800", "#fff1a6"], v: 1.6, t: 500 }); U.artificii(3, { t: 900, pas: 240, c: ["#ffb800", "#ff9d1f", "#fff1a6"], tip: "salcie" }); U.zguduie(10, 900, 420); },
+      (F) => { laFiecare([["D3+A3+D4", 100, 380, "D2"], ["C3+G3+C4", 520, 340, "C2"]], ([n, t, cat, jos]) => { F.nota(t, "corn", n, cat, 0.26); F.timpan(t, jos, 0.7); }); F.timpan(900, "D2", 0.95); F.nota(900, "corn", "D3+A3+D4+F#4", 1000, 0.22); F.nota(900, "voci", "D4+F#4+A4+D5", 1000, 0.13); F.talger(900, 0.24); F.sclipici(940, 14, 0.09, 1000); }, 0.69],
+    ["Grand slam!", (U) => { U.balon("romb", "rosu", "cade", "sar", "topeste"); U.zguduie(14, 300, 500); U.cerc(4, { t: 300, pas: 140, c: "#ff8a5c", gros: 14 }); U.fum(18, { t: 300, y: U.S.y + U.S.b }); U.tunuri(80, 560); U.ploaie("hartie", 40, { t: 900 }); },
+      (F) => { F.glis(40, 700, 120, 260, 0.14); F.bubuit(300, 0.9, 900); F.timpan(300, "C2", 0.9); laFiecare([["C4+E4+G4", 560], ["E4+G4+C5", 700], ["G4+C5+E5", 840]], ([n, t]) => { F.nota(t, "alama", n, 120, 0.16); F.toba(t, 0.6); }); F.nota(1000, "alama", "C5+E5+G5+C6", 900, 0.15); F.timpan(1000, "C2", 0.95); F.talger(1000, 0.26); F.multime(1050, 1000, 0.45); }, 0.71],
   ],
   // ---------- 9 ----------
   [
@@ -206,6 +256,11 @@ export const BUNE = [
       (F) => { for (let i = 0; i < 10; i++) F.nota(90 + i * 55, "biti", 523 * 2 ** (i / 12), 50, 0.16); F.multime(420, 1750, 0.65); F.sir(660, "alama", "G4+C5 - C5+E5 - E5+G5 . G5+C6", 92, 1000, 0.18); F.timpan(660, "C2", 0.8); F.timpan(1212, "C2", 0.9); F.talger(1212, 0.28); F.fluierat(1000, 0.12); }, 0.75],
     ["Capodoperă!", (U) => { U.arunca("picatura", 60, { c: CURCUBEU, m: [7, 16], v: [300, 900], t: 180, viata: [0.9, 1.5] }); U.arunca("punct", 40, { c: CURCUBEU, m: [8, 22], v: [200, 760], gr: 200, fr: 2.4, t: 180, viata: [1, 1.9], peste: false }); U.balon("pata", "mov", "pocneste", "curcubeu"); U.obiect("tablou", { la: [0, -2.9], m: 132, t: 340, cadre: RASARE }); U.sclipiri(18, { t: 900 }); },
       (F) => { laFiecare([["F4+A4+C5+F5", 190, 290], ["G4+B4+D5+F5", 520, 290], ["E4+G4+C5+E5+G5", 860, 1200]], ([n, t, cat]) => F.nota(t, "coarde", n, cat, 0.2)); F.sir(190, "bas", "F2 - - - G2 - - - C2", 84, 900, 0.22); F.harpa(860, "C4", 20, 34, 0.14); F.sir(1200, "clopotel", "G5 C6 E6 G6", 110, 700, 0.14); F.timpan(860, "C2", 0.7); }, 0.57],
+    // în engleză
+    ["Masterpiece!", (U) => { U.raze({ c: ["#fff1a6", "#ffe9b8"], n: 22, v: 2.1, a: 0.5 }); U.balon("romb", "crem", "zare", "rotesc", "topeste"); U.orbite(12, { f: "nota", c: ["#1a1033", "#8b5cff", "#ff5a94"], m: 15, v: 2.1, t: 300 }); U.sclipiri(16, { t: 900 }); U.note(20, { t: 1500 }); U.tunuri(70, 1500); },
+      (F) => { F.harpa(60, "C4", 16, 32, 0.14); laFiecare([["C4+E4+G4+C5", 600, 300, "C2"], ["F4+A4+C5+F5", 920, 300, "F1"], ["G4+B4+D5+G5", 1240, 260, "G1"], ["C4+E4+G4+C5+E5", 1520, 800, "C2"]], ([n, t, cat, jos]) => { F.nota(t, "coarde", n, cat, 0.16); F.timpan(t, jos, 0.8); }); F.nota(1520, "voci", "C4+E4+G4+C5", 800, 0.13); F.talger(1520, 0.26); F.aplauze(1540, 700, 0.35); }, 0.71],
+    ["Out of this world!", (U) => { U.cosmos({ v: 2.2, n: 110, c: ["#fff", "#a6f5e6", "#c3a6ff"] }); U.balon("nor", "noapte", "zbor", "plutesc", "sus", { t: "#a6f5e6" }); U.obiect("planeta", { la: [-1.1, -2.6], m: 120, t: 420, cadre: URCA }); U.orbite(8, { f: "punct", c: ["#a6f5e6", "#ff9fc2", "#ffe34d"], m: 10, v: 1.5, t: 700 }); U.stele(26, { t: 900, gr: -50 }); },
+      (F) => { F.warp(0, 700, 0.14); F.theremin(450, 520, 880, 1100, 0.1); F.nota(700, "voci", "C4+E4+G4+B4", 1300, 0.13); F.nota(700, "bas", "C2", 1200, 0.26); F.timpan(700, "C2", 0.8); F.talger(700, 0.2); F.sclipici(760, 16, 0.09, 1200); }, 0.56],
   ],
   // ---------- 10: zece din zece, și atât ----------
   [
@@ -224,6 +279,13 @@ export const BUNE = [
       (F) => { F.sir(140, "alama", "G4 - G4 G4 C5 - - G4 C5+E5", 92, 340, 0.22); F.rapaiala(140, 700, 0.24); laFiecare([["F4+A4+C5+F5", 1010, 300, "F1"], ["E4+G4+C5+E5+G5+C6", 1380, 1050, "C2"]], ([n, t, cat, jos]) => { F.nota(t, "alama", n, cat, 0.15); F.nota(t, "coarde", n, cat, 0.13); F.timpan(t, jos, 1); F.talger(t, 0.26); }); F.nota(1380, "voci", "C4+E4+G4+C5", 1000, 0.15); F.sclipici(1000, 14, 0.09, 900); }, 0.75],
     ["Nemurire!", (U) => { U.reflectoare({ v: 2.3 }); U.flacari({ v: 2, c: ["#ffb800", "#ffe34d", "#fff1a6"] }); U.balon("scut", "noapte", "erupe", "", "topeste", { aur: true }); U.obiect("lauri", { la: [0, -2.9], m: 170, t: 400, cadre: COBOARA }); U.raze({ t: 600, c: AUR, n: 20, v: 1.7, a: 0.6 }); U.stele(44, { t: 640 }); U.artificii(5, { t: 900, pas: 220 }); U.zguduie(12, 560, 400); },
       (F) => { laFiecare([["C4+E4+G4", 200, 320, "C2"], ["D4+G4+B4", 560, 320, "G1"], ["E4+A4+C5", 920, 320, "A1"], ["F4+A4+C5+F5", 1280, 260, "F1"], ["E4+G4+C5+G5", 1590, 880, "C2"]], ([n, t, cat, jos]) => { F.nota(t, "voci", n, cat, 0.2); F.nota(t, "corn", n, cat, 0.17); F.timpan(t, jos, 0.9); }); F.nota(1590, "alama", "C5+E5+G5+C6", 860, 0.14); F.talger(1590, 0.32); F.gong(1590, 0.3); }, 0.73],
+    // în engleză
+    ["Flawless!", (U) => { U.raze({ c: ["#fff", "#bfeaff", "#eefaff"], n: 24, v: 2.3, a: 0.6 }); U.balon("romb", "noapte", "roteste", "", "topeste", { t: "#eefaff" }); U.obiect("diamant", { la: [0, -2.9], m: 140, t: 560, cadre: COBOARA }); U.sclipiri(30, { t: 700, v: 1.8 }); U.zguduie(10, 860, 400); U.artificii(5, { t: 1000, pas: 200, c: ["#bfeaff", "#fff", "#8fd0ff"], tip: "stea" }); U.tunuri(100, 1250); },
+      (F) => { F.sclipici(100, 18, 0.1, 800); F.sir(140, "clopotel", "E5 B5 E6 G#6 B6", 80, 600, 0.16); F.nota(860, "coarde", "E4+G#4+B4+E5", 1200, 0.15); F.nota(860, "alama", "E4+G#4+B4+E5+G#5", 1100, 0.13); F.nota(860, "voci", "E4+G#4+B4", 1100, 0.13); F.timpan(860, "E2", 1); F.talger(860, 0.3); F.sclipici(1300, 16, 0.09, 900); }, 0.85],
+    ["Perfect ten!", (U) => { U.raze({ c: CURCUBEU, n: 20, v: 2.3, a: 0.55 }); U.balon("panglica", "roz", "arc", "val", "topeste"); U.zguduie(10, 560, 400); U.scris("10.00", { la: [0, -2.75], m: 50, t: 700, cat: 360, cadre: [{ transform: "scale(.2)", opacity: 0 }, { transform: "scale(1.2)", opacity: 1, offset: 0.6 }, { transform: "scale(1)", opacity: 1 }] }); U.cerc(3, { t: 700, pas: 150 }); U.tunuri(110, 900); U.ploaie("stea", 30, { t: 1000, c: AUR }); U.artificii(5, { t: 1100, pas: 200 }); },
+      (F) => { F.rapaiala(40, 500, 0.28); F.toba(560, 0.8); F.timpan(560, "C2", 0.8); F.nota(700, "clopotel", "C6+E6+G6", 900, 0.2); F.sir(820, "alama", "G4+C5+E5 - G4+C5+E5 A4+D5+F5 - B4+D5+G5 - C5+E5+G5+C6", 100, 900, 0.16); F.aplauze(900, 1400, 0.45); F.multime(950, 1300, 0.45); F.timpan(1520, "C2", 1); F.talger(1520, 0.3); }, 0.81],
+    ["Victory!", (U) => { U.raze({ c: AUR, n: 22, v: 2.3, a: 0.6 }); U.balon("zimti", "auriu", "stampila", "sar", "topeste", { aur: true }); U.zguduie(12, 165, 300); U.obiect("steag", { la: [-1.3, -1.7], m: 100, t: 260, cadre: RASARE }); U.obiect("steag", { la: [1.3, -1.7], m: 100, t: 380, cadre: [{ transform: "scaleX(-1) scale(0) rotate(90deg)", opacity: 0 }, { transform: "scaleX(-1) scale(1.35) rotate(-14deg)", opacity: 1, offset: 0.6 }, { transform: "scaleX(-1) scale(1) rotate(-5deg)", opacity: 1 }] }); U.tunuri(120, 500); U.artificii(6, { t: 800, pas: 210 }); U.ploaie("hartie", 50, { t: 900 }); },
+      (F) => { F.rapaiala(150, 240, 0.2); F.sir(150, "alama", "G4 G4 G4 C5+E5 - - D5+F5 - E5+G5 - - C5+E5+G5+C6", 80, 900, 0.18); laFiecare([390, 630, 790], (t) => F.toba(t, 0.7)); F.timpan(1030, "C2", 1); F.talger(1030, 0.3); F.multime(1050, 1300, 0.5); }, 0.8],
   ],
 ];
 
@@ -245,6 +307,13 @@ export const SPECIALE = [
     (F) => { F.sir(120, "harpa", "C4 E4 G4 C5 E5 G5 C6", 80, 300, 0.22); F.clic(690, 0.5); F.nota(700, "voci", "F4+A4+C5+F5", 520, 0.15); F.nota(1240, "voci", "G4+C5+E5+G5", 780, 0.16); F.nota(700, "clopotel", "C6+F6", 900, 0.22); F.nota(1240, "clopotel", "E6+G6+C7", 900, 0.2); F.monede(720, 18, 0.13, 900); F.timpan(1240, "C2", 0.7); }, 0.73],
   ["Sclipitor!", (U) => { U.balon("stea", "galben", "roteste", "curcubeu", "mic", { n: 20 }); U.sclipiri(34, { v: 1.7 }); U.orbite(16, { v: 1.7, c: ["#ffe34d", "#fff", "#ff9fc2"], t: 300 }); U.stele(40, { t: 620 }); },
     (F) => { F.harpa(60, "C5", 20, 28, 0.18); F.sclipici(300, 22, 0.12, 1200); F.nota(660, "coarde", "C4+E4+G4+C5", 900, 0.18); F.nota(660, "clopotel", "G6+C7", 900, 0.2); }, 0.63],
+  // în engleză
+  ["Pure gold!", (U) => { U.raze({ c: AUR, n: 24, v: 1.9, a: 0.65 }); U.balon("gol", "auriu", "umfla", "creste", "topeste", { aur: true }); U.cerc(2, { t: 400, c: "#ffe34d" }); U.sclipiri(28, { t: 300, v: 1.7, c: "#fff6c2" }); U.ploaie("stea", 30, { t: 500, c: AUR, m: [7, 13] }); },
+    (F) => { F.harpa(100, "C5", 18, 30, 0.16, [0, 4, 7]); F.nota(700, "clopotel", "C6+E6+G6+C7", 1100, 0.15); F.nota(700, "coarde", "C4+E4+G4+C5", 1100, 0.15); F.timpan(700, "C2", 0.7); F.monede(720, 16, 0.12, 900); }, 0.74],
+  ["Treasure!", (U) => { const x = U.S.x, y = U.S.y - U.S.b * 2.8; U.balon("romb", "turcoaz", "sare", "sar", "topeste", { aur: true }); U.obiect("cufar", { la: [0, -2.8], m: 120, cadre: COBOARA }); U.zguduie(7, 300, 260); U.aici(x, y, 40, 30).raze({ c: AUR, n: 14, r: 0.5, v: 1.3, t: 460 }); U.aici(x, y, 40, 20).monede(34, { t: 480, imp: 0.3 }); U.sclipiri(16, { t: 600 }); },
+    (F) => { F.glis(20, 600, 200, 260, 0.1); F.lemn(294, 220, 0.5); F.toba(294, 0.7); F.glis(400, 300, 900, 280, 0.1, "triangle"); F.monede(480, 24, 0.13, 900); F.harpa(700, "C5", 14, 34, 0.18); F.nota(1100, "alama", "C4+E4+G4+C5", 700, 0.15); F.timpan(1100, "C2", 0.7); }, 0.73],
+  ["Gold star!", (U) => { U.umbra("#12073a", 0.5, 1900); U.raze({ c: AUR, n: 20, v: 1.9 }); U.balon("stea", "noapte", "stampila", "val", "topeste", { aur: true, n: 18 }); U.obiect("medalie", { la: [0, -2.9], m: 110, t: 350, cadre: RASARE }); U.stele(30, { t: 520, c: ["#ffe34d", "#ffb800", "#fff"] }); U.orbite(10, { f: "stea", c: ["#ffe34d", "#fff1a6"], t: 600 }); },
+    (F) => { F.sir(80, "clopotel", "C6 G6 E6 C7", 90, 500, 0.16); F.nota(560, "harpa", "C4+E4+G4+C5", 600, 0.18); F.nota(760, "alama", "C4+E4+G4+C5", 900, 0.14); F.timpan(760, "C2", 0.7); F.talger(760, 0.2); F.sclipici(780, 14, 0.09, 1000); }, 0.8],
 ];
 
 /* Un răspuns greșit: scurt și blând. */
@@ -277,6 +346,17 @@ export const GRESITE = [
     (F) => { F.nota(60, "coarde", "C4+Db4+Gb4", 160, 0.2); F.timpan(60, "C2", 0.5); F.glis(300, 400, 170, 340, 0.24, "triangle"); }, 0.53],
   ["Nu chiar!", (U) => { U.balon("bula", "albastru", "clatina", "", "topeste"); },
     (F) => { F.sir(60, "ciupit", "E4 . Eb4 . D4", 95, 320, 0.28); F.nota(440, "bas", "G2", 240, 0.2); }, 0.43],
+  // în engleză
+  ["So close!", (U) => { U.balon("hex", "turcoaz", "umfla", "", "topeste"); U.arunca("stea", 5, { c: ["#ffe34d", "#fff"], m: [5, 8], u: [-1.9, -1.25], v: [300, 420], gr: 1000, fr: 0.6, viata: [0.8, 1.1], t: 120 }); },
+    (F) => { F.sir(60, "xilofon", "C5 E5 G5 B5", 85, 360, 0.3); F.glis(480, 494, 415, 280, 0.12, "triangle"); }, 0.65],
+  ["Not quite!", (U) => { U.balon("nor", "mov", "pocneste", "stricate", "topeste"); U.fum(4, { t: 320, c: ["#e8e4f0", "#c3a6ff"] }); },
+    (F) => { F.sir(60, "harpa", "A4 G#4", 160, 420, 0.24); F.nota(380, "bas", "E2", 260, 0.18); }, 0.46],
+  ["Whoops!", (U) => { U.balon("stea", "crem", "rostogol", "stricate", "topeste", { n: 11 }); U.stele(4, { t: 600, c: ["#fff", "#ffe34d"], v: [100, 200], gr: 200 }); },
+    (F) => { F.fasait(40, 3000, 900, 300, 0.12); F.glis(320, 900, 300, 260, 0.16, "triangle"); F.lemn(580, 260, 0.45); F.nota(640, "xilofon", "C5", 160, 0.18); }, 1.49],
+  ["Uh-oh!", (U) => { U.balon("pata", "gri", "clatina", "plutesc", "cade"); U.stropi(6, { c: ["#8fd0ff", "#fff"], m: [3, 5], u: [-2.5, -0.65], v: [140, 280], gr: 700, t: 250 }); },
+    (F) => { F.nota(60, "fluier", "G5", 170, 0.12); F.nota(270, "fluier", "E5", 420, 0.12); }, 0.99],
+  ["Next time!", (U) => { U.balon("unda", "albastru", "bland", "val", "sus"); U.sclipiri(4, { t: 520 }); },
+    (F) => { F.nota(60, "ciupit", "A4", 200, 0.22); F.nota(260, "ciupit", "G4", 200, 0.22); F.nota(460, "harpa", "C5+E5", 520, 0.15); }, 1.11],
 ];
 
 /* A trecut timpul. */
@@ -289,6 +369,11 @@ export const EXPIRATE = [
     (F) => { F.arbitru(60, 180, 0.2); F.arbitru(300, 520, 0.2); }, 0.35],
   ["Fâsss!", (U) => { U.balon("nor", "gri", "bland", "plutesc", "topeste"); U.fum(16, { c: ["#cfc9dd", "#fffdf3"], peste: true, gr: -160 }); },
     (F) => { F.fasait(30, 6200, 1400, 820, 0.3, 0.7); F.nota(620, "bas", "C2", 240, 0.2); }, 0.51],
+  // în engleză
+  ["Time's up!", (U) => { U.balon("zimti", "galben", "clatina", "", "cade"); U.arunca("punct", 22, { c: ["#ffd23f", "#ffe9b8", "#c98a4b"], m: [2, 3.5], u: [1.35, 1.8], v: [50, 150], gr: 520, fr: 0.8, imp: 0.6, viata: [0.8, 1.2], t: 120 }); },
+    (F) => { F.cuc(60, 0.16, 1); F.nota(640, "bas", "C2", 240, 0.16); }, 0.63],
+  ["Out of time!", (U) => { U.balon("tinta", "gri", "roteste", "", "topeste"); U.fum(6, { t: 520, c: ["#cfc9dd", "#fffdf3"] }); },
+    (F) => { laFiecare([40, 180, 360, 600], (t, i) => F.tic(t, 1700 - i * 160, 0.55 - i * 0.06)); F.nota(760, "harpa", "C4+G4", 500, 0.3); }, 1.34],
 ];
 
 /* O întrebare specială greșită: nu se pierde nimic. */
@@ -300,6 +385,11 @@ export const ANUNTURI = [
     (F) => { F.gong(290, 0.34, 130); F.harpa(420, "C5", 12, 34, 0.2); F.monede(520, 12, 0.13, 560); F.nota(860, "clopotel", "E6+G6+C7", 600, 0.2); }, 0.63],
   ["Atenție: specială!", (U) => { U.umbra("#12073a", 0.62, 1450); U.raze({ c: ["#8b5cff", "#ffe34d"], n: 16, v: 1.4 }); U.balon("stea", "mov", "stampila", "val", "topeste", { t: "#fff1a6", n: 20 }); U.fulgere(4, { t: 320, c: "#ffe34d" }); U.zguduie(7, 170); },
     (F) => { F.arbitru(0, 150, 0.14); F.toba(170, 0.7); F.sir(250, "biti", "C5 E5 G5 C6", 62, 420, 0.24); F.nota(600, "alama", "F4+A4+C5+F5", 160, 0.15); F.nota(790, "alama", "G4+B4+D5+G5", 500, 0.16); F.ropot(600, 0.3); F.talger(790, 0.18); }, 0.83],
+  // în engleză
+  ["Bonus question!", (U) => { U.raze({ c: ["#c3a6ff", "#fff1a6"], n: 12, v: 1.4, r: 0.7, a: 0.6 }); U.balon("romb", "mov", "zare", "rotesc", "mic", { t: "#fff1a6" }); U.intrebari(10, { c: ["#ffe34d", "#fff1a6", "#fff"], m: [12, 20], imp: 0.95, peste: false, t: 360 }); U.stele(14, { t: 380 }); },
+    (F) => { F.harpa(60, "C5", 12, 32, 0.18); F.nota(460, "clopotel", "E6+A6", 500, 0.2); F.timpan(460, "A1", 0.5); F.nota(700, "clopotel", "D6+G6+B6", 700, 0.18); F.nota(700, "coarde", "G3+B3+D4", 700, 0.14); F.timpan(700, "G1", 0.6); }, 0.65],
+  ["Get ready!", (U) => { U.balon("bula", "noapte", "umfla", "sar", "sus"); laFiecare([150, 450, 750], (t, i) => U.cerc(1, { t, c: ["#c3a6ff", "#ffe34d", "#fff"][i], gros: 10 })); U.stele(16, { t: 750 }); U.zguduie(5, 750, 260); },
+    (F) => { F.nota(150, "biti", "E5", 120, 0.24); F.nota(450, "biti", "E5", 120, 0.24); F.nota(750, "biti", "E6", 320, 0.24); F.toba(750, 0.6); F.nota(750, "alama", "C5+E5+G5", 500, 0.14); F.talger(750, 0.16); }, 0.84],
 ];
 export const SPECIALE_GRESITE = [
   ["Nicio pagubă!", (U) => { U.balon("scut", "albastru", "stampila", "", "topeste"); U.cerc(1, { t: 160, c: "#8fd0ff" }); },
@@ -308,6 +398,11 @@ export const SPECIALE_GRESITE = [
     (F) => { F.boing(90, 0.24, 180, 360); F.sir(380, "xilofon", "G4 C5", 110, 300, 0.32); }, 1.01],
   ["Data viitoare!", (U) => { U.balon("bula", "mov", "clatina", "val", "sus"); },
     (F) => F.sir(90, "ciupit", "C5 A4 F4 G4", 110, 360, 0.26), 0.76],
+  // în engleză
+  ["No worries!", (U) => { U.balon("nor", "turcoaz", "bland", "plutesc", "sus"); U.sclipiri(5, { t: 300 }); },
+    (F) => { F.sir(80, "harpa", "F4 A4 C5", 110, 420, 0.2); F.nota(400, "clopotel", "F5+A5", 500, 0.14); }, 1.08],
+  ["All good!", (U) => { U.balon("hex", "verde", "pocneste", "", "topeste"); U.obiect("deget", { la: [1.15, -0.9], m: 50, t: 200, cadre: RASARE }); },
+    (F) => { F.poc(100, 0.3); F.sir(220, "ciupit", "G4 C5 E5", 95, 380, 0.22); }, 0.94],
 ];
 
 // ---------- obiectele ----------
