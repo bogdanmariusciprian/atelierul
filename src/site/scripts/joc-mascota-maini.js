@@ -68,6 +68,10 @@ export const MAINI = {
   impreunate: { a: "piept", m: [-0.1, 0.02, 0.02], d: [-0.35, 0.9, 0.1], n: [-1, -0.1, 0], g: [0.1, 0.1, 0.1, 0.1, 0], c: 0.1 },
   palmaPalma: { a: "piept", m: [-0.07, 0.1, 0.08], d: [-0.1, 0.9, 0.4], n: [-1, 0, 0.1], g: [0, 0.02, 0.05, 0.3, 0.2], c: 0.3 },
   palmaLarg: { a: "piept", m: [0.22, 0.12, 0.06], d: [0.1, 0.9, 0.4], n: [-1, 0, 0.1], g: [0, 0.02, 0.05, 0.3, 0.2], c: 0.4 },
+  // aplauzele mai dese: palmele se depărtează mai puțin; când se aprinde, bate mai sus, spre bărbie
+  palmaMijloc: { a: "piept", m: [0.12, 0.115, 0.075], d: [0.04, 0.9, 0.42], n: [-1, 0, 0.12], g: [0, 0.03, 0.06, 0.3, 0.18], c: 0.36 },
+  palmaPalmaSus: { a: "piept", m: [-0.07, 0.13, 0.15], d: [-0.1, 0.78, 0.62], n: [-1, 0, 0.1], g: [0, 0.02, 0.05, 0.3, 0.22], c: 0.3 },
+  palmaMijlocSus: { a: "piept", m: [0.11, 0.14, 0.14], d: [0.02, 0.78, 0.62], n: [-1, 0, 0.12], g: [0, 0.03, 0.06, 0.3, 0.2], c: 0.34 },
   incrucisate: { a: "piept", m: [0.02, -0.12, -0.04], d: [-0.95, 0.25, 0.15], n: [0.1, 0.4, -0.9], g: [0.3, 0.35, 0.4, 0, 0], c: 0.15 },
   biceps: { a: "biceps", d: [-0.55, 0.8, 0], n: [-0.8, -0.55, 0.1], g: pumn, c: 0.75 },
   scutur: { a: "lateral", m: [0, -0.05, 0.1], d: [0.7, -0.5, 0.4], n: [-0.3, -0.8, 0.4], g: [0.15, 0.2, 0.25, 0.4, 0.6], c: 0.2 },
@@ -93,10 +97,19 @@ export const MAINI = {
   inapoi: { a: "jos", m: [0.02, 0, -0.26], d: [0.1, -0.9, -0.4], n: [-1, 0, 0.1], g: pumn, c: 0.2 },
 };
 
+/* Unele poziții stau altfel pe fulger: fața lui coboară până la jumătatea trupului, așa că din palme bate mai jos,
+   sub gură, ca să nu și-o acopere. Se schimbă numai cât e scris aici; restul vine din MAINI. */
+const PROPRII = {
+  flash: {
+    palmaPalma: { m: [-0.07, -0.08, 0.14] }, palmaLarg: { m: [0.22, -0.06, 0.1] }, palmaMijloc: { m: [0.12, -0.07, 0.12] },
+    palmaPalmaSus: { m: [-0.07, -0.01, 0.17] }, palmaMijlocSus: { m: [0.11, 0, 0.15] },
+  },
+};
+
 /** Unde și cum trebuie să fie mâna `i` pentru poziția `nume`, față de trunchi. `T`, `H`: matricele trunchiului și capului;
  *  `margine`: înălțimea muchiei de care se ține, când se uită de după foaie. */
 export function tintaMainii(cine, nume, i, T, H, margine = 1) { // `H` fără scara capului
-  const h = MAINI[nume], sg = i ? 1 : -1, A = ANCORE[cine], S = (!i && STANGA[cine]) || null, o = (v) => [v[0] * sg, v[1], v[2]];
+  const h = PROPRII[cine]?.[nume] ? { ...MAINI[nume], ...PROPRII[cine][nume] } : MAINI[nume], sg = i ? 1 : -1, A = ANCORE[cine], S = (!i && STANGA[cine]) || null, o = (v) => [v[0] * sg, v[1], v[2]];
   let loc = S?.[h.a] || A[h.a], d = o(h.d), n = o(h.n);
   if (h.a === "margine") loc = punct(inversa(T), [sg * (cine === "flash" ? 0.56 : 0.5), margine + 0.02, 0.3]);
   else if (loc) loc = o(aduna(loc, h.m || [0, 0, 0]));

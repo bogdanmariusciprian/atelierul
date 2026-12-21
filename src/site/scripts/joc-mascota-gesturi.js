@@ -50,9 +50,16 @@ export const GESTURI = {
     [0, { f: "mandru", am: "pumnGata", b: { tx: -0.1, cp: -0.04, us: 0.5 }, v: 1.5, ochi: "tu" }],
     [150, { f: "cuochiul", am: "tuEsti", b: { tx: 0.12, cp: -0.06, cr: 0.15, ty: 0.14, uf: 0.8, bz: -0.06 }, v: 2.2, em: ["scantei"] }],
     [430, { am: "tuEsti", b: { tx: -0.06, cp: -0.12, cr: 0.15, us: 0.5, bz: -0.06 }, v: 2 }], [620, { f: "bucuros", am: "tuEsti", b: { tx: 0.08, cr: 0.1, uf: 0.5 } }], [1120, { f: "zambet", dr: "usor", st: "sold", b: { bz: 0.06 } }]] },
-  aplauze: { ms: 1600, calm: 1, k: [
-    [0, { f: "bucuros", am: "palmaLarg", b: { tx: 0.05, cp: -0.04, us: 0.3 }, v: 1.9, ochi: "tu" }], [130, { am: "palmaPalma", v: 2.6 }], [250, { am: "palmaLarg" }], [370, { am: "palmaPalma", b: { tx: 0.03, cp: -0.1, cr: 0.1, us: 0.4 } }], [490, { am: "palmaLarg" }],
-    [610, { am: "palmaPalma", f: "rade" }], [730, { am: "palmaLarg", b: { tx: 0.02, cp: -0.08, cr: -0.08, us: 0.4 } }], [850, { am: "palmaPalma" }], [970, { am: "palmaLarg" }], [1090, { am: "palmaPalma", f: "bucuros" }], [1280, { f: "zambet", am: "usor", b: {}, v: 1 }]] },
+  aplauze: { ms: 1980, calm: 1, k: [ // bate din palme ca un om: întâi rar și larg, apoi se aprinde (mai des, mai mic, mai sus), apoi se domolește;
+    // mâna dominantă lovește, cealaltă abia se mișcă (uneori stă pe loc, ca o țintă)
+    [0, { f: "bucuros", am: "palmaLarg", b: { tx: 0.05, cp: -0.04, us: 0.3 }, v: 1.9, ochi: "tu" }],
+    [175, { am: "palmaPalma", v: 3, b: { tx: 0.045, cp: -0.08, cr: 0.03, us: 0.36 } }], [335, { dr: "palmaLarg", st: "palmaMijloc", v: 1.9 }],
+    [480, { am: "palmaPalma", v: 3.1, b: { tx: 0.035, cp: -0.1, cr: 0.08, us: 0.4 } }], [610, { dr: "palmaMijloc", st: "palmaMijloc", v: 2.1, f: "rade" }],
+    [722, { am: "palmaPalmaSus", v: 3.4, b: { tx: 0.02, cp: -0.13, cr: -0.05, us: 0.5, uf: 0.15 } }], [826, { dr: "palmaMijlocSus", st: "palmaPalmaSus", v: 2.5 }],
+    [928, { am: "palmaPalmaSus", v: 3.4, b: { tx: 0.025, cp: -0.09, cr: 0.07, us: 0.52, uf: 0.15 } }], [1030, { dr: "palmaMijlocSus", st: "palmaMijlocSus", v: 2.5, ochi: [0.2, 0.25] }],
+    [1132, { am: "palmaPalmaSus", v: 3.4, b: { tx: 0.02, cp: -0.14, cr: -0.06, us: 0.47, uf: 0.12 } }], [1248, { dr: "palmaMijloc", st: "palmaPalma", v: 2.2, f: "bucuros", ochi: "tu" }],
+    [1390, { am: "palmaPalma", v: 3, b: { tx: 0.035, cp: -0.07, cr: 0.03, us: 0.38 } }], [1565, { dr: "palmaLarg", st: "palmaMijloc", v: 1.7 }],
+    [1725, { am: "palmaPalma", v: 2.8, b: { tx: 0.025, cp: -0.05, us: 0.3 } }], [1850, { f: "zambet", am: "usor", b: {}, v: 1 }]] },
   dadada: { ms: 1300, calm: 0, k: [ // dă din cap, mulțumit
     [0, { f: "zambet", am: "usor", b: { cp: 0.16, tx: 0.03 }, v: 1.6, ochi: "tu" }], [170, { b: { cp: -0.08 } }], [340, { f: "incurajare", b: { cp: 0.15, cr: 0.06 } }], [510, { b: { cp: -0.06, cr: 0.08 } }], [680, { b: { cp: 0.1, cr: 0.1 } }], [880, { f: "zambet", b: { cr: 0.08 } }]] },
   palma: { ms: 1600, calm: 1, k: [ // „bate palma!”, spre ecran
