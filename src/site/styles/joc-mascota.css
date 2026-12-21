@@ -18,6 +18,10 @@
 .msc--dupa { margin-bottom: calc(var(--msc, 7rem) * -0.56); }
 .msc--dupa .msc-atinge { height: 42%; }
 
+/* Parașuta de la intrare (joc-mascota.js): deasupra mascotei, în spatele ei, cu sforile până în palme. Cât e în aer, umbra de sub tălpi nu se vede. */
+.msc-parasuta { position: absolute; z-index: -1; overflow: visible; pointer-events: none; }
+.msc--sus .msc-umbra { opacity: 0 !important; }
+
 /* Vorbele, într-un balon. */
 .msc-balon {
   position: absolute; left: 82%; bottom: 74%; z-index: 4; width: max-content; max-width: 12rem; padding: 0.35rem 0.85rem; border-radius: 16px 16px 16px 4px;

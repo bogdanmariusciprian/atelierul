@@ -785,7 +785,7 @@ async function folosestePuterea_(ce) {
     ingheata(root.querySelector(".fls-ceas"), INGHETAT);
     root.querySelector(".fls-masa")?.classList.add("e-ger");
     subApa(INGHETAT);
-    mascota?.stare("uimit", 1200, "atent");
+    mascota?.stare("frig", undefined, "atent"); // îi e frig: tremură, își freacă palmele, iar pe lângă cap cad fulgi
     vorbeste(200, "Brrr! Fitilul a înghețat.");
     J.dezgheata = setTimeout(topeste, INGHETAT);
   }
@@ -828,7 +828,7 @@ function primaIncercare(q, i, scris, trimis) {
   card.classList.remove("tgame-shake");
   void card.offsetWidth;
   card.classList.add("tgame-shake");
-  mascota?.stare("uimit", 1100, "atent");
+  mascota?.stare("scut", undefined, "atent"); // ridică palma, iar în jurul lui se aprinde scutul
   vorbeste(250, "Mai încearcă!");
   if (J.ceas) pornesteCeasul(Math.max(J.ramas, 6000)); else arataDock();
   (camp || card.querySelector(".fls-opt:not([disabled])"))?.focus({ preventScroll: true });

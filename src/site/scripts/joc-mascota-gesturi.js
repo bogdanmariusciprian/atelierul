@@ -14,6 +14,7 @@
 // `salt`: [clipa, înălțimea, durata] · `rot`: [clipa, axa, câte ture, durata] · `bucla`: clipa de la care se reia
 // `calm`: cheia pe care o vede cine a cerut mai puțină mișcare · `numai`: gestul e al unei singure mascote
 // `intreg`: are nevoie să se vadă toată · `laFoaie`: numai când se uită de după foaie · `muzica`: numai cu ea
+// `oglinda: false`: nu se face niciodată în oglindă (ceasul e numai la mâna stângă)
 // =========================================================
 
 const opt = [0, 1, 2, 3, 4, 5, 6, 7];
@@ -200,7 +201,31 @@ export const GESTURI = {
 
   // ——— numai la FlashGame: fulgerul din deget · numai la VerbGame: zborul de partea cealaltă ———
   tinteste: { ms: 620, numai: "flash", calm: 0, k: [[0, { f: "hotarat", dr: "soldPumn", st: "tinta", b: { tx: 0.1, ty: -0.12, cp: 0.02, us0: 0.5, sq: -0.02, vant: 0.9 }, v: 5, ochi: "tinta", em: ["fulgere"] }], [150, { f: "ranjet", b: { tx: -0.12, ty: 0.1, us0: 0.8, vant: 1 }, v: 2 }]] },
-  zbor: { ms: 980, numai: "verb", calm: 0, k: [[0, { f: "bucuros", am: "pumnJos", b: { tx: 0.2, sq: -0.06, flacara: 0.6 }, v: 1.8 }], [130, { f: "ranjet", dr: "zbor", st: "inapoi", b: { spre: 1, cp: -0.3, flacara: 1.25, us1: 0.6, pz0: -0.1, pz1: -0.06, pt: 0.7 }, v: 1.7 }], [760, { f: "bucuros", am: "ridic", b: { tx: -0.14, flacara: 0.9 }, v: 1.5 }]] },
+  // ——— puterile (VerbGame) ———
+  frig: { ms: 2400, calm: 1, k: [ // timpul înghețat: tremură și clănțăne, își freacă palmele, apoi se strânge în brațe
+    [0, { f: "frig", am: "impreunate", b: { tx: 0.12, cp: 0.1, us: 0.8, uf: 0.4, sq: -0.06 }, o: { mx0: [0.026, 6.5], mx1: [0.026, 6.5, 3.14], tz: [0.016, 11], cr: [0.024, 11, 1], desc: [0.06, 13] }, v: 1.8, em: ["fulgi"] }],
+    [1100, { st: "incrucisate", dr: "incrucisateSus", b: { tx: 0.14, cp: 0.14, us: 1, uf: 0.6, sq: -0.07, bz: 0.04 }, o: { tz: [0.02, 12], cr: [0.03, 12, 1], us0: [0.1, 12], us1: [0.1, 12, 2], desc: [0.05, 14] }, v: 1.5 }],
+    [1900, { f: "zambet", am: "usor", o: {}, b: {} }]] },
+  scut: { ms: 1800, calm: 1, k: [ // scutul: ridică palma ca pe un scut, apoi se îndreaptă mândru
+    [0, { f: "hotarat", st: "stop", dr: "pumnGata", b: { tx: -0.1, cp: -0.05, ty: 0.14, us0: 0.5, sq: 0.03 }, v: 2, ochi: "tu", imp: { tx: -1.5 }, em: ["scut"] }],
+    [700, { f: "mandru", st: "stop", dr: "degetMare", b: { tx: -0.04, cr: 0.08, ty: 0.06 } }],
+    [1350, { f: "zambet", am: "usor", b: {} }]] },
+  lansare: { ms: 1900, numai: "verb", calm: 1, k: [ // pleacă cu racheta: se adună, apoi pumnul sus și motoarele la maximum
+    [0, { f: "hotarat", am: "pumnJos", b: { tx: 0.22, cp: 0.2, sq: -0.13, us: -0.3, flacara: 0.5 }, v: 1.7 }],
+    [260, { f: "bucuros", dr: "pumnSus", st: "inapoi", b: { tx: -0.12, cp: -0.26, sq: 0.07, us1: 1.1, flacara: 1.7, vant: 1 }, v: 2.2, em: ["linii"] }]] },
+  parasuta: { ms: 2600, numai: "verb", calm: 0, k: [ // coboară ținându-se de sforile parașutei
+    [0, { f: "bucuros", am: "ridic", b: { tx: -0.06, cp: -0.12, flacara: 0 }, o: { rz: [0.07, 0.55], cr: [0.05, 0.55, 1] }, v: 0.9, ochi: "tu" }],
+    [1900, { f: "zambet" }]] },
+  potrivesteCasca: { ms: 2400, numai: "verb", calm: 1, k: [ // își potrivește casca, cu amândouă mâinile
+    [0, { f: "atent", am: "casca", b: { cp: 0.04, us: 0.4 }, v: 1.1, ochi: "tu" }],
+    [500, { f: "incordat", x: { lc: 0, asim: 0.3 }, o: { cy: [0.06, 1.8], cr: [0.05, 1.8, 1] }, b: { cp: 0.02, us: 0.5 } }],
+    [1450, { f: "zambet", x: {}, o: {}, b: { cp: -0.03, us: 0.3 } }],
+    [1850, { am: "usor", b: {} }]] },
+  ceasul: { ms: 2600, numai: "verb", oglinda: false, calm: 1, k: [ // se uită la ceasul de la mâna stângă (în dreapta ecranului)
+    [0, { f: "atent", dr: "ceas", b: { cp: 0.26, cy: 0.2, cr: -0.05, us1: 0.3 }, ochi: [0.5, -0.92], v: 1.1 }],
+    [1100, { f: "gandeste", x: { gx: 0.5, gy: -0.85 } }],
+    [1700, { f: "zambet", x: {}, dr: "usor", b: {}, ochi: "tu" }]] },
+  zbor: { ms: 980, numai: "verb", calm: 0, k: [[0, { f: "bucuros", am: "pumnJos", b: { tx: 0.2, sq: -0.06, flacara: 0.6 }, v: 1.8 }], [130, { f: "ranjet", dr: "zbor", st: "inapoi", b: { spre: 1, cp: -0.3, flacara: 1.25, us1: 0.6, pz0: -0.1, pz1: -0.06, pt: 0.7 }, v: 1.7 }], [760, { f: "bucuros", am: "ridic", b: { tx: -0.14, flacara: 0.9 }, v: 1.5, em: ["stelute"] }]] },
 };
 
 /** Ce gesturi se pot juca în fiecare stare; `tare`: când sunt mai multe răspunsuri bune la rând. */
@@ -212,7 +237,7 @@ export const STARI = {
   uimit: { gesturi: ["mirare", "mirareMare"] }, tinteste: { gesturi: ["tinteste"] }, zbor: { gesturi: ["zbor"] },
   frica: { gesturi: ["au", "acopera", "fruntea", "mainiInCap", "ascuns"] }, trist: { gesturi: ["consolare", "ridicaUmerii"] }, panica: { gesturi: ["unghii", "agitat"] },
   gandeste: { gesturi: ["ganditor", "scarpina", "brateIncrucisate"] }, plictisit: { gesturi: ["ochiPesteCap", "casca", "tropaie", "seIntinde"] }, somn: { gesturi: ["atipeste"] },
-  trezit: { gesturi: ["trezire"] }, gata: { gesturi: ["lesin", "lesinFulger"] }, gadilat: { gesturi: ["gadilat", "palma", "piruieta", "ametit"] },
+  trezit: { gesturi: ["trezire"] }, frig: { gesturi: ["frig"] }, scut: { gesturi: ["scut"] }, lansare: { gesturi: ["lansare"] }, parasuta: { gesturi: ["parasuta"] }, gata: { gesturi: ["lesin", "lesinFulger"] }, gadilat: { gesturi: ["gadilat", "palma", "piruieta", "ametit"] },
 };
 /** Ce mai face când nu i se cere nimic. */
-export const MARUNTE = ["seLeagana", "inRitm", "aranjeazaManusa", "mantia", "antenaAtinsa", "brateIncrucisate", "scarpina"];
+export const MARUNTE = ["seLeagana", "inRitm", "aranjeazaManusa", "mantia", "antenaAtinsa", "brateIncrucisate", "scarpina", "potrivesteCasca", "ceasul"];

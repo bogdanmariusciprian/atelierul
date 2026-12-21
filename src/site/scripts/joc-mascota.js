@@ -22,7 +22,7 @@ import { calitate } from "./joc-calitate.js";
 import { ritm } from "./joc-sunet.js";
 import { faMotorul, culoare, inmulteste, inversa, muta, punct, directie, aduna, unu } from "./joc-mascota-corp.js";
 import { picteaza, picteazaIrisul, expresia, STILURI } from "./joc-mascota-fata.js";
-import { MASURI, FORMELE, schelet, astronaut, fulger, faMantia, primeste, pregateste, areForma } from "./joc-mascota-trup.js";
+import { MASURI, FORMELE, schelet, astronaut, fulger, faMantia, primeste, pregateste, areForma, rucsacul, duza } from "./joc-mascota-trup.js";
 import { tintaMainii } from "./joc-mascota-maini.js";
 import { GESTURI, STARI, MARUNTE } from "./joc-mascota-gesturi.js";
 import { faSemnele } from "./joc-mascota-semne.js";
@@ -51,7 +51,7 @@ const FELUL = {
 const ARC = {
   x: [3, 0.8], y: [4, 0.68], z: [4, 0.8], rx: [3, 0.75], ry: [3.2, 0.72], rz: [2.4, 0.6], sq: [5, 0.4], aer: [2, 1], bz: [3.4, 0.6], tx: [3.6, 0.55], ty: [3.4, 0.62], tz: [3.4, 0.6],
   cy: [4.2, 0.66], cp: [4.2, 0.56], cr: [3.6, 0.56], cz: [4, 0.7], us: [5, 0.6], uf: [4.4, 0.7], m: [4.4, 0.64], d: [5.2, 0.74], n: [5.2, 0.78], g: [7.5, 0.82], co: [3.6, 0.85], p: [5, 0.78],
-  vant: [2.2, 1], flacara: [5, 0.8], gri: [1.6, 1], spre: [4, 0.9], emotie: [3, 1], kx: [2.6, 0.9], ky: [2.6, 0.9], ax: [2.7, 0.12], az: [2.7, 0.12],
+  vant: [2.2, 1], flacara: [5, 0.8], gri: [1.6, 1], spre: [4, 0.9], emotie: [3, 1], kx: [2.6, 0.9], ky: [2.6, 0.9], ax: [2.7, 0.12], az: [2.7, 0.12], rb: [2.1, 0.2], rr: [2.3, 0.2],
 };
 const ARCF = {
   si: [7.5, 0.62], se: [7.5, 0.62], sq: [8, 0.75], ps: [11, 0.85], pi: [8, 0.8], pu: [7, 0.8], gx: [15, 0.86], gy: [15, 0.86], pup: [3.2, 0.9], stral: [4, 0.8], co: [7, 0.62], lat: [7, 0.62], sus: [7, 0.7], desc: [8.5, 0.62], asim: [7, 0.7],
@@ -118,7 +118,7 @@ const TEMELII = new Set(["bine", "atent", "mandru", "gata"]); // la ele se înto
 const LENESE = new Set(["bine", "atent", "gandeste", "plictisit"]);
 const SOMNIC = { gandeste: 7000, plictisit: 16000, somn: 27000 }; // după cât timp fără nicio mișcare
 /* Expresia de la care pleacă și la care rămâne fiecare stare. */
-const FATA = { bine: "bine", atent: "atent", salut: "zambet", bucurie: "zambet", dans: "bucuros", mandru: "mandru", uimit: "uimit", tinteste: "hotarat", zbor: "bucuros", frica: "necaz", trist: "necaz", panica: "frica", gandeste: "atent", plictisit: "plictisit", somn: "doarme", trezit: "bine", gata: "cald", gadilat: "bucuros" };
+const FATA = { bine: "bine", atent: "atent", salut: "zambet", bucurie: "zambet", dans: "bucuros", mandru: "mandru", uimit: "uimit", tinteste: "hotarat", zbor: "bucuros", frig: "frig", scut: "hotarat", lansare: "hotarat", parasuta: "bucuros", frica: "necaz", trist: "necaz", panica: "frica", gandeste: "atent", plictisit: "plictisit", somn: "doarme", trezit: "bine", gata: "cald", gadilat: "bucuros" };
 const EMOTIE = { bucurie: 1, dans: 1, uimit: 0.9, gadilat: 0.8, frica: 0.7, mandru: 0.5 };
 const PULS = { panica: 165, frica: 140, dans: 128, bucurie: 118, uimit: 112, somn: 42, plictisit: 60 };
 /* Cât se ridică deasupra foii, când se uită de după ea. */
@@ -130,6 +130,71 @@ const ODIHNA = {
 };
 /* De după foaie, mâinile lăsate în jos nu s-ar vedea: stau pe marginea ei. */
 const PE_MARGINE = new Set(["usor", "jos", "josMoale", "josStrans", "sold", "soldPumn", "inauntru", "inapoi", "subCot", "lesinate", "plutesc"]);
+
+// ---------- vorbele: gura ia forma fiecărui sunet ----------
+
+/* Ca la desenele animate: fiecare sunet are forma lui de gură, ținută cât se aude. Peste expresie: cine
+   vorbește zâmbind vorbește tot zâmbind. `rotund`: buzele se strâng (o, u, ș). */
+const GURI = {
+  a: { desc: 0.62, lat: 0.12, ds: 0.75, dj: 0.25, li: 0.9 },
+  ă: { desc: 0.38, lat: 0.04, ds: 0.6, dj: 0.2, li: 0.9 },
+  î: { desc: 0.22, lat: 0.16, ds: 0.75, dj: 0.5, li: 0.6 },
+  e: { desc: 0.36, lat: 0.38, ds: 0.95, dj: 0.45, li: 0.9 },
+  i: { desc: 0.2, lat: 0.52, ds: 1, dj: 0.85, li: 0.5 },
+  o: { desc: 0.5, lat: -0.45, ds: 0.25, li: 0.6, rotund: 1 },
+  u: { desc: 0.26, lat: -0.68, bot: 0.35, li: 0.3, rotund: 1 },
+  m: { lat: -0.04, bot: 0.18 }, // m, b, p: buzele lipite
+  f: { mus: 0.7 }, // f, v: dinții de sus pe buza de jos
+  t: { desc: 0.18, lat: 0.22, ds: 0.85, dj: 0.65, li: 0.95 }, // t, d, n, l, s, z, ț, r: vârful limbii la dinți
+  ș: { desc: 0.2, lat: -0.32, ds: 0.85, dj: 0.65, bot: 0.12, rotund: 0.6 }, // ș, j, ce, ci, ge, gi
+  c: { desc: 0.3, lat: 0.1, ds: 0.5, dj: 0.2, li: 0.75 }, // c, g, k, h
+  _: { desc: 0.05 }, // între cuvinte
+  ".": {}, // la virgulă și la punct, o clipă de tăcere
+};
+const SUNETE = { a: "a", ă: "ă", â: "î", î: "î", e: "e", i: "i", y: "i", o: "o", u: "u", w: "u", m: "m", b: "m", p: "m", f: "f", v: "f",
+  t: "t", d: "t", n: "t", l: "t", s: "t", z: "t", ț: "t", ţ: "t", r: "t", ș: "ș", ş: "ș", j: "ș", c: "c", g: "c", k: "c", h: "c", q: "c", x: "c" };
+const CAT_SUNET = { a: 95, ă: 80, î: 80, e: 90, i: 80, o: 100, u: 90, m: 75, f: 75, t: 55, ș: 75, c: 60, _: 45, ".": 210 }; // milisecunde
+/** Sunetele unui text, pe rând: { v: forma gurii, la: când începe, cat: cât ține }. */
+function rostire(text) {
+  const s = text.toLowerCase().normalize("NFC"), l = [];
+  let la = 0;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i], urm = s[i + 1];
+    if (ch === "h" && (s[i - 1] === "c" || s[i - 1] === "g")) continue; // che, chi, ghe, ghi: h nu se aude
+    let v = SUNETE[ch] || (/[\s\-–]/.test(ch) ? "_" : /[.,!?;:…]/.test(ch) ? "." : null);
+    if ((ch === "c" || ch === "g") && (urm === "e" || urm === "i")) v = "ș"; // ce, ci, ge, gi
+    if (!v || ((v === "_" || v === ".") && (!l.length || l.at(-1).v === "." || l.at(-1).v === "_"))) continue;
+    l.push({ v, la, cat: CAT_SUNET[v] });
+    la += CAT_SUNET[v];
+  }
+  while (l.length && (l.at(-1).v === "." || l.at(-1).v === "_")) l.pop(); // la sfârșit, gura se închide singură
+  return l;
+}
+
+// ---------- parașuta ----------
+
+const SVG = "http://www.w3.org/2000/svg";
+const FELII = ["#6f4bdb", "#fbf8ff", "#ff5c9e", "#57e9ff", "#ff5c9e", "#fbf8ff", "#6f4bdb"];
+/* O cupolă din șapte felii, cu tiv de tuș și sfori până în mâini. Totul în pixeli, după lățimea mascotei `w`;
+   pânza SVG stă de la 0,25·w în stânga cutiei și de la 1·w deasupra ei. */
+function faParasuta(w) {
+  const W = w * 1.5, H = w * 2.2, el = document.createElementNS(SVG, "svg"), g = document.createElementNS(SVG, "g"), cx = W / 2, hw = w * 0.62, sus = w * 0.03, jos = w * 0.37;
+  el.setAttribute("class", "msc-parasuta"); el.setAttribute("aria-hidden", "true"); el.setAttribute("width", W.toFixed(1)); el.setAttribute("height", H.toFixed(1));
+  el.style.cssText = `left:${(-0.25 * w).toFixed(1)}px;top:${(-1 * w).toFixed(1)}px`;
+  const xs = Array.from({ length: 8 }, (_, i) => cx + ((i - 3.5) / 3.5) * hw), boltita = (x) => [cx + (x - cx) * 1.16, sus + (jos - sus) * 0.32];
+  const felie = (a, b) => `M${cx},${sus} Q${boltita(a).join(",")} ${a},${jos} Q${(a + b) / 2},${jos + w * 0.075} ${b},${jos} Q${boltita(b).join(",")} ${cx},${sus}Z`;
+  for (let i = 0; i < 7; i++) { const p = document.createElementNS(SVG, "path"); p.setAttribute("d", felie(xs[i], xs[i + 1])); p.setAttribute("fill", FELII[i]); g.append(p); }
+  const tiv = document.createElementNS(SVG, "path");
+  tiv.setAttribute("d", `M${xs[0]},${jos} ` + xs.slice(1).map((b, i) => `Q${(xs[i] + b) / 2},${jos + w * 0.075} ${b},${jos}`).join(" ") + ` Q${boltita(xs[7]).join(",")} ${cx},${sus} Q${boltita(xs[0]).join(",")} ${xs[0]},${jos}Z`);
+  tiv.setAttribute("fill", "none"); tiv.setAttribute("stroke", "#2b0b66"); tiv.setAttribute("stroke-width", (w * 0.016).toFixed(2)); tiv.setAttribute("stroke-linejoin", "round");
+  const luciu = document.createElementNS(SVG, "path"); // o lucire pe bolta din stânga
+  luciu.setAttribute("d", `M${cx - hw * 0.62},${jos - w * 0.1} Q${cx - hw * 0.66},${sus + w * 0.1} ${cx - hw * 0.18},${sus + w * 0.035}`);
+  luciu.setAttribute("fill", "none"); luciu.setAttribute("stroke", "rgba(255,255,255,.55)"); luciu.setAttribute("stroke-width", (w * 0.028).toFixed(2)); luciu.setAttribute("stroke-linecap", "round");
+  g.append(tiv, luciu);
+  const sfori = xs.map(() => { const l = document.createElementNS(SVG, "line"); l.setAttribute("stroke", "#2b0b66"); l.setAttribute("stroke-width", (w * 0.0075).toFixed(2)); l.setAttribute("stroke-opacity", "0.8"); return l; });
+  el.append(...sfori, g);
+  return { el, g, sfori, xs, jos, cx, dx: 0.25 * w, dy: 1 * w };
+}
 
 // ---------- formele, făcute pe alt fir ----------
 
@@ -184,7 +249,7 @@ export function faMascota(loc, cine, { manual = false } = {}) {
   const baza = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, sq: 0, aer, bz: 0, tx: 0, ty: 0, tz: 0, cy: 0, cp: 0, cr: 0, cz: 0, us0: 0, us1: 0, uf0: 0, uf1: 0,
     mx0: 0, mx1: 0, my0: 0, my1: 0, mz0: 0, mz1: 0, dx0: -0.2, dx1: 0.2, dy0: -1, dy1: -1, dz0: 0.15, dz1: 0.15, nx0: 1, nx1: -1, ny0: 0, ny1: 0, nz0: -0.1, nz1: -0.1, g00: 0, g01: 0, g10: 0, g11: 0, g20: 0, g21: 0, gp0: 0, gp1: 0, gs0: 0, gs1: 0, co0: 0, co1: 0,
     px0: aer ? -0.12 : -0.2, px1: aer ? 0.12 : 0.22, py0: 0, py1: 0, pz0: 0.03, pz1: 0.03, pe0: 0.25, pe1: 0.25, pt0: aer * 0.25, pt1: aer * 0.25,
-    vant: 0.2, flacara: 0.3, gri: 0, spre: 0, emotie: 0, kx: 0, ky: 0, ax: 0, az: 0 };
+    vant: 0.2, flacara: 0.3, gri: 0, spre: 0, emotie: 0, kx: 0, ky: 0, ax: 0, az: 0, rb: 0, rr: 0 };
   const CAN = Object.keys(baza), GR = CAN.map(grupa), p = { ...baza }, v = Object.fromEntries(CAN.map((n) => [n, 0])), t = { ...baza };
   const f = { ...expresia("bine") }, CANF = Object.keys(f), GRF = CANF.map(grupaF), vf = Object.fromEntries(CANF.map((n) => [n, 0])), tf = { ...f };
   const PICTATI = S.ochi3d ? CANF.filter((n) => !/^(ps|gx|gy|pup|stral)|^pu$/.test(n)) : CANF; // cu ochi adevărați, clipitul și privirea nu mai repictează fața
@@ -195,9 +260,10 @@ export function faMascota(loc, cine, { manual = false } = {}) {
   let viata = true, gata = false, doarme = true, seVede = true, dupa = false, margine = 1.03;
   let ceas = la(0, 50), cheia = 0, ultima = performance.now(), ultim = 0, raf = 0, urmMic = 0, odihna = ODIHNA[cine][0], urmOdihna = 0;
   let cutie = { w: 0, h: 0 }, kk = 1, kg = 1, pxu = 80, rect = null, rectLa = 0, pictate = null;
-  let tinta = null, mouse = null, spreTinta = 0, g0 = [0, 0], tintit = null, vorba = 0, apasari = [];
+  let tinta = null, mouse = null, spreTinta = 0, g0 = [0, 0], tintit = null, vorba = 0, rostite = null, apasari = [];
   const privire = { la: "tinta", pana: 0, sare: 0, jx: 0, jy: 0, ax: 0, ay: 0, cuv: 0, cuvLa: 0 };
-  let clip = -1, clipCat = 0.2, urmClip = 1.5, clipDublu = false, respira = 0, inima = 0, capV = [0, 0, 0], capP = null;
+  let drum = null; // intrarea cu parașuta ori plecarea cu racheta: { fel, anim, ... }
+  let clip = -1, clipCat = 0.2, urmClip = 1.5, clipDublu = false, respira = 0, inima = 0, capV = [0, 0, 0], capP = null, rucV = [0, 0, 0], rucP = null;
   const sac = {};
 
   const merge = (g) => (!GESTURI[g].numai || GESTURI[g].numai === cine) && (dupa ? !GESTURI[g].intreg : !GESTURI[g].laFoaie) && (!GESTURI[g].muzica || ritm());
@@ -224,12 +290,14 @@ export function faMascota(loc, cine, { manual = false } = {}) {
     poz = { f: FATA[acum] || "bine", og, st: null, dr: null, b: {}, x: {}, o: {}, v: 1, ochi: null };
     G = null;
     if (!nume) return;
+    if (GESTURI[nume].oglinda === false) og = false; // ceasul e numai la mâna stângă
     const g = gestul(nume, og), r = /^dans|^inRitm/.test(nume) ? ritm() : null;
     G = { g, t: r ? r.faza * 525 : 0, k: 0, ture: 0, iute: r ? r.bpm / 114.3 : 1 }; // dansurile cad pe bătaia muzicii
     if (linistita) G.t = g.k[g.calm ?? 0][0];
     while (G.k < g.k.length && g.k[G.k][0] <= G.t) ajunge(g.k[G.k++][1]);
   };
   const pune = (s, ms, apoi = "bine", og) => {
+    if (drum?.fel === "intra" && s !== "parasuta") drum.anim.updatePlaybackRate(4); // i se cere altceva: aterizează repede
     acum = s;
     el.dataset.stare = s;
     if (TEMELII.has(s)) temelia = s;
@@ -298,10 +366,15 @@ export function faMascota(loc, cine, { manual = false } = {}) {
     Object.assign(tf, fata, poz.x);
     for (const [n, [cat, hz, faza = 0]] of Object.entries(o)) { const x = cat * Math.sin(ceas * TAU * hz + faza); if (n in t) t[n] += x; else tf[n] += x; }
     tf.co0 += 0.13 * dispozitie; tf.co1 += 0.13 * dispozitie;
-    if (!linistita && ms < vorba) { // vorbește
-      const sil = Math.abs(Math.sin(ceas * 13));
-      tf.desc += (0.16 + 0.24 * sil) * (0.65 + 0.35 * Math.sin(ceas * 5.1)); tf.lat += 0.16 * Math.sin(ceas * 8.3); tf.ds = Math.max(tf.ds, 0.8); tf.li = Math.max(tf.li, 0.8);
-      tf.si0 += 0.14 * Math.sin(ceas * 4.4); tf.si1 += 0.14 * Math.sin(ceas * 4.4); t.cp += 0.035 * Math.sin(ceas * 6.6);
+    if (!linistita && ms < vorba && rostite?.l.length) { // vorbește: gura ia forma sunetului de acum; spre capătul lui pornește deja spre următorul
+      const l = rostite.l, u = ms - rostite.de;
+      while (rostite.i < l.length - 1 && l[rostite.i + 1].la <= u) rostite.i++;
+      const a = l[rostite.i], urm = l[rostite.i + 1], V = GURI[a.v], W = urm && urm.la - u < 35 ? GURI[urm.v] : null;
+      for (const n of ["desc", "lat", "ds", "dj", "li", "bot", "mus"]) { const x = W ? (V[n] ?? 0) * 0.65 + (W[n] ?? 0) * 0.35 : V[n] ?? 0; tf[n] += (x - tf[n]) * 0.8; }
+      tf.cl *= 0.15;
+      if (V.rotund) for (const n of ["co0", "co1"]) tf[n] += (0.1 - tf[n]) * 0.65 * V.rotund;
+      const tare = (V.desc || 0) > 0.3 ? 1 : 0; // vocalele deschise: sprâncenele și capul urcă puțin, ca la orice om care vorbește
+      tf.si0 += 0.1 * tare; tf.si1 += 0.1 * tare; t.cp -= 0.025 * tare;
     }
     if (acum === "somn") tf.desc += 0.08 * Math.max(0, -Math.sin(respira));
     // ochii sar, capul vine după ei, iar ochii se întorc la loc pe măsură ce ajunge capul
@@ -371,7 +444,11 @@ export function faMascota(loc, cine, { manual = false } = {}) {
     const c = k.cap;
     if (capP && dt > 0) { const nv = [0, 1, 2].map((j) => prins((c[j] - capP[j]) / dt, -6, 6)); v.ax -= (nv[0] - capV[0]) * 0.55; v.az -= (nv[2] - capV[2]) * 0.55 - (nv[1] - capV[1]) * 0.2; capV = nv; }
     capP = c;
-    p.ax = prins(p.ax, -0.3, 0.3); p.az = prins(p.az, -0.3, 0.3); p.sq = prins(p.sq, -0.24, 0.24);
+    // rucsacul, prins sus, rămâne o clipă în urma trunchiului, apoi se leagănă înapoi
+    const R = punct(k.T, [0, 0.5, -0.155]);
+    if (rucP && dt > 0) { const nv = [0, 1, 2].map((j) => prins((R[j] - rucP[j]) / dt, -6, 6)); v.rb += (nv[2] - rucV[2]) * 0.8; v.rr -= (nv[0] - rucV[0]) * 0.8; rucV = nv; }
+    rucP = R;
+    p.ax = prins(p.ax, -0.3, 0.3); p.az = prins(p.az, -0.3, 0.3); p.sq = prins(p.sq, -0.24, 0.24); p.rb = prins(p.rb, -0.28, 0.28); p.rr = prins(p.rr, -0.28, 0.28);
     // clipitul
     if (clip >= 0) { clip += dt / clipCat; if (clip >= 1) { clip = -1; urmClip = clipDublu ? 0.09 : acum === "panica" ? la(0.4, 1.6) : acum === "plictisit" ? la(2, 4) : la(1.6, 5.2); clipDublu = false; } }
     else if ((urmClip -= dt) < 0) clipeste(acum === "plictisit");
@@ -397,16 +474,41 @@ export function faMascota(loc, cine, { manual = false } = {}) {
     if (ir && (!ir.f || Math.abs(ir.f[0] - x.pup) > 0.01 || Math.abs(ir.f[1] - x.stral) > 0.01)) { if (ir.canvas.width !== 256) ir.canvas.width = ir.canvas.height = 256; picteazaIrisul(ir.canvas.getContext("2d"), 256, S, x); ir.ochi.forEach((o) => { o.noua = true; }); ir.f = [x.pup, x.stral]; }
     if (mantie) { const A = punct(k.T, [-0.45, 0.4, -0.17]), B = punct(k.T, [0.42, 0.52, -0.17]); for (let i = linistita ? 70 : 1; i > 0; i--) mantie.pas(linistita ? 1 / 60 : Math.min(dt, 1 / 30), A, B, p.vant, k.T, 2.4 / pxu); }
     if (tintaLum) apropieLumina(dt);
-    const bate = inima % 1, extra = { poza, antena: [p.ax, p.az], flacara: Math.max(0, p.flacara), inima: 1 + 0.4 * Math.exp(-9 * bate) + 0.22 * Math.exp(-9 * Math.abs(bate - 0.22)), bec: 0.35 + 0.65 * prins(Math.sin(ceas * (acum === "uimit" ? 14 : 2.4)) * 2), emotie: prins(p.emotie), t: ceas, vant: [p.ax * 3 - p.spre * parte * 0.5, 0], mantie, iris: ir };
+    const bate = inima % 1, extra = { poza, antena: [p.ax, p.az], flacara: Math.max(0, p.flacara), inima: 1 + 0.4 * Math.exp(-9 * bate) + 0.22 * Math.exp(-9 * Math.abs(bate - 0.22)), bec: 0.35 + 0.65 * prins(Math.sin(ceas * (acum === "uimit" ? 14 : 2.4)) * 2), emotie: prins(p.emotie), t: ceas, vant: [p.ax * 3 - p.spre * parte * 0.5, 0], mantie, iris: ir, rucsac: [p.rb, p.rr] };
     // Întâi, din locul luminii: ce umbră aruncă nasul, părul și rama căștii pe față.
     if (fel.umbre && motor.umbre && calitate.treapta >= 2 && motor.incepeUmbra({ L: LUMINA, o: aduna(k.cap, [0, 0.02, 0.06]), r: 0.5, latime: kg >= 1.8 ? 1024 : 512 })) { fel.deseneaza(motor, k, x, extra); motor.gataUmbra(); }
     motor.incepe({ vp: VP, ochi: [0, CY, D], stil: fel.stil, contur: fel.contur / pxu, ...culori, gri: prins(p.gri), punct: 4 * kg, ao: k.cap, taie: dupa ? gl.height * (0.5 + (margine - CY) / HU) : null });
     fel.deseneaza(motor, k, x, extra);
-    const cap = pePanza(k.cap), sus = pePanza(aduna(k.cap, [0, 0.42, 0]));
-    semne.cadru(dt, { w: cutie.w, h: cutie.h, kk, cap, r: Math.abs(cap[1] - sus[1]), gura: pePanza(punct(k.H, fel.gura)), varf: pePanza(k.maini[tintit?.i ?? 1].varf), jos: pePanza([p.x, 0, 0]), taie: dupa ? pePanza([0, margine, 0])[1] : 0 });
+    if (drum?.P) { // sforile, din tivul parașutei până în palme; cupola stă deasupra mâinilor și se clatină după trup
+      const { P } = drum, w = el.clientWidth, eh = (w * 262) / 240, m = k.maini.map((h) => { const [x, y] = pePanza(h.H); return [x - 0.275 * w + P.dx, y - 0.315 * eh + P.dy]; });
+      const ox = (m[0][0] + m[1][0]) / 2 - P.cx, oy = Math.min(m[0][1], m[1][1]) - w * 0.42 - P.jos, un = p.rz * 0.4, c = Math.cos(un), sn = Math.sin(un);
+      P.g.setAttribute("transform", `translate(${ox.toFixed(1)} ${oy.toFixed(1)}) rotate(${((un * 180) / Math.PI).toFixed(2)} ${P.cx} ${P.jos})`);
+      P.xs.forEach((x, i) => { const d = x - P.cx, l = P.sfori[i], M = m[i < 4 ? 0 : 1]; l.setAttribute("x1", (P.cx + ox + d * c).toFixed(1)); l.setAttribute("y1", (P.jos + oy + d * sn).toFixed(1)); l.setAttribute("x2", M[0].toFixed(1)); l.setAttribute("y2", M[1].toFixed(1)); });
+    }
+    const cap = pePanza(k.cap), sus = pePanza(aduna(k.cap, [0, 0.42, 0])), rCap = Math.abs(cap[1] - sus[1]);
+    // scânteile din flăcările rucsacului: cu cât arde mai tare (șirul, gesturile), cu atât mai multe
+    if (cine === "verb" && !linistita && dt > 0 && p.flacara > 0.45) {
+      const S = rucsacul(k, [p.rb, p.rr]), l = 0.5 * p.flacara;
+      semne.foc(dt, [-1, 1].map((q) => { const [o, j] = duza(S, q); return [...pePanza(o), ...pePanza(aduna(o, j, l))]; }), (p.flacara - 0.45) * (calitate.treapta >= 2 ? 1 : 0.5), rCap * 0.165);
+    }
+    semne.cadru(dt, { w: cutie.w, h: cutie.h, kk, cap, r: rCap, gura: pePanza(punct(k.H, fel.gura)), varf: pePanza(k.maini[tintit?.i ?? 1].varf), palme: k.maini.map((h) => pePanza(h.H)), jos: pePanza([p.x, 0, 0]), taie: dupa ? pePanza([0, margine, 0])[1] : 0 });
     const u = prins(1 - (Math.min(k.picioare[0].M[13], k.picioare[1].M[13]) - MASURI[cine].talpa) / 1.1); // cu cât sare mai sus, cu atât umbra e mai mică
     umbra.style.cssText = `opacity:${(0.35 + 0.65 * u).toFixed(2)};transform:translateX(${(p.x * 104).toFixed(1)}%) scale(${(0.5 + 0.5 * u).toFixed(3)})`;
     el.classList.add("msc--aici");
+  }
+
+  /* A atins pământul: praf și steluțe la tălpi, se lasă puțin în genunchi, iar parașuta se strânge și o ia vântul într-o parte, prin spatele lui. */
+  function aterizeaza() {
+    if (drum?.fel !== "intra" || !viata) return;
+    const { P, apoi } = drum;
+    drum = null;
+    el.classList.remove("msc--sus");
+    semne.da("praf"); semne.da("stelute"); v.sq -= 0.9; v.cp += 0.9;
+    P.sfori.forEach((l) => l.remove());
+    const sg = Math.random() < 0.5 ? -1 : 1;
+    P.el.animate([{ opacity: 1, transform: "none" }, { opacity: 0.9, offset: 0.55 }, { opacity: 0, transform: `translate(${sg * 40}%, -4%) rotate(${sg * 30}deg) scale(0.8, 0.28)` }], { duration: 850, easing: "cubic-bezier(.4,0,.75,.6)", fill: "forwards" })
+      .finished.then(() => P.el.remove(), () => P.el.remove());
+    if (acum === "parasuta") pune(apoi);
   }
 
   /* Fără mișcare: direct în poziția-cheie a gestului. */
@@ -486,13 +588,37 @@ export function faMascota(loc, cine, { manual = false } = {}) {
       el.dataset.parte = parte > 0 ? "dr" : "st";
       if (linistita) { if (apoi) pune(apoi); } else pune("zbor", undefined, apoi);
     },
+    /** Intră în scenă din cer, ținându-se de o parașută: coboară `sus` pixeli, aterizează, apoi trece în starea `apoi`. */
+    intra(sus, apoi = "atent") {
+      if (linistita || !motor || !(sus > 0) || drum) return;
+      const P = faParasuta(el.clientWidth);
+      el.append(P.el); el.classList.add("msc--sus");
+      pune("parasuta", 60000, apoi);
+      drum = { fel: "intra", P, apoi, anim: el.animate([{ transform: `translateY(${(-sus).toFixed(1)}px)` }, { transform: "translateY(0)" }], { duration: 2000, easing: "cubic-bezier(.3,.55,.4,1)" }) };
+      drum.anim.finished.then(aterizeaza, () => {});
+    },
+    /** Pleacă în sus cu racheta, cu motoarele la maximum, până iese din scenă (`sus` pixeli). Rămâne acolo. */
+    pleaca(sus) {
+      if (linistita || !motor || !(sus > 0) || drum?.fel === "pleaca") return;
+      if (drum) { drum.anim?.cancel(); drum.P?.el.remove(); el.classList.remove("msc--sus"); drum = null; }
+      pune("lansare", 60000, "lansare");
+      drum = { fel: "pleaca" };
+      setTimeout(() => {
+        if (!viata || drum?.fel !== "pleaca") return;
+        semne.da("praf");
+        drum.anim = el.animate([{ transform: "translateY(0)" }, { transform: `translateY(${(-sus).toFixed(1)}px)` }], { duration: 1150, easing: "cubic-bezier(.6,0,.85,.45)", fill: "forwards" });
+      }, 300);
+    },
     /** Lumina lumii în care stă: { sus, orizont, jos, rim1, rim2 } (culori). Trece încet în ea. */
     lumina(l) { if (!l || !culori.cer) return; tintaLum = lumineaza(l); if (linistita || !raf) { apropieLumina(0); deseneaza(0); } },
     /** Câteva vorbe, într-un balon; buzele se mișcă. `balon: false`: numai buzele (balonul îl face jocul). */
     spune(text, ms = 2600, { balon = true } = {}) {
       el.querySelector(".msc-balon")?.remove();
       if (!text) return;
-      vorba = performance.now() + Math.min(ms * 0.7, 300 + text.length * 75);
+      const l = rostire(text), tot = l.length ? l.at(-1).la + l.at(-1).cat : 0, k = Math.min(1, (ms * 0.7) / (tot || 1)); // cât să încapă în cât stă balonul
+      for (const x of l) x.la *= k;
+      rostite = { de: performance.now(), l, i: 0 };
+      vorba = rostite.de + tot * k;
       if (!balon) return;
       const b = Object.assign(document.createElement("span"), { className: "msc-balon", textContent: text });
       b.style.setProperty("--cat", `${ms}ms`);
@@ -518,6 +644,7 @@ export function faMascota(loc, cine, { manual = false } = {}) {
     },
     opreste() {
       viata = false;
+      drum?.anim?.cancel(); drum?.P?.el.remove(); drum = null; el.classList.remove("msc--sus");
       cancelAnimationFrame(raf); oRes.disconnect(); oVede.disconnect(); scoate();
       CAND.forEach((x) => document.removeEventListener(x, misca));
       el.remove();

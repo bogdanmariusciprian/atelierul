@@ -318,6 +318,7 @@ export const EXPRESII = {
   usurat: { si: 0.6, se: 0.2, ps: 0, pi: 0.35, co: 0.1, lat: -0.62, desc: 0.24 },
   lesinat: { si: 0.5, se: -0.2, ps: 0.2, pi: 0.05, gy: 1, pup: 0.7, co: -0.4, lat: 0.1, desc: 0.34, li: 1, pal: 0.6, rosu: 0 },
   ametit: { a: { ps: [1.1, 0.7], gx: [0, 0] }, si: 0.6, se: 0.1, gy: 0.5, co: -0.1, lat: 0.1, desc: 0.2, li: 1.6, pal: 0.3 },
+  frig: { si: 0.7, se: -0.05, sq: 0.45, ps: 0.72, pi: 0.3, co: -0.2, lat: 0.45, desc: 0.14, ds: 1, dj: 1, cl: 0.7, pal: 0.45, rosu: 0.55 }, // îi clănțăne dinții, fruntea albăstrie, obrajii roșii
 };
 
 /** O expresie întreagă, cu toți mușchii, gata de dat arcurilor. */

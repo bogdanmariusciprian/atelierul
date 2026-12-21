@@ -180,7 +180,7 @@ async function pornesteRunda() {
   if (noua.verbe[0].variante.length !== NIVELURI[J.nivel].variante && await reinnoieste()) return;
   Object.assign(J, { runda: noua.verbe.map((q) => ({ ...q, raspuns: null })), id: noua.id, final: null, loc: 0,
     vieti: VIETI, sir: 0, sirMax: 0, puncte: 0, bonus: 0, viteza: 0, seVerifica: false, ecran: "joc",
-    puteri: { j: 0, t: 0, s: 0 }, folosite: { j: null, t: false }, cerePutere: false });
+    puteri: { j: 0, t: 0, s: 0 }, folosite: { j: null, t: false }, cerePutere: false, aterizat: false });
   deseneaza();
 }
 
@@ -278,6 +278,9 @@ function maiDeparte() {
   // Înaintea rezultatelor, privirea de sus: camera urcă, stelele rundei se leagă (o atingere ori o tastă o scurtează);
   // la record, trece și o cometă.
   const bilet = J.bilet;
+  // Astronautul pleacă în sus cu racheta, cât urcă și camera; fără vieți, rămâne jos.
+  const sus = J.vieti > 0 && mascota ? subBord() : 0;
+  if (sus) mascota.pleaca(sus + mascota.el.getBoundingClientRect().height + mascota.el.offsetWidth * 0.5);
   J.ecran = "zbor";
   root.querySelector(".vrb-joc")?.classList.add("is-zbor");
   (cer ? cer.final({ record: J.recordNou }) : Promise.resolve()).then(() => {
@@ -360,6 +363,15 @@ function capulLaCapat(m) {
   const tinta = m.el.dataset.parte === "dr" ? lat - m.el.offsetWidth : 0;
   return [c[0] + tinta - acum, c[1], c[2]];
 }
+/* Când astronautul vine din cer ori pleacă într-acolo, se vede numai de sub bara de sus și de sub drumul verbelor:
+   ce e mai sus se taie. Întoarce cât e de la vârful lui până sub drumul verbelor (pixeli). */
+function subBord() {
+  const loc = root.querySelector(".vrb-scena .vrb-mascota"), bara = root.querySelector(".vrb-drum") || root.querySelector(".vrb-bord");
+  if (!loc || !bara || !mascota) return 0;
+  const linia = bara.getBoundingClientRect().bottom, d = Math.max(0, loc.getBoundingClientRect().top - linia);
+  loc.style.clipPath = `inset(${(-d).toFixed(1)}px -100vw -100vh -100vw)`;
+  return Math.max(0, mascota.el.getBoundingClientRect().top - linia);
+}
 function puneMascota() {
   const loc = root.querySelector(".vrb-mascota");
   if (loc && mascota?.ecran === J.ecran) return mascota.muta(loc);
@@ -398,6 +410,13 @@ function deseneaza() {
     puneMascota();
     mascota.poateDormi(!J.ceas);
     arataVerbul();
+    // La începutul rundei, astronautul coboară din cer, cu parașuta (o singură dată pe rundă).
+    if (J.loc === 0 && !J.runda[0]?.raspuns && !J.aterizat) {
+      J.aterizat = true;
+      const sus = subBord(), loc = root.querySelector(".vrb-scena .vrb-mascota");
+      if (sus) mascota.intra(sus + mascota.el.offsetWidth * 1.15, "atent"); // pornește de cum i se ascund tălpile sub drumul verbelor
+      setTimeout(() => { if (loc) loc.style.clipPath = ""; }, 2900); // după ce s-a strâns parașuta, semnele din jurul capului se văd iar întregi
+    }
   } else {
     root.innerHTML = gataHtml();
     puneMascota();
@@ -743,7 +762,7 @@ function arataVerdictul(q) {
     tresare(lume, 0.5, 360);
     if (aleasa) sparge(cutie.querySelector(".opt-wrong"), aleasa);
     setTimeout(() => scutul(root, joc.querySelector(".vrb-vieti"), "verb"), 260);
-    mascota.stare("uimit", 1300, "bine");
+    mascota.stare("scut", undefined, "bine"); // ridică palma, iar în jurul lui se aprinde scutul
     vorbeste(500, null, { fel: "scut" });
   } else {
     const moarta = J.vieti === 0;
@@ -825,7 +844,7 @@ async function folosestePuterea_(ce) {
     root.querySelector(".vrb-lume")?.classList.add("e-ger");
     subApa(INGHETAT);
     root.querySelector(".vrb-ceas")?.classList.remove("is-putin");
-    mascota?.stare("uimit", 1200, "atent");
+    mascota?.stare("frig", undefined, "atent"); // îi e frig: tremură, își freacă palmele, iar pe lângă cască cad fulgi
     vorbeste(200, "Brrr! Timpul stă pe loc.", { forma: "bula", paleta: "gheata" });
     J.dezgheata = setTimeout(topeste, INGHETAT);
   }

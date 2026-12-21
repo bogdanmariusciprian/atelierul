@@ -290,11 +290,16 @@ function ecusoane() {
   return ECUSOANE;
 }
 
-/** Desenează astronautul, un pilot de vreo 14 ani. `k`: scheletul, `f`: fața, `x`: {poza, antena, flacara, inima, t}. */
+/** Rucsacul cu motoare: prins sus, de umeri, ca să se legene puțin după trunchi (`r`: [înainte-înapoi, în lături]). */
+export const rucsacul = (k, r = [0, 0]) => inmulteste(k.T, muta(0, 0.5, -0.155), rotX(r[0]), rotZ(r[1]), muta(0, -0.17, 0));
+/** Gura unui motor (`q`: −1 stânga ecranului, 1 dreapta) și încotro ies flăcările. */
+export const duza = (spate, q) => [punct(spate, [q * 0.21, -0.19, 0.01]), unu(directie(spate, [q * 0.1, -1, 0]))];
+
+/** Desenează astronautul, un pilot de vreo 14 ani. `k`: scheletul, `f`: fața, `x`: {poza, antena, flacara, inima, t, rucsac}. */
 export function astronaut(M, k, f, x) {
   const pune = (o) => M.deseneaza(o), H = k.H, moale = [26, 0.14, 0.5], luciu = [60, 0.45, 0.55];
   // spatele: rucsacul cu motoare
-  const spate = inmulteste(k.T, muta(0, 0.33, -0.155));
+  const spate = rucsacul(k, x.rucsac);
   pune({ m: forma("rucsac"), M: spate, c: [C.mov, C.movU], luciu, det: [4, 0, 0, 0] });
   for (const q of [-1, 1]) { // motoarele, de-o parte și de alta, ca să se vadă flăcările
     pune({ m: forma("bila"), M: inmulteste(spate, muta(q * 0.2, -0.02, 0.01), rotZ(q * 0.08)), s: [0.052, 0.13, 0.056], c: [C.alb, C.albU], luciu });
@@ -340,7 +345,13 @@ export function astronaut(M, k, f, x) {
   pune({ t: [a0, intre(a0, a1, 0.7), a1, a2, directie(H, [0, 0, 1]), [0.012, 0.007, 0, 0]], c: [C.mov, C.movU], contur: 0.6 });
   pune({ m: forma("bila"), M: muta(...a2), s: [0.02, 0.02, 0.02], c: [C.aur, C.aurU], lumina: x.bec, luciu, contur: 0.6 });
   pune({ m: forma("guler"), M: inmulteste(k.T, muta(0, 0.532, -0.008)), c: [C.alb, C.albU], luciu, contur: 0.6 });
+  // furtunul de aer: din colțul plăcii de pe piept, într-o mufă de sub deschiderea căștii; se clatină după cap
+  const fA = punct(k.T, [-0.104, 0.462, 0.163]), fD = punct(H, [-0.186, -0.281, 0.146]), lag = [x.antena[0] * 0.07, 0, x.antena[1] * 0.07];
+  const fB = aduna(aduna(fA, directie(k.T, [-0.07, 0.06, 0.05])), lag), fC = aduna(aduna(fD, directie(H, [-0.06, -0.07, 0.05])), lag);
+  pune({ t: [fA, fB, fC, fD, directie(k.T, [1, 0, 0]), [0.0135, 0.0135, 0.16, 100]], c: [C.mov, C.movU], luciu, contur: 0.45 });
+  for (const P of [fA, fD]) pune({ m: forma("bila"), M: muta(...P), s: [0.019, 0.019, 0.019], c: [C.cyan, C.cyanU], luciu, contur: 0.45 });
   // brațele și mănușile
+  let ceas = null;
   k.brate.forEach((b, i) => {
     pune({ t: b.t, c: [C.alb, C.albU], luciu: moale, umbrit: 0.3, det: [1, 0.5, 0.17, 0] });
     const S = b.t[0], d = unu(aduna(b.cot, S, -1)), sus = unu(aduna([-d[0], -d[1], -d[2]], directie(k.T, [i ? 0.75 : -0.75, 0.35, 0]), 0.9)), z = unu(cruce(sus, [0, 0, 1]).map((v) => v + 1e-4)), zz = cruce(z, sus);
@@ -351,10 +362,17 @@ export function astronaut(M, k, f, x) {
     const sus2 = [-d[0], -d[1], -d[2]];
     pune({ m: forma("bila"), M: axe(cruce(sus2, fata), sus2, fata, aduna(P, fata, 0.043)), s: [0.034, 0.034, 0.012], c: [C.mov, C.movU], poza: ecusoane()[i], luciu: [40, 0.3, 0.4], contur: 0.45 });
     manusa(pune, k, i, [C.roz, C.rozU], [C.mov, C.movU], luciu);
+    if (i === 1) { // ceasul de la mâna stângă: o cutiuță cu ecran, pe dosul încheieturii, chiar deasupra manșetei
+      const h = k.maini[1], W = b.t[3], d = unu(aduna(W, b.cot, -1)), sus = unu(aduna([-h.Z[0], -h.Z[1], -h.Z[2]], d, ori(h.Z, d))), lat = cruce(sus, d);
+      const P = aduna(aduna(W, d, -0.05), sus, k.m.raza[1] * 0.92);
+      pune({ m: forma("bila"), M: axe(lat, d, sus, P), s: [0.03, 0.037, 0.013], c: [C.mov, C.movU], luciu, contur: 0.5 });
+      pune({ m: forma("bila"), M: axe(lat, d, sus, aduna(P, sus, 0.0085)), s: [0.023, 0.029, 0.005], c: [C.cyan, C.cyanU], lumina: 0.8, contur: 0 });
+      ceas = aduna(P, sus, 0.014);
+    }
   });
   // flăcările, apoi sticla
   if (x.flacara > 0.02) for (const q of [-1, 1]) {
-    const o = punct(spate, [q * 0.21, -0.19, 0.01]), j = directie(spate, [q * 0.1, -1, 0]), l = 0.5 * x.flacara * (1 + 0.14 * Math.sin(x.t * 47 + q)), d = [x.vant[0] * 0.3 + Math.sin(x.t * 31 + q * 2) * 0.015, 0, 0];
+    const [o, j] = duza(spate, q), l = 0.5 * x.flacara * (1 + 0.14 * Math.sin(x.t * 47 + q)), d = [x.vant[0] * 0.3 + Math.sin(x.t * 31 + q * 2) * 0.015, 0, 0];
     for (const [r, lu, c, c3, op] of [[0.055, 1, C.roz, C.mov, 0.55], [0.04, 0.78, C.aur, C.roz, 0.85], [0.023, 0.5, C.hartie, C.aur, 1]]) pune({ t: [o, aduna(o, j, l * lu * 0.35), aduna(aduna(o, j, l * lu * 0.7), d, 0.5), aduna(aduna(o, j, l * lu), d), [0, 0, 1], [r * 0.8, 0.003, 0.75, 3.14]], c: [c, c, c3], grad: [0.1, 0.9, 1, 1], lumina: 0.9, contur: 0, transp: op });
   }
   pune({ m: forma("sticla"), M: H, c: [C.hartie], sticla: true });
@@ -363,6 +381,7 @@ export function astronaut(M, k, f, x) {
   pune({ spr: punct(puls, [0, 0, 0.012]), raza: 0.085, c: [bataie], lumina: 0.7 * spre });
   for (const q of [-1, 1]) pune({ spr: punct(H, [q * 0.41, -0.005, -0.01]), raza: 0.055, c: [bataie], lumina: 0.4 });
   pune({ spr: a2, raza: 0.05, c: [C.aur], lumina: 0.55 * x.bec });
+  if (ceas) pune({ spr: ceas, raza: 0.035, c: [C.cyan], lumina: 0.35 });
   if (x.flacara > 0.02) for (const q of [-1, 1]) pune({ spr: punct(spate, [q * 0.21, -0.2 - 0.14 * x.flacara, 0.01]), raza: 0.08 + 0.14 * x.flacara, c: [intre(C.roz, C.aur, 0.45)], lumina: 0.75 * Math.min(1, x.flacara * 1.6) });
 }
 
