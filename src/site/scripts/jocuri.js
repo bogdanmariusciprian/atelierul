@@ -104,7 +104,7 @@ export async function arataJocurile(root, cat, unde, { profesor = false } = {}) 
     puneLumea(null);
     drumul(cat, ...(alSau ? [[alSau, nume], ["", tabel.pas]] : [["", tabel.nume]]));
     const [deschideTabelul] = await Promise.all([tabel.aduce(), ...tabel.stiluri.map(puneStilul)]);
-    if (acesta === bilet) deschideTabelul(root);
+    if (acesta === bilet) deschideTabelul(root, cat);
     return;
   }
   const cheie = (cat.jocuri || []).find((k) => k === unde && JOCURI[k]);

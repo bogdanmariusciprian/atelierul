@@ -2575,7 +2575,7 @@ export function renderCommunity(basePath = "") {
         return `<div class="cx-moditem">
             <div class="cx-moditem__body">
               <p class="cx-moditem__text"><b>${joc ? joc.nume : RTYPE[r.targetType] || escapeHtml(r.targetType)}</b>${r.reason ? ` — „${escapeHtml(r.reason)}”` : ""}</p>
-              <p class="cx-moditem__meta">${who}${joc ? `${r.meta.raspuns ? ` <span class="cx-muted">· răspunsese „${escapeHtml(r.meta.raspuns)}”</span>` : ""} · <a href="${basePath}teste/clasa-8/${joc.spre}">${joc.deschide} ↗</a>` : ""}</p>
+              <p class="cx-moditem__meta">${who}${joc ? `${r.meta.raspuns ? ` <span class="cx-muted">· răspunsese „${escapeHtml(r.meta.raspuns)}”</span>` : ""} · <a href="${basePath}teste/clasa-${r.meta.clasa === 12 ? 12 : 8}/${joc.spre}">${joc.deschide} ↗</a>` : ""}</p>
             </div>
             <span class="cx-moditem__act"><button type="button" class="btn-mini btn-mini--ok" data-action="report-resolve" data-id="${r.id}">✓ Rezolvă</button></span>
           </div>`;

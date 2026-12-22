@@ -100,12 +100,12 @@ export async function aduTextul(slug) {
 
 // ---------- numai profesorul (baza refuză pe oricine altcineva) ----------
 
-const COLOANE = "id, nr, tip, domeniu, tema, text_id, enunt, variante, corect, raspunsuri, explicatie, special, activ, jucate, corecte, updated_at";
+const COLOANE = "id, nr, clasa, tip, domeniu, tema, text_id, enunt, variante, corect, raspunsuri, explicatie, special, activ, jucate, corecte, updated_at";
 
-/** Toate întrebările, cu răspunsuri. Serverul dă cel mult 1000 o dată: prima cerere spune și câte
- *  sunt, iar restul vin deodată. `laPas(câte au venit, din câte)`. */
-export async function aduIntrebarile(laPas) {
-  const cere = (de, o) => supabase.from("flash_intrebari").select(COLOANE, o).order("nr").range(de, de + 999);
+/** Toate întrebările unei clase (8 ori 12, 0160), cu răspunsuri. Serverul dă cel mult 1000 o dată: prima
+ *  cerere spune și câte sunt, iar restul vin deodată. `laPas(câte au venit, din câte)`. */
+export async function aduIntrebarile(laPas, clasa = 8) {
+  const cere = (de, o) => supabase.from("flash_intrebari").select(COLOANE, o).eq("clasa", clasa).order("nr").range(de, de + 999);
   const { data, error, count } = await cere(0, { count: "exact" });
   if (error) { console.warn("aduIntrebarile:", error.message); return null; }
   let venite = data.length;

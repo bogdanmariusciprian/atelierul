@@ -9,7 +9,10 @@
 // „Textele studiate” deschide lista textelor, cu prezentările lor (flash-texte.js, 0152). O întrebare
 // despre un text are la „Despre textul” numele lui, iar tema și partea i se pun singure.
 //
-// Alegerile (sortarea, filtrele, coloanele, câte pe pagină) se țin minte în browser.
+// Fiecare clasă își are întrebările ei (0160): de la clasa a 12-a se văd și se adaugă numai cele de liceu,
+// cu domeniile lor (cele șapte dosare), fără texte studiate.
+//
+// Alegerile (sortarea, filtrele, coloanele, câte pe pagină) se țin minte în browser, pe clase.
 // ?intrebare=123 în adresă deschide direct întrebarea 123 (așa vine din Moderare).
 // Baza lasă la tabelul acesta numai profesorul; pagina doar nu-l arată altcuiva.
 // =========================================================
@@ -29,9 +32,16 @@ const BUCATA = 200; // la „toate”, rândurile vin pe măsură ce cobori: zec
 const mii = (n) => n.toLocaleString("ro-RO");
 const { compare: dupaLitere } = new Intl.Collator("ro", { sensitivity: "base" });
 const FEL = { grila: "Grilă", completare: "Completare", intrus: "Intrusul" };
-const DOMENIU = { gramatica: "Gramatică", narativ: "Narativ", liric: "Liric", dramatic: "Dramatic", nonliterar: "Nonliterar", redactare: "Redactare" };
+const DOMENII = {
+  8: { gramatica: "Gramatică", narativ: "Narativ", liric: "Liric", dramatic: "Dramatic", nonliterar: "Nonliterar", redactare: "Redactare" },
+  12: { opere: "Conținutul operelor", interpretari: "Interpretări și semnificații", critica: "Critici și context", teorie: "Teorie literară",
+    subiect1a: "Subiectul I A", argumentativ: "Text argumentativ", corectare: "Enunțuri de corectat" },
+};
+let clasa = 8;                 // clasa paginii de unde s-a deschis tabelul
+let DOMENIU = DOMENII[8];
 /* Cum se grupează temele: pe părți, iar textele studiate, care sunt și narative, și lirice, la un loc. */
-const GRUPE = { ...DOMENIU, texte: "Texte studiate" };
+let GRUPE = { ...DOMENIU, texte: "Texte studiate" };
+const cheia = () => (clasa === 12 ? `${CHEIE}:12` : CHEIE);
 const grupa = (q) => (q.text_id ? "texte" : q.domeniu);
 const eDin = (q, g) => (g === "texte" ? !!q.text_id : q.domeniu === g);
 const PUTINE = 5; // sub atâtea răspunsuri, procentul nu spune încă nimic
@@ -78,25 +88,32 @@ let toate = null;   // null = încă nu au venit
 let texte = [];     // textele studiate, și cele scoase din joc
 let S = null;       // alegerile + căutarea și pagina (care nu se țin minte)
 
-export async function initFlashIntrebari(mountEl) {
+export async function initFlashIntrebari(mountEl, cat = null) {
   root = mountEl;
   if (!legat) { leagaEvenimente(); legat = true; }
+  const c = cat?.slug === "clasa-12" ? 12 : 8;
+  if (c !== clasa) { clasa = c; S = null; toate = null; texte = []; }
+  DOMENIU = DOMENII[clasa];
+  GRUPE = clasa === 12 ? { ...DOMENIU } : { ...DOMENIU, texte: "Texte studiate" };
   if (!S) S = stareaTinuta();
   root.className = "fi-wrap";
   root.innerHTML = `<div class="fi">
       <div class="fi-cap">
-        <h1>Întrebările FlashGame</h1>
+        <h1>Întrebările FlashGame${clasa === 12 ? " · clasa a 12-a" : ""}</h1>
         <input type="search" class="fi-cauta" placeholder="Caută în întrebări, variante, explicații ori după număr" aria-label="Caută" value="${esc(S.q)}" />
-        <button type="button" class="btn-mini" data-fi="texte">Textele studiate</button>
+        ${clasa === 12 ? "" : `<button type="button" class="btn-mini" data-fi="texte">Textele studiate</button>`}
         <button type="button" class="btn btn--primary btn--sm" data-fi="noua">+ Întrebare nouă</button>
       </div>
       <div class="fi-corp"><p class="fi-gol">Se aduc întrebările…</p></div>
     </div>`;
-  const aleTextelor = aduTexteleToate();
-  toate = await aduIntrebarile((n, din) => {
+  const aleTextelor = clasa === 12 ? Promise.resolve([]) : aduTexteleToate();
+  const aCui = clasa;
+  const venite = await aduIntrebarile((n, din) => {
     const loc = root.querySelector(".fi-gol");
     if (loc && din > 1000 && !toate) loc.textContent = `Se aduc întrebările… ${mii(n)} din ${mii(din)}`;
-  });
+  }, clasa);
+  if (aCui !== clasa) return; // între timp s-a deschis tabelul celeilalte clase
+  toate = venite;
   texte = (await aleTextelor) || texte;
   if (!root.querySelector(".fi")) return;
   deseneaza();
@@ -106,7 +123,8 @@ export async function initFlashIntrebari(mountEl) {
 }
 
 function stareaTinuta() {
-  const s = { ...IMPLICIT, ...(iaLocal(CHEIE, {}) || {}), q: "", pagina: 1 };
+  const s = { ...IMPLICIT, ...(iaLocal(cheia(), {}) || {}), q: "", pagina: 1 };
+  if (s.domeniu && !GRUPE[s.domeniu]) s.domeniu = "";
   if (!PE_PAGINA.includes(s.pePagina)) s.pePagina = IMPLICIT.pePagina;
   if (!STARI.some((x) => x.key === s.stare)) s.stare = IMPLICIT.stare;
   if (!SPECIALE.some((x) => x.key === s.special)) s.special = IMPLICIT.special;
@@ -116,7 +134,7 @@ function stareaTinuta() {
 }
 function tineMinte() {
   const { sort, tip, domeniu, tema, stare, special, pePagina, ascunse } = S;
-  punLocal(CHEIE, { sort, tip, domeniu, tema, stare, special, pePagina, ascunse });
+  punLocal(cheia(), { sort, tip, domeniu, tema, stare, special, pePagina, ascunse });
 }
 
 // ---------- ce se vede ----------
@@ -265,7 +283,7 @@ function paginiHtml(pagini) {
 
 // ---------- schimbarea unei întrebări ----------
 
-const GOALA = { id: null, nr: null, tip: "grila", domeniu: "gramatica", tema: "", text_id: null, enunt: "", variante: ["", "", "", ""], corect: 0, raspunsuri: [], explicatie: "", special: false, activ: true };
+const GOALA = { id: null, nr: null, tip: "grila", domeniu: "", tema: "", text_id: null, enunt: "", variante: ["", "", "", ""], corect: 0, raspunsuri: [], explicatie: "", special: false, activ: true };
 
 function deschide(q) {
   const ordine = sortate(potrivite()).map((x) => x.id); // „următoarea” = cea de sub ea în tabel
@@ -303,13 +321,13 @@ function formularHtml(q, loc, din) {
       <button type="button" class="fi-x" data-d="inchide" aria-label="Închide">✕</button></header>
     <div class="fi-rand">
       <label>Felul <select name="tip">${optiuni(FEL, q.tip)}</select></label>
-      <label>Despre textul <select name="text_id"><option value="">niciunul</option>${optiuni(Object.fromEntries(texte.map((t) => [t.slug, esc(t.titlu)])), q.text_id)}</select></label>
+      ${clasa === 12 ? "" : `<label>Despre textul <select name="text_id"><option value="">niciunul</option>${optiuni(Object.fromEntries(texte.map((t) => [t.slug, esc(t.titlu)])), q.text_id)}</select></label>`}
       <label>Din <select name="domeniu">${optiuni(DOMENIU, q.domeniu)}</select></label>
-      <label class="fi-lat">Tema <input name="tema" value="${esc(q.tema)}" maxlength="60" list="fi-teme" /></label>
+      <label class="fi-lat">Tema <input name="tema" value="${esc(q.tema)}" maxlength="120" list="fi-teme" /></label>
       <datalist id="fi-teme">${teme.map((t) => `<option value="${esc(t)}"></option>`).join("")}</datalist>
     </div>
     <label>Întrebarea <textarea name="enunt" rows="3" maxlength="400">${esc(q.enunt)}</textarea></label>
-    <p class="fi-ajutor">{cuvânt} = subliniat<span data-doar="completare">; ___ (trei liniuțe) = locul gol</span></p>
+    <p class="fi-ajutor">{cuvânt} = subliniat; [[text]] = fragment citat<span data-doar="completare">; ___ (trei liniuțe) = locul gol</span></p>
     <fieldset data-doar="variante"><legend></legend>${v.map((x, i) => `
       <div class="fi-varianta"><input type="radio" name="corect" value="${i}"${i === (q.corect ?? 0) ? " checked" : ""} aria-label="Varianta ${i + 1}" />
         <input name="v${i}" value="${esc(x)}" maxlength="200" aria-label="Textul variantei ${i + 1}" /></div>`).join("")}</fieldset>
@@ -332,7 +350,7 @@ function potriveste(dlg) {
   const tip = dlg.querySelector('[name="tip"]').value;
   dlg.querySelectorAll("[data-doar]").forEach((x) => { x.hidden = (x.dataset.doar === "completare") !== (tip === "completare"); });
   // Despre un text studiat: tema e titlul lui, iar partea, felul lui.
-  const t = texte.find((x) => x.slug === dlg.querySelector('[name="text_id"]').value), tema = dlg.querySelector('[name="tema"]'), din = dlg.querySelector('[name="domeniu"]');
+  const t = texte.find((x) => x.slug === dlg.querySelector('[name="text_id"]')?.value), tema = dlg.querySelector('[name="tema"]'), din = dlg.querySelector('[name="domeniu"]');
   if (t) { tema.value = t.titlu; din.value = t.gen; } else if (tema.disabled) tema.value = "";
   tema.disabled = din.disabled = !!t;
   dlg.querySelector("legend").textContent = tip === "intrus"
@@ -360,7 +378,7 @@ async function salveaza(dlg, q) {
   };
   // Neschimbată: se trece mai departe, fără scriere în bază.
   if (q.id && Object.keys(campuri).every((k) => JSON.stringify(campuri[k]) === JSON.stringify(q[k]))) return q;
-  const rand = q.id ? await schimbaIntrebarea(q.id, campuri) : await adaugaIntrebare(campuri);
+  const rand = q.id ? await schimbaIntrebarea(q.id, campuri) : await adaugaIntrebare({ ...campuri, clasa });
   if (!rand) return spune("N-am putut salva. Mai încearcă o dată.");
   const i = toate.findIndex((x) => x.id === rand.id);
   if (i >= 0) toate[i] = rand; else toate.push(rand);
@@ -417,7 +435,7 @@ function leagaEvenimente() {
       }
       case "reia": return void initFlashIntrebari(root);
       case "texte": return void import("./flash-texte.js").then((m) => m.deschideTextele(texte, toate || [], (noi) => { texte = noi; deseneaza(); }));
-      case "noua": return deschide({ ...GOALA, tip: S.tip || GOALA.tip, domeniu: DOMENIU[S.domeniu] ? S.domeniu : GOALA.domeniu, tema: S.tema, text_id: texte.find((t) => t.titlu === S.tema)?.slug || null });
+      case "noua": return deschide({ ...GOALA, tip: S.tip || GOALA.tip, domeniu: DOMENIU[S.domeniu] ? S.domeniu : Object.keys(DOMENIU)[0], tema: S.tema, text_id: texte.find((t) => t.titlu === S.tema)?.slug || null });
       case "deschide": return q && deschide(q);
       case "comuta": return q && void comuta(q, "activ");
       case "stea": return q && void comuta(q, "special");
