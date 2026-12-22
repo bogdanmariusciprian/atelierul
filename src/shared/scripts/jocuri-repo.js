@@ -27,10 +27,23 @@ export const TEME_FLASH = [
   { key: "redactare", nume: "Redactare" },
 ];
 
+/** Din ce se poate juca la FlashGame, la clasa a 12-a (0160): cele șapte dosare cu întrebări de liceu.
+ *  „liceu” = din toate; cheile nu se întâlnesc cu ale gimnaziului, așa că o rundă își știe clasa din temă. */
+export const TEME_FLASH_12 = [
+  { key: "liceu", nume: "Toate" },
+  { key: "opere", nume: "Conținutul operelor" },
+  { key: "interpretari", nume: "Interpretări și semnificații" },
+  { key: "critica", nume: "Critici și context" },
+  { key: "teorie", nume: "Teorie literară" },
+  { key: "subiect1a", nume: "Subiectul I A" },
+  { key: "argumentativ", nume: "Text argumentativ" },
+  { key: "corectare", nume: "Enunțuri de corectat" },
+];
+
 /** Jocurile care se salvează: numele și din ce se poate juca la fiecare. `toate`: cum se
  *  numește runda fără temă. Un joc nou se scrie și aici. */
 export const JOCURI_SALVATE = {
-  flashgame: { nume: "FlashGame", teme: TEME_FLASH, toate: "Toate temele" },
+  flashgame: { nume: "FlashGame", teme: [...TEME_FLASH, ...TEME_FLASH_12.map((t) => ({ ...t, nume: `Clasa a 12-a: ${t.key === "liceu" ? "toate temele" : t.nume}` }))], toate: "Toate temele" },
   verbgame: { nume: "VerbGame", teme: TEME_VERB, toate: "Toate modurile" },
 };
 

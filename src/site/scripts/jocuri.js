@@ -126,10 +126,10 @@ export async function arataJocurile(root, cat, unde, { profesor = false } = {}) 
   if (acesta !== bilet) return;
   puneLumea(lume);
   // Același joc, desenat din nou (s-a aflat cine e conectat): runda începută rămâne.
-  if (deschis?.cheie !== cheie) pleacaDinJoc();
-  deschis = { cheie, joc };
+  if (deschis?.cheie !== cheie || deschis?.cat !== cat.slug) pleacaDinJoc();
+  deschis = { cheie, joc, cat: cat.slug };
   pornesteEcranul(); // dispunerea aleasă în „Setări” (joc-ecran.js), înainte de primul desen
-  joc.intra(root);
+  joc.intra(root, cat);
 }
 
 /** Ai plecat de la jocuri (înapoi la pagina clasei). */

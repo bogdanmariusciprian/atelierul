@@ -21,7 +21,7 @@ import { plural } from "../../shared/scripts/format.js";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fara = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-const text = (t) => esc(t).replace(/\{([^{}]+)\}/g, "<u>$1</u>");
+const text = (t) => esc(t).replace(/\{([^{}]+)\}/g, "<u>$1</u>").replace(/\[\[([\s\S]+?)\]\]/g, "<i>$1</i>"); // [[fragment]]: text citat (liceu, 0160)
 
 const CHEIE = "flash:intrebari";
 const PE_PAGINA = [25, 50, 100, 0]; // 0 = toate

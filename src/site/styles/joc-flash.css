@@ -192,6 +192,10 @@ body.tcat-page.tgame-active[data-lume="flash"][data-moment="special"]:not(.tg-mo
 .fls-nr { margin-left: auto; font-variant-numeric: tabular-nums; }
 .fls-q { margin-bottom: 1.2rem; font-size: 1.28rem; font-weight: 700; line-height: 1.6; text-align: justify; }
 .fls-q u { text-decoration-color: #ff3d7f; text-decoration-thickness: 4px; text-underline-offset: 4px; text-decoration-skip-ink: none; }
+/* Un text citat (liceu, 0160): în enunț stă pe rândul lui, deasupra întrebării, cu o bară în stânga; în
+   variante și în recapitulare e doar cursiv. */
+.fls-q .fls-pasaj, .fls-recap__q .fls-pasaj { display: block; margin: 0 0 0.75rem; padding: 0.1rem 0 0.1rem 0.9rem; border-left: 5px solid var(--tus); font-weight: 500; text-align: justify; hyphens: auto; }
+.fls-recap__q .fls-pasaj { margin-bottom: 0.4rem; border-left-width: 3px; }
 
 .fls-variante { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 1rem; }
 .fls .fls-opt {
@@ -411,6 +415,7 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
   .fls-mers:has(.fls-stai:not([hidden])) .tgame-report { display: none; } /* apare după „Stai puțin” */
   .fls-litera { width: 2.5rem; }
   .fls-q { font-size: 1.12rem; text-align: left; } /* coloană îngustă, literă mare: s-ar face goluri */
+  .fls-q .fls-pasaj { text-align: left; }
   .fls-final { flex-direction: column; text-align: center; gap: 2rem; margin-top: 1.6rem; }
   .fls-final__acte { justify-content: center; }
   .fls-socoteli { grid-template-columns: 1fr; }

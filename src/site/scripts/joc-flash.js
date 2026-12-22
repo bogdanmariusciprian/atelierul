@@ -46,7 +46,7 @@
 // Stilurile: joc-flash.css. Ecranul cu toate jocurile: jocuri.js.
 // =========================================================
 import { aduRunda, verificaRaspuns, semnaleazaIntrebarea, aduTextele } from "../../shared/scripts/flash-repo.js";
-import { jocurileMele, TEME_FLASH } from "../../shared/scripts/jocuri-repo.js";
+import { jocurileMele, TEME_FLASH, TEME_FLASH_12 } from "../../shared/scripts/jocuri-repo.js";
 import { puncteViteza, celMultViteza, anuntaIntrebarea, rezervorDeProba, REZERVOR, INTRA_DE_LA } from "../../shared/scripts/joc-viteza.js";
 import { piesePeRunda } from "../../shared/scripts/puzzle-repo.js";
 import { puterePrag, felurile, folosestePuterea, jumatateFlash, incercareFlash, INGHETAT } from "../../shared/scripts/puteri-repo.js";
@@ -75,7 +75,12 @@ const CHEIE_ALEGERI = "flash:alegeri"; // { domeniu, ceas }
 const CHEIE_VAZUTE = "flash:vazute";   // id-uri, de la cea mai veche la cea mai nouă
 const CATE_VAZUTE = 500;               // peste atâtea, cele mai vechi pot reveni
 
-const NUME_DOMENIU = { gramatica: "Gramatică", narativ: "Textul narativ", liric: "Textul liric", dramatic: "Textul dramatic", nonliterar: "Textul nonliterar", redactare: "Redactare" };
+const NUME_DOMENIU = { gramatica: "Gramatică", narativ: "Textul narativ", liric: "Textul liric", dramatic: "Textul dramatic", nonliterar: "Textul nonliterar", redactare: "Redactare",
+  ...Object.fromEntries(TEME_FLASH_12.filter((t) => t.key !== "liceu").map((t) => [t.key, t.nume])) };
+
+/* Clasa paginii (0160): la a 12-a, alte teme, fără raftul cu texte, iar alegerile se țin minte separat. */
+let TEME = TEME_FLASH;
+const cheiaAlegerilor = () => (J.clasa === 12 ? `${CHEIE_ALEGERI}:12` : CHEIE_ALEGERI);
 
 /** Cele trei feluri de întrebări. */
 const FELURI = {
@@ -106,6 +111,7 @@ let root = null;
 let legat = false;
 const J = {
   ecran: "start",      // start | incarc | eroare | joc | gata
+  clasa: 8,            // clasa paginii: 8 ori 12 (0160)
   domeniu: null,
   text: null,          // textul studiat despre care e toată runda; null = runda e din `domeniu`
   texte: [],           // textele de pe raft
@@ -131,20 +137,24 @@ const J = {
 
 // ---------- intrarea și ieșirea (le cheamă jocuri.js) ----------
 
-export function initJocFlash(mountEl) {
+export function initJocFlash(mountEl, cat = null) {
   root = mountEl;
   if (!legat) { leagaEvenimente(); legat = true; }
+  const clasa = cat?.slug === "clasa-12" ? 12 : 8;
   // Pagina se redesenează și când se află cine e conectat: runda începută rămâne.
-  if (J.ecran === "joc" && root.querySelector(".fls-joc")) return;
-  const tinute = iaLocal(CHEIE_ALEGERI, {}) || {};
-  J.domeniu = TEME_FLASH.some((d) => d.key === tinute.domeniu) ? tinute.domeniu : null;
+  if (J.ecran === "joc" && J.clasa === clasa && root.querySelector(".fls-joc")) return;
+  J.clasa = clasa;
+  TEME = clasa === 12 ? TEME_FLASH_12 : TEME_FLASH;
+  const tinute = iaLocal(cheiaAlegerilor(), {}) || {};
+  J.domeniu = TEME.some((d) => d.key === tinute.domeniu) ? tinute.domeniu : TEME[0].key;
   J.ceas = CEASURI.some((c) => c.s === tinute.ceas) ? tinute.ceas : 0;
   J.ecran = "start";
   J.text = null;
   pregatesteSunetul("flash");
   deseneaza();
   aduRecordurile();
-  aduTextele().then((t) => { J.texte = t; puneRaftul(); });
+  J.texte = [];
+  if (clasa === 8) aduTextele().then((t) => { if (J.clasa === 8) { J.texte = t; puneRaftul(); } });
   import("./joc-strigate.js").then((m) => { strigate = m; }).catch((e) => console.warn("strigătele:", e.message));
 }
 
@@ -264,10 +274,11 @@ const secunde = (q) => (q?.special ? Math.round((J.ceas * 1.6) / 10) * 10 : J.ce
 /* A câta dintre cele zece e întrebarea de pe ecran. */
 const aCata = () => J.runda.slice(0, J.loc + 1).filter((q) => !q.special).length;
 
-const tineAlegerile = () => punLocal(CHEIE_ALEGERI, { domeniu: J.domeniu, ceas: J.ceas });
+const tineAlegerile = () => punLocal(cheiaAlegerilor(), { domeniu: J.domeniu, ceas: J.ceas });
 
 /* {cuvânt} din enunț = cuvântul subliniat la care se referă întrebarea. */
-const text = (t) => esc(t).replace(/\{([^{}]+)\}/g, "<u>$1</u>");
+/* [[fragment]] = un text citat (la liceu, 0160): în enunț, pe rândul lui, deasupra întrebării; în variante, cursiv. */
+const text = (t) => esc(t).replace(/\{([^{}]+)\}/g, "<u>$1</u>").replace(/\[\[([\s\S]+?)\]\]/g, '<i class="fls-pasaj">$1</i>');
 
 function tineMinteVazuta(id) {
   const vazute = (iaLocal(CHEIE_VAZUTE, []) || []).filter((x) => x !== id);
@@ -520,7 +531,7 @@ function panouHtml() {
     <div>
       <section class="fls-alegere" aria-labelledby="fls-tema">
         <h2 class="tgame-cfg-lab" id="fls-tema">Din ce joci?</h2>
-        <div class="tgame-chips">${pastile(TEME_FLASH, "domeniu", J.domeniu, (d) => d.key)}</div>
+        <div class="tgame-chips">${pastile(TEME, "domeniu", J.domeniu, (d) => d.key)}</div>
       </section>
       <section class="fls-alegere" aria-labelledby="fls-ceasul">
         <h2 class="tgame-cfg-lab" id="fls-ceasul">Cu cronometru la fiecare întrebare?</h2>
@@ -564,7 +575,7 @@ function eroareHtml() {
 
 /* Sus: ieșirea, numele și punctajul. */
 function baraHtml() {
-  const tema = J.text ? titlulTextului(J.text) : J.domeniu && TEME_FLASH.find((d) => d.key === J.domeniu).nume;
+  const tema = J.text ? titlulTextului(J.text) : J.domeniu && J.domeniu !== "liceu" && TEME.find((d) => d.key === J.domeniu)?.nume;
   return `<div class="fls-bara">
       <a class="tgame-back" href="#jocuri" data-fls="iesire">← Ieși</a>
       <span class="fls-bara__nume">${tema ? `<i>FlashGame · </i>${esc(tema)}` : "FlashGame"}</span>

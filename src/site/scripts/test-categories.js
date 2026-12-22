@@ -13,8 +13,8 @@ export const TEST_CATEGORIES = [
      rămâne despre banca de itemi, care aici încă nu e gata. */
   { slug: "clasa-8", icon: "📗", color: "#15803d", live: false, jocuri: ["flashgame", "verbgame"],
     title: "Clasa a 8-a", desc: "Evaluarea Națională — limba și literatura română." },
-  { slug: "clasa-12", icon: "🎓", color: "#6d28d9", live: false,
-    title: "Clasa a 12-a", desc: "Bacalaureat — proba de limba și literatura română." },
+  { slug: "clasa-12", icon: "🎓", color: "#6d28d9", live: false, jocuri: ["flashgame"],
+    title: "Clasa a 12-a", desc: "Bacalaureat: proba de limba și literatura română." },
   { slug: "admitere-politie", icon: "🛡️", color: "#1d4ed8", live: false,
     title: "Admitere Poliție", desc: "Subiecte de limba română pentru admiterea la Academia de Poliție." },
   { slug: "admitere-drept", icon: "⚖️", color: "#b45309", live: true,

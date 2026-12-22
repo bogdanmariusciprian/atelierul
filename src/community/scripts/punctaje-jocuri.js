@@ -24,7 +24,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fara = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 /* {cuvânt} din întrebare = cuvântul subliniat, ca în joc. */
-const text = (t) => esc(t).replace(/\{([^{}]+)\}/g, "<u>$1</u>");
+const text = (t) => esc(t).replace(/\{([^{}]+)\}/g, "<u>$1</u>").replace(/\[\[([\s\S]+?)\]\]/g, "<i>$1</i>"); // [[fragment]]: text citat (liceu, 0160)
 
 const TOTI = "toti";
 const LA_JOCURI = "/teste/clasa-8/#jocuri";
