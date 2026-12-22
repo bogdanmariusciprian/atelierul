@@ -65,21 +65,67 @@ export function cuPronume(forma) {
   return m ? [m[1], m[2]] : ["", forma || ""];
 }
 
-/** Bucățile unei forme (fără pronume), cu semnul timpului scos în față:
- *  [["cânta", false], ["serăm", true]]. Semnul e ce spune regula: auxiliarul, „să”,
- *  terminația. La prezent nu e niciunul. */
+/* Auxiliarele și terminațiile, după persoană (1–6). */
+const AUX_PC = ["", "am", "ai", "a", "am", "ați", "au"];         // perfectul compus
+const AUX_VIITOR = ["", "voi", "vei", "va", "vom", "veți", "vor"]; // viitorul și viitorul anterior
+const AUX_COND = ["", "aș", "ai", "ar", "am", "ați", "ar"];       // condiționalul-optativ
+const TERM_IMPERFECT = ["", "am", "ai", "a", "am", "ați", "au"];
+const TERM_PS = ["", "i", "și", "", "răm", "răți", "ră"];         // perfectul simplu: la el/ea, fără terminație
+const DUPA_SE = ["", "m", "și", "", "răm", "răți", "ră"];         // mai-mult-ca-perfectul, după „-se-”
+
+/** Bucățile unei forme (fără pronume), cu partea fiecăreia (alegerea 6, colorate după răspuns în joc-verb.css):
+ *  „voi fi plecat” → [["voi", "aux"], [" ", null], ["fi", "fi"], [" plecat", null]];
+ *  „cântaserăm” → [["cânta", null], ["se", "se"], ["răm", "term"]]. Părțile:
+ *    aux    auxiliarul: am, ai, a, am, ați, au (perfect compus); voi, vei, va, vom, veți, vor ori „o să”
+ *           (viitor, viitor anterior); aș, ai, ar, am, ați, ar (condițional-optativ);
+ *    marca  cuvântul mic din față: „să” (conjunctiv), „a” (infinitiv), „de” (supin), „nu” (imperativul negativ);
+ *    fi     „fi” din formele perfecte (viitor anterior, conjunctiv, condițional și infinitiv perfect);
+ *    se     „-se-” de la mai-mult-ca-perfect (cel de lângă terminație: „fuse-se-m”, „merse-se-răm”);
+ *    term   terminația, după regula din TIMPURI: -am, -ai, -a… (imperfect), -i, -și, -răm… (perfect simplu), ce vine
+ *           după „-se-”, -ând, -ind (gerunziu), -t, -s (participiu), „!” (imperativ).
+ *  Numai unde despărțirea e sigură: forma are exact cuvintele cerute de timpul și persoana căsuței (cod) și se
+ *  termină cum cere persoana. Altfel (o formă schimbată din „Verbele jocului”, cu „mă” ori „am să”, cu spații în
+ *  plus) rămâne întreagă, fără nicio parte: [[verb, null]]. La prezent nu e niciuna; la perfectul simplu, la el/ea,
+ *  nici terminație. Partea e după căsuță, nu după cuvânt: „fi” din „voi fi” (viitorul lui „a fi”) e verbul, nu
+ *  auxiliarul, iar „nu” din „numără!” e începutul verbului. */
 export function semnele(verb, cod) {
-  const g = timpul(cod), p = persoana(cod);
-  const inceput = { 3: /^\S+/, 6: /^\S+/, 7: /^\S+ fi/, 8: /^să/, 9: /^să fi/, 10: /^\S+/, 11: /^\S+ fi/, 12: /^nu/, 13: /^a(?= )/, 14: /^a fi/, 17: /^de/ }[g];
-  const sfarsit = {
-    2: [null, /am$/, /ai$/, /a$/, /am$/, /ați$/, /au$/][p],
-    4: [null, /i$/, /și$/, null, /răm$/, /răți$/, /ră$/][p],
-    5: /se(m|și|răm|răți|ră)?$/, 12: /!$/, 15: /(ând|ind)$/, 16: /[ts]$/,
-  }[g];
-  const a = inceput?.exec(verb)?.[0] || "";
-  const rest = verb.slice(a.length);
-  const z = (sfarsit && sfarsit.exec(rest)?.[0]) || "";
-  return [[a, true], [rest.slice(0, rest.length - z.length), false], [z, true]].filter(([t]) => t);
+  const g = timpul(cod), p = persoana(cod), v = String(verb ?? ""), w = v.split(" ");
+  const intreaga = [[v, null]];
+  if (!v || w.some((x) => !x)) return intreaga;
+  // cuvântul (ori cuvintele, „o să”) din față; la formele perfecte, apoi „fi”; la urmă, verbul, dintr-un cuvânt
+  const inFata = (fata, parte, cuFi = false) => {
+    const a = fata.split(" "), k = a.length + (cuFi ? 1 : 0);
+    if (!fata || w.length !== k + 1 || a.some((x, i) => w[i] !== x) || (cuFi && w[k - 1] !== "fi")) return intreaga;
+    return cuFi ? [[fata, parte], [" ", null], ["fi", "fi"], [` ${w[k]}`, null]] : [[fata, parte], [` ${w[k]}`, null]];
+  };
+  // terminația `t` la capătul unui singur cuvânt; la mai-mult-ca-perfect, cu „-se-” înaintea ei
+  const laCapat = (t, cuSe = false) => {
+    const tot = (cuSe ? "se" : "") + t;
+    if (!tot || w.length !== 1 || v.length <= tot.length || !v.endsWith(tot)) return intreaga;
+    return [[v.slice(0, -tot.length), null], ...(cuSe ? [["se", "se"]] : []), ...(t ? [[t, "term"]] : [])];
+  };
+  switch (g) {
+    case 2: return laCapat(TERM_IMPERFECT[p]);
+    case 3: return inFata(AUX_PC[p], "aux");
+    case 4: return laCapat(TERM_PS[p]);
+    case 5: return laCapat(DUPA_SE[p], true);
+    case 6: return w[0] === "o" ? inFata("o să", "aux") : inFata(AUX_VIITOR[p], "aux");
+    case 7: return inFata(AUX_VIITOR[p], "aux", true);
+    case 8: return inFata("să", "marca");
+    case 9: return inFata("să", "marca", true);
+    case 10: return inFata(AUX_COND[p], "aux");
+    case 11: return inFata(AUX_COND[p], "aux", true);
+    case 12: { // „!” la capăt; la imperativul negativ (69, 70), și „nu” în față, ca un cuvânt
+      if (cod >= 69) return w.length === 2 && w[0] === "nu" && /.!$/.test(w[1]) ? [["nu", "marca"], [` ${w[1].slice(0, -1)}`, null], ["!", "term"]] : intreaga;
+      return laCapat("!");
+    }
+    case 13: return inFata("a", "marca");
+    case 14: return inFata("a", "marca", true);
+    case 15: return laCapat(v.endsWith("ând") ? "ând" : "ind");
+    case 16: return laCapat(v.endsWith("s") ? "s" : "t");
+    case 17: return inFata("de", "marca");
+    default: return intreaga; // prezentul n-are nici auxiliar, nici „să”, nici o terminație anume
+  }
 }
 
 /* Imperativele cu două forme: cea în -e cere, de obicei, un complement direct. */

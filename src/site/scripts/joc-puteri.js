@@ -13,7 +13,7 @@
 // =========================================================
 import { calm } from "./joc-comun.js";
 import { efect } from "./joc-sunet.js";
-import { scantei, sparge, vibreaza } from "./joc-simt.js";
+import { scantei, sparge, vibreaza, urme } from "./joc-simt.js";
 
 export const NUME = { j: "50:50", t: "Timp înghețat", s: "Scut" };
 const FACE = { j: "ascunde variante greșite, până rămân două", t: "oprește cronometrul zece secunde", s: "te apără la prima greșeală" };
@@ -68,12 +68,15 @@ export async function vinePuterea(root, ce, din, lume) {
     document.body.append(zbor);
     const x0 = a.left + a.width / 2, y0 = a.top + a.height / 2, x1 = b.left + b.width / 2, y1 = b.top + b.height / 2;
     const mx = (x0 + x1) / 2 + (x1 > x0 ? -60 : 60), my = Math.min(y0, y1) - 90;
-    await zbor.animate([
+    const cadre = [
       { transform: `translate(${x0}px,${y0}px) translate(-50%,-50%) scale(0.2) rotate(-40deg)`, opacity: 0 },
       { transform: `translate(${x0}px,${y0 - 30}px) translate(-50%,-50%) scale(1.8) rotate(8deg)`, opacity: 1, offset: 0.22 },
       { transform: `translate(${mx}px,${my}px) translate(-50%,-50%) scale(1.5) rotate(-6deg)`, offset: 0.6 },
       { transform: `translate(${x1}px,${y1}px) translate(-50%,-50%) scale(1)`, opacity: 1 },
-    ], { duration: 950, easing: "cubic-bezier(.3,.7,.4,1)" }).finished.catch(() => {});
+    ], timp = { duration: 950, easing: "cubic-bezier(.3,.7,.4,1)" };
+    const zborul = zbor.animate(cadre, timp);
+    if (lume === "verb") urme(zbor, cadre, timp, { cate: 2, pas: 40, tarie: 0.34, mic: 0.9 }); // la VerbGame, cu o dâră de lumină
+    await zborul.finished.catch(() => {});
     zbor.remove();
   }
   const acum = root.querySelector(`.joc-puteri [data-put="${ce}"]`); // între timp se poate fi redesenat
@@ -83,14 +86,17 @@ export async function vinePuterea(root, ce, din, lume) {
   acum.classList.add("vine");
   efect("putere");
   vibreaza("treapta");
-  scantei(acum, { cate: 12, departe: 48, culori: lume === "flash" ? ["#ffe34d", "#ffffff", "#ff5a94"] : ["#ffffff", "#5cf2ff", "#ffe27a"] });
+  scantei(acum, { cate: 12, departe: 48, culori: lume === "flash" ? ["#ffe34d", "#ffffff", "#ff5a94"] : ["#ffffff", "#5cf2ff", "#ffe27a"], urma: lume === "verb" });
 }
 
 /** Variantele pe care le ascunde 50:50: se sting, una după alta. */
 export async function stinge(butoane) {
+  const inchise = butoane.map((b) => b?.disabled);
   for (const [k, b] of butoane.entries()) {
     if (!b) continue;
     if (k && !calm()) await somn(170);
+    // A răspuns cât se stingea cea dinainte: verdictul a îmbrăcat deja porțile (VerbGame le păstrează), aceasta rămâne așa.
+    if (b.disabled && !inchise[k]) continue;
     b.classList.add("is-ascunsa");
     b.disabled = true;
     b.setAttribute("aria-hidden", "true");

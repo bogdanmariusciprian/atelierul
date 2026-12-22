@@ -161,7 +161,7 @@
 /* ---------------------------------------------------------
    Runda. Scena întreagă: cerul, bordul, drumul de 20 de verbe, verbul, porțile
    --------------------------------------------------------- */
-.vrb-joc { position: relative; --salt: 1.14; --tresare: 1.07; }
+.vrb-joc { position: relative; --salt: 1.14; }
 .vrb-lume {
   --s: #ff9fd8; --lat: clamp(0.8rem, 2.4 * var(--vw, 1vw), 1.5rem);
   position: relative; isolation: isolate; overflow: hidden; padding: 0 var(--lat) 1.3rem; border-radius: 34px; background: #1c0a4f; scroll-margin-top: 0.7rem;
@@ -238,28 +238,120 @@
 .vrb-cerinta { justify-self: center; padding: 0.16rem 1rem; border-radius: 999px; font-size: 0.92rem; font-weight: 700; color: #fff; background: rgb(20 4 47 / 0.55); }
 .vrb-cerinta--aur { font-weight: 800; color: #3a1c02; background: var(--vrb-aur); }
 /* Scris cu alb și încercuit cu violet: se citește pe orice cer, și peste soare. */
-.vrb-verb, .vrb-descriere { align-self: center; justify-self: center; color: #fff; -webkit-text-stroke: 0.13em #2b0b66; paint-order: stroke fill; stroke-linejoin: round; filter: drop-shadow(0 0.06em 0 #14042f) drop-shadow(0 0 0.3em rgb(43 11 102 / 0.55)); }
+.vrb-verb, .vrb-descriere {
+  --umbre: drop-shadow(0 0.06em 0 #14042f) drop-shadow(0 0 0.3em rgb(43 11 102 / 0.55)); /* și în animațiile verbului */
+  align-self: center; justify-self: center; color: #fff; -webkit-text-stroke: 0.13em #2b0b66; paint-order: stroke fill; stroke-linejoin: round; filter: var(--umbre);
+}
 .vrb-verb { font: italic 500 clamp(2rem, 9cqi, 4.8rem)/1.12 var(--litera); letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: anywhere; }
 .vrb-verb span { color: #ffe9fb; }
 .vrb-verb b { font-weight: 900; }
-.vrb :is(.vrb-verb, .vrb-opt__forma, .vrb-recap__f) mark { color: var(--vrb-aur); background: none; }
+/* Părțile formei, după răspuns (semnele, din verb-coduri.js; alegerea 6): auxiliarul și cuvântul mic din față („să”,
+   „a”, „de”, „nu”) cu neon, „fi” cu roz, „-se-” cu portocaliu, terminația cu auriu, ca până acum. Aceleași culori și în
+   regula din verdict și în rândul timpului: o legendă, fără cuvinte în plus. Pe cer, cât verbul sare (la răspunsul
+   bun) ori stă (la greșeală), părțile se aprind pe rând, de la stânga la dreapta, ca tuburile de neon: albe întâi, ca
+   restul verbului, apoi, după o pâlpâire, în culoarea lor. În trepte (step-end): verbul, cu umbrele lui, se desenează
+   din nou numai de câteva ori, nu la fiecare cadru. */
+.vrb { --p-fata: #5cf2ff; --p-fi: #ff9be4; --p-se: #ffb057; --p-term: var(--vrb-aur); }
+.vrb mark.vrb-p { --c: var(--p-term); color: var(--c); background: none; }
+.vrb mark:is(.vrb-p--aux, .vrb-p--marca) { --c: var(--p-fata); }
+.vrb mark.vrb-p--fi { --c: var(--p-fi); }
+.vrb mark.vrb-p--se { --c: var(--p-se); }
+.vrb-joc .vrb-scena:is(.is-bun, .is-gresit) .vrb-verb mark.vrb-p { animation: vrb-p-aprinde 0.44s step-end calc(0.3s + var(--k, 0) * 0.17s) both; }
+.vrb-joc .vrb-verb mark.vrb-p:nth-of-type(2) { --k: 1; }
+.vrb-joc .vrb-verb mark.vrb-p:nth-of-type(3) { --k: 2; }
+@keyframes vrb-p-aprinde { 0% { color: #fff; } 30% { color: var(--c); } 46% { color: #fff; } 62%, 100% { color: var(--c); } }
 .vrb-descriere { display: grid; gap: 0.25rem; }
 .vrb-descriere b { font: italic 900 clamp(1.7rem, 7cqi, 3.3rem)/1.15 var(--litera); letter-spacing: -0.02em; text-wrap: balance; }
 .vrb-descriere span { font-size: 1.15rem; font-weight: 800; color: var(--vrb-aur); }
 .vrb-sens { align-self: end; justify-self: center; padding: 0.14rem 0.9rem; border-radius: 999px; font-size: 0.95rem; font-weight: 700; color: #fff; background: rgb(20 4 47 / 0.6); }
 .vrb-sens[aria-hidden] { visibility: hidden; }
 
-/* Unde stă timpul pe axa trecut – acum – viitor. */
+/* Unde stă timpul pe axa trecut – acum – viitor și felul acțiunii (sensHtml, din joc-verb.js; alegerea 4). „Acum” e
+   o liniuță de-a curmezișul, la mijloc. Punctul (auriu, plin) pleacă de la „acum” spre locul lui; durata
+   imperfectului e o bandă aurie fără capete (acțiunea e în desfășurare), prin care trece de trei ori o lumină, de la
+   stânga la dreapta; cealaltă acțiune (mai-mult-ca-perfect, viitor anterior) e un cerc gol, cu „altă acțiune” sub
+   el, iar o săgeată duce de la punctul nostru la el: întâi a noastră, apoi aceea. Toate vin numai după răspuns.
+   Mărimile sunt în em, după litera axei (mai mare pe tablă și la videoproiector, mai mică pe telefonul culcat), iar
+   locurile în cqi, sutimi din lățimea axei: semnele se mută cu translate, pe placa video, fără să așeze pagina din nou.
+     --ax-y  unde trece linia, de sus   --ax-g  cât e de groasă   --ax-p  cât e punctul
+     --ax-et unde încep etichetele („trecut”, „acum”, „viitor”, „altă acțiune”): sub punct, cât să nu-l atingă literele */
 .vrb-axa {
-  position: relative; align-self: start; justify-self: center; display: flex; justify-content: space-between;
-  width: min(34rem, 100%); padding-top: 0.75rem; font-size: 0.82rem; font-weight: 700; color: #fff; text-shadow: 0 1px 4px #14042f, 0 0 2px #14042f;
-  background: linear-gradient(90deg, transparent, #fff 12%, #fff 88%, transparent) 0 5px / 100% 2px no-repeat;
+  --ax-y: 0.42em; --ax-g: 0.15em; --ax-p: 1.05em; --ax-et: 0.7em;
+  position: relative; container-type: inline-size; align-self: start; justify-self: center; display: flex; justify-content: space-between;
+  width: min(34rem, 100%); padding-top: var(--ax-et); font-size: 0.82rem; font-weight: 700; color: #fff; text-shadow: 0 1px 4px #14042f, 0 0 2px #14042f;
+  /* linia albă, cu o margine violet închis dedesubt, ca literele verbului: se vede și peste soarele care apune */
+  background:
+    linear-gradient(90deg, transparent, #fff 12%, #fff 88%, transparent) 0 calc(var(--ax-y) - var(--ax-g) / 2) / 100% var(--ax-g) no-repeat,
+    linear-gradient(90deg, transparent, rgb(43 11 102 / 0.7) 12%, rgb(43 11 102 / 0.7) 88%, transparent) 0 calc(var(--ax-y) - var(--ax-g) * 1.5) / 100% calc(var(--ax-g) * 3) no-repeat;
 }
 .vrb-axa span { width: 5rem; }
 .vrb-axa span:first-of-type { text-align: left; }
 .vrb-axa span:last-of-type { text-align: right; }
-.vrb-axa i { position: absolute; top: -1px; left: var(--x); width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; border: 2px solid #fff; background: var(--vrb-aur); box-shadow: 0 0 16px 4px var(--vrb-aur); animation: vrb-pe-axa 0.9s cubic-bezier(0.3, 1.2, 0.5, 1) both; }
-@keyframes vrb-pe-axa { from { left: 50%; opacity: 0; } }
+.vrb-axa > :where(i, b) { position: absolute; left: 0; top: var(--ax-y); translate: calc(var(--x) * 1cqi - 50%) -50%; }
+.vrb-axa__acum { --x: 50; width: 0.15em; height: 0.85em; border-radius: 0.1em; background: #fff; box-shadow: 0 0 0 0.07em rgb(43 11 102 / 0.8), 0 0 0.4em rgb(255 255 255 / 0.55); }
+/* punctul: acțiunea noastră; tot cu marginea violet, ca verbul */
+.vrb-axa > i {
+  z-index: 2; width: var(--ax-p); height: var(--ax-p); border-radius: 50%; border: 0.15em solid #fff; background: var(--vrb-aur);
+  box-shadow: 0 0 0 0.1em #2b0b66, 0 0 1.15em 0.28em var(--vrb-aur); animation: vrb-pe-axa 0.9s cubic-bezier(0.3, 1.2, 0.5, 1) both;
+}
+@keyframes vrb-pe-axa { from { translate: calc(50cqi - 50%) -50%; opacity: 0; } }
+/* prezentul: chiar pe „acum”; apare pe loc, iar din el pornesc de două ori unde, ca un semnal */
+.vrb-axa--acum > i { animation: vrb-acum 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+@keyframes vrb-acum { from { scale: 0; opacity: 0; } }
+.vrb-axa--acum > i::after {
+  content: ""; position: absolute; inset: -0.15em; border-radius: 50%; border: 0.12em solid var(--vrb-aur); opacity: 0;
+  animation: vrb-unda 1.3s cubic-bezier(0.2, 0.6, 0.4, 1) 0.4s 2;
+}
+@keyframes vrb-unda { from { scale: 1; opacity: 0.9; } to { scale: 2.6; opacity: 0; } }
+/* durata: o capsulă ca punctul (aurie, cu margine albă și, pe dinafară, violet), dar întinsă cât se ține acțiunea și
+   fără capete: se pierde lin la amândouă (masca, pe capsula dinăuntru, ca strălucirea de afară să urmeze forma
+   stinsă). Vine de la „acum”. */
+.vrb-axa__durata {
+  --x: calc((var(--de) + var(--la)) / 2);
+  z-index: 1; width: calc((var(--la) - var(--de)) * 1cqi); height: 0.9em;
+  filter: drop-shadow(0 0 0.34em var(--vrb-aur)); animation: vrb-durata 0.95s cubic-bezier(0.3, 1.1, 0.5, 1) both;
+}
+@keyframes vrb-durata { from { translate: calc(50cqi - 50%) -50%; scale: 0.12 1; opacity: 0; } }
+.vrb-axa__durata > b {
+  position: absolute; inset: 0; overflow: hidden; border-radius: 99em; border: 0.1em solid #2b0b66; background: var(--vrb-aur); box-shadow: inset 0 0 0 0.12em #fff;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 17% 83%, transparent); mask: linear-gradient(90deg, transparent, #000 17% 83%, transparent);
+}
+/* prin ea trece de trei ori o lumină, de la stânga la dreapta: acțiunea curge */
+.vrb-axa__durata > b::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 34%; opacity: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.95), transparent);
+  animation: vrb-curge 1.5s cubic-bezier(0.45, 0, 0.55, 1) 0.9s 3 both;
+}
+@keyframes vrb-curge { from { translate: -100% 0; opacity: 1; } to { translate: 295% 0; opacity: 1; } }
+/* cealaltă acțiune: un cerc gol, cu numele dedesubt, pe rândul cu „trecut”, „acum”, „viitor” */
+.vrb-axa__alta {
+  z-index: 1; width: var(--ax-p); height: var(--ax-p); border-radius: 50%; border: 0.15em solid #fff; background: #2b0b66;
+  box-shadow: 0 0 0 0.1em #2b0b66, 0 0 0.55em rgb(255 255 255 / 0.5); animation: vrb-alta 0.4s ease-out both;
+}
+@keyframes vrb-alta { from { scale: 0.4; opacity: 0; } }
+/* Numele ei stă într-o cutie cu litera și rândul etichetelor, pornită de unde pornesc ele: literele mai mici dinăuntru
+   cad singure pe aceeași linie de bază cu „trecut”, „acum”, „viitor”, pe orice ecran. */
+.vrb-axa > .vrb-axa__eticheta { top: var(--ax-et); translate: calc(var(--x) * 1cqi - 50%) 0; white-space: nowrap; animation: vrb-eticheta 0.4s ease-out both; }
+.vrb-axa__eticheta small { font-size: 0.86em; font-weight: 700; color: #e9dcff; }
+.vrb-axa__eticheta small b { font-weight: inherit; }
+.vrb-axa__scurt { display: none; }
+@keyframes vrb-eticheta { from { opacity: 0; } }
+/* Pe o axă îngustă (telefon mic, scena mică de probă), „altă acțiune” n-ar mai încăpea pe rândul ei, între „trecut”
+   și „acum” ori între „acum” și „viitor”: rămâne „alta”, iar fraza de sub axă („înaintea altei acțiuni...”) spune
+   restul. Pragul e în litera axei (em-ul de aici e al ei), deci ține la orice mărime a ecranului. */
+@container (max-width: 21.5em) {
+  .vrb-axa__lung { display: none; }
+  .vrb-axa__scurt { display: inline; }
+}
+/* săgeata, de la punctul nostru (pornește de sub el) până la cercul gol; se desenează după ce a ajuns punctul */
+.vrb-axa__spre {
+  z-index: 1; translate: calc(var(--de) * 1cqi) -50%; width: max(0em, (var(--la) - var(--de)) * 1cqi - var(--ax-p) / 2 - 0.62em); height: 0.24em;
+  border-radius: 0.12em 0 0 0.12em; background: linear-gradient(90deg, var(--vrb-aur), #fff);
+  filter: drop-shadow(0 0 0.05em #2b0b66) drop-shadow(0 0 0.05em #2b0b66); /* și săgeata, cu vârf cu tot, cu marginea violet */
+  animation: vrb-spre 0.42s cubic-bezier(0.3, 0.8, 0.4, 1) 0.78s both;
+}
+.vrb-axa__spre::after { content: ""; position: absolute; left: calc(100% - 0.02em); top: 50%; width: 0.52em; height: 0.62em; translate: 0 -50%; background: #fff; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+@keyframes vrb-spre { from { clip-path: inset(-1em 100% -1em 0); } to { clip-path: inset(-1em -1em -1em 0); } }
 .vrb-scena:has(.vrb-axa) .vrb-scena__in, .vrb-scena--mica:has(.vrb-axa) { grid-template-rows: auto 1fr 1.95rem 2.15rem; }
 
 /* Scena mică, de la probă: apusul, fără mișcare. */
@@ -271,23 +363,113 @@
 .vrb-scena--mica.is-bun { box-shadow: 0 0 0 3px #7dffb0; }
 .vrb-scena--mica.is-gresit { box-shadow: 0 0 0 3px #ff6b81; }
 .vrb-scena--mica .vrb-verb { font-size: clamp(1.6rem, 8.5cqi, 2.6rem); }
+/* Fraza de sub axă, pe un rând și pe cel mai îngust telefon: pe două rânduri ar urca peste „trecut”, „acum”, „viitor”. */
+.vrb-scena--mica .vrb-sens { font-size: clamp(0.72rem, 6.4cqi, 0.95rem); }
 
-/* Verbul nou vine de la orizont, iar la răspunsul bun îi dă drumul înainte. */
-.vrb-joc .vrb-scena:not(.is-bun, .is-gresit) :is(.vrb-verb, .vrb-descriere) { animation: vrb-vine-verbul 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.12) both; }
-@keyframes vrb-vine-verbul { from { opacity: 0; transform: translateY(5.5rem) scale(0.1); filter: blur(6px); } }
-.vrb-joc .vrb-scena.is-bun :is(.vrb-verb, .vrb-descriere) { animation: vrb-tresare 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
-@keyframes vrb-tresare { 40% { transform: scale(var(--tresare)); } }
+/* Verbul nou vine de la orizont: urcă mic, subțire și încețoșat, se îngroașă cât se apropie (Exo 2 e font variabil),
+   trece o idee de locul lui și cade în el; la aterizare se strivește o clipă și revine elastic, ca un arc amortizat
+   (squash and stretch). Toate se petrec cât sosește, înainte de citit; cât alegi, verbul stă.
+   --sv: cât de tare se strivește și cât de sus sare (pe telefon, mai puțin: acolo ține toată lățimea). Verbul se
+   strivește spre linia lui de jos (transform-origin), ca pe un drum.
+   Cât se îngroașă (.e-gros, pus de joc-verb.js), pronumele, forma și numele timpului stau fiecare în cutia lui, cât
+   va fi la capăt, și cresc în ea: literele groase sunt mai late, dar nimic din pagină nu se mișcă.
+   Grosimea urcă în 8 trepte, pe aceeași curbă (repede la început, tot mai încet spre capăt), nu din cadru în cadru:
+   pentru fiecare grosime nouă, browserul face litera din nou (6–8 ms pe un laptop bun), iar o grosime nouă la fiecare
+   cadru ar face sosirea să piardă cadre. Așa, o face de 8 ori, mereu la aceleași grosimi; treptele de la capăt, cât
+   verbul e deja limpede, sunt mici. */
+.vrb-joc { --salt-dupa: 0.13s; } /* cât se strânge verbul vechi înainte de salt (ANTICIPARE din joc-verb.js) */
+.vrb-joc .vrb-scena { --sv: 1; }
+.vrb-joc :is(.vrb-verb, .vrb-descriere) { transform-origin: 50% 85%; }
+.vrb-joc .vrb-scena:not(.is-bun, .is-gresit) :is(.vrb-verb, .vrb-descriere) { animation: vrb-vine-verbul 0.52s linear both, vrb-aterizeaza 0.42s linear 0.52s both; }
+.vrb-joc .vrb-scena:not(.is-bun, .is-gresit) :is(.vrb-verb.e-gros > :is(span, b), .vrb-descriere.e-gros > b) {
+  display: inline-block; white-space: nowrap; animation: vrb-gros 0.46s steps(8) both;
+  animation-timing-function: linear(0 0% 12.5%, 0.27 12.5% 25%, 0.53 25% 37.5%, 0.72 37.5% 50%, 0.85 50% 62.5%, 0.92 62.5% 75%, 0.97 75% 87.5%, 0.99 87.5% 100%, 1 100%);
+}
+.vrb-joc .e-masor:is(.vrb-verb, .vrb-descriere), .vrb-joc .e-masor:is(.vrb-verb, .vrb-descriere) * { animation: none !important; } /* o clipă, cât se măsoară */
+/* După un răspuns, verbul de dinainte se strânge întâi, iar cel nou pornește abia când acela sare (vrb-pleaca). */
+.vrb-joc .vrb-scena.e-salt:not(.is-bun, .is-gresit) :is(.vrb-verb, .vrb-descriere) { animation-delay: var(--salt-dupa), calc(var(--salt-dupa) + 0.52s); }
+.vrb-joc .vrb-scena.e-salt:not(.is-bun, .is-gresit) :is(.vrb-verb.e-gros > :is(span, b), .vrb-descriere.e-gros > b) { animation-delay: var(--salt-dupa); }
+@keyframes vrb-vine-verbul {
+  0% { opacity: 0; transform: translateY(5.5rem) scale(0.1); filter: blur(6px) var(--umbre); animation-timing-function: cubic-bezier(0.18, 0.72, 0.3, 1); }
+  24% { opacity: 1; }
+  78% { transform: translateY(calc(-0.14em * var(--sv))) scale(1); filter: blur(0) var(--umbre); animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.4); }
+  100% { opacity: 1; transform: none; filter: blur(0) var(--umbre); }
+}
+/* Arcul amortizat (z = 0,42): cel mai strivit la 50 ms, apoi întins de 4 ori mai puțin, apoi încă de 4 ori mai puțin.
+   Cade de mică înălțime, deci se strivește mai puțin decât la saltul de bucurie (6%, față de 8%). */
+@keyframes vrb-aterizeaza {
+  0% { scale: 1; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  12% { scale: calc(1 + 0.031 * var(--sv)) calc(1 - 0.06 * var(--sv)); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  45% { scale: calc(1 - 0.007 * var(--sv)) calc(1 + 0.014 * var(--sv)); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  78% { scale: calc(1 + 0.0016 * var(--sv)) calc(1 - 0.0033 * var(--sv)); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  100% { scale: 1; }
+}
+@keyframes vrb-gros { from { font-weight: 250; } }
+/* La răspunsul bun, un salt de bucurie: se strânge întâi (anticiparea), țâșnește întins, se oprește sus, cade și
+   aterizează strivit, apoi revine elastic. Baza lui stă pe loc până țâșnește, ca a cuiva care sare de pe pământ. */
+.vrb-joc .vrb-scena.is-bun :is(.vrb-verb, .vrb-descriere) { animation: vrb-salt 0.78s linear both; }
+@keyframes vrb-salt {
+  0% { scale: 1; translate: 0; animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+  14% { scale: calc(1 + 0.045 * var(--sv)) calc(1 - 0.09 * var(--sv)); translate: 0; animation-timing-function: cubic-bezier(0.3, 0.6, 0.5, 1); }
+  22% { scale: calc(1 - 0.035 * var(--sv)) calc(1 + 0.075 * var(--sv)); translate: 0 calc(-0.08em * var(--sv)); animation-timing-function: cubic-bezier(0.2, 0.6, 0.45, 1); }
+  38.5% { scale: 1; translate: 0 calc(-0.42em * var(--sv)); animation-timing-function: cubic-bezier(0.55, 0, 0.8, 0.45); }
+  52.5% { scale: calc(1 - 0.015 * var(--sv)) calc(1 + 0.03 * var(--sv)); translate: 0; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  58.3% { scale: calc(1 + 0.043 * var(--sv)) calc(1 - 0.08 * var(--sv)); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  74.2% { scale: calc(1 - 0.009 * var(--sv)) calc(1 + 0.019 * var(--sv)); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  90.3% { scale: calc(1 + 0.002 * var(--sv)) calc(1 - 0.0045 * var(--sv)); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  100% { scale: 1; translate: 0; }
+}
+/* Verbul de dinainte, la saltul spre cel următor (desprinde, în joc-verb.js): se strânge o clipă, țâșnește întins și
+   zboară spre tine, tot mai mare și mai șters, cum trec pe lângă tine lucrurile de pe drum. */
+.vrb-joc .vrb-scena .vrb-scena__in > .vrb-fantoma:is(.vrb-verb, .vrb-descriere) {
+  position: absolute; z-index: 1; margin: 0; max-width: none; place-self: start; pointer-events: none;
+  animation: vrb-pleaca 0.46s linear both, vrb-se-stinge 0.46s linear both;
+}
+.vrb-fantoma * { animation: none !important; }
+@keyframes vrb-pleaca {
+  0% { scale: 1; translate: 0; filter: blur(0) var(--umbre); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+  28% { scale: calc(1 + 0.05 * var(--sv)) calc(1 - 0.1 * var(--sv)); translate: 0; animation-timing-function: cubic-bezier(0.3, 0.6, 0.5, 1); }
+  42% { scale: calc(1 - 0.04 * var(--sv)) calc(1 + 0.12 * var(--sv)); translate: 0 -0.2em; filter: blur(0) var(--umbre); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.55); }
+  100% { scale: 1.45 1.55; translate: 0 -1.1em; filter: blur(5px) var(--umbre); }
+}
+/* Se stinge repede, cât îi lasă loc verbului nou să se citească. */
+@keyframes vrb-se-stinge {
+  0%, 40% { opacity: 1; animation-timing-function: cubic-bezier(0.25, 0.6, 0.5, 1); }
+  74%, 100% { opacity: 0; }
+}
+/* Urmele lui de lumină (urmeleVerbului, din joc-verb.js): aceleași litere, numai din lumină (--urma-c), pe același
+   drum, cu câte 45 ms în urmă (--urma: a câta). Verbul zboară de-a binelea abia la capăt, când el însuși s-a stins:
+   atunci se văd ele, ca o lumină care mai zboară o clipă în urma lui (--urma-o: cât de tare, puțin), și se sting
+   înainte să se fi oprit. Stau sub verbul nou (z-index -1), ca el să rămână curat. */
+.vrb-joc .vrb-scena .vrb-scena__in > .vrb-fantoma.vrb-urma:is(.vrb-verb, .vrb-descriere) {
+  --umbre: blur(0.035em) drop-shadow(0 0 0.14em var(--urma-c));
+  z-index: -1; color: var(--urma-c); -webkit-text-stroke-color: var(--urma-c);
+  animation-name: vrb-pleaca, vrb-urma-stinge; animation-delay: calc(var(--urma) * 45ms);
+}
+.vrb-fantoma.vrb-urma * { color: inherit !important; -webkit-text-stroke-color: inherit !important; }
+@keyframes vrb-urma-stinge {
+  0%, 40% { opacity: 0; animation-timing-function: cubic-bezier(0.3, 0.7, 0.4, 1); }
+  56% { opacity: var(--urma-o); animation-timing-function: cubic-bezier(0.4, 0, 0.7, 0.6); }
+  90%, 100% { opacity: 0; }
+}
 
 .vrb-treapta {
   position: absolute; left: 50%; top: 57%; z-index: 2; white-space: nowrap; padding: 0.2rem 1.6rem 0.3rem; border-radius: 999px;
   font: italic 900 clamp(1.5rem, 4.4 * var(--vw, 1vw), 2.6rem)/1.3 var(--litera); color: #2a0636; background: linear-gradient(100deg, #ffe27a, #ff8a5c 55%, #ff6fae); box-shadow: 0 0 60px 6px #ff8a5c;
-  animation: vrb-treapta 1.3s ease-out both; pointer-events: none;
+  animation: vrb-treapta 1.3s ease-out both, vrb-treapta-gros 1.3s steps(3) both; pointer-events: none;
 }
 @keyframes vrb-treapta {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(0.1) rotate(-8deg); }
   22% { opacity: 1; transform: translate(-50%, -50%) scale(1.2) rotate(-4deg); }
   60% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-4deg); }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6) rotate(-2deg); filter: blur(6px); }
+}
+/* Literele vin subțiri și se umflă cât lovește, apoi se subțiază iar cât se risipește (Exo 2 e variabil): în trepte,
+   ca verbul care sosește, ca browserul să nu facă litera din nou la fiecare cadru. */
+@keyframes vrb-treapta-gros {
+  0% { font-weight: 300; }
+  22%, 60% { font-weight: 900; }
+  100% { font-weight: 250; }
 }
 /* Astronautul stă pe drum, lângă verb; la ×2, ×3 și ×4 zboară de partea cealaltă (joc-mascota.css).
    --msc: cât de lat e locul lui; --loc: cât rămâne liber pentru el de o parte și de alta a verbului. */
@@ -310,6 +492,9 @@
 .vrb-total .msc-balon { left: auto; right: 80%; border-radius: 16px 16px 4px; }
 .vrb-plus--timp { color: #5cf2ff !important; text-shadow: 0 0 16px #5cf2ff !important; font-size: 1.35rem !important; }
 .vrb-plus { color: #ffe27a; font: italic 900 1.7rem/1 "Exo 2", "Segoe UI", sans-serif; text-shadow: 0 0 16px #ff8a5c; }
+/* „+10” se subțiază cât urcă și se stinge, ca un abur (Exo 2 e variabil); în trepte, ca verbul care sosește. */
+.tgame-ptsfloat.vrb-plus { animation: tgame-ptsfloat 1.05s ease-out forwards, vrb-plus-abur 1.05s steps(3) forwards; }
+@keyframes vrb-plus-abur { 0%, 40% { font-weight: 900; } 100% { font-weight: 300; } }
 
 /* ---------------------------------------------------------
    Variantele. În joc sunt porți, una lângă alta, întoarse spre mijlocul drumului;
@@ -357,11 +542,61 @@
 .vrb-joc .vrb-opt:not(:disabled):active { transform: scale(0.97); }
 .vrb-joc .vrb-opt.opt-correct { transform: scale(1.04); animation: vrb-poarta-buna 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
 @keyframes vrb-poarta-buna { 35% { transform: scale(var(--salt)); box-shadow: 0 0 80px 8px #7dffb0, inset 0 0 40px #7dffb0; } }
-.vrb-variante.is-noua .vrb-opt { animation: vrb-urca 0.4s cubic-bezier(0.25, 1.2, 0.4, 1) both; }
-.vrb-variante.is-noua .vrb-opt:nth-child(2) { animation-delay: 0.06s; }
-.vrb-variante.is-noua .vrb-opt:nth-child(3) { animation-delay: 0.12s; }
-.vrb-variante.is-noua .vrb-opt:nth-child(4) { animation-delay: 0.18s; }
+.vrb-variante.is-noua .vrb-opt { animation: vrb-urca 0.4s cubic-bezier(0.25, 1.2, 0.4, 1) var(--dupa, 0s) both; }
+.vrb-variante.is-noua .vrb-opt:nth-child(2) { animation-delay: calc(var(--dupa, 0s) + 0.06s); }
+.vrb-variante.is-noua .vrb-opt:nth-child(3) { animation-delay: calc(var(--dupa, 0s) + 0.12s); }
+.vrb-variante.is-noua .vrb-opt:nth-child(4) { animation-delay: calc(var(--dupa, 0s) + 0.18s); }
+.vrb-variante.is-noua.e-salt { --dupa: var(--salt-dupa); } /* porțile noi pornesc odată cu verbul nou */
 @keyframes vrb-urca { from { opacity: 0; transform: translateY(-2.4rem) scale(0.35); } } /* tot dinspre orizont */
+
+/* Porțile vii (joc-verb-porti.js). În fiecare, un vârtej de energie: o spirală (imaginea din --vrb-vartej, ca mască)
+   peste o lumină în culoarea porții, care se învârte încet spre stânga, cât să pară că trage lumina spre mijloc.
+   Sub cursor, sub deget ori cu focalizarea de la tastatură, se aprinde și se învârte mai repede (viteza o schimbă
+   scriptul, lin), iar un luciu stă unde e cursorul (--lu, --lv, --luciu, puse de script); poarta însăși se întoarce
+   spre el (proprietatea rotate, pusă tot de script). Aceleași reguli la toate porțile.
+   Vârtejul stă în spatele scrisului (z-index -1, în poarta izolată) și se taie pe forma ei. Pătratul care se
+   rotește are latura cât 1,42 din latura mai mare a porții (cqmax), deci o acoperă oricum ar fi rotit. --vt: cât de
+   aprins e vârtejul (--vt-t: în cât timp se schimbă); --vartej-tarie: cât se vede din el și din luciu pe un ecran
+   anume (la videoproiector, mai puțin: joc-ecran.css). */
+.vrb-opt { isolation: isolate; }
+.vrb-opt__vartej {
+  --vt: 0.42; --vt-t: 0.35s;
+  position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; container-type: size;
+}
+.vrb-opt__vartej::before, .vrb-opt__vartej::after { content: ""; position: absolute; left: 50%; top: 50%; }
+.vrb-opt__vartej::before {
+  width: 142cqmax; aspect-ratio: 1; translate: -50% -50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--p) 45%, #fff) 6%, var(--p) 40%, color-mix(in srgb, var(--p) 50%, #b98cff) 68%, #ff6fae);
+  -webkit-mask: var(--vrb-vartej, linear-gradient(#0000, #0000)) center / 100% 100% no-repeat;
+  mask: var(--vrb-vartej, linear-gradient(#0000, #0000)) center / 100% 100% no-repeat;
+  opacity: calc(var(--vt) * var(--vartej-tarie, 1) * var(--vrb-vartej-gata, 0)); transition: opacity var(--vt-t) ease;
+  animation: vrb-vartej 18s linear infinite;
+}
+/* Fiecare poartă pornește din alt loc al rotirii, ca să nu se învârtă toate ca una; viteza e aceeași. */
+.vrb-opt:nth-child(2) > .vrb-opt__vartej::before { animation-delay: -4.5s; }
+.vrb-opt:nth-child(3) > .vrb-opt__vartej::before { animation-delay: -9s; }
+.vrb-opt:nth-child(4) > .vrb-opt__vartej::before { animation-delay: -13.5s; }
+@keyframes vrb-vartej { to { rotate: -1turn; } }
+.vrb-opt__vartej::after {
+  width: max(140cqh, 44cqw); height: 140cqh; translate: calc(var(--lu, 0) * 50cqw - 50%) calc(var(--lv, 0) * 50cqh - 50%);
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.3), rgb(214 247 255 / 0.12) 50%, transparent);
+  opacity: calc(var(--luciu, 0) * var(--vartej-tarie, 1)); will-change: translate, opacity;
+}
+.vrb-opt:not(:disabled):is(:hover, .e-sub, :focus-visible) > .vrb-opt__vartej, .vrb-opt.opt-picked > .vrb-opt__vartej { --vt: 0.6; }
+.vrb-opt.opt-correct > .vrb-opt__vartej { --vt: 0.85; }
+.vrb-opt.opt-wrong > .vrb-opt__vartej { --vt: 0.3; --vt-t: 0.8s; }
+.vrb-opt.is-ascunsa > .vrb-opt__vartej { --vt: 0; --vt-t: 0.55s; }
+/* Scrisul porții se citește și când trece pe sub el un braț de lumină ori luciul: un contur subțire și o umbră
+   moale, în culoarea fondului porții (ca verbul de pe cer, încercuit cu violet). Pe fondul porții nu se văd; se văd
+   numai peste lumină. Sub cursor, vârtejul se aprinde numai până la 0,6: mai tare, scrisul alb nu se mai citea bine. */
+.vrb-opt { --contur-t: #1c0846; }
+.vrb-opt.opt-correct { --contur-t: #06331a; }
+.vrb-opt.opt-wrong { --contur-t: #450a0a; }
+.vrb-opt__t {
+  -webkit-text-stroke: 0.12em var(--contur-t); paint-order: stroke fill;
+  text-shadow: 0 0 0.3em var(--contur-t), 0 0 0.6em color-mix(in srgb, var(--contur-t) 70%, transparent);
+}
+.vrb-proba .vrb-variante { perspective: 40rem; }
 
 /* ---------------------------------------------------------
    Verdictul. Locul lui e ținut liber de la început, ca pagina să nu sară.
@@ -523,7 +758,8 @@ details.vrb-lista > ul { margin-top: 0.8rem; grid-template-columns: repeat(auto-
 }
 @media (max-width: 1000px) { .vrb-joc .vrb-scena { --msc: 9rem; } }
 @media (max-width: 680px) {
-  .vrb-joc { --salt: 1.03; --tresare: 1.02; } /* verbul și porțile țin toată lățimea: n-au unde crește */
+  .vrb-joc { --salt: 1.03; } /* verbul și porțile țin toată lățimea: n-au unde crește */
+  .vrb-joc .vrb-scena { --sv: 0.5; }
   .vrb-joc .vrb-variante.vrb-variante { --salt: 1.03; }
   .vrb-joc .vrb-opt.opt-correct { transform: none; }
   .vrb-joc .vrb-variante, .vrb-variante { --col: 1 !important; gap: 0.5rem !important; }
@@ -612,7 +848,7 @@ body.is-admin .vrb-verdict.is-lipit { bottom: 4.8rem; }
   .vrb-joc .vrb-scena .vrb-scena__in { grid-template-rows: auto 1fr auto; }
   .vrb-joc .vrb-scena:has(.vrb-axa) .vrb-scena__in { grid-template-rows: auto 1fr auto auto; }
   .vrb-joc .vrb-cerinta, .vrb-joc .vrb-sens { font-size: 0.8rem; padding-block: 0; }
-  .vrb-joc .vrb-axa { padding-top: 0.6rem; font-size: 0.72rem; }
+  .vrb-joc .vrb-axa { font-size: 0.72rem; }
   .vrb-joc .vrb-verb { font-size: 2rem; padding-block: 0; }
   .vrb-joc .vrb-descriere b { font-size: 1.5rem; }
   .vrb-joc .vrb-variante { gap: 0.4rem !important; margin-top: 0.5rem; }
@@ -625,8 +861,10 @@ body.is-admin .vrb-verdict.is-lipit { bottom: 4.8rem; }
   .vrb-joc .joc-sunet span { display: none; }
 }
 
-/* Mai puțină mișcare: cerul stă, nimic nu zboară și nu se zguduie. */
+/* Mai puțină mișcare: cerul stă, nimic nu zboară și nu se zguduie. Vârtejul din porți stă și el pe loc, iar
+   poarta de sub cursor nu se înclină: are numai un luciu, sus, nemișcat. */
 @media (prefers-reduced-motion: reduce) {
   .vrb *, .vrb *::before, .vrb *::after { animation: none !important; transition: none !important; }
   .vrb-opt:not(:disabled):hover { transform: none !important; }
+  .vrb-opt:not(:disabled):is(:hover, .e-sub) > .vrb-opt__vartej::after { --luciu: 0.75; --lv: -0.55; }
 }

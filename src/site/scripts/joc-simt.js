@@ -1,6 +1,7 @@
 // =========================================================
 // SIMȚUL JOCULUI: ce face ca o apăsare să se simtă. Camera care tresare, încetinitorul, telefonul care
-// vibrează, scânteile și variantele care se sparg. Le folosesc VerbGame și FlashGame.
+// vibrează, scânteile, variantele care se sparg și cele care se strivesc sub deget ca un arc. Le folosesc
+// VerbGame și FlashGame.
 //
 // Cine a cerut mai puțină mișcare nu vede și nu simte nimic din toate acestea.
 // =========================================================
@@ -32,15 +33,16 @@ export function incetinitor(ms = 800, k = 0.22) {
   if (calm()) return;
   inapoi();
   timp.k = k;
-  incete = document.getAnimations().filter((a) => a.playState === "running");
-  incete.forEach((a) => a.updatePlaybackRate(k));
+  // fiecare își ține viteza ei (vârtejul din porțile VerbGame nu merge cu 1): se înmulțește, apoi revine la ea
+  incete = document.getAnimations().filter((a) => a.playState === "running").map((a) => [a, a.playbackRate]);
+  incete.forEach(([a, v]) => a.updatePlaybackRate(v * k));
   subApa(ms);
   revine = setTimeout(inapoi, ms);
 }
 function inapoi() {
   clearTimeout(revine);
   timp.k = 1;
-  incete.forEach((a) => a.updatePlaybackRate(1));
+  incete.forEach(([a, v]) => a.updatePlaybackRate(v));
   incete = [];
 }
 
@@ -60,18 +62,38 @@ function strat(ms) {
   return s;
 }
 
-/** Scântei care țâșnesc de pe marginea unui element. */
-export function scantei(el, { cate = 18, culori = ["#ffffff", "#7dffb0", "#5cf2ff"], departe = 110 } = {}) {
+/** Scântei care țâșnesc de pe marginea unui element. `urma`: fiecare lasă în urmă o dâră de lumină care se
+ *  stinge spre coadă (VerbGame); scânteia crește și se strânge din vârf, nu de la mijloc, deci dâra rămâne mereu
+ *  în spatele ei. */
+export function scantei(el, { cate = 18, culori = ["#ffffff", "#7dffb0", "#5cf2ff"], departe = 110, urma = false } = {}) {
   const r = el?.getBoundingClientRect();
   if (!r?.width || calm()) return;
   const s = strat(760);
   for (let i = 0; i < cate; i++) {
     const u = (i / cate) * Math.PI * 2 + intre(-0.2, 0.2), x = r.left + r.width / 2 + Math.cos(u) * r.width * 0.48, y = r.top + r.height / 2 + Math.sin(u) * r.height * 0.46;
-    const d = intre(0.45, 1) * departe, b = document.createElement("i"), g = (u * 180) / Math.PI;
-    b.style.cssText = `left:${x}px;top:${y}px;width:${intre(10, 24)}px;height:3px;border-radius:9px;background:${culori[i % culori.length]};box-shadow:0 0 10px ${culori[i % culori.length]}`;
+    const d = intre(0.45, 1) * departe, b = document.createElement("i"), g = (u * 180) / Math.PI, c = culori[i % culori.length];
+    if (urma) {
+      const w = intre(10, 24) * 1.7; // vârful rămâne pe locul scânteii obișnuite, coada se întinde în urma lui
+      b.style.cssText = `left:${x - w / 2}px;top:${y}px;width:${w}px;height:3px;border-radius:9px;transform-origin:100% 50%;background:linear-gradient(90deg,transparent,${c} 58%,#fff 90%,${c});filter:drop-shadow(0 0 3px ${c})`;
+    } else b.style.cssText = `left:${x}px;top:${y}px;width:${intre(10, 24)}px;height:3px;border-radius:9px;background:${c};box-shadow:0 0 10px ${c}`;
     s.append(b);
     b.animate([{ transform: `translate(-50%,-50%) rotate(${g}deg) scaleX(0.2)`, opacity: 1 }, { transform: `translate(-50%,-50%) translate(${Math.cos(u) * d}px,${Math.sin(u) * d}px) rotate(${g}deg) scaleX(1)`, opacity: 1, offset: 0.55 },
       { transform: `translate(-50%,-50%) translate(${Math.cos(u) * d * 1.25}px,${Math.sin(u) * d * 1.25 + 14}px) rotate(${g}deg) scaleX(0)`, opacity: 0 }], { duration: intre(420, 700), easing: "cubic-bezier(.15,.8,.4,1)", fill: "forwards" });
+  }
+}
+
+/** Urme de lumină în spatele a ceva care zboară repede (VerbGame): `cate` copii ale lui `el`, tot mai mici și mai
+ *  stinse, care merg pe același drum (`cadre` și `cum`, ca la el.animate) cu câte `pas` ms în urmă. Stau înaintea
+ *  lui în pagină, deci sub el, și pleacă singure. `tarie`: cât de aprinsă e prima; `mic`: cât din el e fiecare. */
+export function urme(el, cadre, cum, { cate = 2, pas = 24, tarie = 0.45, mic = 0.84 } = {}) {
+  if (!el?.parentNode || calm()) return;
+  for (let i = 1; i <= cate; i++) {
+    const u = el.cloneNode(true), k = tarie * (1 - (i - 1) / (cate + 0.5)), m = (mic ** i).toFixed(3);
+    u.setAttribute("aria-hidden", "true");
+    el.before(u);
+    const a = u.animate(cadre.map((c) => ({ ...c, opacity: (c.opacity ?? 1) * k, ...(c.transform ? { transform: `${c.transform} scale(${m})` } : {}) })),
+      { ...cum, delay: (cum.delay || 0) + i * pas, fill: "both" });
+    a.onfinish = a.oncancel = () => u.remove();
   }
 }
 
@@ -112,4 +134,22 @@ export function sparge(el, model = poza(el)) {
     c.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${dx * 0.55}px,${dy * 0.7}px) rotate(${rot * 0.45}deg)`, opacity: 1, offset: 0.3, easing: "cubic-bezier(.5,0,.9,.5)" },
       { transform: `translate(${dx}px,${dy + intre(180, 320)}px) rotate(${rot}deg)`, opacity: 0 }], { duration: intre(760, 1080), easing: "cubic-bezier(.1,.8,.5,1)", fill: "forwards" });
   }
+}
+
+/** Un element apăsat se strivește spre baza lui și revine ca un arc (squash and stretch): un arc adevărat,
+ *  amortizat, cel mai strivit după `ms`, apoi o întindere mică și o liniștire. Cât scade în înălțime, atâta
+ *  crește în lățime, ca o minge de cauciuc; baza rămâne pe loc. `cat`: cât se strivește (0,09 = 9%); `z`:
+ *  amortizarea, între 0 și 1 (aproape de 0, sare mult înapoi; aproape de 1, abia mai sare). Merge peste
+ *  transform-ul lui (proprietățile scale și translate). */
+export function striveste(el, { cat = 0.09, ms = 70, z = 0.4 } = {}) {
+  if (!el?.animate || calm()) return null;
+  z = Math.min(Math.max(z, 0.05), 0.95);
+  const s = Math.sqrt(1 - z * z), pas = (Math.PI * ms) / Math.atan(s / z), r = Math.exp((-z * Math.PI) / s);
+  const varfuri = [[0, 0], [ms, 1], [ms + pas, -r], [ms + 2 * pas, r * r]], tot = ms + 2.5 * pas;
+  const cadru = ([t, v], i) => {
+    const sy = 1 - cat * v;
+    return { offset: t / tot, scale: `${(1 / Math.sqrt(sy)).toFixed(4)} ${sy.toFixed(4)}`, translate: `0 ${((1 - sy) * 50).toFixed(3)}%`,
+      easing: i ? "cubic-bezier(0.37, 0, 0.63, 1)" : "cubic-bezier(0.33, 1, 0.68, 1)" };
+  };
+  return el.animate([...varfuri.map(cadru), { offset: 1, scale: "1 1", translate: "0 0%" }], { duration: tot });
 }

@@ -164,11 +164,14 @@ html[data-ecran="proiector"] .vrb-joc .vrb-verb {
 }
 html[data-ecran="proiector"] .vrb-joc .vrb-descriere b { font-size: clamp(2rem, min(13cqh, 5cqi), 5.4rem); }
 html[data-ecran="proiector"] .vrb-joc :is(.vrb-cerinta, .vrb-sens) { font-size: 1.3rem; padding: 0.25rem 1.3rem; background: #14042f; box-shadow: 0 0 0 2px rgb(255 255 255 / 0.5); }
-html[data-ecran="proiector"] .vrb-joc .vrb-axa { width: min(36rem, 100%); font-size: 1.1rem; background-size: 100% 3px; }
+html[data-ecran="proiector"] .vrb-joc .vrb-axa { width: min(36rem, 100%); font-size: 1.1rem; --ax-g: 0.17em; }
 html[data-ecran="proiector"] .vrb-joc .vrb-variante {
   position: absolute; z-index: 3; right: var(--lat); top: 6.4rem; bottom: 1.1rem; width: var(--dr); margin: 0;
-  display: flex; flex-direction: column; justify-content: center; gap: 0.75rem; perspective: none;
+  display: flex; flex-direction: column; justify-content: center; gap: 0.75rem; perspective: 70rem;
 }
+/* Porțile stau drepte (--sus: 0); perspectiva e numai pentru înclinarea spre cursor (joc-verb-porti.js). Vârtejul
+   și luciul din ele sunt mai stinse: pe pânză, scrisul se citește numai pe un fond liniștit. */
+html[data-ecran="proiector"] .vrb-joc { --vartej-tarie: 0.7; }
 html[data-ecran="proiector"] .vrb-joc .vrb-lume:has(.vrb-ceas) .vrb-variante { top: 7.4rem; }
 html[data-ecran="proiector"] .vrb-joc .vrb-opt {
   --sus: 0deg !important; flex: 1 1 0; max-height: 6.4rem; min-height: 0; flex-direction: row; justify-content: flex-start; gap: 1rem;

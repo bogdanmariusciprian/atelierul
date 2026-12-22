@@ -334,6 +334,29 @@ button.joc-put.is-are[disabled] { opacity: 0.5; }
 }
 
 /* ---------------------------------------------------------
+   Contorul mecanic (joc-contor.js): punctajul, pe roți. Cifra adevărată ține locul; cât se rotesc roțile,
+   ea e nevăzută, iar peste ea stă câte o roată pentru fiecare cifră, cu fereastra ei, care se stinge lin sus
+   și jos. Pe roată, cifrele stau la un pas (--pas) puțin mai mare decât rândul, ca vecinele să nu se vadă prin
+   fereastră; joc-contor.js măsoară unde cade cifra, ca roata oprită să stea fix peste cifra adevărată.
+   Litera, culoarea și strălucirea sunt ale contorului; cifrele lui trebuie să fie de aceeași lățime
+   (font-variant-numeric: tabular-nums), ca roțile să cadă fix peste ele.
+   --------------------------------------------------------- */
+.joc-contor { position: relative; }
+.joc-contor.e-roteste > .joc-contor__n { color: transparent; text-shadow: none; }
+.joc-contor__r { position: absolute; top: 0; right: 0; bottom: 0; display: flex; pointer-events: none; }
+/* Fereastra roții: cifra întreagă, fără vecinele ei; la jumătatea unui pas, câte o jumătate din amândouă, ca să se
+   citească pe unde trece. Cifrele (Exo 2) au 0,73 din literă: --pas și --fereastra sunt potrivite pe ele. */
+.joc-contor__r > i {
+  --pas: 1.1em; /* cât e o cifră pe roată (joc-contor.js îl măsoară de aici) */
+  --fereastra: 1.28em;
+  display: block; height: var(--fereastra); margin: calc((1em - var(--fereastra)) / 2) -0.6em; padding: 0 0.6em; overflow: hidden; font-style: inherit;
+  -webkit-mask-image: linear-gradient(transparent, #000 0.18em, #000 calc(100% - 0.18em), transparent);
+  mask-image: linear-gradient(transparent, #000 0.18em, #000 calc(100% - 0.18em), transparent);
+}
+.joc-contor__r > i > i { display: block; margin-top: calc((var(--fereastra) - var(--pas)) / 2); line-height: var(--pas); white-space: pre; text-align: center; font-style: inherit; }
+.joc-contor__r > i > i::before { content: "\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9"; } /* roțile sunt aria-hidden */
+
+/* ---------------------------------------------------------
    „Semnalează o greșeală”, la toate jocurile
    --------------------------------------------------------- */
 .joc-dlg {

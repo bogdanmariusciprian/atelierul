@@ -7,7 +7,7 @@
 // =========================================================
 import { calm, urcaCifra } from "./joc-comun.js";
 import { efect } from "./joc-sunet.js";
-import { scantei, tresare, vibreaza } from "./joc-simt.js";
+import { scantei, tresare, vibreaza, urme } from "./joc-simt.js";
 
 const intre = (a, b) => a + Math.random() * (b - a);
 const somn = (ms) => new Promise((gata) => setTimeout(gata, ms));
@@ -58,8 +58,10 @@ export function curge(din, unde, { cate = 14, lume = "verb", ms = 560, laSosire 
     const mx = x0 + (x1 - x0) * 0.35 + intre(-50, 50), my = y0 + (y1 - y0) * 0.3 + intre(-46, 46);
     p.style.cssText = `width:${m}px;height:${m}px;margin:${-m / 2}px;background:${culori[i % 3]};color:${culori[i % 3]}`;
     s.append(p);
-    p.animate([{ transform: `translate(${x0}px,${y0}px) scale(0)` }, { transform: `translate(${mx}px,${my}px) scale(1.25) rotate(90deg)`, offset: 0.4, easing: "cubic-bezier(.5,0,.8,.5)" }, { transform: `translate(${x1}px,${y1}px) scale(.35) rotate(220deg)` }],
-      { duration: ms, delay: (i / cate) * ms * 0.7, easing: "cubic-bezier(.2,.8,.4,1)", fill: "both" }).onfinish = () => p.remove();
+    const cadre = [{ transform: `translate(${x0}px,${y0}px) scale(0)` }, { transform: `translate(${mx}px,${my}px) scale(1.25) rotate(90deg)`, offset: 0.4, easing: "cubic-bezier(.5,0,.8,.5)" }, { transform: `translate(${x1}px,${y1}px) scale(.35) rotate(220deg)` }];
+    const timp = { duration: ms, delay: (i / cate) * ms * 0.7, easing: "cubic-bezier(.2,.8,.4,1)", fill: "both" };
+    p.animate(cadre, timp).onfinish = () => p.remove();
+    if (lume === "verb") urme(p, cadre, timp, { cate: 3, pas: 16, tarie: 0.5 }); // la VerbGame, picăturile de neon lasă o dâră de lumină
   }
   if (laSosire) setTimeout(laSosire, ms);
 }
@@ -98,7 +100,7 @@ export async function umpleRezervorul(root, dinCe, { inainte, plus, din }) {
     efect("plin");
     vibreaza("piesa");
     tresare(vas, 0.7, 500);
-    scantei(vas, { cate: 22, departe: 90, culori: ["#ffe34d", "#ffffff", "#ff8a5c"] });
+    scantei(vas, { cate: 22, departe: 90, culori: ["#ffe34d", "#ffffff", "#ff8a5c"], urma: el.dataset.rez === "verb" });
     await somn(950);
     el.classList.remove("e-plin");
     are = 0;

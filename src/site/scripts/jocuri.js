@@ -28,7 +28,11 @@ import { pornesteEcranul, opresteEcranul } from "./joc-ecran.js";
 /* `aduce`: fișierul jocului. `intra(root)` îl desenează, `pleaca()` îi oprește ceasul,
    `bilant()` dă recordul, ca HTML. `lume`: culorile paginii cât ești în el (jocuri.css).
    `font`: litera titlurilor lui. `stiluri`: foile lui, pe lângă jocuri.css.
-   `profesor`: tabelul lui; `pas` e numele din drumul paginii. */
+   `profesor`: tabelul lui; `pas` e numele din drumul paginii.
+   Exo 2 (VerbGame): cea aplecată vine ca font variabil, cu toate grosimile de la 200 la 900 într-un singur
+   fișier, ca literele să se poată îngroșa lin (verbul care sosește, „×2”, „+10”); cea dreaptă rămâne numai
+   la 700 (butoanele și albumul), într-un fișier mic. Aplecata era deja fișierul variabil, dar cerut la două
+   grosimi fixe: acum se aduce la fel de mult. */
 const JOCURI = {
   flashgame: {
     nume: "FlashGame", lume: "flash", font: "Bangers", stiluri: ["joc-flash.css", "joc-flash-text.css", "joc-mascota.css", "album.css"],
@@ -41,7 +45,7 @@ const JOCURI = {
       aduce: () => import("./flash-intrebari.js").then((m) => m.initFlashIntrebari) },
   },
   verbgame: {
-    nume: "VerbGame", lume: "verb", font: "Exo+2:ital,wght@0,700;1,500;1,900", stiluri: ["joc-verb.css", "joc-mascota.css", "album.css"],
+    nume: "VerbGame", lume: "verb", font: "Exo+2:ital,wght@0,700;1,200..900", stiluri: ["joc-verb.css", "joc-mascota.css", "album.css"],
     spune: "O călătorie prin timpurile verbului: vezi o formă și îi alegi modul și timpul. Ai 3 vieți.",
     feluri: ["Peste 10.000 de forme", "3 niveluri", "Verbul de aur"],
     aduce: () => import("./joc-verb.js").then((m) => ({
