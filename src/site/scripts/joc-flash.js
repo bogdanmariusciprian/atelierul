@@ -59,6 +59,7 @@ import { esc, calm, inRunda, aduSus, scrieAltundeva, amesteca, plusPuncte, confe
 import { efect, fanfara, muzica, intensitate, butoaneSunet, pregatesteSunetul, subApa } from "./joc-sunet.js";
 import { butonSetari, ecran } from "./joc-ecran.js";
 import { tresare, impinge, incetinitor, sparge, poza, vibreaza } from "./joc-simt.js";
+import { plutesc, pocneste } from "./joc-flash-baloane.js";
 import { faMascota } from "./joc-mascota.js";
 import { raftHtml, citeste, CARTE } from "./joc-flash-text.js";
 import { rezervorHtml, arataRezervorul, umpleRezervorul, curge } from "./joc-rezervor.js";
@@ -467,6 +468,7 @@ function deseneaza() {
     root.innerHTML = `<div class="fls fls-joc">${baraHtml()}<div class="fls-masa">${baterieHtml()}
       <div>${J.ceas ? `<div class="fls-ceas" aria-hidden="true"><i></i></div>` : ""}
         <div class="fls-asaza"><div class="fls-mascota"></div>${cardHtml(J.runda[J.loc], true)}</div></div></div></div>`;
+    if (J.runda[J.loc].tip === "intrus" && !J.runda[J.loc].raspuns) plutesc(root.querySelector(".fls-variante"), J.runda[J.loc].id); // baloanele
     puneMascota();
     mascota.poateDormi(!J.ceas);
     mascota.priveste(root.querySelector(".fls-q"));
@@ -691,6 +693,7 @@ function arataVerdictul(q) {
   const aleasa = !q.raspuns.bun && poza(joc.querySelector(".fls-opt.opt-picked")); // cum arăta înainte: din ea se fac cioburile
   joc.querySelector(".fls-card").outerHTML = cardHtml(q);
   joc.querySelector(".fls-card").style.minHeight = `${inalta}px`;
+  const pocnit = q.tip === "intrus" && pocneste(joc.querySelector(".fls-card")); // balonul intrusului se sparge
   joc.querySelector(".fls-ceas")?.classList.add("is-oprit");
   const buton = joc.querySelector('[data-fls="urmatoarea"]');
   buton?.focus({ preventScroll: true });
@@ -721,14 +724,14 @@ function arataVerdictul(q) {
     vibreaza("rau");
     card.classList.add("tgame-shake"); // umbra roșie
     tresare(masa, q.raspuns.expirat ? 0.7 : 1);
-    if (aleasa) sparge(card.querySelector(".opt-wrong"), aleasa);
+    if (aleasa && !pocnit) sparge(card.querySelector(".opt-wrong"), aleasa); // balonul ales nu se sparge: se dezumflă
     return;
   }
   impinge(masa);
   if (J.loc === J.runda.length - 1 && !J.runda.some((x) => (!x.raspuns.bun && !x.special) || x.raspuns.scut)) setTimeout(() => incetinitor(900), 260); // ultima, și nicio greșeală
   plusPuncte(joc.querySelector(".fls-puncte"), `+${q.special ? BONUS : PUNCTE}`, "fls-plus");
   if (q.raspuns.viteza) strangeScanteile(joc, q.raspuns.viteza);
-  if (q.tip === "intrus") rupeInDoua(tinta);
+  if (q.tip === "intrus" && !pocnit) rupeInDoua(tinta); // fără baloane (browser vechi), ca înainte
   // Mascota trimite fulgerul: întâi lovește varianta, apoi trece în baterie.
   const [x, y] = mijlocul(tinta), celula = joc.querySelectorAll(".fls-baterie i")[J.loc];
   const { acum } = mascota, [x0, y0] = mascota.tinteste([x, y]);

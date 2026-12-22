@@ -1,0 +1,109 @@
+/* =========================================================
+   BALOANELE DE LA „INTRUSUL” (FlashGame): variantele sunt baloane de bandă desenată, cu tuș gros, o coadă mică și
+   un luciu; plutesc (joc-flash-baloane.js scrie --bx, --by, --br, --bsx, --bsy), iar la verdict intrusul pocnește.
+   Totul se leagă de cutia variantelor de la „Intrusul”: înainte de răspuns (.fls-opt--taie) și după (.is-scoasa).
+   Mișcarea e numai din transform: nimic din pagină nu se mută din cauza ei.
+   ========================================================= */
+
+/* Cutia. Umplutura face loc de plutit (și cozii, jos), iar marginea negativă o întoarce: baloanele stau acasă
+   exact unde stăteau variantele. Sus și jos, cutia nu ajunge la întrebare ori la ce e sub ea (1,2rem și 1,3rem). */
+.fls .fls-variante:has(> .fls-opt--taie, > .is-scoasa) {
+  --flb-m: 0.65rem; --flb-coada: 0.65rem; --flb-coada-l: 2rem; --flb-tus: 3px; --flb-umbra: 4px;
+  position: relative;
+  margin: calc(-1 * var(--flb-m)) calc(-1 * var(--flb-m)) calc(-1 * (var(--flb-m) + var(--flb-coada)));
+  padding: var(--flb-m) var(--flb-m) calc(var(--flb-m) + var(--flb-coada));
+}
+html[data-ecran="proiector"] .fls-joc .fls-variante:has(> .fls-opt--taie, > .is-scoasa) { --flb-tus: 4px; --flb-umbra: 5px; }
+
+/* Balonul: chenarul de tuș cu colțuri trase de mână, umbra ca la celelalte variante (numai sub balon: coada stă în
+   fața ei, altfel umbra cozii ar face un al doilea vârf), luciul din colțul de sus. */
+body .fls :is(.fls-variante:has(> .fls-opt--taie, > .is-scoasa) > .fls-opt, .flb-copie) {
+  border-width: var(--flb-tus);
+  border-radius: 2.2rem 2rem 2.3rem 2.1rem / 1.5rem 1.6rem 1.45rem 1.55rem;
+  box-shadow: var(--flb-umbra) var(--flb-umbra) 0 var(--tus);
+  background: var(--o) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 26'%3E%3Cg fill='%23fff' fill-opacity='0.92'%3E%3Cpath d='M6.1 17.8Q8.3 11.8 16.9 8.3' fill='none' stroke='%23fff' stroke-opacity='0.92' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='5.8' cy='23.2' r='1.5'/%3E%3C/g%3E%3C/svg%3E") no-repeat 0 0 / 1.375rem 1.625rem;
+  transform: translate3d(var(--bx, 0px), var(--by, 0px), 0) rotate(var(--br, 0deg)) scale(var(--bsx, 1), var(--bsy, 1));
+  transition: translate 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease, opacity 0.2s ease;
+}
+/* Acul: un balon se sparge cu acul, nu cu foarfeca. Același pentru toate patru. */
+body .fls .fls-variante:has(> .fls-opt--taie) > .fls-opt--taie:not(:disabled) {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M3 29 15.5 16.5' stroke='%231a1033' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='20.5' cy='11.5' r='7.5' fill='%23ff5a94' stroke='%231a1033' stroke-width='2.6'/%3E%3Cpath d='M16.6 10.4a4.2 4.2 0 0 1 3.3-3.1' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") 3 29, pointer;
+}
+/* Sub mouse se ridică puțin spre cine-l privește; apăsat, se lasă. (Plutirea stă pe transform; astea, pe translate.) */
+body .fls .fls-variante:has(> .fls-opt--taie) > .fls-opt:not(:disabled):hover {
+  translate: -2px -3px;
+  box-shadow: calc(var(--flb-umbra) + 3px) calc(var(--flb-umbra) + 3px) 0 var(--tus);
+}
+body .fls .fls-variante:has(> .fls-opt--taie) > .fls-opt:not(:disabled):active,
+body .fls .fls-variante:has(> .fls-opt--taie) > .fls-opt.opt-picked {
+  translate: 3px 3px;
+  box-shadow: 1px 1px 0 var(--tus);
+}
+/* Cât plutesc, fiecare balon e pe stratul lui. */
+.fls-variante.is-plutesc > .fls-opt:not(.is-ascunsa) { will-change: transform; }
+
+/* Coada: tușul (::before) și, peste el, umplutura (::after), care deschide chenarul acolo unde coada se prinde de
+   balon. Colțurile sunt în procente plus multipli de --flb-tus: umplutura e mereu tușul strâns cu grosimea lui. */
+body .fls :is(.fls-variante:has(> .fls-opt--taie, > .is-scoasa) > .fls-opt, .flb-copie)::before,
+body .fls :is(.fls-variante:has(> .fls-opt--taie, > .is-scoasa) > .fls-opt, .flb-copie)::after {
+  content: ""; position: absolute; inset: auto; z-index: 0; pointer-events: none;
+  left: 1.8rem; top: calc(100% + var(--flb-tus) - 0.3rem);
+  width: var(--flb-coada-l); height: calc(0.3rem + var(--flb-coada));
+}
+body .fls :is(.fls-variante:has(> .fls-opt--taie, > .is-scoasa) > .fls-opt, .flb-copie)::before {
+  background: var(--tus);
+  clip-path: polygon(calc(13.35% + 0.383 * var(--flb-tus)) calc(0.3rem - var(--flb-tus)), 0.89% 100%, 40.05% calc(0.3rem + 0.6 * (100% - 0.3rem)), calc(80.1% + 2.054 * var(--flb-tus)) calc(0.3rem - var(--flb-tus)));
+}
+body .fls :is(.fls-variante:has(> .fls-opt--taie, > .is-scoasa) > .fls-opt, .flb-copie)::after {
+  background: var(--o);
+  clip-path: polygon(calc(19.1% + 1.071 * var(--flb-tus)) 0, calc(0.89% + 1.69 * var(--flb-tus)) calc(100% - 1.615 * var(--flb-tus)), calc(40.05% - 0.378 * var(--flb-tus)) calc(0.3rem + 0.6 * (100% - 0.3rem) - 0.928 * var(--flb-tus)), calc(110.91% - 2.284 * var(--flb-tus)) 0);
+}
+/* În coloana din dreapta (și, pe telefon, din două în două), coada e întoarsă spre dreapta. */
+body .fls :is(.fls-variante:has(> .fls-opt--taie, > .is-scoasa) > .fls-opt:nth-child(even), .flb-copie--dr)::before,
+body .fls :is(.fls-variante:has(> .fls-opt--taie, > .is-scoasa) > .fls-opt:nth-child(even), .flb-copie--dr)::after {
+  left: auto; right: 2rem; transform: scaleX(-1);
+}
+
+/* Intrarea: baloanele se umflă pe rând, ca variantele de la celelalte întrebări (numai scara, nu și locul). */
+.fls .fls-card.is-noua .fls-variante:has(> .fls-opt--taie) > .fls-opt:not(.is-ascunsa) {
+  animation: flb-umfla 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) calc(0.12s + var(--i) * 65ms) backwards;
+}
+@keyframes flb-umfla { from { opacity: 0; scale: 0.5; } }
+
+/* ---- după verdict ---- */
+/* Intrusul pocnit: turtit, la locul lui, fără coadă și fără luciu; se vede sub pocnet. */
+body .fls .fls-variante:has(> .is-scoasa) > .fls-opt.is-scoasa {
+  border-radius: 14px 16px 13px 15px; box-shadow: none;
+  animation: flb-ramas 0.16s ease-out 0.06s backwards; /* sub stea, ca textul să se citească repede */
+}
+body .fls .fls-variante:has(> .is-scoasa) > .fls-opt.is-scoasa::before,
+body .fls .fls-variante:has(> .is-scoasa) > .fls-opt.is-scoasa::after { content: none; }
+@keyframes flb-ramas { from { opacity: 0; scale: 0.92; } }
+/* Cel ales, care se potrivea: roșu, puțin dezumflat (fără umbră mare), cu „se potrivea” pe el. Crăpătura de la
+   celelalte întrebări (::after) nu apare: acolo stă umplutura cozii. */
+body .fls .fls-variante:has(> .is-scoasa) > .fls-opt.opt-wrong { --o: #ff8fa6; box-shadow: 2px 2px 0 var(--tus); }
+body .fls .fls-variante:has(> .is-scoasa) > .fls-opt.is-stinsa { box-shadow: none; }
+/* Scutul: varianta încercată plutește mai departe, dar se vede că nu mai merge. */
+body .fls .fls-variante:has(> .fls-opt--taie) > .fls-opt.is-incercata { --o: #ff8fa6; box-shadow: none; }
+/* 50:50: cel stins nu mai are umbră (ca înainte). */
+body .fls .fls-variante:has(> .fls-opt--taie) > .fls-opt.is-ascunsa { box-shadow: none; }
+
+/* Pocnetul: deasupra foii, tăiat la marginile ei. */
+.flb-poc { position: absolute; inset: 0; z-index: 3; overflow: hidden; border-radius: inherit; pointer-events: none; }
+body .fls .flb-copie.fls-opt { position: absolute; z-index: 1; box-sizing: border-box; margin: 0; pointer-events: none; animation: none; }
+.flb-poc__svg { position: absolute; left: 0; top: 0; overflow: hidden; }
+.flb-poc__svg * { transform-box: fill-box; transform-origin: center; }
+.flb-poc__stea { fill: #fff27a; fill-opacity: 0.55; stroke: var(--tus, #1a1033); stroke-width: 3px; stroke-linejoin: round; opacity: 0; }
+.flb-poc__linii { fill: none; stroke: var(--tus, #1a1033); stroke-width: 3px; stroke-linecap: round; opacity: 0; }
+.flb-poc__cauciuc { stroke: var(--tus, #1a1033); stroke-width: 1.4px; stroke-linejoin: round; opacity: 0; }
+.flb-poc__strop { fill: var(--tus, #1a1033); opacity: 0; }
+
+@media (max-width: 680px) {
+  .fls .fls-variante:has(> .fls-opt--taie, > .is-scoasa) { --flb-m: 0.6rem; --flb-coada: 0.5rem; --flb-coada-l: 1.54rem; } /* coada, la fel de lată față de cât e de lungă */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .fls .fls-variante:has(> .fls-opt--taie) > .fls-opt:not(:disabled):hover,
+  body .fls .fls-variante:has(> .fls-opt--taie) > .fls-opt:not(:disabled):active,
+  body .fls .fls-variante:has(> .fls-opt--taie) > .fls-opt.opt-picked { translate: none !important; }
+}
