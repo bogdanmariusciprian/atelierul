@@ -1,0 +1,73 @@
+/* =========================================================
+   VerbGame: notele profesorului (joc-verb-note.js, migrarea 0159).
+
+   CERINȚA stă sub formă, cât se răspunde, în locul ținut pentru „ce înseamnă timpul” (.vrb-sens),
+   care vine abia după răspuns: are haina acelei pastile, după fiecare ecran (joc-ecran.css), iar locul
+   gol de dinainte se strânge. Una lungă se întinde pe încă un rând al scenei, ca să nu urce peste
+   verb, și ocolește astronautul (--loc), ca verbul. Pe telefoanele mici, cea lungă se scrie mai mărunt
+   (după --semne, cât de lungă e), ca să rămână la vedere toate variantele.
+
+   EXPLICAȚIA vine cu verdictul și la „De reținut”: o casetă cu marginea liliachie (cea a regulii e
+   neon), textul aliniat la ambele margini, cu rândurile profesorului păstrate. Verdictul care o are nu
+   se mai lipește de marginea de jos a ecranului.
+
+   Peste tot, rândurile profesorului rămân (pre-line), iar cuvintele legate cu cratimă nu se rup la
+   cratimă (.vrb-cratima, joc-verb-note.js).
+   ========================================================= */
+
+.vrb-cratima { white-space: nowrap; }
+
+/* ---------- cerința, sub formă ---------- */
+.vrb-scena__in > .vrb-sens[aria-hidden]:has(+ .vrb-ceri) { display: none; }
+.vrb-scena__in > .vrb-sens.vrb-ceri {
+  grid-row: span 2; /* locul de jos e fix; o cerință lungă primește și rândul de sub el */
+  max-width: min(100%, 36rem); border-radius: 0.95em; padding-inline: 1em; white-space: pre-line;
+  line-height: 1.4; text-wrap: pretty; text-align: justify; text-align-last: center; hyphens: auto; overflow-wrap: anywhere;
+  /* „pretty”, nu „balance”: rândurile egalate ar fi scurte, iar alinierea la ambele margini le-ar umple cu goluri */
+}
+.vrb-joc .vrb-scena__in > .vrb-sens.vrb-ceri { max-width: min(100%, 36rem, 100cqi - 2 * var(--loc, 0rem)); }
+@media (prefers-reduced-motion: no-preference) {
+  .vrb-joc .vrb-scena__in > .vrb-ceri { animation: vrb-ceri-vine 0.45s ease-out 0.25s both; }
+}
+@keyframes vrb-ceri-vine { from { opacity: 0; } }
+/* Telefonul mic, ținut drept (320 × 568): cu patru variante, sub scenă nu rămâne aproape nimic. Cerința stă
+   numai în rândul de jos al scenei, care crește abia când ea nu mai încape; cea lungă se scrie mai mărunt,
+   iar variantele urcă puțin. Așa, până la vreo 120 de semne, toate variantele rămân pe ecran (pagina
+   profesorului spune când cerința trece de atât). */
+@media (max-width: 680px) and (max-height: 700px) {
+  .vrb-joc .vrb-scena .vrb-scena__in:has(> .vrb-ceri) { grid-template-rows: calc(var(--msc) * 1.04) 1fr minmax(3.7rem, auto); }
+  .vrb-joc .vrb-scena__in > .vrb-sens.vrb-ceri {
+    grid-row: auto; padding: 0.12rem 0.7em; line-height: 1.25;
+    font-size: clamp(0.76rem, 1.05rem - var(--semne, 0) * 0.0025rem, 0.95rem);
+  }
+  .vrb-joc:has(.vrb-ceri) .vrb-variante { margin-top: 0.4rem; }
+}
+
+/* ---------- explicația, după verdict ---------- */
+.vrb .vrb-prof {
+  margin: 0 0 0.5rem; padding: 0.5rem 0.95rem 0.55rem;
+  border-left: 4px solid var(--vrb-v, #d9c2ff); border-radius: 0 12px 12px 0; background: rgb(217 194 255 / 0.1);
+}
+.vrb .vrb-prof p { margin: 0; line-height: 1.65; text-align: justify; hyphens: auto; overflow-wrap: break-word; }
+.vrb .vrb-prof__cer { font-size: 0.92em; color: var(--color-text-muted); white-space: pre-line; }
+.vrb .vrb-prof__cer b { font-weight: 700; color: var(--vrb-v, #d9c2ff); }
+.vrb .vrb-prof__exp { white-space: pre-line; color: var(--color-text); }
+.vrb .vrb-prof__cer + .vrb-prof__exp { margin-top: 0.3rem; }
+.vrb-recap .vrb-prof { margin-top: 0.15rem; font-size: 0.95rem; }
+/* Verdictul bun se lipește de marginea de jos (joc-verb.css); cu o explicație lungă ar urca peste tot jocul, pe
+   telefon. Cu explicație stă la locul lui, ca cel greșit, iar pagina coboară până la el (joc-verb.js). Pe ecranele
+   late și pe tabletă nu se lipește oricum (joc-ecran.css). */
+.vrb-joc .vrb-verdict.is-lipit:has(.vrb-prof__exp) { position: static; }
+/* Pe ecranele late și pe tabletă, verdictul prea lung se derulează în el însuși (joc-ecran.css); cu o notă
+   lungă chiar poate trece de margine. Atunci:
+   • pe lat începe de sus, nu din mijloc: centrat, capul lui („Așa e!”) ar ieși deasupra, unde nu se mai ajunge;
+   • „Următorul verb” stă lipit jos, la vedere; pe tabletă, peste text, pe fondul verdictului, până la margine
+     (lipirea se oprește la marginea de 1.1rem a verdictului: o trece cu tot atât). */
+html[data-ecran-lat] .vrb-joc .vrb-verdict:has(.tgame-verdict):has(.vrb-prof) { align-content: start; align-content: safe center; }
+html:is([data-ecran-lat], [data-ecran="tableta"]) .vrb-joc .vrb-verdict:has(.vrb-prof) > .vrb-mers { position: sticky; bottom: 0; z-index: 1; }
+html[data-ecran="tableta"] .vrb-joc .vrb-verdict:has(.vrb-prof) > .vrb-mers {
+  bottom: -1.1rem; margin-inline: -0.6rem; margin-bottom: -1.1rem; padding: 0.7rem 0.6rem 1.1rem;
+  background: linear-gradient(rgb(42 13 99 / 0), #2a0d63 0.75rem);
+}
+html[data-ecran="proiector"] .vrb-joc .vrb-prof { border-left-width: 5px; background: rgb(217 194 255 / 0.14); }
+html[data-ecran="proiector"] .vrb-joc .vrb-prof__exp { color: #fff; }

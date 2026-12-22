@@ -1,7 +1,7 @@
 /* =========================================================
    Verbele din VerbGame: tabelul profesorului (verb-tabel.js). Poartă hainele
    tabelului cu întrebări (.fi-*, flash-intrebari.css); aici e ce are în plus:
-   coloanele lui și fereastra cu toată conjugarea.
+   coloanele lui, fereastra cu toată conjugarea și notele formelor (0159).
    ========================================================= */
 .vt-tab--timpuri { max-width: 46rem; }
 .fi-tabel:has(.vt-tab--timpuri) { width: fit-content; max-width: 100%; }
@@ -13,10 +13,11 @@
 .vt-c-verb small { display: block; margin-top: 0.15rem; font-size: 0.76rem; line-height: 1.45; color: var(--color-text-muted); }
 .vt-c-greu { font-size: 0.82rem; }
 
-.vt-dlg { width: min(64rem, calc(100% - 1.5rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
+.vt-dlg { width: min(64rem, calc(100% - 1.5rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; scroll-padding-top: 4.8rem; } /* ce ajunge la vedere (Tab, derulare) nu stă sub capul lipicios */
 .vt-dlg header { position: sticky; top: 0; z-index: 1; margin: -1.3rem -1.5rem 0; padding: 1.1rem 1.5rem 0.7rem; background: var(--color-bg); border-bottom: 1px solid var(--color-border); }
 .vt-dlg h2 { white-space: nowrap; }
 @media (max-width: 680px) {
+  .vt-dlg { scroll-padding-top: 7rem; } /* capul are aici două rânduri */
   .vt-dlg header { flex-wrap: wrap; }
   .vt-dlg .vt-sumar { order: 3; flex-basis: 100%; }
 }
@@ -32,3 +33,51 @@
 .vt-afara { padding-left: 1.75rem !important; color: var(--color-text-muted); }
 .vt-cat { font-size: 0.78rem; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .vt-timpuri li.is-ceruta { background: #fef3c7; box-shadow: 0 0 0 2px #f59e0b; }
+
+/* ---------- notele formelor (0159): coloana „Cu notă”, creionul, nota deschisă ---------- */
+.vt-are-note {
+  padding: 0.15rem 0.6rem; border: 1.5px solid #c4b5fd; border-radius: 999px; background: #f5f3ff;
+  color: #5b21b6; font-size: 0.78rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.vt-are-note:hover { border-color: #7c3aed; }
+.vt-are-note:focus-visible, .vt-creion:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; }
+
+.vt-timpuri li > label { margin-right: auto; }
+.vt-timpuri li > :is(.vt-cat, .vt-creion) { flex: none; }
+/* Creionul: mai stins până treci pe lângă formă ori ajungi la el cu Tab, dar tot cu un contrast de cel puțin 3:1
+   față de fond, cât cere un buton (WCAG 1.4.11); la cele cu notă e plin. */
+.vt-creion {
+  min-width: 1.9rem; min-height: 1.6rem; padding: 0 0.45rem; border: 1px solid transparent; border-radius: 999px; background: none;
+  color: var(--color-text-muted); font: inherit; font-size: 0.8rem; line-height: 1.4; white-space: nowrap; cursor: pointer; opacity: 0.8;
+}
+.vt-timpuri li:hover > .vt-creion, .vt-creion:is(:hover, :focus-visible, .on, [aria-expanded="true"]) { opacity: 1; }
+.vt-creion:hover { border-color: var(--color-border); background: #fff; color: #6d28d9; }
+.vt-creion.on { border-color: #c4b5fd; background: #f5f3ff; color: #5b21b6; font-weight: 700; }
+.vt-creion[aria-expanded="true"] { border-color: #7c3aed; background: #7c3aed; color: #fff; }
+.vt-timpuri li.is-editata { background: #ede9fe; box-shadow: 0 0 0 2px #8b5cf6; }
+.vt-timpuri li.is-salvata { animation: vt-salvata 1.8s ease-out; }
+@keyframes vt-salvata { from { background: #bbf7d0; box-shadow: 0 0 0 2px #16a34a; } }
+@media (prefers-reduced-motion: reduce) { .vt-timpuri li.is-salvata { animation: none; } }
+
+/* Nota stă sub timpul formei, pe toată lățimea ferestrei. */
+.vt-ed {
+  grid-column: 1 / -1; display: grid; gap: 0.3rem; padding: 0.85rem 1.1rem 1rem;
+  border: 2px solid #8b5cf6; border-radius: 14px; background: #fff; box-shadow: 0 8px 24px rgb(76 29 149 / 0.12);
+}
+.vt-ed__cap { margin: 0; font-size: 0.95rem; line-height: 1.45; }
+.vt-ed__cap span { color: var(--color-text-muted); font-size: 0.86rem; }
+.vt-ed__ajutor { margin: 0; font-size: 0.8rem; color: #5b21b6; }
+.vt-ed label { display: grid; gap: 0.1rem; margin-top: 0.4rem; font-size: 0.86rem; font-weight: 700; cursor: default; } /* nu ca formele din listă */
+.vt-ed textarea { width: 100%; min-height: 3.2rem; }
+.vt-ed textarea:focus-visible { outline: 2px solid #7c3aed; outline-offset: 1px; border-color: #7c3aed; }
+.vt-ed textarea[aria-invalid="true"] { border-color: var(--color-danger); }
+.vt-ed__sub { display: flex; align-items: flex-start; gap: 0.8rem; margin: 0; min-height: 1.1rem; font-size: 0.78rem; line-height: 1.5; }
+.vt-ed__sub > :first-child { flex: 1; }
+.vt-ed__avert { color: #92400e; text-align: justify; hyphens: auto; }
+.vt-ed__avert:not(:empty) { padding: 0.3rem 0.65rem; border: 1px solid #fcd34d; border-radius: 8px; background: #fffbeb; }
+.vt-ed__n { flex: none; color: var(--color-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vt-ed__n.is-peste { color: var(--color-danger); font-weight: 700; }
+.vt-ed__acte { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.3rem; }
+.vt-ed__acte small { margin-right: auto; }
+.vt-ed__acte .btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; transform: none; } /* prea lungă ori încă se salvează */
+.vt-anunt { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

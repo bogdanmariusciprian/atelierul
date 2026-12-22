@@ -6,12 +6,20 @@
 // pune la loc; schimbarea se vede la runda următoare, la toată lumea. Răspunsurile
 // profesorului nu se numără.
 //
+// NOTELE (0159). În conjugare, creionul (✎) de lângă o formă din joc deschide, chiar sub
+// timpul ei, două câmpuri: completarea cerinței (se vede sub formă cât se răspunde, nu și la
+// verbul de aur) și explicația (numai după verdict). Formele cu notă poartă „✎ notă”, iar în
+// tabel sunt coloana și filtrul „Cu notă”. Dacă cerința numește un mod ori un timp, pagina
+// spune, fără să oprească salvarea, că cine răspunde ar putea citi răspunsul în ea; la fel
+// când e prea lungă pentru un telefon mic.
+//
 // Căutarea merge și după o formă („cântaserăm”), cu ori fără diacritice. Alegerile se țin
-// minte în browser. ?verb=123 în adresă deschide verbul care are forma 123 (așa vine din
-// Moderare). Baza lasă la tabelele acestea numai profesorul; pagina doar nu le arată altcuiva.
+// minte în browser. ?verb=123 în adresă deschide verbul care are forma 123, cu nota ei gata
+// de scris, cursorul în explicație (așa vine din Moderare); dacă forma nu mai e în bază, spune.
+// Baza lasă la tabelele acestea numai profesorul; pagina doar nu le arată altcuiva.
 // =========================================================
-import { aduVerbele, schimbaInJoc } from "../../shared/scripts/verb-repo.js";
-import { PRONUME, timpul, persoana, numeleTimpului, numeleFormei, cuPronume } from "../../shared/scripts/verb-coduri.js";
+import { aduVerbele, schimbaInJoc, noteazaForma, NOTA_MAX, notaCurata, semneNota } from "../../shared/scripts/verb-repo.js";
+import { PRONUME, TIMPURI, timpul, persoana, numeleTimpului, numeleFormei, cuPronume } from "../../shared/scripts/verb-coduri.js";
 import { iaLocal, punLocal } from "../../shared/scripts/session.js";
 import { showToast } from "../../shared/scripts/toast.js";
 import { countNoun } from "../../shared/scripts/format.js";
@@ -25,6 +33,8 @@ const TIMPI = Array.from({ length: 17 }, (_, i) => i + 1);
 const faraSemne = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const procent = (x) => (x.jucate ? Math.round((x.corecte / x.jucate) * 100) : null);
 const aduna = (forme) => forme.reduce((a, f) => ({ jucate: a.jucate + f.jucate, corecte: a.corecte + f.corecte }), { jucate: 0, corecte: 0 });
+/* O formă cu cerință ori cu explicație scrisă de profesor. */
+const areNota = (f) => !!(f.cerinta || f.explicatie);
 
 const STARI = [
   { key: "toate", nume: "Toate", cine: () => true },
@@ -32,6 +42,7 @@ const STARI = [
   { key: "oprite", nume: "Scoase din joc", cine: (x) => !x.activ },
   { key: "ciuntite", nume: "Cu forme scoase", desc: "verbul se joacă, dar i-ai scos unele forme", cine: (x) => x.activ && x.inJoc < x.joc.length },
   { key: "grele", nume: "Greșite des", desc: `cel puțin ${PUTINE} răspunsuri, iar corecte sub jumătate`, cine: (x) => x.jucate >= PUTINE && procent(x) < 50 },
+  { key: "note", nume: "Cu notă", desc: "ai scris la vreo formă o cerință ori o explicație", cine: (x) => x.note > 0 },
 ];
 
 /* prima: direcția la primul clic pe cap (1 = crescător). fixa: nu se poate ascunde. */
@@ -45,6 +56,7 @@ const COLOANE = {
     { key: "verb", cap: "Verbul", fixa: true, prima: 1, v: (x) => x.infinitiv },
     { key: "conj", cap: "Conjugarea", prima: 1, v: (x) => x.conjugare },
     { key: "forme", cap: "Forme în joc", prima: 1, v: (x) => x.inJoc },
+    { key: "note", cap: "Cu notă", prima: -1, desc: "câte forme au o cerință ori o explicație scrisă de tine", v: (x) => x.note || null },
     ...CIFRE,
     { key: "greu", cap: "Timpul greșit cel mai des", prima: 1, desc: `dintre cele cu cel puțin ${PUTINE} răspunsuri`, v: (x) => (x.greu ? procent(x.greu) : null) },
     { key: "activ", cap: "În joc", prima: 1, v: (x) => (x.activ ? 1 : 0) },
@@ -62,6 +74,7 @@ let root = null;
 let legat = false;
 let toate = null; // null = încă nu au venit; false = n-au putut veni
 let S = null;     // alegerile + căutarea și pagina (care nu se țin minte)
+let lipsaSpusa = 0; // forma din adresă despre care s-a spus deja că lipsește (când tabelul se deschide iar, nu se mai spune)
 
 export async function initVerbTabel(mountEl) {
   root = mountEl;
@@ -82,7 +95,11 @@ export async function initVerbTabel(mountEl) {
   const v = cerut && toate && toate.find((x) => x.joc.some((f) => f.id === cerut));
   if (v) S.fila = "verbe"; // fereastra se deschide din tabelul verbelor
   deseneaza();
-  if (v) deschide(v, cerut);
+  if (v) deschide(v, cerut, { scrie: true }); // din Moderare: nota formei semnalate, gata de scris
+  else if (cerut && toate && cerut !== lipsaSpusa) { // un raport vechi, la o formă care nu mai e în bază: spune, o dată
+    lipsaSpusa = cerut;
+    showToast(`Forma semnalată (nr. ${cerut}) nu se mai găsește între verbele jocului.`, { kind: "error", duration: 6000 });
+  }
 }
 
 /* Sumele unui verb; se refac după fiecare schimbare. */
@@ -90,6 +107,7 @@ function socoteste(x) {
   const peTimpi = TIMPI.map((g) => ({ g, ...aduna(x.joc.filter((f) => timpul(f.cod) === g)) })).filter((t) => t.jucate >= PUTINE);
   return Object.assign(x, aduna(x.joc), {
     inJoc: x.joc.filter((f) => f.activ).length,
+    note: x.joc.filter(areNota).length,
     greu: peTimpi.sort((a, b) => procent(a) - procent(b))[0] || null,
   });
 }
@@ -112,6 +130,8 @@ const cautat = () => cuPronume(faraSemne(S.q.trim()))[1];
 const formeleGasite = (x, q) => x.forme.flatMap((f, i) => (f && faraSemne(f).replace(/!/g, "").split("|").includes(q.replace(/!$/, "")) ? [i + 1] : []));
 /* O căsuță cu două forme bune le are despărțite de „|”. */
 const scris = (f) => f.replace("|", " / ");
+/* Forma unei căsuțe, cu pronumele ei, ca text: „tu naște! / naști!”. */
+const formaScrisa = (v, cod) => [PRONUME[persoana(cod)], scris(v.forme[cod - 1] || "")].filter(Boolean).join(" ");
 
 /* Un filtru care nu se socotește pe sine: cifrele de pe butoane spun câte ar rămâne dacă
    l-ai apăsa, cu celelalte alegeri așa cum sunt. */
@@ -207,6 +227,7 @@ function celula(key, x) {
     case "conj": return `<td ${cls}>${x.conjugare}</td>`;
     case "timp": return `<td ${cls}><b>${esc(x.nume)}</b></td>`;
     case "forme": return `<td ${cls}>${x.joc ? `${x.inJoc} din ${x.joc.length}` : x.inJoc}</td>`;
+    case "note": return `<td ${cls}>${x.note ? `<button type="button" class="vt-are-note" data-vt="note" aria-label="a ${esc(x.infinitiv)}: ${countNoun(x.note, "formă", "forme")} cu notă. Deschide conjugarea." title="Vezi ${x.note === 1 ? "forma" : "formele"} cu notă">✎ ${x.note}</button>` : "—"}</td>`;
     case "jucate": return `<td ${cls}>${x.jucate || "—"}</td>`;
     case "procent": return `<td ${cls}>${procentHtml(x)}</td>`;
     case "greu": return `<td ${cls}>${x.greu ? `${esc(numeleTimpului(x.greu.g))} · nimerit ${procentHtml(x.greu)}` : "—"}</td>`;
@@ -226,38 +247,66 @@ function paginiHtml(pagini) {
 
 // ---------- toată conjugarea unui verb ----------
 
-/** `forma`: numărul formei de scos în față (din Moderare). */
-function deschide(v, forma = null) {
+/** `forma`: numărul formei de scos în față (din Moderare); `scrie`: i se deschide și nota. `spre`: forma
+ *  până la care se derulează, fără s-o scoată în față (de la „Cu notă”). */
+function deschide(v, forma = null, { scrie = false, spre = null } = {}) {
   const ordine = sortate(potrivite()).map((x) => x.id); // „următorul” = cel de sub el în tabel
   const dlg = document.createElement("dialog");
   dlg.className = "fi-dlg vt-dlg";
-  const arata = (x) => { v = x; dlg.innerHTML = conjugareaHtml(x, ordine.indexOf(x.id), ordine.length, forma); };
+  const N = { ed: null, v }; // nota deschisă (una singură odată) și verbul de pe ecran
+  const arata = (x) => { v = N.v = x; N.ed = null; dlg.innerHTML = conjugareaHtml(x, ordine.indexOf(x.id), ordine.length, forma); };
   arata(v);
   document.body.appendChild(dlg);
   dlg.addEventListener("close", () => dlg.remove());
   dlg.addEventListener("click", (e) => {
-    if (e.target === dlg || e.target.closest('[data-d="inchide"]')) return dlg.close();
+    const d = e.target.closest("[data-d]")?.dataset.d;
+    if (d === "nota") return void deschideNota(dlg, N, Number(e.target.closest("[data-f]").dataset.f));
+    if (d === "nota-renunta") return void inchideNota(N);
+    if (d === "nota-salveaza") return void salveazaNota(dlg, N);
+    // Cu o notă nesalvată, fereastra nu se închide și nu trece la alt verb: întâi salvezi ori renunți.
+    if (e.target === dlg || d === "inchide") return void (nesalvata(N) || dlg.close());
     const pas = e.target.closest("[data-pas]")?.dataset.pas;
-    if (!pas) return;
+    if (!pas || nesalvata(N)) return;
     forma = null;
     arata(toate.find((x) => x.id === ordine[ordine.indexOf(v.id) + Number(pas)]));
     dlg.scrollTop = 0;
   });
   dlg.addEventListener("change", async (e) => {
     const b = e.target;
+    if (b.type !== "checkbox") return; // câmpurile notei se salvează cu butonul lor
     b.disabled = true;
     const mers = b.name === "verb" ? await comuta(v) : await comutaForma(v, Number(b.value), b.checked);
     b.disabled = false;
     if (!mers) b.checked = !b.checked;
-    dlg.querySelector(".fi-eroare").textContent = mers ? "" : N_A_MERS;
+    dlg.querySelector(".vt-dlg__eroare").textContent = mers ? "" : N_A_MERS;
     dlg.querySelector(".vt-sumar").textContent = sumarul(v);
   });
+  dlg.addEventListener("input", (e) => { if (e.target.closest(".vt-ed")) potrivesteNota(N); });
+  dlg.addEventListener("keydown", (e) => {
+    if (!N.ed) return;
+    // Esc renunță la notă, nu închide fereastra; Ctrl + Enter salvează.
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); inchideNota(N); }
+    else if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && e.target.closest(".vt-ed")) { e.preventDefault(); salveazaNota(dlg, N); }
+  });
+  // Și dacă Esc ajunge totuși la fereastră (ori o închide altceva): cu nota deschisă, numai nota se închide.
+  dlg.addEventListener("cancel", (e) => { if (N.ed) { e.preventDefault(); inchideNota(N); } });
   dlg.showModal();
-  dlg.querySelector(".is-ceruta")?.scrollIntoView({ block: "center" });
+  // din raport, cursorul stă în explicație: legătura din Moderare spune „scrie explicația”; cerința e chiar deasupra
+  if (scrie && forma && v.joc.some((f) => f.id === forma)) deschideNota(dlg, N, forma, "e");
+  else (dlg.querySelector(".is-ceruta") || dlg.querySelector(`li[data-f="${spre}"]`))?.scrollIntoView({ block: "center" });
 }
 
 const sumarul = (v) => [`conjugarea ${v.conjugare}`, `${v.inJoc} din ${countNoun(v.joc.length, "formă", "forme")} în joc`,
+  v.note ? countNoun(v.note, "formă cu notă", "forme cu notă") : "",
   v.jucate ? `nimerite ${procent(v)}% din ${countNoun(v.jucate, "răspuns", "răspunsuri")}` : ""].filter(Boolean).join(" · ");
+
+/* Creionul de lângă o formă din joc: deschide nota ei. La cele cu notă e plin și spune „notă”. */
+function creionHtml(f, nume) {
+  const are = areNota(f), ce = [f.cerinta && "cerință", f.explicatie && "explicație"].filter(Boolean).join(" și ");
+  return `<button type="button" class="vt-creion${are ? " on" : ""}" data-d="nota" aria-expanded="false"
+    aria-label="${are ? `Schimbă nota formei „${esc(nume)}”: are ${ce}` : `Scrie o notă la forma „${esc(nume)}”`}"
+    title="${are ? `Are ${ce}. Apasă ca s-o schimbi.` : "Completează cerința ori scrie o explicație"}"><span aria-hidden="true">✎</span>${are ? `<span class="vt-creion__t"> notă</span>` : ""}</button>`;
+}
 
 function conjugareaHtml(v, loc, din, forma) {
   const inJoc = new Map(v.joc.map((f) => [f.cod, f]));
@@ -265,22 +314,190 @@ function conjugareaHtml(v, loc, din, forma) {
     const text = v.forme[cod - 1], f = inJoc.get(cod), pron = PRONUME[persoana(cod)];
     const cuprins = `${pron ? `<small>${pron}</small> ` : ""}${text ? esc(scris(text)) : "—"}`;
     if (!f) return `<li class="vt-afara"${text ? "" : ` title="Verbul n-are forma aceasta ori ea se folosește foarte rar."`}><span>${cuprins}</span></li>`;
-    return `<li class="${f.id === forma ? "is-ceruta" : ""}"><label><input type="checkbox" value="${f.id}"${f.activ ? " checked" : ""} /><span>${cuprins}</span></label>${f.jucate ? `<span class="vt-cat" title="${countNoun(f.jucate, "răspuns", "răspunsuri")}">${procentHtml(f)}</span>` : ""}</li>`;
+    const cls = [f.id === forma ? "is-ceruta" : "", areNota(f) ? "are-nota" : ""].filter(Boolean).join(" ");
+    return `<li${cls ? ` class="${cls}"` : ""} data-f="${f.id}"><label><input type="checkbox" value="${f.id}"${f.activ ? " checked" : ""} /><span>${cuprins}</span></label>${
+      f.jucate ? `<span class="vt-cat" title="${countNoun(f.jucate, "răspuns", "răspunsuri")}">${procentHtml(f)}</span>` : ""}${creionHtml(f, formaScrisa(v, cod))}</li>`;
   };
   return `<form method="dialog">
     <header><h2>a ${esc(v.infinitiv)}</h2><span class="vt-sumar">${esc(sumarul(v))}</span>
       <button type="button" class="fi-x" data-d="inchide" aria-label="Închide">✕</button></header>
     <label class="fi-bifa"><input type="checkbox" name="verb"${v.activ ? " checked" : ""} /> verbul apare în joc</label>
-    <p class="fi-eroare" role="alert"></p>
-    <p class="fi-ajutor">Formele cu bifă se joacă; scoate bifa, iar forma nu mai apare. Cele fără căsuță nu se joacă. Unde sunt două („așază / așează”), apare când una, când alta.</p>
+    <p class="fi-eroare vt-dlg__eroare" role="alert"></p>
+    <p class="fi-ajutor">Formele cu bifă se joacă; scoate bifa, iar forma nu mai apare. Cele fără căsuță nu se joacă. Unde sunt două („așază / așează”), apare când una, când alta. Cu ✎ completezi cerința unei forme ori îi scrii o explicație; formele care au una poartă „✎ notă”.</p>
     <div class="vt-timpuri">${TIMPI.map((g) => {
       const coduri = Array.from({ length: 75 }, (_, i) => i + 1).filter((c) => timpul(c) === g);
       return `<section><h3>${esc(numeleTimpului(g))}</h3><ul>${coduri.map(rand).join("")}</ul></section>`;
     }).join("")}</div>
+    <p class="vt-anunt" role="status"></p>
     <footer>${loc >= 0 && din > 1 ? `<button type="button" class="btn btn--ghost btn--sm" data-pas="-1"${loc === 0 ? " disabled" : ""}>‹ Verbul de dinainte</button>
       <button type="button" class="btn btn--ghost btn--sm" data-pas="1"${loc === din - 1 ? " disabled" : ""}>Verbul următor ›</button>` : ""}
       <button type="button" class="btn btn--primary btn--sm" data-d="inchide">Gata</button></footer>
   </form>`;
+}
+
+// ---------- nota unei forme: cerința și explicația (0159) ----------
+
+/* Numele modurilor și ale timpurilor (din TIMPURI), fără diacritice → cum se scriu. Puse în cerință, ar
+   putea da răspunsul: e chiar textul variantelor. „Condițional-optativ” se prinde și pe bucăți. */
+const NUME_TIMP = new Map(TIMPURI.slice(1).flatMap(({ mod, timp }) => [mod, ...mod.split("-"), timp])
+  .filter(Boolean).map((t) => [faraSemne(t), t]));
+const RE_TIMP = new RegExp(`(?<![\\p{L}-])(${[...NUME_TIMP.keys()].sort((a, b) => b.length - a.length)
+  .map((t) => t.replace(/ /g, "(?:ul)?\\s+")).join("|")})(?:ul|ului|l|lui|e|ele|elor|a|ei|i|ii|ilor)?(?![\\p{L}])`, "gu");
+/** Ce nume de mod ori de timp apar în text, fiecare o dată, cum se scriu: [„imperativ”, „perfect compus”].
+ *  Se prind și cu articol ori la plural: „imperativul”, „imperative”, „perfectul compus”. */
+const numeDeTimp = (t) => [...new Set([...faraSemne(t).matchAll(RE_TIMP)].map((m) => NUME_TIMP.get(m[1].replace(/(?:ul)?\s+/g, " "))))];
+
+function notaHtml(v, f) {
+  const dubla = (v.forme[f.cod - 1] || "").includes("|");
+  return `<div class="vt-ed" id="vt-ed" data-f="${f.id}" role="group" aria-labelledby="vt-ed-cap">
+    <p class="vt-ed__cap" id="vt-ed-cap">Nota formei <b>${esc(formaScrisa(v, f.cod))}</b> <span>· ${esc(numeleFormei(f.cod))}</span></p>
+    ${dubla ? `<p class="vt-ed__ajutor">Căsuța are două forme bune; nota e a amândurora.</p>` : ""}
+    <label for="vt-ed-c">Completarea cerinței <small>Se vede sub formă cât se răspunde; la verbul de aur, nu (acolo se alege chiar forma). De pildă: ca în „Tu naște-mă”.</small></label>
+    <textarea id="vt-ed-c" rows="2" aria-describedby="vt-ed-cn vt-ed-ca">${esc(f.cerinta)}</textarea>
+    <p class="vt-ed__sub"><span class="vt-ed__avert" id="vt-ed-ca" aria-live="polite"></span><span class="vt-ed__n" id="vt-ed-cn"></span></p>
+    <label for="vt-ed-e">Explicația <small>Se vede numai după răspuns: în verdict; la o greșeală, și la „De reținut” și în recapitularea din Comunitate.</small></label>
+    <textarea id="vt-ed-e" rows="4" aria-describedby="vt-ed-en">${esc(f.explicatie)}</textarea>
+    <p class="vt-ed__sub"><span></span><span class="vt-ed__n" id="vt-ed-en"></span></p>
+    <p class="fi-eroare vt-ed__eroare" role="alert"></p>
+    <div class="vt-ed__acte"><small>Gol înseamnă fără notă. Esc renunță, Ctrl + Enter salvează.</small>
+      <button type="button" class="btn btn--ghost btn--sm" data-d="nota-renunta">Renunță</button>
+      <button type="button" class="btn btn--primary btn--sm" data-d="nota-salveaza">Salvează</button></div>
+  </div>`;
+}
+
+const campurile = (ed) => ({ cerinta: ed.el.querySelector("#vt-ed-c").value, explicatie: ed.el.querySelector("#vt-ed-e").value });
+/* Ce s-ar scrie în bază, curățat ca acolo ("" = fără). */
+const deScris = (ed) => Object.fromEntries(Object.entries(campurile(ed)).map(([k, t]) => [k, notaCurata(t) || ""]));
+const schimbata = (ed) => { const n = deScris(ed); return n.cerinta !== ed.f.cerinta || n.explicatie !== ed.f.explicatie; };
+
+/* Nota se deschide sub timpul formei, pe toată lățimea. Una singură odată. `camp`: unde stă cursorul,
+   „c” (cerința) ori „e” (explicația). */
+function deschideNota(dlg, N, id, camp = "c") {
+  // Al doilea clic pe același creion o închide, dar numai fără schimbări nesalvate: altfel spune, ca „Gata”.
+  if (N.ed?.f.id === id) return void nesalvata(N);
+  if (nesalvata(N)) return;
+  const f = N.v.joc.find((x) => x.id === id), li = dlg.querySelector(`li[data-f="${id}"]`);
+  if (!f || !li) return;
+  const t = document.createElement("template");
+  t.innerHTML = notaHtml(N.v, f);
+  const el = t.content.firstElementChild;
+  li.closest("section").after(el);
+  li.classList.add("is-editata");
+  const creion = li.querySelector('[data-d="nota"]');
+  creion.setAttribute("aria-expanded", "true");
+  creion.setAttribute("aria-controls", "vt-ed");
+  N.ed = { f, el, li, dlg };
+  potrivesteNota(N);
+  const c = el.querySelector(`#vt-ed-${camp === "e" ? "e" : "c"}`);
+  c.focus({ preventScroll: true });
+  c.setSelectionRange(c.value.length, c.value.length);
+  // Forma și nota, amândouă la vedere, sub capul lipicios al ferestrei. Câmpul cu cursorul se vede oricum, chiar dacă
+  // pe un ecran scund forma urcă atunci sub cap.
+  const sus = dlg.querySelector("header").getBoundingClientRect().bottom + 8, jos = dlg.getBoundingClientRect().bottom - 8;
+  const a = li.getBoundingClientRect(), b = el.getBoundingClientRect();
+  if (a.top < sus) dlg.scrollTop -= sus - a.top;
+  else if (b.bottom > jos) dlg.scrollTop += Math.min(b.bottom - jos, a.top - sus);
+  const k = c.getBoundingClientRect();
+  if (k.bottom > jos) dlg.scrollTop += Math.min(k.bottom - jos, k.top - sus);
+}
+
+/* Închide nota fără să scrie nimic. Cât se salvează, nu. `inapoi`: focalizarea se întoarce pe creion. */
+function inchideNota(N, inapoi = true) {
+  const ed = N.ed;
+  if (!ed || ed.seSalveaza) return;
+  N.ed = null;
+  ed.el.remove();
+  ed.li.classList.remove("is-editata");
+  const creion = ed.li.querySelector('[data-d="nota"]');
+  creion?.setAttribute("aria-expanded", "false");
+  creion?.removeAttribute("aria-controls");
+  if (inapoi) creion?.focus({ preventScroll: true });
+}
+
+/* Are ceva nescris în bază? Atunci spune și rămâne deschisă (true). Altfel o închide (false). */
+function nesalvata(N) {
+  const ed = N.ed;
+  if (!ed) return false;
+  if (!ed.seSalveaza && !schimbata(ed)) { inchideNota(N, false); return false; }
+  ed.el.querySelector(".vt-ed__eroare").textContent = ed.seSalveaza ? "Încă se salvează nota. Mai așteaptă o clipă."
+    : "Nota are schimbări nesalvate: salvează-le ori renunță la ele.";
+  ed.el.scrollIntoView({ block: "nearest" });
+  // cursorul se întoarce în câmpul schimbat (în cerință, dacă s-au schimbat amândouă)
+  if (!ed.seSalveaza) ed.el.querySelector(deScris(ed).cerinta !== ed.f.cerinta ? "#vt-ed-c" : "#vt-ed-e").focus({ preventScroll: true });
+  return true;
+}
+
+/* De la câte semne o cerință nu mai încape lângă patru variante pe un telefon mic, ținut drept (320 × 568,
+   măsurat; joc-verb-note.css o scrie oricum mai mărunt). Peste atât, pagina spune, fără să oprească salvarea. */
+const CERINTA_LUNGA = 120;
+
+/* Un text schimbat numai dacă e altul: cititorul de ecran nu-l mai aude la fiecare tastă. */
+const scrieDacaAlt = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+
+/* Cât s-a scris din cât încape, și avertismentele cerinței: numește un mod ori un timp, ori e prea lungă
+   pentru un telefon mic. */
+function potrivesteNota(N) {
+  const ed = N.ed;
+  if (!ed) return;
+  const c = campurile(ed);
+  let peste = false;
+  for (const [k, id] of [["cerinta", "c"], ["explicatie", "e"]]) {
+    const n = semneNota(c[k]), max = NOTA_MAX[k], cat = ed.el.querySelector(`#vt-ed-${id}n`), camp = ed.el.querySelector(`#vt-ed-${id}`);
+    scrieDacaAlt(cat, n > max ? `${n} / ${max} · scoate ${countNoun(n - max, "semn", "semne")}` : `${n} / ${max}`);
+    cat.classList.toggle("is-peste", n > max);
+    if (n > max) camp.setAttribute("aria-invalid", "true"); else camp.removeAttribute("aria-invalid");
+    peste ||= n > max;
+  }
+  const nume = numeDeTimp(c.cerinta), lista = nume.map((x) => `„${x}”`).join(nume.length === 2 ? " și " : ", ");
+  const lunga = semneNota(c.cerinta) > CERINTA_LUNGA;
+  scrieDacaAlt(ed.el.querySelector(".vt-ed__avert"), [
+    nume.length ? `Atenție: ${lista} ${nume.length > 1 ? "sunt chiar nume" : "e chiar un nume"} de mod ori de timp, ca variantele. Cine răspunde ar putea citi răspunsul în cerință.` : "",
+    lunga ? `Pe un telefon mic, o cerință de peste ${CERINTA_LUNGA} de semne poate împinge o variantă sub marginea ecranului.` : "",
+    nume.length || lunga ? "Se poate salva și așa." : "",
+  ].filter(Boolean).join(" "));
+  ed.el.querySelector('[data-d="nota-salveaza"]').disabled = peste || !!ed.seSalveaza;
+  scrieDacaAlt(ed.el.querySelector(".vt-ed__eroare"), "");
+}
+
+async function salveazaNota(dlg, N) {
+  const ed = N.ed;
+  if (!ed || ed.seSalveaza) return;
+  const nota = deScris(ed), eroare = ed.el.querySelector(".vt-ed__eroare");
+  for (const [k, nume] of [["cerinta", "Cerința"], ["explicatie", "Explicația"]]) {
+    const n = semneNota(nota[k]);
+    if (n > NOTA_MAX[k]) { eroare.textContent = `${nume} are ${countNoun(n, "semn", "semne")}; încap cel mult ${NOTA_MAX[k]}.`; return; }
+  }
+  if (!schimbata(ed)) return void inchideNota(N); // neschimbată: nimic de scris în bază
+  const buton = ed.el.querySelector('[data-d="nota-salveaza"]');
+  ed.seSalveaza = true;
+  ed.el.setAttribute("aria-busy", "true");
+  buton.disabled = true;
+  buton.textContent = "Se salvează…";
+  const r = await noteazaForma(ed.f.id, nota);
+  ed.seSalveaza = false;
+  ed.el.removeAttribute("aria-busy");
+  buton.textContent = "Salvează";
+  if (!r.ok) {
+    buton.disabled = false;
+    eroare.textContent = r.cod === "23514" ? "Baza n-a primit-o: e mai lungă decât încape. Scurteaz-o puțin."
+      : r.cod === "42501" ? "Baza n-a lăsat salvarea. Intră în contul de profesor și mai încearcă."
+        : "N-am putut salva. Mai încearcă o dată.";
+    return;
+  }
+  // Cum a rămas în bază (curățată acolo), apoi semnul din listă, sumarul și tabelul de dedesubt.
+  const v = N.v, f = ed.f, nume = formaScrisa(v, f.cod);
+  Object.assign(f, { cerinta: r.cerinta, explicatie: r.explicatie });
+  socoteste(v);
+  ed.li.classList.toggle("are-nota", areNota(f));
+  ed.li.querySelector('[data-d="nota"]').outerHTML = creionHtml(f, nume);
+  dlg.querySelector(".vt-sumar").textContent = sumarul(v);
+  deseneaza();
+  inchideNota(N);
+  // Fereastra stă deasupra a orice (și a mesajelor de jos): confirmarea se vede chiar pe formă.
+  ed.li.classList.remove("is-salvata");
+  void ed.li.offsetWidth;
+  ed.li.classList.add("is-salvata");
+  dlg.querySelector(".vt-anunt").textContent = areNota(f) ? `Nota formei „${nume}” e salvată.` : `Forma „${nume}” nu mai are notă.`;
 }
 
 // ---------- în joc ori nu ----------
@@ -333,6 +550,7 @@ function leagaEvenimente() {
       case "goleste": root.querySelector(".fi-cauta").value = ""; return alege({ conj: "", stare: "toate", q: "" });
       case "reia": return void initVerbTabel(root);
       case "deschide": return deschide(al);
+      case "note": return deschide(al, null, { spre: al.joc.find(areNota)?.id });
       case "comuta": return void comutaDinTabel(al);
       default: return;
     }

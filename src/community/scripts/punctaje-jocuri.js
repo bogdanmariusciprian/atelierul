@@ -381,10 +381,20 @@ function verbHtml(q) {
       : `${facut} ${esc(numeleFormei(q.ales.cod))}: ar fi fost „${esc(q.ales.forma)}”.`;
   return `<li class="pj-q ${q.bun ? "ok" : "no"}">
       <p>${pron ? `${pron} ` : ""}<b>${esc(verb)}</b>${q.aur ? ` <span title="Verbul de aur: se dădea numele și se alegea forma">★</span>` : ""} · ${esc(numeleFormei(q.cod))}</p>
-      ${q.bun ? "" : `<p class="pj-q__ales">${ales}</p><p class="pj-q__de-ce">${esc(TIMPURI[timpul(q.cod)].regula)}</p>`}
+      ${q.bun ? "" : `<p class="pj-q__ales">${ales}</p><p class="pj-q__de-ce">${esc(TIMPURI[timpul(q.cod)].regula)}</p>${notaProfHtml(q)}`}
       ${timpHtml(q, "viteză")}
       ${puteriHtml(q, "viața și șirul au rămas")}
     </li>`;
+}
+
+/* Nota profesorului la formă (0159), ca la „De reținut” din joc: cerința de la întrebare (nu și la verbul de
+   aur, unde nu s-a văzut) și explicația. Textul lui se arată ca text, cu rândurile lui, iar cuvintele legate
+   cu cratimă („naște-mă”) nu se rup la cratimă (cele foarte lungi, da: altfel ar ieși din ecranul îngust). */
+const legate = (h) => h.replace(/[\p{L}\p{M}]+(?:-[\p{L}\p{M}]+)+/gu, (w) => (w.length <= 24 ? `<span class="pj-cratima">${w}</span>` : w));
+function notaProfHtml(q) {
+  const cer = !q.aur && typeof q.cerinta === "string" ? q.cerinta.trim() : "", exp = typeof q.explicatie === "string" ? q.explicatie.trim() : "";
+  if (!cer && !exp) return "";
+  return `<div class="pj-q__nota" role="note">${cer ? `<p class="pj-q__cer"><b>Cerința:</b> ${legate(esc(cer))}</p>` : ""}${exp ? `<p class="pj-q__exp">${legate(esc(exp))}</p>` : ""}</div>`;
 }
 
 // ---------- evenimente ----------

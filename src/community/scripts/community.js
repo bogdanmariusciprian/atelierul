@@ -2571,7 +2571,7 @@ export function renderCommunity(basePath = "") {
       if (r.targetType !== "test_item") {
         // Din jocuri: legătura deschide tabelul profesorului chiar la întrebarea ori verbul acela.
         const joc = r.meta.flash ? { nume: "întrebare din FlashGame", spre: `?intrebare=${Number(r.meta.flash)}#flashgame-intrebari`, deschide: "deschide întrebarea" }
-          : r.meta.verb ? { nume: "verb din VerbGame", spre: `?verb=${Number(r.meta.verb)}#verbgame-verbe`, deschide: "deschide verbul" } : null;
+          : r.meta.verb ? { nume: "verb din VerbGame", spre: `?verb=${Number(r.meta.verb)}#verbgame-verbe`, deschide: "deschide verbul și scrie explicația" } : null;
         return `<div class="cx-moditem">
             <div class="cx-moditem__body">
               <p class="cx-moditem__text"><b>${joc ? joc.nume : RTYPE[r.targetType] || escapeHtml(r.targetType)}</b>${r.reason ? ` — „${escapeHtml(r.reason)}”` : ""}</p>

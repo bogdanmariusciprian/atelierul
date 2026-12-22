@@ -58,6 +58,8 @@ import { spune as spuneBalon, taci as taciBalonul } from "./joc-verb-baloane.js"
 import { alegeCer, intampla, stingeCerul } from "./joc-verb-cer.js";
 import { leagaPortile, potrivestePortile } from "./joc-verb-porti.js";
 import { puteriHtml, arataPuterile, vinePuterea, stinge, scutul, ingheata, dezgheata, NUME as NUME_PUTERI } from "./joc-puteri.js";
+// Notele profesorului (0159), aduse fără ca jocul să depindă de ele: dacă modulul lipsește ori nu vine, jocul merge fără note.
+const { cerintaHtml, explicatieHtml } = await import("./joc-verb-note.js").catch(() => ({ cerintaHtml: () => "", explicatieHtml: () => "" }));
 
 const CHEIE_ALEGERI = "verb:alegeri"; // { tema, nivel (cel ales, 1–3), persoane, ceas }
 const CHEIE_RECORD = "verb:record";   // { "1": 420, … }: cele mai multe puncte, pe niveluri
@@ -647,7 +649,7 @@ function scenaHtml(q) {
   const lung = (r ? r.forma : q.forma).length; // litera se face după cât de lungă e forma (joc-verb.css)
   return `<p class="vrb-cerinta">${r?.infinitiv ? `a ${esc(r.infinitiv)}, conjugarea ${CONJUGAREA[r.conjugare]}` : `${q.revenit && !r ? "↻ L-ai greșit altă dată. " : ""}Ce formă e?`}</p>
     <p class="vrb-verb" style="--lung:${lung}">${pron ? `<span>${pron}</span> ` : ""}<b>${r ? cuSemn(verb, r.cod) : esc(verb)}</b></p>
-    ${r ? sensHtml(r.cod) : `<p class="vrb-sens" aria-hidden="true">&nbsp;</p>`}`;
+    ${r ? sensHtml(r.cod) : `<p class="vrb-sens" aria-hidden="true">&nbsp;</p>`}${cerintaHtml(q) /* a profesorului, numai cât se răspunde (joc-verb-note.js) */}`;
 }
 
 const CONJUGAREA = { I: "I", II: "a II-a", III: "a III-a", IV: "a IV-a" };
@@ -916,7 +918,8 @@ function regulaHtml(g) {
 function explicatiaHtml(q) {
   const r = q.raspuns, note = deStiut(r.cod, r.infinitiv, cuPronume(r.forma)[1], r.rand);
   return `<p class="vrb-regula">${regulaHtml(timpul(r.cod))}</p>
-    ${note ? `<p class="vrb-nota">${lipite(note)}</p>` : ""}`;
+    ${note ? `<p class="vrb-nota">${lipite(note)}</p>` : ""}
+    ${explicatieHtml(q) /* nota profesorului, numai după verdict (joc-verb-note.js) */}`;
 }
 
 function verdictHtml(q) {
@@ -1014,10 +1017,12 @@ function arataVerdictul(q) {
 
   const buton = joc.querySelector('[data-vrb="urmatorul"]');
   buton.focus({ preventScroll: true });
-  // Cel greșit e mai lung și se citește pe îndelete: pagina coboară până la el.
-  if (!r.bun) verdict.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
-  // După un răspuns bun se merge singur mai departe; „Stai puțin” oprește, ca să poți citi.
-  if (r.bun && !calm()) {
+  // Cel greșit e mai lung și se citește pe îndelete: pagina coboară până la el. La fel cel cu explicația profesorului
+  // (0159), care nici nu se lipește de marginea de jos (joc-verb-note.css): ar acoperi tot jocul pe telefon.
+  if (!r.bun || r.explicatie) verdict.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
+  // După un răspuns bun se merge singur mai departe; „Stai puțin” oprește, ca să poți citi. Cu o explicație a
+  // profesorului (0159) nu: se citește întâi, apoi se trece mai departe de mână.
+  if (r.bun && !calm() && !r.explicatie) {
     // când vorba vine mai târziu (după zborul de partea cealaltă ori după o putere câștigată), se așteaptă și ea
     const singur = r.urcat || r.putere ? Math.max(SINGUR, 3150) : SINGUR;
     buton.style.setProperty("--cat", `${singur}ms`);

@@ -49,6 +49,11 @@
 .pj-cuvant { color: var(--color-success); border-bottom: 2px solid currentColor; }
 .pj-q__ales { color: var(--color-danger); }
 .pj-q__de-ce { font-size: 0.92rem; color: var(--color-text-muted); }
+/* Nota profesorului la o formă din VerbGame (0159): cerința și explicația, cu marginea liliachie, ca în joc. */
+.pj-q__nota { margin: 0.3rem 0 0.3rem; padding: 0.4rem 0.75rem; border-left: 3px solid #8b5cf6; border-radius: 0 8px 8px 0; background: color-mix(in srgb, #8b5cf6 8%, transparent); font-size: 0.92rem; }
+.pj-q__nota b { color: #6d28d9; }
+.pj-q__nota :is(.pj-q__cer, .pj-q__exp) { white-space: pre-line; } /* rândurile profesorului rămân */
+.pj-cratima { white-space: nowrap; } /* „naște-mă” nu se rupe la cratimă */
 .pj-q__timp { font-size: 0.82rem; font-weight: 600; color: var(--color-text-muted); }
 .pj-q p.pj-q__puteri { display: flex; flex-wrap: wrap; gap: 0.3rem 0.4rem; margin-top: 0.35rem; text-align: left; }
 .pj-q__puteri span { padding: 0 0.55rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; line-height: 1.7; color: var(--color-text); background: color-mix(in srgb, var(--color-primary) 14%, transparent); }
