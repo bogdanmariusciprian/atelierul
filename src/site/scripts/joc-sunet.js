@@ -6,7 +6,8 @@
 //   „Muzică” oprită = rămân numai efectele.
 //
 // Alegerile se țin minte pe dispozitiv și sunt aceleași la toate jocurile. Totul se face pe
-// loc, din oscilatoare: nimic de descărcat. Fără sunet se joacă la fel.
+// loc, din oscilatoare: nimic de descărcat (afară de vocea strigătelor din FlashGame, joc-voce.js).
+// Fără sunet se joacă la fel.
 // =========================================================
 import { iaLocal, punLocal } from "../../shared/scripts/session.js";
 import { curentul, RATA } from "./joc-curent.js";
@@ -18,6 +19,9 @@ let ctx = null;     // contextul audio: se face abia la prima apăsare, altfel b
 let dorita = null;  // cântecul care ar trebui să se audă acum
 let canta = null;   // cel care se aude: { nume, intra, loc, apa, opreste, intensitate }
 let treapta = 1;    // câte instrumente: crește cu șirul de răspunsuri bune
+let fir = null;     // pe aici trece strigătul (fanfara și „zzz”-ul): coboară cât vorbește vocea
+let voce = null;    // vocea strigătelor (joc-voce.js), numai unde se leagă: la FlashGame
+let tinePana = 0, tineJos = 1; // cât vorbește vocea, muzica stă jos (la tineJos) până la tinePana (ceasul contextului)
 
 function contextul() {
   const C = window.AudioContext || window.webkitAudioContext;
@@ -26,6 +30,9 @@ function contextul() {
   if (ctx.state !== "running") ctx.resume().catch(() => {});
   return ctx;
 }
+
+/** Contextul audio, dacă e deja; nu-l face (fără o apăsare, browserul l-ar ține mut). */
+export const contextulAudio = () => ctx;
 
 // ---------- efectele ----------
 /* Cele scurte, din câteva note. [felul undei ori „zgomot”, de la ce frecvență, până la care, când începe (s), cât ține (s), cât de tare] */
@@ -62,14 +69,14 @@ const EFECTE = {
 /* Trei feluri de „zzz”, ca fulgerele să nu sune la fel. */
 let arcuri = null;
 const faArcuri = () => (arcuri ||= Array.from({ length: 3 }, () => curentul()));
-function bazaie(c, tare, scurt = false) {
+function bazaie(c, tare, scurt = false, la = c.destination) {
   const d = faArcuri()[Math.floor(Math.random() * 3)], b = c.createBuffer(1, d.length, RATA), s = c.createBufferSource(), g = c.createGain();
   b.copyToChannel(d, 0);
   s.buffer = b;
   s.playbackRate.value = 0.95 + Math.random() * 0.12;
   g.gain.value = tare;
   if (scurt) g.gain.setTargetAtTime(tare * 0.3, c.currentTime + 0.3, 0.09); // fanfara vine peste el
-  s.connect(g).connect(c.destination);
+  s.connect(g).connect(la);
   s.start();
 }
 
@@ -120,21 +127,29 @@ export function efect(ce, urca = 0) {
 /* Muzica lasă loc o clipă: coboară până la `jos`, iar după `cat` secunde își revine. */
 function faLoc(c, jos, cat) {
   if (!canta) return;
-  const v = canta.loc.gain, t = c.currentTime;
+  const v = canta.loc.gain, t = c.currentTime, tinut = t < tinePana; // un efect cât vorbește vocea n-o ridică
   v.cancelScheduledValues(t);
-  v.setTargetAtTime(jos, t, 0.015);
-  v.setTargetAtTime(1, t + cat, 0.14);
+  v.setTargetAtTime(tinut ? Math.min(jos, tineJos) : jos, t, 0.015);
+  v.setTargetAtTime(1, Math.max(t + cat, tinut ? tinePana : 0), 0.14);
 }
 
-/** Sunetul unui strigăt din FlashGame (joc-strigate.js). `curent`: întâi „zzz”-ul fulgerului. */
-export function fanfara({ sunet, k, tarie }, curent = true) {
+/** Sunetul unui strigăt din FlashGame (joc-strigate.js). `curent`: întâi „zzz”-ul fulgerului. Cele cu
+ *  voce (joc-voce.js) se și aud rostite: cât vorbește, fanfara se dă la o parte, iar muzica stă jos. */
+export function fanfara({ sunet, k, tarie, cuvant }, curent = true) {
   if (!S.sunet) return;
   const c = contextul();
   if (!c) return;
-  if (curent) bazaie(c, 0.42, true);
-  faLoc(c, 0.35 - k * 0.02, 0.6 + k * 0.13);
-  import("./joc-fanfare.js").then((m) => m.canta(c, c.destination, sunet, k, tarie)).catch((e) => console.warn("fanfara:", e.message));
+  if (!fir) { fir = c.createGain(); fir.connect(c.destination); }
+  const vorbeste = (cuvant && voce?.spune(c, cuvant, fir, curent)) || 0; // secunde, de acum
+  if (curent) bazaie(c, 0.42, true, fir);
+  tineJos = 0.35 - k * 0.02;
+  tinePana = vorbeste ? c.currentTime + vorbeste + 0.05 : 0;
+  faLoc(c, tineJos, Math.max(0.6 + k * 0.13, vorbeste + 0.05));
+  import("./joc-fanfare.js").then((m) => m.canta(c, fir, sunet, k, tarie)).catch((e) => console.warn("fanfara:", e.message));
 }
+
+/** Vocea strigătelor (joc-voce.js) se leagă aici: o pornește fanfara, o oprește „Sunet”. */
+export const legaVocea = (v) => { voce = v; };
 
 export const sunetPornit = () => S.sunet;
 
@@ -261,6 +276,7 @@ document.addEventListener("click", (e) => {
   if (ce === "sunet") S.sunet = !S.sunet;
   else if (S.sunet && S.muzica) S.muzica = false;
   else S.sunet = S.muzica = true; // cine cere muzică vrea și sunet
+  if (!S.sunet) voce?.taci(); // vocea strigătului tace pe loc; „Muzică” n-o atinge
   punLocal(CHEIE, S);
   const acum = stare();
   document.querySelectorAll("[data-sunet]").forEach((b) => {

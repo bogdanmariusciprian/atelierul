@@ -47,6 +47,17 @@
 .joc-ecran__op:has(input:checked) { border-color: var(--tc-accent, #7c3aed); background: color-mix(in srgb, var(--tc-accent, #7c3aed) 20%, transparent); }
 .joc-ecran__op input:checked + svg { opacity: 1; color: var(--tc-accent, #7c3aed); }
 .joc-ecran__op:has(input:focus-visible) { outline: 3px solid currentColor; outline-offset: 2px; }
+/* „Vocea strigătelor” (numai la jocurile cu voce): o bifă sub dispuneri, despărțită de ele printr-o linie. */
+.joc-ecran__voce { grid-template-columns: 2.2rem minmax(0, 1fr) auto; margin-top: 0.95rem; }
+.joc-ecran__voce[hidden] { display: none; }
+.joc-ecran__voce::before { content: ""; position: absolute; left: 0.4rem; right: 0.4rem; top: calc(-0.5rem - 2px); border-top: 1.5px solid currentColor; opacity: 0.22; pointer-events: none; }
+.joc-ecran__bifa {
+  display: grid; place-items: center; width: 1.5rem; height: 1.5rem; box-sizing: border-box; border-radius: 7px;
+  border: 2px solid currentColor; opacity: 0.75; transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+.joc-ecran__bifa::after { content: ""; width: 0.38rem; height: 0.72rem; margin-top: -0.14rem; border: solid #fff; border-width: 0 0.17rem 0.17rem 0; transform: rotate(45deg); opacity: 0; }
+.joc-ecran__voce input:checked ~ .joc-ecran__bifa { opacity: 1; border-color: var(--tc-accent, #7c3aed); background: var(--tc-accent, #7c3aed); }
+.joc-ecran__voce input:checked ~ .joc-ecran__bifa::after { opacity: 1; }
 .joc-ecran__tot {
   display: flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; min-height: 2.7rem; margin-top: 0.65rem;
   border-radius: 999px; border: 2px solid var(--tc-accent, #7c3aed); background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer;
@@ -62,6 +73,9 @@ body[data-lume="flash"] .joc-ecran__op:hover { background: #fff3b0; }
 body[data-lume="flash"] .joc-ecran__op:has(input:checked) { border: 3px solid var(--tus, #1a1033); background: #ffe873; box-shadow: 3px 3px 0 var(--tus, #1a1033); }
 body[data-lume="flash"] .joc-ecran__op input:checked + svg { color: var(--tus, #1a1033); }
 body[data-lume="flash"] .joc-ecran__tot { border: 3px solid var(--tus, #1a1033); background: #fff; box-shadow: 3px 3px 0 var(--tus, #1a1033); }
+body[data-lume="flash"] .joc-ecran__voce::before { border-top: 2.5px dashed currentColor; opacity: 0.4; }
+body[data-lume="flash"] .joc-ecran__bifa { border-width: 3px; border-radius: 6px; background: #fff; opacity: 1; }
+body[data-lume="flash"] .joc-ecran__voce input:checked ~ .joc-ecran__bifa { border-color: var(--tus, #1a1033); background: var(--tus, #1a1033); }
 
 
 /* Mărimile date în „vw” (titlurile, astronautul de la start) se socotesc și ele pe ecranul de referință. */

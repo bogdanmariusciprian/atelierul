@@ -97,8 +97,9 @@ const BRAVO = ["Corect!", "Exact!", "Așa e!", "Foarte bine!"];
 const SCANTEIE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 7.1 7.4 3.4-7.4 3.4L12 22.5l-2.6-7.1L2 12l7.4-3.4z"/></svg>`;
 const STEA = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3.5L24.7 14.5L36.6 15.6L27.6 23.5L30.3 35.2L20 29L9.7 35.2L12.4 23.5L3.4 15.6L15.3 14.5z"/></svg>`;
 
-/* Strigătele (joc-strigate.js) vin cât stă jucătorul pe ecranul de pornire. */
-let strigate = null;
+/* Strigătele (joc-strigate.js) vin cât stă jucătorul pe ecranul de pornire; vocea lor (joc-voce.js), abia
+   după ce a început runda. */
+let strigate = null, voce = null;
 
 let root = null;
 let legat = false;
@@ -152,6 +153,7 @@ export function plecDinFlash() {
   lumina(false);
   clearTimeout(J.singur);
   strigate?.stingeStrigatul();
+  voce?.opresteVocile();
   muzica(null);
   mascota?.opreste(); mascota = null;
   J.bilet += 1;
@@ -297,6 +299,8 @@ async function pornesteRunda() {
   J.recordNou = false;
   J.ecran = "joc";
   deseneaza();
+  // Vocea strigătelor: abia acum, cu prima întrebare pe ecran, ca nimic să nu aștepte după ea.
+  import("./joc-voce.js").then((m) => { voce = m; if (bilet === J.bilet) m.pregatesteVocile(); }).catch((e) => console.warn("vocea:", e.message));
 }
 
 /** `i`: numărul variantei apăsate; `scris`: cuvântul, la completare. */
@@ -528,7 +532,7 @@ function panouHtml() {
     <div class="fls-pornire">
       <button type="button" class="tgame-btn tgame-btn--primary tgame-btn--lg" data-fls="porneste">Începe runda</button>
       <p class="fls-record">${subPornireHtml()}</p>
-      ${butoaneSunet(butonSetari())}
+      ${butoaneSunet(butonSetari({ voce: true }))}
     </div>
   </div>`;
 }
@@ -562,7 +566,7 @@ function baraHtml() {
   return `<div class="fls-bara">
       <a class="tgame-back" href="#jocuri" data-fls="iesire">← Ieși</a>
       <span class="fls-bara__nume">${tema ? `<i>FlashGame · </i>${esc(tema)}` : "FlashGame"}</span>
-      ${butoaneSunet(butonSetari())}
+      ${butoaneSunet(butonSetari({ voce: true }))}
       ${puteriHtml("flash", J.puteri, feluri(), poate())}
       <span class="fls-puncte">Punctaj <b>${bune() * PUNCTE}</b>${bonus() ? `<em title="Bonus, din întrebările speciale">+${bonus()}</em>` : ""}${scanteile() ? `<em class="sc" title="Scântei, din timpul rămas">${SCANTEIE}<span>${scanteile()}</span></em>` : ""}</span>
     </div>`;

@@ -175,9 +175,25 @@ document.addEventListener("load", (ev) => {
 
 const ROTITA = `<circle cx="12" cy="12" r="3.1"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.85 1.85M7.35 16.65 5.5 18.5M18.5 18.5l-1.85-1.85M7.35 7.35 5.5 5.5"/><circle cx="12" cy="12" r="6.6"/>`;
 const TOT = `<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>`;
+const GURA = `<path d="M4 4.5h9.5a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-3.5 3.2v-3.2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z"/><path d="M8.75 7.2v3.3M8.75 12.3v.1M18.2 8.4a4.1 4.1 0 0 1 0 5.2M20.7 6.1a7.6 7.6 0 0 1 0 9.8"/>`;
 
-/** Butonul „Setări”, de pus lângă „Sunet” și „Muzică” (butoaneSunet din joc-sunet.js). */
-export const butonSetari = () => `<button type="button" class="joc-sunet joc-setari" data-ecran-deschide aria-label="Setări" aria-haspopup="dialog" aria-expanded="false" title="Setări: ecranul pe care joci (acum: ${DUPA_CHEIE[ales].nume})"><svg viewBox="0 0 24 24" aria-hidden="true">${ROTITA}</svg><span>Setări</span></button>`;
+/* Vocea strigătelor (joc-voce.js): pe aparat, ca ecranul. Se vede în „Setări” numai la jocurile care o
+   au: butonul lor e făcut cu { voce: true } (acum, FlashGame). */
+const CHEIE_VOCE = "joc:voce"; // „0” = fără voce; altfel, cu ea
+let voce = (() => { try { return localStorage.getItem(CHEIE_VOCE) !== "0"; } catch { return true; } })();
+/** Vocea strigătelor e pornită (nu s-a oprit din „Setări”). */
+export const vocePornita = () => voce;
+/** Pornește ori oprește vocea strigătelor (din foaia „Setări” ori din probe). Cine vorbește află din
+ *  evenimentul „joc-voce” al documentului. */
+export function alegeVocea(pornita) {
+  voce = !!pornita;
+  try { localStorage.setItem(CHEIE_VOCE, voce ? "1" : "0"); } catch { /* fără loc: ține cât e pagina deschisă */ }
+  document.dispatchEvent(new CustomEvent("joc-voce", { detail: { pornita: voce } }));
+}
+
+/** Butonul „Setări”, de pus lângă „Sunet” și „Muzică” (butoaneSunet din joc-sunet.js). `voce`: în
+ *  foaie apare și „Vocea strigătelor”. */
+export const butonSetari = ({ voce: cuVoce = false } = {}) => `<button type="button" class="joc-sunet joc-setari" data-ecran-deschide${cuVoce ? " data-ecran-voce" : ""} aria-label="Setări" aria-haspopup="dialog" aria-expanded="false" title="Setări: ecranul pe care joci (acum: ${DUPA_CHEIE[ales].nume})"><svg viewBox="0 0 24 24" aria-hidden="true">${ROTITA}</svg><span>Setări</span></button>`;
 
 let meniu = null, deLa = null;
 const arePopover = typeof HTMLElement !== "undefined" && Object.prototype.hasOwnProperty.call(HTMLElement.prototype, "popover");
@@ -187,15 +203,20 @@ function faMeniul() {
   el.className = "joc-ecran";
   el.id = "joc-ecran";
   el.setAttribute("role", "dialog");
-  el.setAttribute("aria-labelledby", "joc-ecran-t");
+  el.setAttribute("aria-label", "Setări"); // titlul de sus numește numai ecranele; foaia are și vocea
   if (arePopover) el.popover = "auto"; else el.hidden = true;
   el.innerHTML = `<div class="joc-ecran__cap"><p class="joc-ecran__t" id="joc-ecran-t">Pe ce ecran joci?</p>
       <button type="button" class="joc-ecran__x" data-ecran-inchide aria-label="Închide setările">×</button></div>
     <div class="joc-ecran__ops" role="radiogroup" aria-labelledby="joc-ecran-t">${ECRANE.map((e) => `
       <label class="joc-ecran__op"><input type="radio" name="joc-ecran" value="${e.cheie}" />
         <svg viewBox="0 0 24 24" aria-hidden="true">${e.semn}</svg><span><b>${e.nume}</b><small>${e.spune}</small></span></label>`).join("")}</div>
+    <label class="joc-ecran__op joc-ecran__voce" hidden><input type="checkbox" name="joc-voce" />
+      <svg viewBox="0 0 24 24" aria-hidden="true">${GURA}</svg><span><b>Vocea strigătelor</b><small>Unele strigăte se aud și rostite.</small></span><i class="joc-ecran__bifa" aria-hidden="true"></i></label>
     <button type="button" class="joc-ecran__tot" data-ecran-tot hidden><svg viewBox="0 0 24 24" aria-hidden="true">${TOT}</svg><span></span></button>`;
-  el.addEventListener("change", (ev) => { if (ev.target.name === "joc-ecran") alegeEcranul(ev.target.value); });
+  el.addEventListener("change", (ev) => {
+    if (ev.target.name === "joc-ecran") alegeEcranul(ev.target.value);
+    else if (ev.target.name === "joc-voce") alegeVocea(ev.target.checked); // foaia rămâne deschisă
+  });
   el.addEventListener("toggle", (ev) => { if (ev.newState === "closed") dupaInchidere(); });
   return el;
 }
@@ -203,6 +224,8 @@ function faMeniul() {
 function potrivesteMeniul() {
   if (!meniu) return;
   for (const i of meniu.querySelectorAll('input[name="joc-ecran"]')) i.checked = i.value === ales;
+  meniu.querySelector(".joc-ecran__voce").hidden = !deLa?.hasAttribute("data-ecran-voce");
+  meniu.querySelector('input[name="joc-voce"]').checked = voce;
   const tot = meniu.querySelector("[data-ecran-tot]");
   tot.hidden = !document.fullscreenEnabled;
   tot.querySelector("span").textContent = document.fullscreenElement ? "Ieși din ecranul complet" : "Ecran complet";
