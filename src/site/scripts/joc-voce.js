@@ -1,6 +1,6 @@
 // =========================================================
 // VOCEA STRIGĂTELOR din FlashGame: unele strigăte se aud și rostite, de o voce înregistrată dinainte
-// (modele deschise: Chatterbox, licență MIT, și ZONOS3, Apache 2.0), odată cu fanfara lor. Niciodată
+// (model deschis: Chatterbox, licență MIT), odată cu fanfara lor. Niciodată
 // vocile browserului ori ale sistemului: numai fișierele din joc-voce-lista.js, cântate pe
 // contextul audio al jocului (joc-sunet.js).
 //

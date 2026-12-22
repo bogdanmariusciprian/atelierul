@@ -1,6 +1,6 @@
 // =========================================================
 // VOCEA STRIGĂTELOR din FlashGame: ce strigăte se aud și rostite, și din ce fișier. Vocile le-a ales
-// Marius, ascultându-le (22 dec. 2026): Chatterbox (MIT) și ZONOS3 (Apache 2.0), în engleză și câteva în română.
+// Marius, ascultându-le (22 dec. 2026): Chatterbox (MIT), după timbrele Kokoro (Apache 2.0) și vocea lui implicită.
 // Cum și când se aud: joc-voce.js. Fișierele: /assets/voce/strigate/, MP3 mono, toate la −16 LUFS.
 //
 // UN FIȘIER NOU = UN RÂND AICI: [strigătul, exact cum e scris în joc-strigate-lista.js, numele
@@ -18,41 +18,22 @@
 // rundă (greșelile și primele trepte).
 // =========================================================
 
+// Vocile făcute cu vocile gata făcute din ZONOS3 (Jett, Wyatt, Lorenzo: literele Z, AA, RO-A, RO-C) au fost
+// scoase pe 22 dec. 2026, până se lămurește licența lor: Zyphra a scris pe 24 nov. 2026 că probabil le va da
+// licență necomercială (huggingface.co/Zyphra/ZONOS3-Mini/discussions/5). Fișierele sunt păstrate pe laptop
+// (C:\Users\bogda\voce-joc\alese); se pun la loc cu un rând fiecare, dacă licența o permite.
 export const VOCI = [
   ["Oops!", "oops-q"],
   ["Oops!", "oops-n"],
-  ["Oops!", "oops-z"],
   ["So close!", "so-close-u"],
-  ["So close!", "so-close-z"],
   ["Time's up!", "time-s-up-u"],
-  ["Time's up!", "time-s-up-z"],
-  ["Time's up!", "time-s-up-aa"],
-  ["Bravo!", "bravo-ro-c", { dupa: 320 }], // balonul se desface: cuvântul are toată înălțimea abia pe la 300 ms
-  ["Super!", "super-ro-c"],
   ["Wow!", "wow-s"],
-  ["Wow!", "wow-z"],
-  ["Wow!", "wow-aa"],
-  ["Nice!", "nice-z"],
   ["Cool!", "cool-a"],
-  ["Cool!", "cool-z"],
-  ["Cool!", "cool-aa"],
   ["Great!", "great-a"],
-  ["Great!", "great-z"],
-  ["Great!", "great-aa"],
   ["Nailed it!", "nailed-it-u"],
-  ["Nailed it!", "nailed-it-z"],
-  ["Nailed it!", "nailed-it-aa"],
   ["Amazing!", "amazing-q"],
   ["Amazing!", "amazing-a"],
-  ["Amazing!", "amazing-z"],
-  ["Amazing!", "amazing-aa"],
   ["Awesome!", "awesome-a"],
-  ["Awesome!", "awesome-z"],
-  ["Awesome!", "awesome-aa"],
   ["Unstoppable!", "unstoppable-u"],
-  ["Unstoppable!", "unstoppable-aa"],
-  ["De neoprit!", "de-neoprit-ro-a"],
   ["Mind-blowing!", "mind-blowing-j", { dupa: 780 }], // balonul vine după explozie, la 620 ms, și se citește pe la 770
-  ["Mind-blowing!", "mind-blowing-z", { dupa: 780 }],
-  ["Mind-blowing!", "mind-blowing-aa", { dupa: 780 }],
 ];
