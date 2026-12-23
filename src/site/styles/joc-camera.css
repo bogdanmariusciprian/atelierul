@@ -1,0 +1,651 @@
+/* =========================================================
+   „Cu colegii” (joc-camera.js): ecranele camerei, pentru toate jocurile.
+
+   Totul stă sub .cam. Intrarea, ecranul fără cont și cel de după ieșire sunt în lumea „hol” (.cam--hol,
+   jocuri.css); camera însăși se îmbracă în lumea jocului ei: FlashGame sub .cam.fls (galben, tuș gros, umbre
+   tari, litera Bangers, ca joc-flash.css, ale cărui variante și culori le refolosim).
+
+   DOUĂ ECRANE. Tabla (.cam--tabla: gazda care nu joacă) e scena: 16:9, cu mărimile socotite din lățimea ei
+   (cqi), deci arată la fel pe tabla smart, pe videoproiector și pe laptop, cu „Setări” pe „Automat” ori pe o
+   dispunere anume (joc-ecran.js mărește tot, iar regulile @media de aici se socotesc pentru ecranul de
+   referință, 1280 × 720). Telefonul (.cam--telefon) e o telecomandă: o coloană, variante mari (cel puțin 56 px),
+   numele și punctele sus; culcat ori pe tabletă, variantele stau câte două.
+
+   Tabelele: capetele centrate pe ambele axe, celulele centrate pe verticală, cifrele centrate. Textele lungi
+   (explicațiile, sfaturile): la ambele margini, cu despărțire în silabe.
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   Comune
+   --------------------------------------------------------- */
+.cam { position: relative; margin: 1.2rem auto 0; }
+.cam-ascuns { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cam [hidden] { display: none !important; }
+.cam-incarc { margin: 3rem 0; text-align: center; font-weight: 700; color: var(--color-text-muted); }
+.cam-butoane { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; margin-top: 1.2rem; }
+.cam-nota { margin: 0.9rem 0 0; font-size: 0.95rem; font-weight: 600; line-height: 1.55; text-align: justify; hyphens: auto; color: var(--color-text-muted); }
+.cam-mesaj { min-height: 1.5em; margin: 0.6rem 0 0; font-weight: 700; line-height: 1.5; text-align: justify; hyphens: auto; color: var(--tc-no, #be123c); }
+.cam-mesaj:empty { min-height: 0; margin: 0; }
+/* Bulina are un inel (alb, apoi tuș) de 4 px în jur, desenat în afara ei: marginile îi fac loc de ambele părți, ca
+   inelul să nu atingă chenarul cipului ori prima literă a numelui. */
+.cam-bulina { flex: none; display: inline-block; width: 0.8em; height: 0.8em; margin: 0 calc(0.4em + 4px) 0 4px; border-radius: 50%; background: var(--c, #7c3aed); box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--tus, #221a3d); vertical-align: -0.04em; }
+.cam-prof { display: inline-grid; place-items: center; width: 1.35em; height: 1.35em; margin-left: 0.35em; border-radius: 50%; color: #fff; background: #0f766e; vertical-align: -0.2em; }
+.cam-prof svg { width: 0.95em; height: 0.95em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.cam-prof svg path:first-child { fill: currentColor; }
+.cam-n { overflow-wrap: anywhere; }
+/* În cipurile cu nume: un singur rând, cu „…” (numele întreg rămâne pentru cititorul de ecran și în title). */
+.cam-om .cam-n, .cam-cap__eu .cam-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+
+/* Banda de legătură: plutește sus, la mijloc, peste capul ecranului (sub antetul site-ului, cât se vede el), și nu ia
+   loc în pagină. Când vine ori pleacă, nimic nu se mută: varianta spre care merge degetul rămâne sub el (răspunsul
+   poate pleca și cu banda pe ecran), iar scena tablei rămâne cât ecranul. Atingerile trec prin ea. */
+.cam-banda {
+  position: fixed; top: var(--sticky-top, 6.5rem); left: 50%; z-index: 90; translate: -50% 0; box-sizing: border-box;
+  width: max-content; max-width: calc(100vw - 1.5rem); margin: 0; padding: 0.3rem 0.9rem; border-radius: 999px;
+  font-size: 0.95rem; font-weight: 800; line-height: 1.25; text-align: justify; text-align-last: center; hyphens: auto; pointer-events: none;
+  color: #fff; background: #be123c; box-shadow: 0 6px 18px -6px rgb(0 0 0 / 0.5);
+}
+/* Cu antetul retras (în rundă, pe tablă, pe telefonul culcat), banda atârnă de marginea de sus a ecranului: acoperă
+   capul de sus până jos, deci nimic (rotița de 48 px) nu iese pe deasupra ei. */
+body.joc-in-runda .cam .cam-banda { top: 0; padding-top: max(0.45rem, env(safe-area-inset-top)); border-top-width: 0; border-radius: 0 0 1.2rem 1.2rem; }
+/* Pe telefon, capul (codul, numele, rotița) ține toată lățimea: banda îl acoperă întreg, cu umbre cu tot, ca să nu
+   iasă de sub ea nici bulina, nici rotița. */
+body.joc-in-runda .cam--telefon .cam-banda { left: 0.35rem; right: 0.35rem; translate: none; width: auto; max-width: none; min-height: 3.4rem; align-content: center; }
+/* Pe telefonul ținut drept, fiecare propoziție a benzii stă pe rândul ei (fără un „nou…” rămas singur pe al doilea);
+   spațiul dintre ele rămâne în text, pentru cititorul de ecran. */
+@media (max-width: 560px) { .cam-banda .cam-rupe { display: block; height: 0; overflow: hidden; } }
+/* Tabla îngustă (videoproiectorul de 1024 × 768, cu „Automat”): pe un rând, banda ar trece peste „Sunet”. Aici fiecare
+   propoziție stă pe rândul ei, cu litere puțin mai mici, iar banda rămâne deasupra cercului timpului. */
+@container (max-width: 63rem) {
+  body.joc-in-runda .cam--tabla .cam-banda { padding: max(0.25rem, env(safe-area-inset-top)) 0.8rem 0.15rem; font-size: 0.9rem; line-height: 1.1; }
+  .cam--tabla .cam-banda .cam-rupe { display: block; height: 0; overflow: hidden; }
+}
+
+/* ---------------------------------------------------------
+   Holul: intrarea („Am un cod”, „Fac o cameră”), fără cont, ieșit
+   --------------------------------------------------------- */
+.cam--hol { max-width: 1000px; }
+.cam-hol__cap { margin-bottom: 2rem; text-align: center; }
+.cam-hol__titlu {
+  margin: 0 0 0.7rem; font: 400 clamp(2.6rem, 8vw, 4.4rem)/1 "Bangers", "Arial Black", sans-serif; letter-spacing: 0.03em; color: #fff;
+  -webkit-text-stroke: 0.14em #221a3d; paint-order: stroke fill; text-shadow: 0.07em 0.07em 0 #ff3d7f;
+}
+.cam-hol__sub { max-width: 40rem; margin: 0 auto; font-weight: 600; line-height: 1.6; color: var(--color-text-muted); text-align: justify; hyphens: auto; text-align-last: center; }
+.cam-hol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1.6rem; align-items: start; }
+.cam-carte {
+  padding: 1.5rem 1.6rem 1.6rem; border-radius: 26px; background: #fff; border: 2px solid #e0d4f3;
+  box-shadow: 0 18px 40px -24px rgb(76 29 149 / 0.45);
+}
+.cam-carte__t { margin: 0 0 0.9rem; font: 400 2rem/1.1 "Bangers", "Arial Black", sans-serif; letter-spacing: 0.03em; color: #221a3d; }
+.cam-carte__sub { margin: 0 0 0.9rem; font-weight: 600; line-height: 1.55; text-align: justify; hyphens: auto; }
+.cam-carte--cont { max-width: 34rem; margin: 0 auto; text-align: center; }
+.cam-carte--cont .cam-carte__sub { text-align: center; }
+.cam-eticheta { display: block; margin-bottom: 0.45rem; font-weight: 800; }
+/* Câmpul codului: mare, cifre de aceeași lățime, cu loc între ele; niciodată sub 16 px (iPhone-ul nu mărește pagina). */
+.cam-cod-camp {
+  display: block; box-sizing: border-box; width: 100%; min-height: 4.4rem; padding: 0.35rem 0.6rem 0.35rem 1.05rem;
+  font: 800 2.7rem/1.2 ui-monospace, "Cascadia Mono", "Segoe UI Mono", "Roboto Mono", monospace; font-variant-numeric: tabular-nums;
+  letter-spacing: 0.42em; text-align: center; color: #221a3d; background: #fffaf0;
+  border: 3px solid #221a3d; border-radius: 18px; box-shadow: 4px 4px 0 #221a3d;
+}
+.cam-cod-camp::placeholder { color: #c9bfe0; }
+.cam-cod-camp:focus-visible { outline: 3px solid #6d28d9; outline-offset: 3px; }
+.cam-ajutor { margin: 0.55rem 0 0; font-size: 0.92rem; line-height: 1.5; color: var(--color-text-muted); text-align: justify; hyphens: auto; }
+.cam-intra__buton { width: 100%; margin-top: 0.9rem; min-height: 3.4rem; }
+.cam-intra.is-trimite .cam-intra__buton { cursor: progress; }
+.cam--hol .tgame-btn--lg { font-size: 1.25rem; }
+/* Coloana cartonașelor se strânge cu cartea (minmax(0, …)): altfel cel mai lat cartonaș ar împinge coloana peste
+   marginea cărții, pe un telefon de 320 px. */
+.cam-jocuri { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+.cam-joc {
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.8rem; min-width: 0; min-height: 4.6rem; padding: 0.6rem 1.3rem;
+  border-radius: 20px; font: inherit; text-align: left; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.cam-joc--flashgame {
+  --tus: #1a1033; color: var(--tus); border: 4px solid var(--tus); box-shadow: 6px 6px 0 var(--tus);
+  background: radial-gradient(circle at 50% 50%, rgb(255 122 31 / 0.34) 0 24%, transparent 26%) 0 0 / 14px 14px, #ffd60a;
+}
+.cam-joc--flashgame span { font: 400 2.1rem/1 "Bangers", "Arial Black", sans-serif; letter-spacing: 0.04em; color: #fff; -webkit-text-stroke: 6px var(--tus); paint-order: stroke fill; }
+.cam-joc--flashgame:hover { transform: translate(-2px, -2px) rotate(-0.6deg); box-shadow: 9px 9px 0 var(--tus); }
+.cam-joc--flashgame:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--tus); }
+.cam-joc--verbgame { border: 0; color: #fff; background: linear-gradient(120deg, #1c0a4f, #63188f); box-shadow: inset 0 0 0 2px rgb(255 190 240 / 0.35); }
+.cam-joc--verbgame span { font: italic 900 1.7rem/1 "Exo 2", "Segoe UI", sans-serif; }
+.cam-joc--verbgame small { padding: 0.15rem 0.65rem; border-radius: 999px; font-weight: 800; color: #2a0636; background: #ffe27a; }
+.cam-joc:disabled { cursor: not-allowed; opacity: 0.72; }
+.cam-joc:focus-visible { outline: 3px solid #6d28d9; outline-offset: 4px; }
+/* Telefonul îngust (320 … 380 px): cartonașele, mai strânse, ca numele jocului să încapă întreg, cu umbra lui. */
+@media (max-width: 380px) {
+  .cam-joc { padding-inline: 0.8rem; column-gap: 0.6rem; }
+  .cam-joc--flashgame span { font-size: 1.85rem; }
+  .cam-joc--verbgame span { font-size: 1.25rem; }
+  .cam-joc--verbgame small { padding-inline: 0.5rem; font-size: 0.85rem; }
+}
+.cam-hol__inapoi { margin: 1.6rem 0 0; text-align: center; }
+.cam-iesit { max-width: 36rem; margin: 2rem auto 0; text-align: center; }
+.cam-iesit__t { margin: 0 0 0.4rem; font-size: 1.45rem; line-height: 1.4; }
+
+/* ---------------------------------------------------------
+   FlashGame: lumea camerei
+   --------------------------------------------------------- */
+.cam.fls { max-width: 46rem; }
+.cam.fls.cam--tabla { max-width: none; }
+.cam.fls.cam-fa { max-width: 52rem; }
+.cam.fls :is(.cam-gazda, .cam-butoane) .tgame-btn { min-height: 3rem; }
+.cam.fls .tgame-btn[aria-busy] { cursor: progress; }
+.cam.fls .tgame-back { margin: 0; padding: 0; border: 0; background: none; font: inherit; font-weight: 800; color: var(--tus); cursor: pointer; }
+.cam.fls .cam-banda { color: var(--tus); background: #ff8fa6; border: 3px solid var(--tus); box-shadow: 4px 4px 0 var(--tus); }
+.cam.fls .cam-bulina { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--tus); }
+.cam.fls .cam-prof { color: var(--tus); background: #8fe6fb; box-shadow: 0 0 0 2.5px var(--tus); }
+.cam.fls .cam-nota { color: var(--tus); }
+.cam.fls .cam-mesaj { color: #c00f3c; }
+
+/* Capul ecranului: jocul, codul mic, „Sunet”, „Muzică”, „Setări”. */
+.cam-cap { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem 1rem; margin-bottom: 1.1rem; }
+.cam-cap__unelte { margin-left: auto; display: inline-flex; }
+.cam.fls .cam-cap__joc { font: 400 1.9rem/1 var(--litera); letter-spacing: 0.04em; color: #fff; -webkit-text-stroke: 0.16em var(--tus); paint-order: stroke fill; filter: drop-shadow(0.06em 0.06em 0 #ff3d7f); }
+.cam.fls .cam-cap__cod { padding: 0.15rem 0.8rem; border: 3px solid var(--tus); border-radius: 12px; background: #fff; box-shadow: 3px 3px 0 var(--tus); font-weight: 700; white-space: nowrap; }
+.cam.fls .cam-cap__cod b { font: 400 1.35rem/1.2 var(--litera); letter-spacing: 0.12em; font-variant-numeric: tabular-nums; }
+.cam.fls .cam-cap__eu { display: inline-flex; align-items: center; min-width: 0; font-weight: 800; }
+.cam.fls[data-faza="asteapta"].cam--tabla .cam-cap__cod { display: none; } /* în așteptare, codul e uriaș dedesubt */
+
+/* Cartonașele codului: chenare groase, umbră decalată, puncte de tipar, cifre Bangers de aceeași lățime. */
+.cam-cod { display: flex; justify-content: center; gap: 0.7rem; }
+.cam.fls .cam-cod__cifra {
+  display: grid; place-items: center; width: 1.5em; height: 1.82em; font: 400 3rem/1 var(--litera); font-variant-numeric: tabular-nums; color: var(--tus);
+  border: 0.09em solid var(--tus); border-radius: 0.22em; box-shadow: 0.13em 0.13em 0 var(--tus);
+  background: radial-gradient(circle at 50% 50%, rgb(255 90 148 / 0.22) 0 22%, transparent 24%) 0 0 / 0.26em 0.26em, #fffdf3;
+  text-shadow: 0.05em 0.05em 0 #ffc21a; transform: rotate(var(--r, -1.5deg));
+  animation: cam-cifra 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) calc(var(--i) * 80ms) both;
+}
+.cam-cod__cifra:nth-child(2n) { --r: 1.8deg; }
+.cam-cod__cifra:nth-child(3n) { --r: -0.6deg; }
+@keyframes cam-cifra { from { opacity: 0; transform: scale(1.9) rotate(8deg); } }
+.cam-adresa { margin: 1rem 0 0; font-weight: 700; line-height: 1.5; text-align: center; }
+.cam-adresa b { white-space: nowrap; }
+.cam-rezumat { margin: 0.7rem 0 0; font-weight: 800; text-align: center; }
+.cam-bucata, .cam-nb { white-space: nowrap; }
+.cam-rezumat:empty, .cam-sfat:empty, .cam-minus:empty { display: none; }
+.cam-sfat { margin: 0.6rem auto 0; width: fit-content; max-width: 100%; padding: 0.25rem 0.9rem; border: 2.5px dashed var(--tus); border-radius: 12px; font-weight: 700; background: rgb(255 255 255 / 0.55); text-align: center; }
+.cam-mic { margin: 0 0 0.6rem; font: 400 1.4rem/1 var(--litera); letter-spacing: 0.05em; text-align: center; }
+
+/* Sala de așteptare: numele, cu bulina lor; „×” pentru gazdă. */
+.cam-sala__t { margin: 0 0 0.8rem; font: 400 1.7rem/1.15 var(--litera); letter-spacing: 0.04em; }
+.cam-sala__t b { font-weight: 400; padding: 0 0.4rem; border: 3px solid var(--tus); border-radius: 10px; background: #fff; }
+.cam-oameni { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); gap: 0.55rem; }
+.cam-om {
+  position: relative; display: flex; align-items: center; min-width: 0; min-height: 2.6rem; padding: 0.3rem 0.7rem; border: 3px solid var(--tus);
+  border-radius: 14px; background: #fff; box-shadow: 3px 3px 0 var(--tus); font-weight: 800; animation: cam-intra 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes cam-intra { from { opacity: 0; transform: scale(0.6) rotate(-4deg); } }
+.cam-om__nume { display: flex; align-items: center; min-width: 0; flex: 1; }
+.cam-om__nume > :not(.cam-n) { flex: none; }
+.cam-om.is-departe { opacity: 0.55; box-shadow: none; border-style: dashed; }
+.cam-om.is-eu { background: #ffe873; }
+/* „×” stă peste capătul cipului și se vede numai pe numele atins (ori sub maus, ori cu Tab): altfel ar lua din loc
+   fiecărui nume, iar pe tabla de atins, unde e de 64 px, ar acoperi lista. O atingere pe locul lui, la un nume încă
+   neales, doar alege numele (joc-camera.js, peApasare). */
+.cam-om[data-cam] { cursor: pointer; }
+.cam-om.is-ales { z-index: 1; outline: 3px solid #0b63ce; outline-offset: 2px; }
+.cam-om__x {
+  position: absolute; top: 50%; right: 0.3rem; z-index: 2; display: grid; place-items: center; width: 2.3rem; height: 2.3rem; margin: 0; padding: 0;
+  border: 2.5px solid var(--tus); border-radius: 50%; background: #ff8fa6; color: var(--tus); font: 900 1.3rem/1 system-ui, sans-serif; cursor: pointer;
+  box-shadow: 2px 2px 0 var(--tus); translate: 0 -50%; opacity: 0; transition: opacity 0.15s ease;
+}
+.cam-om:is(:hover, :focus-within, .is-ales) .cam-om__x { opacity: 1; }
+.cam-om__x:focus-visible { outline: 3px solid #0b63ce; outline-offset: 2px; }
+/* Cu tastatura, lista e o singură oprire a lui Tab; sub ea, cât stă focul pe un „×”, cum se trece la alt nume. */
+.cam-x-sfat { display: none; flex: none; margin: 0.5rem 0 0; font-size: 0.9rem; font-weight: 700; line-height: 1.4; text-align: justify; text-align-last: center; hyphens: auto; }
+.cam-oameni:has(.cam-om__x:focus-visible) + .cam-x-sfat { display: block; }
+.cam--tabla .cam-x-sfat { margin-top: 0.4cqi; font-size: clamp(0.85rem, 1.2cqi, 1.5rem); }
+.cam-incuiata { display: inline-block; margin: 0 0 0.8rem; padding: 0.25rem 0.8rem; border: 3px solid var(--tus); border-radius: 12px; background: #ffc21a; box-shadow: 3px 3px 0 var(--tus); font-weight: 800; }
+.cam-scosi { margin-top: 1.2rem; }
+.cam-scosi__t { margin: 0 0 0.5rem; font: 400 1.25rem/1.2 var(--litera); letter-spacing: 0.04em; }
+.cam-scosi ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.cam-scosi li { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font-weight: 700; }
+.cam.fls .cam-mic-btn { min-height: 3rem; padding: 0.25rem 0.9rem; font-size: 0.9rem; }
+
+/* Butoanele gazdei. */
+.cam-gazda { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.8rem 1rem; margin-top: 1.4rem; }
+.cam-gazda__mic { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
+.cam-gazda.cam-gazda__mic { display: flex; margin-top: 1rem; }
+.cam-gazda__mic .tgame-btn { font-size: 0.92rem; padding: 0.45rem 1.1rem; }
+.cam-gazda__timp { font: 400 1.5rem/1 var(--litera); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.cam-gazda__timp:empty { display: none; }
+.cam.fls .tgame-btn:disabled { opacity: 0.45; box-shadow: none; transform: none; cursor: not-allowed; }
+
+/* Formularul „Fă o cameră” ori „Schimbă setările”: o foaie de bandă desenată, cu pastile-butoane radio. */
+.cam.fls .cam-foaie { padding: 1.4rem 1.5rem 1.5rem; background: #fffdf3; border: 4px solid var(--tus); border-radius: 26px; box-shadow: 8px 8px 0 var(--tus); }
+.cam-fa__t { margin: 0 0 1rem; font: 400 2.2rem/1.1 var(--litera); letter-spacing: 0.03em; }
+.cam-fa__t span { display: inline-block; margin-left: 0.3rem; padding: 0 0.5rem; border: 3px solid var(--tus); border-radius: 12px; background: #ffd60a; transform: rotate(-2deg); }
+.cam-alegere { margin: 0 0 1.15rem; padding: 0; border: 0; min-width: 0; }
+.cam-alegere .tgame-cfg-lab { margin: 0 0 0.55rem; padding: 0; }
+.cam-pastila { position: relative; display: inline-flex; align-items: center; min-height: 3rem; cursor: pointer; }
+.cam-pastila input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.cam.fls .cam-pastila:has(input:checked) { background: #ff5a94; }
+.cam.fls .cam-pastila:has(input:focus-visible) { outline: 3px solid #0b63ce; outline-offset: 3px; }
+.cam-text { display: block; width: 100%; max-width: 26rem; margin-top: 0.7rem; min-height: 3rem; padding: 0.35rem 0.7rem; font: inherit; font-weight: 700; color: var(--tus); background: #fff; border: 3px solid var(--tus); border-radius: 12px; }
+.cam-bifa { display: flex; align-items: center; gap: 0.7rem; min-height: 3rem; margin: 0.2rem 0 0.4rem; font-weight: 800; cursor: pointer; }
+.cam-fa .cam-inapoi, .cam-hol__inapoi .tgame-back { display: inline-flex; align-items: center; min-height: 3rem; }
+/* „Fă o cameră” pe telefon: și „Setări” e țintă de deget (48 px), ca rotița din cameră. Jocul de unul singur n-are .cam-fa. */
+@media (max-width: 560px), (pointer: coarse) { .cam-fa .joc-setari { min-height: 3rem; } }
+.cam-bifa input { width: 1.6rem; height: 1.6rem; margin: 0; accent-color: #ff5a94; cursor: pointer; }
+.cam-setari > .tgame-btn--lg { display: block; margin: 1rem auto 0; }
+.cam-schimb { margin-top: 1.4rem; }
+.cam-schimb .cam-butoane { justify-content: flex-start; }
+
+/* Bordul rundei: unde suntem, cercul timpului, câți au răspuns (pe tablă) ori punctele (pe telefon). */
+.cam-bord { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.8rem; margin-bottom: 1rem; }
+.cam-bord > :last-child { justify-self: end; }
+.cam.fls .cam-bord__loc { font: 400 1.6rem/1 var(--litera); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.cam.fls :is(.cam-bord__p, .cam-bord__cati) { padding: 0.15rem 0.75rem; border: 3px solid var(--tus); border-radius: 12px; background: #fff; box-shadow: 3px 3px 0 var(--tus); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cam.fls .cam-bord__p { font: 400 1.5rem/1.25 var(--litera); letter-spacing: 0.04em; }
+.cam-bord__cati:empty { visibility: hidden; }
+/* Cercul timpului: arcul se golește spre zero; pe ultimele cinci secunde se face roșu. */
+.cam-ceas { --k: 1; position: relative; display: grid; place-items: center; width: 3.6rem; height: 3.6rem; }
+.cam-ceas svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.cam-ceas circle { fill: none; stroke-width: 5.5; }
+.cam.fls .cam-ceas__fond { fill: #fffdf3; stroke: var(--tus); stroke-width: 9; }
+.cam.fls .cam-ceas__arc { stroke: #ff5a94; stroke-dasharray: 100; stroke-dashoffset: calc((1 - var(--k)) * 100); transition: stroke-dashoffset 0.22s linear; }
+.cam.fls .cam-ceas.is-putin .cam-ceas__arc { stroke: #e01146; }
+.cam-ceas b { position: relative; font: 400 1.45rem/1 var(--litera); font-variant-numeric: tabular-nums; }
+.cam.fls .cam-ceas.is-putin b { color: #c00f3c; }
+
+/* Numărătoarea: o cifră uriașă, pe rând. */
+.cam-numaratoare { display: grid; justify-items: center; gap: 0.4rem; margin: 1.5rem 0 1rem; text-align: center; }
+.cam-numaratoare p { margin: 0; }
+.cam.fls .cam-numaratoare__loc { font: 400 1.6rem/1.1 var(--litera); letter-spacing: 0.05em; }
+.cam-numaratoare__vine { font-weight: 800; font-size: 1.15rem; }
+.cam.fls .cam-numaratoare__cifra {
+  display: grid; place-items: center; width: 1.55em; height: 1.55em; font: 400 6rem/1 var(--litera); color: var(--tus); font-variant-numeric: tabular-nums;
+  border: 0.06em solid var(--tus); border-radius: 50%; background: radial-gradient(circle at 50% 50%, rgb(255 122 31 / 0.3) 0 24%, transparent 26%) 0 0 / 0.16em 0.16em, #fff;
+  box-shadow: 0.07em 0.07em 0 var(--tus);
+}
+.cam-numaratoare__cifra.e-nou { animation: cam-bate 0.5s cubic-bezier(0.2, 1.7, 0.4, 1); }
+@keyframes cam-bate { from { transform: scale(1.5) rotate(-8deg); } }
+
+/* Întrebarea: cartea, ca la jocul de unul singur. */
+.cam-masa { position: relative; margin-top: 1.4rem; }
+.cam.fls .cam-card { padding-top: 1.9rem; }
+.cam-meta { min-height: 0.5rem; }
+.cam.fls .cam-insigna {
+  display: inline-flex; align-items: center; gap: 0.4rem; margin: 0 0 0.9rem; padding: 0.15rem 0.8rem; width: fit-content;
+  border: 3px solid var(--tus); border-radius: 12px; background: #ffc21a; box-shadow: 3px 3px 0 var(--tus); transform: rotate(-1.2deg);
+  font: 400 1.25rem/1.25 var(--litera); letter-spacing: 0.04em;
+}
+.cam-insigna svg { width: 1.1rem; overflow: visible; }
+.cam-insigna path { fill: #fff; stroke: var(--tus, #1a1033); stroke-width: 4; stroke-linejoin: round; }
+.cam .cam-q { margin-bottom: 1.1rem; }
+.cam-variante { display: grid; grid-template-columns: 1fr; gap: 0.7rem; }
+.cam.fls .cam-opt { min-height: 3.6rem; width: 100%; text-align: left; }
+.cam.fls .cam-opt.is-stinsa { opacity: 0.42; box-shadow: none; }
+.cam.fls .cam-opt.opt-picked { opacity: 1; outline: 4px solid var(--tus); outline-offset: 2px; }
+.cam.fls .cam-opt:disabled { cursor: default; }
+.cam-form .cam-taste { margin-top: 0.4rem; }
+.cam-camp:disabled { opacity: 0.85; }
+.cam-gol { display: inline-block; width: 5.5em; height: 1.2em; margin: 0 0.15em; vertical-align: -0.2em; border-bottom: 4px solid var(--tus, #1a1033); border-radius: 6px 6px 0 0; background: #ffe3ee; }
+.cam-stare { min-height: 1.6em; margin: 1rem 0 0; font-weight: 800; text-align: center; }
+.cam-stare--tabla { font: 400 2rem/1.2 var(--litera); letter-spacing: 0.04em; }
+/* Pe tablă, rândul „Timpul s-a terminat.” stă gol (fără înălțime) cât e întrebarea deschisă; rămâne în pagină, ca
+   cititorul de ecran să-l anunțe când apare textul. */
+.cam-stare--tabla:empty { min-height: 0; margin: 0; }
+
+/* Rezultatul. */
+.cam-jos { margin-top: 1rem; }
+.cam-jos p { margin: 0 0 0.45rem; }
+.cam.fls .cam-jos .tgame-verdict { font: 400 1.65rem/1.25 var(--litera); letter-spacing: 0.03em; }
+.cam.fls .cam-jos .tgame-verdict.ok { color: var(--tc-ok); }
+.cam.fls .cam-jos .tgame-verdict.no { color: var(--tc-no); }
+.cam.fls .cam-jos .tgame-verdict.is-mute { color: var(--tus); }
+.cam-corect { font-weight: 700; line-height: 1.55; }
+.cam-scris { font-weight: 700; }
+.cam .cam-explicatie { line-height: 1.65; text-align: justify; hyphens: auto; }
+.cam-locul { margin: 1rem 0 0; text-align: center; }
+.cam.fls .cam-locul { font: 400 1.6rem/1.2 var(--litera); letter-spacing: 0.04em; }
+.cam-semnal { margin: 0.6rem 0 0; text-align: center; }
+.cam.fls .cam-semnal .tgame-report { margin: 0; padding: 0.55rem 0.8rem; min-height: 3rem; font-size: 0.9rem; color: var(--tus); opacity: 0.9; }
+
+/* Pauza. */
+.cam-pauza { margin: 2.5rem auto 1rem; max-width: 30rem; text-align: center; }
+.cam-pauza p { margin: 0; font-weight: 800; font-size: 1.15rem; }
+.cam.fls .cam-pauza { padding: 1.6rem 1.4rem; border: 4px solid var(--tus); border-radius: 26px; background: #fffdf3; box-shadow: 8px 8px 0 var(--tus); }
+.cam.fls .cam-pauza__t { font: 400 3.6rem/1 var(--litera) !important; letter-spacing: 0.04em; transform: rotate(-2deg); }
+
+/* Clasamentul: capetele centrate pe ambele axe, celulele pe verticală, cifrele centrate. */
+.cam-clasament { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.cam-clasament th, .cam-clasament td { padding: 0.45rem 0.7rem; vertical-align: middle; }
+.cam-clasament th { text-align: center; }
+.cam-clasament td.cam-cifra { text-align: center; white-space: nowrap; }
+.cam-clasament__nume { overflow-wrap: anywhere; }
+.cam-clasament__rest td { text-align: center; font-size: 0.9em; font-weight: 700; opacity: 0.8; }
+.cam.fls .cam-clasament { background: #fffdf3; border: 4px solid var(--tus); border-radius: 18px; box-shadow: 6px 6px 0 var(--tus); overflow: hidden; }
+.cam.fls .cam-clasament th { font: 400 1.25rem/1.2 var(--litera); letter-spacing: 0.04em; background: #ffe873; border-bottom: 3px solid var(--tus); }
+.cam.fls .cam-clasament td { font-weight: 800; border-top: 2px dashed rgb(26 16 51 / 0.25); }
+.cam.fls .cam-clasament tbody tr:first-child td { border-top: 0; }
+.cam.fls .cam-clasament td.cam-cifra { font: 400 1.4rem/1.2 var(--litera); letter-spacing: 0.03em; }
+.cam.fls .cam-clasament tr.is-eu td { background: #ffe3ee; }
+.cam-clasament__t { margin: 0 0 0.6rem; }
+.cam.fls .cam-clasament__t { font: 400 1.8rem/1.1 var(--litera); letter-spacing: 0.04em; }
+
+/* Podiumul: trei trepte, locul 1 la mijloc (în pagină stau în ordinea locurilor, pentru cititoarele de ecran). */
+.cam-podium { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; align-items: flex-end; gap: 0.7rem; }
+.cam-treapta { flex: 0 1 12rem; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; text-align: center; animation: cam-urca 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.cam-treapta--1 { order: 2; animation-delay: 0.5s; }
+.cam-treapta--2 { order: 1; animation-delay: 0.25s; }
+.cam-treapta--3 { order: 3; }
+@keyframes cam-urca { from { opacity: 0; transform: translateY(2.5rem); } }
+.cam-treapta__om { display: flex; align-items: center; justify-content: center; max-width: 100%; font-weight: 800; line-height: 1.3; }
+.cam-treapta__om .cam-n { min-width: 0; overflow-wrap: break-word; }
+.cam-treapta__p { font-weight: 700; font-variant-numeric: tabular-nums; }
+.cam-treapta__bloc { display: grid; place-items: center; width: 100%; height: 5rem; }
+.cam-treapta--1 .cam-treapta__bloc { height: 7.5rem; }
+.cam-treapta--3 .cam-treapta__bloc { height: 3.8rem; }
+.cam.fls .cam-treapta__om { display: block; text-align: center; padding: 0.2rem 0.7rem; border: 3px solid var(--tus); border-radius: 14px; background: #fff; box-shadow: 3px 3px 0 var(--tus); }
+.cam.fls .cam-treapta__p { font: 400 1.25rem/1.2 var(--litera); letter-spacing: 0.04em; }
+.cam.fls .cam-treapta__bloc { border: 4px solid var(--tus); border-bottom: 0; border-radius: 16px 16px 0 0; background: #8fe6fb; box-shadow: 6px 0 0 var(--tus); }
+.cam.fls .cam-treapta--1 .cam-treapta__bloc { background: radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.35) 0 22%, transparent 24%) 0 0 / 14px 14px, #ffc21a; }
+.cam.fls .cam-treapta--3 .cam-treapta__bloc { background: #ff9dbd; }
+.cam.fls .cam-treapta__bloc b { font: 400 3.2rem/1 var(--litera); color: #fff; -webkit-text-stroke: 0.12em var(--tus); paint-order: stroke fill; }
+.cam-podium-loc { text-align: center; }
+.cam.fls .cam-podium__t { margin: 0 0 1.2rem; font: 400 clamp(2.6rem, 6vw, 4rem)/1 var(--litera); letter-spacing: 0.04em; color: #fff; -webkit-text-stroke: 0.15em var(--tus); paint-order: stroke fill; filter: drop-shadow(0.06em 0.06em 0 #ff3d7f); transform: rotate(-2deg); }
+.cam-podium-loc .cam-nota { text-align: justify; text-align-last: center; }
+.cam-podium-loc [data-parte="clasament"] { max-width: 34rem; margin: 1.4rem auto 0; }
+
+/* Recapitularea. „Vezi răspunsurile” (și „Schimbă setările”) duc pagina la ce s-a deschis, sub antetul site-ului și
+   bara nivelului, care stau fixe sus (strânse, cât cobori: cam 83 px pe telefon, 113 px de la 721 px în sus); când
+   antetul e retras (tabla, telefonul culcat), aproape de marginea de sus. */
+.cam :is(.cam-recap-loc, .cam-schimb) { scroll-margin-top: 6.5rem; }
+@media (min-width: 721px) { .cam :is(.cam-recap-loc, .cam-schimb) { scroll-margin-top: 8.25rem; } }
+body.joc-in-runda .cam :is(.cam-recap-loc, .cam-schimb) { scroll-margin-top: 0.8rem; }
+.cam-recap-loc { margin-top: 2rem; text-align: left; }
+.cam-recap-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
+.cam-recap__p { font-weight: 800; white-space: nowrap; }
+.cam-recap__cati { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.92rem; }
+.cam-recap__cati .is-buna { font-weight: 800; color: var(--tc-ok); }
+.cam.fls .fls-recap.cam-recap.ok { border-left-color: #2bb455; }
+.cam.fls .fls-recap.cam-recap.is-neutra { border-left-color: var(--tus); } /* pe tablă și la întrebarea anulată */
+
+/* ---------------------------------------------------------
+   Telefonul: o telecomandă ușoară
+   --------------------------------------------------------- */
+.cam--telefon .cam-cap { gap: 0.5rem 0.7rem; margin-bottom: 0.8rem; }
+/* Cipul cu numele meu ia locul rămas între cod și rotiță și se strânge (numele, cu „…”), ca rotița să nu treacă pe
+   alt rând pe un telefon îngust; fără overflow: hidden, care ar tăia inelul bulinei. */
+.cam--telefon .cam-cap__eu { flex: 1 1 0; min-width: 0; }
+.cam--telefon .cam-cap__eu .cam-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cam--telefon .joc-setari { width: 3rem; min-height: 3rem; padding: 0; justify-content: center; }
+.cam--telefon .joc-setari span { display: none; }
+.cam.fls .cam-asteapta { text-align: center; }
+.cam-asteapta > p { margin: 0 0 0.7rem; line-height: 1.55; }
+/* Pe telefon, textele de la mijloc: un rând stă la mijloc, mai multe se întind la ambele margini (ultimul, la mijloc).
+   Bucățile rezumatului se pot rupe aici (joc-camera.js, rezumatHtml), ca primul rând să fie plin. Titlul sălii
+   („Ești în camera 48217.”) e titlu: rupt pe un telefon îngust, rândurile lui stau la mijloc, cât mai egale. */
+.cam--telefon :is(.cam-asteapta > p:not(.cam-asteapta__t), .cam-asteapta .cam-adresa, .cam-final > p, .cam-stare, .cam-locul, .cam-pauza p) { text-align: justify; text-align-last: center; hyphens: auto; }
+.cam--telefon .cam-rezumat .cam-bucata { white-space: normal; }
+.cam.fls .cam-asteapta__t { font: 400 1.9rem/1.15 var(--litera); letter-spacing: 0.04em; text-wrap: balance; }
+.cam-asteapta__cod { margin: 0.6rem 0 1.2rem; }
+.cam-asteapta__cod .cam-cod__cifra { font-size: 2.4rem; }
+.cam-apari { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.3rem; font-weight: 700; }
+.cam-apari__nume { display: inline-flex; align-items: center; padding: 0.1rem 0.6rem; border: 3px solid var(--tus, #1a1033); border-radius: 12px; background: #fff; font-weight: 800; }
+.cam-minus { font-weight: 700; }
+.cam-asteapta__spus { font-weight: 800; }
+.cam-asteapta .cam-sala__t { margin-top: 1rem; font-size: 1.35rem; }
+.cam-oameni--mici { grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); text-align: left; }
+.cam-oameni--mici .cam-om { min-height: 2.3rem; font-size: 0.9rem; box-shadow: 2px 2px 0 var(--tus); }
+.cam--telefon .cam-om__x { width: 3rem; height: 3rem; font-size: 1.5rem; } /* de deget: 48 px */
+/* Ferestrele de confirmare („Scoți din cameră?”, „Ieși din cameră?”): butoane de deget, ca restul camerei; mesajul,
+   pe mai multe rânduri, la ambele margini (ultimul rând la mijloc), ca textele camerei. */
+body:has(.cam--telefon) .confirm-modal__actions .btn { min-height: 3rem; }
+body:has(.cam) .confirm-modal__text { text-align: justify; text-align-last: center; hyphens: auto; }
+/* Pe un telefon îngust (320 px), cartea (cu butoanele ei de cel puțin 120 px) ar ieși din ecran prin dreapta: se
+   strânge la lățimea ecranului, cu marginile dinăuntru mai mici, ca butoanele să încapă alături. */
+body:has(.cam) .confirm-modal__card { min-width: 0; }
+@media (max-width: 360px) { body:has(.cam) .confirm-modal__card { padding-inline: 1.25rem; } }
+.cam-butoane--jos { margin-top: 1.4rem; }
+.cam.fls .cam-final { text-align: center; }
+.cam.fls .cam-final__t { margin: 0 0 0.6rem; font: 400 2.4rem/1.1 var(--litera); letter-spacing: 0.04em; }
+.cam-final__cifre { margin: 0 0 0.4rem; font-size: clamp(0.9rem, 4.4vw, 1.05rem); font-weight: 700; line-height: 1.5; }
+/* Pe telefonul ținut drept, cele două cifre („7 răspunsuri corecte din 12”, „640 de puncte”) stau pe două rânduri, fiecare
+   la mijloc, în loc de un rând întins cu goluri mari; „·” rămâne în text, pentru cititorul de ecran. */
+@media (max-width: 560px) { .cam--telefon .cam-final__cifre .cam-rupe { display: block; height: 0; overflow: hidden; } }
+.cam.fls .cam-final__loc { margin: 0 0 1rem; font: 400 1.7rem/1.2 var(--litera); letter-spacing: 0.04em; }
+.cam-final__loc:empty { display: none; }
+.cam-final [data-parte="podium"] { margin: 1.2rem 0 0.4rem; }
+.cam--telefon .cam-podium { gap: 0.4rem; }
+/* Pe treptele înguste ale telefonului, numele stă pe un rând: unul lung se micșorează (joc-camera.js), abia apoi „…”. */
+.cam.fls.cam--telefon .cam-treapta__om { display: flex; align-items: center; justify-content: center; font-size: 0.85rem; padding: 0.15rem 0.4rem; white-space: nowrap; }
+.cam--telefon .cam-treapta__om .cam-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cam--telefon .cam-treapta__om .cam-bulina { margin-right: calc(0.3em + 4px); }
+.cam--telefon .cam-treapta__p { font-size: 1rem; }
+.cam--telefon .cam-treapta__bloc { height: 3.6rem; }
+.cam--telefon .cam-treapta--1 .cam-treapta__bloc { height: 5rem; }
+.cam--telefon .cam-treapta--3 .cam-treapta__bloc { height: 2.8rem; }
+.cam--telefon .cam-treapta__bloc b { font-size: 2.2rem; }
+.cam.fls.cam--telefon .cam-opt { min-height: 3.6rem; font-size: 1.08rem; }
+/* Literele cu diacritice: ținte de deget de cel puțin 48 px; pe un telefon foarte îngust (320 px) se strâng toate
+   cinci deodată, ca „ț” să nu iasă din carte. */
+.cam.fls.cam--telefon .fls-litere { display: grid; grid-template-columns: repeat(5, minmax(0, 3.1rem)); flex: 0 1 auto; min-width: 0; }
+.cam.fls.cam--telefon .fls-litera { width: auto; min-width: 0; height: 3.1rem; padding: 0; font-size: 1.25rem; }
+/* Sub 360 px, cinci litere de câte 48 px nu încap în carte: se ia puțin din marginea paginii și din a cărții (numai cât
+   e deschisă o cameră pe telefon) și se strânge golul dintre ele, ca literele să rămână întregi, de 48 px. */
+@media (max-width: 359.98px) {
+  body.tcat-page.tgame-active:not(.tg-mode):has(.cam--telefon) main.container { padding-inline: 0.6rem; } /* peste tests.css */
+  .cam.fls.cam--telefon .cam-card { padding-inline: 0.7rem; }
+  .cam.fls.cam--telefon .fls-litere { gap: 0.3rem; }
+  /* Treptele podiumului au aici vreo 80 px: cipul numelui își strânge marginile dinăuntru, ca un nume ca „Bogdan Î.”
+     să încapă întreg lângă bulină și inelul ei. */
+  .cam.fls.cam--telefon .cam-treapta__om { padding-inline: 0.3rem; }
+}
+/* Câmpul din propoziție (completarea): tot de 48 px, ca să fie ușor de atins. */
+.cam.fls.cam--telefon .cam-camp { min-height: calc(3rem - 0.1rem - 6px); }
+.cam--telefon .cam-q { font-size: 1.15rem; }
+
+/* Culcat și pe tabletă: variantele câte două, mai strâns pe înălțime. */
+@media (min-width: 600px) {
+  .cam--telefon .cam-variante[data-cate="4"] { grid-template-columns: 1fr 1fr; }
+}
+@media (max-height: 520px) and (min-width: 600px) {
+  .cam--telefon .cam-cap { margin-bottom: 0.4rem; }
+  .cam--telefon .cam-bord { margin-bottom: 0.5rem; }
+  .cam--telefon .cam-masa { margin-top: 1.2rem; }
+  .cam.fls.cam--telefon .cam-card { padding: 1.6rem 1rem 0.9rem; }
+  .cam--telefon .cam-q { margin-bottom: 0.7rem; font-size: 1.05rem; line-height: 1.45; }
+  .cam.fls.cam--telefon .cam-opt { min-height: 3.1rem; padding: 0.4rem 0.8rem; }
+  .cam--telefon .cam-numaratoare { margin: 0.6rem 0; }
+  .cam.fls.cam--telefon .cam-numaratoare__cifra { font-size: 4.2rem; }
+}
+
+/* ---------------------------------------------------------
+   Tabla: scena 16:9. Mărimile vin din lățimea ei (cqi), ca să umple orice ecran lat la fel.
+   --------------------------------------------------------- */
+.cam--tabla { container-type: inline-size; }
+.cam--tabla .cam-cap { margin-bottom: 1.2cqi; }
+.cam.fls.cam--tabla .cam-cap__joc { font-size: clamp(1.6rem, 2.6cqi, 3.2rem); }
+/* Sala de așteptare (9.3): codul și cum se intră, apoi cine a intrat, jos butoanele gazdei. Pe un ecran lat (8.3),
+   în stânga (55%) codul și adresa, în dreapta „Au intrat” și numele, pe trei coloane, iar sala încape toată pe ecran
+   (vezi @media de dedesubt). Pe unul îngust, totul pe o coloană, iar pagina se derulează. */
+.cam--tabla .cam-sala { display: grid; gap: 1.6cqi; }
+.cam--tabla .cam-sala__cod { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.8cqi; min-width: 0; text-align: center; }
+.cam.fls.cam--tabla .cam-sala__cod { padding: 1.6cqi 2cqi; border: 4px solid var(--tus); border-radius: 28px; background: rgb(255 253 243 / 0.86); box-shadow: 8px 8px 0 var(--tus); }
+.cam.fls.cam--tabla .cam-mic { margin-bottom: 1.1cqi; font-size: clamp(1.2rem, 2cqi, 2.6rem); }
+.cam.fls.cam--tabla .cam-sala__cod .cam-cod { gap: 1.2cqi; }
+/* Cifrele: cât încap cinci în stânga; pe un ecran lat, dar scund, și cât îi lasă înălțimea. */
+.cam.fls.cam--tabla .cam-sala__cod .cam-cod__cifra { font-size: clamp(2.4rem, min(5.6cqi, 10.5dvh), 10rem); }
+.cam--tabla .cam-sala__cum { display: flex; flex-direction: column; align-items: center; gap: 1cqi; max-width: 100%; }
+.cam--tabla .cam-sala__cum > p { margin: 0; }
+/* Un rând stă la mijloc; mai multe se întind la ambele margini, iar ultimul stă la mijloc. */
+.cam--tabla :is(.cam-adresa, .cam-rezumat) { text-align: justify; text-align-last: center; hyphens: auto; }
+.cam--tabla .cam-adresa { font-size: clamp(1.1rem, 2.1cqi, 2.7rem); line-height: 1.45; }
+.cam--tabla .cam-adresa b { display: inline-block; padding: 0 0.25em; border-radius: 0.3em; background: #ffe873; box-shadow: 0 0 0 3px var(--tus, #1a1033); }
+.cam--tabla .cam-rezumat { font-size: clamp(1rem, 1.55cqi, 2rem); line-height: 1.4; }
+.cam--tabla .cam-sfat { margin: 0; font-size: clamp(0.85rem, 1.2cqi, 1.5rem); }
+.cam--tabla .cam-sala__lista { display: flex; flex-direction: column; min-width: 0; }
+.cam.fls.cam--tabla .cam-sala__lista { padding: 1.1cqi 1.1cqi 1cqi 1.5cqi; border: 4px solid var(--tus); border-radius: 28px; background: rgb(255 253 243 / 0.5); box-shadow: 8px 8px 0 var(--tus); }
+.cam--tabla .cam-sala__rand { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 0.6cqi 1.4cqi; margin-bottom: 0.8cqi; }
+.cam--tabla .cam-sala__rand .cam-sala__t { margin: 0; }
+.cam--tabla .cam-sala__rand .cam-incuiata { margin: 0; }
+.cam.fls.cam--tabla .cam-sala__t { font-size: clamp(1.5rem, 2.5cqi, 3.2rem); }
+/* Numele; o clasă mare se derulează în listă, nu pe pagină. Lista lasă loc sus și jos pentru „×” (vezi tabla de atins). */
+.cam--tabla .cam-oameni {
+  flex: 1 1 auto; min-height: 0; align-content: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: 0.5cqi 0.8cqi;
+  overflow-y: auto; overscroll-behavior: contain; padding: 0.3rem 0.6rem 0.5rem 0.2rem; scrollbar-width: thin;
+}
+.cam--tabla .cam-om { font-size: clamp(0.9rem, 1.3cqi, 1.75rem); min-height: max(2.3rem, 3cqi); padding-block: 0.15rem; scroll-margin-block: 1rem; }
+.cam--tabla .cam-sala__lista > [data-parte="scosi"] { flex: none; max-height: 38%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.cam--tabla .cam-scosi { margin-top: 1cqi; }
+.cam--tabla .cam-gazda { margin-top: 2cqi; }
+.cam.fls.cam--tabla .cam-gazda .tgame-btn { font-size: clamp(1rem, 1.35cqi, 1.7rem); }
+.cam.fls.cam--tabla .cam-gazda .tgame-btn--lg { font-size: clamp(1.6rem, 2.4cqi, 3rem); }
+@media (min-width: 861px) {
+  .cam--tabla .cam-sala { grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); }
+  .cam--tabla .cam-oameni { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* Scena e cât ecranul: capul sus, butoanele jos, iar numele iau ce rămâne între ele (cu derulare, în listă).
+     Cu foaia „Schimbă setările” deschisă, pagina se derulează, ca de obicei; pe un ecran foarte scund, scena nu
+     scade sub 34rem. */
+  .cam--tabla[data-faza="asteapta"]:not(:has(.cam-schimb)) { height: max(calc(100dvh - 1.2rem), 34rem); }
+  .cam--tabla[data-faza="asteapta"]:not(:has(.cam-schimb)) .cam-sala { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .cam--tabla[data-faza="asteapta"]:not(:has(.cam-schimb)) .cam-cap { margin-bottom: 1cqi; }
+  .cam--tabla[data-faza="asteapta"]:not(:has(.cam-schimb)) .cam-gazda { margin-top: 1.2cqi; }
+}
+
+/* Scena ține tot ecranul, în toate fazele (în așteptare și la podium, fundalul lumii până jos).
+   O întrebare lungă (enunț pe trei rânduri, variante pe două) ar împinge butoanele gazdei sub ecran: joc-camera.js
+   (strangeTabla) coboară atunci --cam-strans de la 1 (cel mult până la 0,7), iar literele întrebării se strâng cu el. */
+.cam--tabla { display: flex; flex-direction: column; min-height: calc(100dvh - 1.2rem); margin-top: 0; }
+.cam--tabla .cam-scena { display: contents; }
+.cam--tabla .cam-bord { margin-bottom: 0; }
+.cam.fls.cam--tabla .cam-bord__loc { font-size: clamp(1.4rem, 2.5cqi, 3.2rem); }
+.cam.fls.cam--tabla .cam-bord__cati { font-size: clamp(1rem, 1.6cqi, 2rem); }
+.cam--tabla .cam-bord .cam-ceas { width: clamp(3.6rem, 6.4cqi, 8rem); height: clamp(3.6rem, 6.4cqi, 8rem); }
+.cam--tabla .cam-bord .cam-ceas b { font-size: clamp(1.4rem, 2.5cqi, 3.1rem); }
+.cam--tabla .cam-masa { flex: 1 1 auto; display: flex; flex-direction: column; margin-top: 2.2cqi; }
+.cam.fls.cam--tabla .cam-card { flex: 1 1 auto; padding: 2.8cqi 2.6cqi 2cqi; }
+.cam.fls.cam--tabla .cam-card .fls-fel { font-size: clamp(1.3rem, 2cqi, 2.6rem); top: -1.9cqi; }
+.cam.fls.cam--tabla .cam-card .fls-meta { font-size: clamp(0.95rem, 1.35cqi, 1.7rem); justify-content: flex-end; }
+.cam.fls.cam--tabla .cam-insigna { font-size: clamp(1.2rem, 1.8cqi, 2.3rem); }
+/* La o specială, tema stă în dreapta insignei, pe rândul ei, nu deasupra: un rând câștigat pentru scenă. */
+.cam--tabla .is-speciala .cam-meta { min-height: 0; margin-bottom: 0; }
+.cam--tabla .is-speciala .fls-tema { position: absolute; top: 3cqi; right: 2.6cqi; max-width: 46%; line-height: 1.25; text-align: right; }
+.cam--tabla .cam-q { font-size: calc(var(--cam-strans, 1) * clamp(1.4rem, 3cqi, 3.8rem)); line-height: 1.35; margin-bottom: calc(var(--cam-strans, 1) * 2cqi); text-align: justify; hyphens: auto; }
+/* [[pasaj]] (liceu, 0160): pe tablă, puțin mai mic decât întrebarea de sub el, ca scena să încapă și cu cel mai lung
+   citat (≈ 250 de semne); ultimul lui rând stă la stânga și când întrebarea își centrează ultimul rând (completarea). */
+.cam--tabla .cam-q .fls-pasaj { font-size: 0.8em; line-height: 1.4; margin-bottom: 0.55em; text-align-last: auto; }
+/* Rezultatul nu încape nici la 0,7 (strangeTabla): întâi se strâng spațiile dintre foi, nu literele; dacă tot nu ajunge,
+   pasajul citat, deja citit, rămâne pe două rânduri. Explicația (la liceu, până la vreo 300 de semne) rămâne citeață. */
+.cam.fls.cam--tabla.is-plina[data-faza="rezultate"] .cam-card { padding: 2cqi 2.2cqi 1.2cqi; }
+.cam--tabla.is-plina[data-faza="rezultate"] .cam-masa { margin-top: 1.6cqi; }
+.cam--tabla.is-plina[data-faza="rezultate"] .cam-q { margin-bottom: 0.9cqi; line-height: 1.25; }
+.cam--tabla.is-plina[data-faza="rezultate"] .cam-variante--tabla { gap: 1.1cqi 1.4cqi; }
+.cam--tabla.is-plina[data-faza="rezultate"] .cam-v { min-height: 0; padding-block: 0.45cqi; gap: 0.3cqi; }
+.cam--tabla.is-plina[data-faza="rezultate"] .cam-jos { margin-top: 0.8cqi; }
+.cam--tabla.is-taiata[data-faza="rezultate"] .cam-q .fls-pasaj { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; padding-block: 0; }
+.cam--tabla .cam-variante--tabla { grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 1.4cqi 1.6cqi; flex: 1 1 auto; }
+.cam.fls.cam--tabla .cam-masa > .cam-card { display: flex; flex-direction: column; }
+.cam--tabla .cam-variante--tabla[data-cate="3"] { grid-template-columns: repeat(3, 1fr); }
+/* Variantele de pe tablă sunt neutre: fără numere și fără culori pe poziții. */
+.cam-v {
+  position: relative; display: flex; flex-direction: column; justify-content: center; gap: 0.6cqi; min-height: clamp(4.4rem, 7.6cqi, 9.6rem);
+  padding: 1cqi 1.6cqi; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere;
+}
+.cam.fls .cam-v { color: var(--tus); background: #fff; border: 4px solid var(--tus); border-radius: 20px; box-shadow: 5px 5px 0 var(--tus); animation: fls-sare 0.38s cubic-bezier(0.3, 1.6, 0.5, 1) calc(0.12s + var(--i) * 65ms) both; }
+/* La termen („Timpul s-a terminat.”) scena se desenează din nou cu aceleași variante: ele nu mai sar încă o dată. */
+.cam--tabla[data-faza="timp"] .cam-v { animation: none; }
+.cam--tabla .cam-v__t { font-size: calc(var(--cam-strans, 1) * clamp(1.15rem, 2.1cqi, 2.7rem)); }
+.cam--tabla .cam-v { min-height: calc(var(--cam-strans, 1) * clamp(4.4rem, 7.6cqi, 9.6rem)); }
+.cam.fls .cam-v.is-buna { background: #5be37d; box-shadow: 0 0 0 4px #fff27a, 7px 7px 0 4px var(--tus); }
+.cam.fls .cam-v.is-alta { opacity: 0.6; box-shadow: none; }
+.cam-v .fls-opt__spune { top: -1.1rem; }
+.cam-v__cati { display: flex; align-items: center; gap: 0.8cqi; }
+.cam-v__cati i { position: relative; flex: 1; height: clamp(0.6rem, 1cqi, 1.3rem); border-radius: 99px; overflow: hidden; background: rgb(26 16 51 / 0.12); }
+.cam-v__cati i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--tus, #1a1033); transform-origin: left; transform: scaleX(var(--p, 0)); animation: cam-bara 0.8s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes cam-bara { from { transform: scaleX(0); } }
+.cam-v__cati b { min-width: 2ch; font: 400 clamp(1.3rem, 2.2cqi, 2.8rem)/1 var(--litera); text-align: center; font-variant-numeric: tabular-nums; }
+.cam--tabla .cam-gol { height: 1.1em; }
+.cam--tabla:is([data-faza="intrebare"], [data-faza="timp"]) .cam-card:not(:has(.cam-variante)) .cam-q { margin-block: auto; font-size: calc(var(--cam-strans, 1) * clamp(1.7rem, 3.9cqi, 4.8rem)); text-align: justify; text-align-last: center; }
+.cam--tabla .cam-jos { margin-top: 1.6cqi; }
+.cam--tabla .cam-corect { font-size: calc(var(--cam-strans, 1) * clamp(1.1rem, 1.7cqi, 2.2rem)); }
+.cam--tabla .cam-explicatie { font-size: calc(max(var(--cam-strans, 1), 0.85) * clamp(1rem, 1.45cqi, 1.9rem)); }
+.cam--tabla .cam-stare--tabla { font-size: clamp(1.6rem, 2.6cqi, 3.3rem); }
+.cam--tabla .cam-gazda.cam-gazda__mic { margin-top: 1.4cqi; }
+.cam.fls.cam--tabla .cam-gazda__mic .tgame-btn { font-size: clamp(0.92rem, 1.2cqi, 1.5rem); }
+.cam.fls.cam--tabla .cam-gazda__timp { font-size: clamp(1.4rem, 2.2cqi, 2.8rem); }
+/* Rezultatul: întrebarea în stânga, clasamentul în dreapta. */
+.cam--tabla .cam-rezultat { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 30cqi); gap: 2.4cqi; align-items: start; }
+.cam--tabla .cam-rezultat .cam-masa { margin-top: 2.2cqi; }
+.cam--tabla .cam-clasament-loc { margin-top: 1cqi; }
+.cam--tabla .cam-rezultat__dreapta { display: flex; flex-direction: column; gap: 1.6cqi; min-width: 0; }
+.cam--tabla .cam-rezultat__dreapta .cam-gazda { flex-direction: column; align-items: stretch; gap: 0.9cqi; margin-top: 0; }
+.cam--tabla .cam-rezultat__dreapta .cam-gazda__timp { text-align: center; }
+.cam--tabla .cam-rezultat__dreapta .cam-gazda__mic { display: flex; justify-content: center; }
+.cam.fls.cam--tabla .cam-clasament__t { font-size: clamp(1.5rem, 2.4cqi, 3rem); }
+.cam.fls.cam--tabla .cam-clasament td { font-size: clamp(0.95rem, 1.45cqi, 1.8rem); }
+.cam.fls.cam--tabla .cam-clasament td.cam-cifra { font-size: clamp(1.2rem, 1.9cqi, 2.4rem); }
+.cam.fls.cam--tabla .cam-clasament th { font-size: clamp(1rem, 1.5cqi, 1.9rem); }
+/* Numărătoarea și pauza, la mijlocul scenei. */
+.cam--tabla .cam-numaratoare { flex: 1 1 auto; align-content: center; margin: 0; }
+.cam.fls.cam--tabla .cam-numaratoare__loc { font-size: clamp(1.6rem, 3cqi, 3.8rem); }
+.cam--tabla .cam-numaratoare__vine { font-size: clamp(1.2rem, 2cqi, 2.6rem); }
+.cam.fls.cam--tabla .cam-numaratoare__cifra { font-size: clamp(5rem, 14cqi, 18rem); }
+.cam--tabla .cam-pauza { flex: 0 0 auto; margin: auto; max-width: none; padding: 3cqi 5cqi; }
+.cam.fls.cam--tabla .cam-pauza__t { font-size: clamp(3rem, 7cqi, 9rem) !important; }
+.cam--tabla .cam-pauza p { font-size: clamp(1.2rem, 2.2cqi, 2.8rem); }
+/* Podiumul, pe tablă, mare. */
+.cam--tabla .cam-podium-loc { flex: 1 1 auto; }
+.cam.fls.cam--tabla .cam-podium__t { font-size: clamp(2.6rem, 5.4cqi, 7rem); margin-bottom: 1.6cqi; }
+.cam--tabla .cam-podium { gap: 1.4cqi; }
+.cam--tabla .cam-treapta { flex-basis: 16.5cqi; }
+.cam--tabla .cam-treapta__om { font-size: clamp(1rem, 1.8cqi, 2.3rem); }
+.cam.fls.cam--tabla .cam-treapta__p { font-size: clamp(1.1rem, 1.9cqi, 2.4rem); }
+.cam--tabla .cam-treapta__bloc { height: 8cqi; }
+.cam--tabla .cam-treapta--1 .cam-treapta__bloc { height: 12cqi; }
+.cam--tabla .cam-treapta--3 .cam-treapta__bloc { height: 5.6cqi; }
+.cam.fls.cam--tabla .cam-treapta__bloc b { font-size: clamp(2.4rem, 5cqi, 6.4rem); }
+.cam--tabla .cam-podium__grila { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 3cqi; align-items: end; }
+.cam--tabla .cam-podium-loc [data-parte="clasament"] { max-width: none; margin: 0; }
+.cam--tabla .cam-podium__dreapta { display: flex; flex-direction: column; gap: 1.6cqi; }
+.cam--tabla .cam-podium__dreapta .cam-gazda { margin-top: 0; }
+
+/* Pe tabla de atins (Setări › Tablă smart 16:9): butoanele gazdei, de cel puțin 64 px, și tot ce se mai atinge pe
+   ea: „×” de lângă numele atins (mai înalt decât cipul, deci lista lasă loc sus și jos), „Primește înapoi”, „Sunet”,
+   „Muzică”, „Setări”, foaia „Schimbă setările”, ferestrele de confirmare. */
+html[data-ecran-deget] .cam--tabla :is(.cam-gazda, .cam-gazda__mic) .tgame-btn { min-height: max(4.25rem, 64px); padding-inline: 1.6rem; }
+html[data-ecran-deget] .cam--tabla .cam-om__x { width: max(4rem, 64px); height: max(4rem, 64px); border-width: 3px; font-size: 2rem; box-shadow: 3px 3px 0 var(--tus); }
+html[data-ecran-deget] .cam--tabla .cam-oameni { padding-block: 0.85rem; }
+html[data-ecran-deget] .cam--tabla :is(.cam-mic-btn, .joc-sunet, .cam-schimb :is(.cam-pastila, .cam-text, .cam-bifa, .tgame-btn)) { min-height: max(4rem, 64px); }
+html[data-ecran-deget] body:has(.cam--tabla) .confirm-modal__actions .btn { min-height: max(4rem, 64px); padding-inline: 1.6rem; }
+/* Ferestrele de confirmare („Închizi camera?”, „Scoți din cameră?”, „Oprești runda acum?”), cu o dispunere din „Setări”
+   (tabla, videoproiectorul, laptopul): joc-ecran.js mărește literele paginii (rem), deci și cartea crește cu ele (25rem
+   sunt cei 400 px ai ei, la ecranul de referință), iar fiecare buton își ține textul pe un rând; dacă două nu încap
+   alături, al doilea trece dedesubt. Pe tabla de atins, unde butoanele sunt mai mari, cartea e puțin mai lată. */
+html[data-ecran] body:has(.cam) .confirm-modal__card { width: min(25rem, 100%); border-radius: 1rem; }
+html[data-ecran] body:has(.cam) .confirm-modal__actions { flex-wrap: wrap; }
+html[data-ecran] body:has(.cam) .confirm-modal__actions .btn { flex: 0 0 auto; white-space: nowrap; }
+html[data-ecran-deget] body:has(.cam--tabla) .confirm-modal__card { width: min(28rem, 100%); }
+/* „Fă o cameră” pe tabla smart: pastilele, lista, bifa și butoanele, tot de 64 px. */
+html[data-ecran-lat][data-ecran-deget] .cam-fa :is(.cam-pastila, .cam-text, .cam-bifa, .cam-inapoi, .joc-sunet, .tgame-btn) { min-height: max(4rem, 64px); }
+/* Ecranele camerei sunt ale ei: uneltele flotante ale paginii (ale profesorului) nu stau peste butoane, nume ori
+   variante, nici în rundă, nici în sala de așteptare, nici la podium (holul camerei le lasă în pace). */
+body:has(.cam:not(.cam--hol)) :is(.admin-quick, .fab-dock, .liceu-fab, .to-top, .admin-frame) { display: none !important; }
+/* Videoproiectorul: tuș mai gros, contrast mai tare. */
+html[data-ecran="proiector"] .cam.fls.cam--tabla :is(.cam-v, .cam-card, .cam-clasament, .cam-sala__cod, .cam-cod__cifra) { border-width: 5px; }
+html[data-ecran="proiector"] .cam.fls.cam--tabla .cam-v.is-alta { opacity: 0.45; }
+
+/* Tabla pe un ecran îngust (gazda și-a făcut camera de pe telefon, fără să joace): o coloană. */
+@media (max-width: 860px) {
+  .cam--tabla .cam-rezultat { grid-template-columns: 1fr; }
+  .cam--tabla .cam-variante--tabla, .cam--tabla .cam-variante--tabla[data-cate="3"] { grid-template-columns: 1fr; }
+  .cam.fls.cam--tabla .cam-sala__cod .cam-cod__cifra { font-size: clamp(2.4rem, 13cqi, 5rem); }
+  .cam--tabla .cam-podium__grila { grid-template-columns: 1fr; }
+  .cam--tabla .cam-treapta { flex-basis: 30cqi; }
+}
+@media (max-width: 560px) {
+  .cam-carte { padding: 1.2rem 1.1rem 1.3rem; }
+  .cam.fls .cam-foaie { padding: 1.1rem 1rem 1.2rem; box-shadow: 6px 6px 0 var(--tus); }
+  .cam-cod { gap: 0.45rem; }
+  .cam-fa__t { font-size: 1.9rem; }
+  .cam.fls.cam--telefon .cam-cap__cod { font-size: 0.85rem; padding-inline: 0.5rem; }
+  .cam.fls.cam--telefon .cam-cap__cod b { font-size: 1.1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cam *, .cam *::before, .cam *::after { animation: none !important; transition: none !important; }
+}

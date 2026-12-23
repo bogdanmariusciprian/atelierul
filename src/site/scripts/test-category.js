@@ -97,7 +97,8 @@ function jocDinHash() {
   const h = (location.hash || "").replace(/^#/, "");
   const ale = cat.jocuri || [];
   const alAlbumului = ["album", "puzzle", "puzzle-imagini"].includes(h); // „puzzle”: legăturile mai vechi
-  return ale.length && (h === "jocuri" || alAlbumului || ale.some((j) => h === j || h.startsWith(`${j}-`))) ? h : null;
+  const aCamerei = h === "camera" || /^camera=\d{0,5}$/.test(h); // „Cu colegii” (joc-camera.js)
+  return ale.length && (h === "jocuri" || alAlbumului || aCamerei || ale.some((j) => h === j || h.startsWith(`${j}-`))) ? h : null;
 }
 let jocuri = null; // jocuri.js, odată adus
 

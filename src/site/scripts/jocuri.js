@@ -6,6 +6,7 @@
 //   #flashgame-intrebari, #verbgame-verbe   tabelul lui, numai pentru profesor
 //   #album                                  cartonașele, cu albumul cu piese deschis peste ele
 //   #puzzle-imagini                         imaginile albumului, numai pentru profesor
+//   #camera, #camera=48217                  „Cu colegii”: camera cu cod din 5 cifre (joc-camera.js)
 //
 // ALBUMUL nu e un joc: se deschide din fiecare (album-buton.js, album.js).
 //
@@ -69,6 +70,16 @@ function puneLumea(lume) {
   if (lume) document.body.dataset.lume = lume; else delete document.body.dataset.lume;
 }
 
+/* Camera „Cu colegii” se îmbracă în lumea jocului ei: litera, foile, culorile, dispunerea din „Setări”. */
+async function imbracaLumea(cheie) {
+  const { stiluri, lume, font } = JOCURI[cheie];
+  puneLitera(font);
+  await Promise.all(["jocuri.css", "joc-ecran.css", "joc-camera.css", ...stiluri].map(puneStilul));
+  puneLumea(lume);
+  pornesteEcranul();
+}
+function dezbracaLumea() { opresteEcranul(); puneLumea("hol"); }
+
 /* Demonstrațiile din cartonașe, cât ești pe ecranul cu jocuri. */
 let demonstratii = [];
 function opresteDemonstratiile() {
@@ -105,6 +116,16 @@ export async function arataJocurile(root, cat, unde, { profesor = false } = {}) 
     drumul(cat, ...(alSau ? [[alSau, nume], ["", tabel.pas]] : [["", tabel.nume]]));
     const [deschideTabelul] = await Promise.all([tabel.aduce(), ...tabel.stiluri.map(puneStilul)]);
     if (acesta === bilet) deschideTabelul(root, cat);
+    return;
+  }
+  // „Cu colegii” (joc-camera.js): #camera, ori #camera=48217 (codul doar se pune în câmp).
+  if (unde === "camera" || unde.startsWith("camera=")) {
+    drumul(cat, ["", "Cu colegii"]);
+    const [camera] = await Promise.all([import("./joc-camera.js"), ...["jocuri.css", "joc-ecran.css", "joc-camera.css"].map(puneStilul)]);
+    if (acesta !== bilet) return;
+    if (deschis?.cheie !== "camera") { pleacaDinJoc(); puneLumea("hol"); }
+    deschis = { cheie: "camera", joc: { pleaca: camera.plecDinCamera } };
+    camera.intraInCamera(root, { cod: unde.slice(7), cat, imbraca: imbracaLumea, dezbraca: dezbracaLumea });
     return;
   }
   const cheie = (cat.jocuri || []).find((k) => k === unde && JOCURI[k]);
@@ -175,6 +196,11 @@ async function ecranulCuJocuri(root, cat, profesor, acesta) {
       <ul class="jcr__lista">
         ${chei.map((k) => cartonas(k, JOCURI[k], profesor)).join("")}
       </ul>
+      <section class="jcr__colegi" aria-labelledby="jcr-colegi">
+        <h2 id="jcr-colegi" class="jcr__colegi-titlu">Cu colegii</h2>
+        <p>O cameră cu un cod din 5 cifre: toată clasa joacă deodată, fiecare de pe telefon, iar tabla arată întrebările și clasamentul. Merge și pentru doi prieteni.</p>
+        <a class="tgame-btn tgame-btn--primary" href="#camera">Joacă cu colegii</a>
+      </section>
       <p class="jcr__urmeaza">Urmează și alte jocuri.</p>
       ${profesor ? `<p class="jcr__prof">Numai pentru tine: <a href="/comunitate/#admin/jocuri">punctajele elevilor</a> · <a href="#puzzle-imagini">imaginile albumului</a> · <a href="#joc">grila de itemi a categoriei</a></p>` : ""}
     </div>`;

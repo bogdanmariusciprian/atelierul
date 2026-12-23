@@ -545,6 +545,7 @@ function panouHtml() {
     </div>
     <div class="fls-pornire">
       <button type="button" class="tgame-btn tgame-btn--primary tgame-btn--lg" data-fls="porneste">Începe runda</button>
+      <button type="button" class="tgame-btn" data-fls="colegi">Cu colegii</button>
       <p class="fls-record">${subPornireHtml()}</p>
       ${butoaneSunet(butonSetari({ voce: true }))}
     </div>
@@ -1072,6 +1073,8 @@ function peApasare(e) {
     }
     case "text": stai(); return deschideTextul(v);
     case "porneste": return void pornesteRunda();
+    case "colegi": return void import("./joc-camera-usa.js") // „Cu colegii”: camera, cu tema aleasă aici
+      .then((m) => m.spreCamera("flashgame", { tema: temaRundei() })).catch(() => { location.hash = "camera"; });
     case "acasa": J.ecran = "start"; J.text = null; return deseneaza();
     case "alege": return void raspunde({ i: Number(b.dataset.i) });
     case "urmatoarea": return maiDeparte();

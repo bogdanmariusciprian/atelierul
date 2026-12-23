@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<title>Cu colegii · Atelierul</title>
+<script>
+  // atelierulderomana.ro/camera: drumul scurt de pe tablă, spre camerele „Cu colegii” (joc-camera.js).
+  // Un cod pus după # (atelierulderomana.ro/camera#48217) doar se scrie în câmp: intrarea cere o apăsare.
+  (function () {
+    var c = (location.hash.match(/^#?([1-9][0-9]{4})$/) || [])[1];
+    location.replace("/teste/clasa-8/#camera" + (c ? "=" + c : ""));
+  })();
+</script>
+</head>
+<body>
+<noscript><p><a href="/teste/clasa-8/#camera">Mergi la „Cu colegii”</a></p></noscript>
+</body>
+</html>

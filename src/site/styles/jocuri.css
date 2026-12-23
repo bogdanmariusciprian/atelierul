@@ -98,6 +98,15 @@ body.tcat-page.tgame-active[data-lume]:not(.tg-mode) .page-crumbs { font-weight:
 .jcr__urmeaza { margin: 2.2rem 0 0; text-align: center; font-size: 0.95rem; color: var(--color-text-muted); }
 .jcr__prof { margin: 1rem 0 0; text-align: center; font-size: 0.88rem; color: var(--color-text-muted); }
 .jcr__prof a { color: var(--tc-accent, #6d28d9); font-weight: 700; }
+/* „Cu colegii” (joc-camera.js): sub cartonașe, o foaie albă cu un singur buton. */
+.jcr__colegi {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.6rem 1.6rem; margin: 2.4rem auto 0; max-width: 860px;
+  padding: 1.3rem 1.6rem; border-radius: 24px; background: #fff; border: 2px solid #e0d4f3; box-shadow: 0 18px 40px -26px rgb(76 29 149 / 0.5);
+}
+.jcr__colegi-titlu { grid-column: 1 / -1; margin: 0; font: 400 2rem/1.05 "Bangers", "Arial Black", sans-serif; letter-spacing: 0.03em; color: #221a3d; }
+.jcr__colegi p { margin: 0; line-height: 1.6; text-align: justify; hyphens: auto; }
+.jcr__colegi .tgame-btn { white-space: nowrap; }
+@media (max-width: 640px) { .jcr__colegi { grid-template-columns: 1fr; } .jcr__colegi .tgame-btn { justify-self: center; } }
 
 /* ---- FlashGame: o pagină de bandă desenată, puțin strâmbă ---- */
 .jcr__card--flashgame {
