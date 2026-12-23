@@ -12,6 +12,7 @@
 .fls-coperta--narativ, .flt--narativ { --c: #8fe6fb; }
 .fls-coperta--liric, .flt--liric { --c: #ffb1ca; }
 .fls-coperta--dramatic, .flt--dramatic { --c: #bdf27d; }
+.fls-coperta--critica, .flt--critica { --c: #ffd98a; } /* studiile critice, la liceu (0164) */
 .fls-coperta {
   position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem;
   min-height: 13.4rem; padding: 0.8rem 0.75rem 0.75rem 1.55rem; text-align: left; font: inherit; color: var(--tus);

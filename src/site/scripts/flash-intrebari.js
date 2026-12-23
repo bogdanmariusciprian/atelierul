@@ -42,7 +42,7 @@ let DOMENIU = DOMENII[8];
 /* Cum se grupează temele: pe părți, iar textele studiate, care sunt și narative, și lirice, la un loc. */
 let GRUPE = { ...DOMENIU, texte: "Texte studiate" };
 const cheia = () => (clasa === 12 ? `${CHEIE}:12` : CHEIE);
-const grupa = (q) => (q.text_id ? "texte" : q.domeniu);
+const grupa = (q) => (q.text_id && clasa === 8 ? "texte" : q.domeniu); // la liceu, o operă nu-i schimbă partea
 const eDin = (q, g) => (g === "texte" ? !!q.text_id : q.domeniu === g);
 const PUTINE = 5; // sub atâtea răspunsuri, procentul nu spune încă nimic
 
@@ -101,12 +101,12 @@ export async function initFlashIntrebari(mountEl, cat = null) {
       <div class="fi-cap">
         <h1>Întrebările FlashGame${clasa === 12 ? " · clasa a 12-a" : ""}</h1>
         <input type="search" class="fi-cauta" placeholder="Caută în întrebări, variante, explicații ori după număr" aria-label="Caută" value="${esc(S.q)}" />
-        ${clasa === 12 ? "" : `<button type="button" class="btn-mini" data-fi="texte">Textele studiate</button>`}
+        <button type="button" class="btn-mini" data-fi="texte">${clasa === 12 ? "Operele studiate" : "Textele studiate"}</button>
         <button type="button" class="btn btn--primary btn--sm" data-fi="noua">+ Întrebare nouă</button>
       </div>
       <div class="fi-corp"><p class="fi-gol">Se aduc întrebările…</p></div>
     </div>`;
-  const aleTextelor = clasa === 12 ? Promise.resolve([]) : aduTexteleToate();
+  const aleTextelor = aduTexteleToate().then((l) => l && l.filter((t) => (t.clasa > 8) === (clasa === 12)));
   const aCui = clasa;
   const venite = await aduIntrebarile((n, din) => {
     const loc = root.querySelector(".fi-gol");
@@ -313,7 +313,7 @@ function deschide(q) {
 
 function formularHtml(q, loc, din) {
   const optiuni = (o, ales) => Object.entries(o).map(([k, n]) => `<option value="${k}"${k === ales ? " selected" : ""}>${n}</option>`).join("");
-  const teme = [...new Set((toate || []).filter((x) => !x.text_id).map((x) => x.tema))];
+  const teme = [...new Set((toate || []).filter((x) => clasa === 12 || !x.text_id).map((x) => x.tema))];
   const v = q.variante || ["", "", "", ""];
   return `<form onsubmit="return false">
     <header><h2>${q.nr ? `Întrebarea ${q.nr}` : "Întrebare nouă"}</h2>
@@ -321,7 +321,7 @@ function formularHtml(q, loc, din) {
       <button type="button" class="fi-x" data-d="inchide" aria-label="Închide">✕</button></header>
     <div class="fi-rand">
       <label>Felul <select name="tip">${optiuni(FEL, q.tip)}</select></label>
-      ${clasa === 12 ? "" : `<label>Despre textul <select name="text_id"><option value="">niciunul</option>${optiuni(Object.fromEntries(texte.map((t) => [t.slug, esc(t.titlu)])), q.text_id)}</select></label>`}
+      <label>${clasa === 12 ? "Despre opera" : "Despre textul"} <select name="text_id"><option value="">niciuna</option>${optiuni(Object.fromEntries(texte.map((t) => [t.slug, esc(t.titlu)])), q.text_id)}</select></label>
       <label>Din <select name="domeniu">${optiuni(DOMENIU, q.domeniu)}</select></label>
       <label class="fi-lat">Tema <input name="tema" value="${esc(q.tema)}" maxlength="120" list="fi-teme" /></label>
       <datalist id="fi-teme">${teme.map((t) => `<option value="${esc(t)}"></option>`).join("")}</datalist>
@@ -351,8 +351,10 @@ function potriveste(dlg) {
   dlg.querySelectorAll("[data-doar]").forEach((x) => { x.hidden = (x.dataset.doar === "completare") !== (tip === "completare"); });
   // Despre un text studiat: tema e titlul lui, iar partea, felul lui.
   const t = texte.find((x) => x.slug === dlg.querySelector('[name="text_id"]')?.value), tema = dlg.querySelector('[name="tema"]'), din = dlg.querySelector('[name="domeniu"]');
-  if (t) { tema.value = t.titlu; din.value = t.gen; } else if (tema.disabled) tema.value = "";
-  tema.disabled = din.disabled = !!t;
+  if (clasa === 8) { // la liceu, opera nu schimbă tema (fișierul) și domeniul întrebării
+    if (t) { tema.value = t.titlu; din.value = t.gen; } else if (tema.disabled) tema.value = "";
+    tema.disabled = din.disabled = !!t;
+  }
   dlg.querySelector("legend").textContent = tip === "intrus"
     ? "Variantele: bifează intrusul, cea care se elimină" : "Variantele: bifează-o pe cea corectă";
 }
@@ -372,7 +374,7 @@ async function salveaza(dlg, q) {
   if (!completare && new Set(variante).size < 4) return spune("Două variante sunt la fel."); // „Dunărea” și „dunărea” nu sunt
   const t = texte.find((x) => x.slug === f.get("text_id"));
   const campuri = {
-    tip, domeniu: t ? t.gen : f.get("domeniu"), tema: t ? t.titlu : ia("tema"), text_id: t ? t.slug : null, enunt, explicatie: ia("explicatie"), activ: f.get("activ") === "on", special: f.get("special") === "on",
+    tip, domeniu: t && clasa === 8 ? t.gen : f.get("domeniu"), tema: t && clasa === 8 ? t.titlu : ia("tema"), text_id: t ? t.slug : null, enunt, explicatie: ia("explicatie"), activ: f.get("activ") === "on", special: f.get("special") === "on",
     variante: completare ? null : variante, corect: completare ? null : Number(f.get("corect")),
     raspunsuri: completare ? raspunsuri : [],
   };
@@ -434,7 +436,7 @@ function leagaEvenimente() {
         return alege({ tip: "", domeniu: "", tema: "", stare: "toate", special: "", q: "" });
       }
       case "reia": return void initFlashIntrebari(root);
-      case "texte": return void import("./flash-texte.js").then((m) => m.deschideTextele(texte, toate || [], (noi) => { texte = noi; deseneaza(); }));
+      case "texte": return void import("./flash-texte.js").then((m) => m.deschideTextele(texte, toate || [], (noi) => { texte = noi; deseneaza(); }, clasa));
       case "noua": return deschide({ ...GOALA, tip: S.tip || GOALA.tip, domeniu: DOMENIU[S.domeniu] ? S.domeniu : Object.keys(DOMENIU)[0], tema: S.tema, text_id: texte.find((t) => t.titlu === S.tema)?.slug || null });
       case "deschide": return q && deschide(q);
       case "comuta": return q && void comuta(q, "activ");

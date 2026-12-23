@@ -24,7 +24,9 @@ function numeDeAdresa(titlu, texte) {
 
 /** Deschide lista. `intrebari`: toate, ca să se vadă câte are fiecare text; `laSchimbare(texte)` se
  *  cheamă după fiecare salvare. */
-export function deschideTextele(texte, intrebari, laSchimbare) {
+export function deschideTextele(texte, intrebari, laSchimbare, clasa = 8) {
+  const clase = Object.fromEntries(Object.entries(CLASE).filter(([c]) => (Number(c) > 8) === (clasa === 12))); // la liceu, clasele 9–12 (0164)
+  const gol = { ...GOL, clasa: clasa === 12 ? 12 : 8 };
   const dlg = document.createElement("dialog");
   dlg.className = "fi-dlg fi-dlg--texte";
   document.body.appendChild(dlg);
@@ -35,13 +37,13 @@ export function deschideTextele(texte, intrebari, laSchimbare) {
     acum = null;
     const randuri = [...texte].sort((a, b) => a.clasa - b.clasa || a.ordine - b.ordine || a.titlu.localeCompare(b.titlu, "ro"));
     dlg.innerHTML = `<div class="fi-texte">
-      <header><h2>Textele studiate</h2><button type="button" class="fi-x" data-t="inchide" aria-label="Închide">✕</button></header>
+      <header><h2>${clasa === 12 ? "Operele studiate" : "Textele studiate"}</h2><button type="button" class="fi-x" data-t="inchide" aria-label="Închide">✕</button></header>
       <p class="fi-ajutor">Elevul citește prezentarea, apoi joacă o rundă numai despre textul acela. Prezentarea trebuie să ajungă pentru toate întrebările despre el. Un text apare în joc dacă are și prezentare, și întrebări.</p>
       <div class="fi-tabel"><table>
         <thead><tr>${["Titlul", "Autorul", "Clasa", "Felul", "Întrebări", "În joc"].map((c) => `<th scope="col">${c}</th>`).join("")}</tr></thead>
         <tbody>${randuri.map((t) => `<tr${t.activ ? "" : ' class="is-oprita"'}>
           <th scope="row"><button type="button" class="fi-deschide" data-t="schimba" data-v="${esc(t.slug)}" title="Schimbă textul">${esc(t.titlu)}</button></th>
-          <td>${esc(t.autor)}</td><td>${CLASE[t.clasa]}</td><td>${esc(GENURI[t.gen])}</td>
+          <td>${esc(t.autor)}</td><td>${clase[t.clasa] || CLASE[t.clasa] || t.clasa}</td><td>${esc(GENURI[t.gen])}</td>
           <td>${intrebari.filter((q) => q.text_id === t.slug && q.activ).length}</td><td class="fi-c-activ">${t.activ ? "da" : "nu"}</td></tr>`).join("")}</tbody>
       </table></div>
       <footer><button type="button" class="btn btn--primary btn--sm" data-t="nou">+ Text nou</button></footer>
@@ -56,7 +58,7 @@ export function deschideTextele(texte, intrebari, laSchimbare) {
       <div class="fi-rand">
         <label class="fi-lat">Titlul <input name="titlu" value="${esc(t.titlu)}" maxlength="60" required /></label>
         <label class="fi-lat">Autorul <input name="autor" value="${esc(t.autor)}" maxlength="60" /></label>
-        <label>Clasa <select name="clasa">${optiuni(CLASE, t.clasa)}</select></label>
+        <label>Clasa <select name="clasa">${optiuni(clase, t.clasa)}</select></label>
         <label>Felul <select name="gen">${optiuni(GENURI, t.gen)}</select></label>
       </div>
       <div class="fi-doua">
@@ -81,7 +83,7 @@ export function deschideTextele(texte, intrebari, laSchimbare) {
     if (texte.some((t) => t.slug !== acum.slug && t.titlu === campuri.titlu)) return spune("Mai este un text cu titlul acesta.");
     const rand = await scrieTextul(acum.slug, acum.slug ? campuri : { ...campuri, slug: numeDeAdresa(campuri.titlu, texte), ordine: Math.max(0, ...texte.map((t) => t.ordine)) + 1 });
     if (!rand) return spune("N-am putut salva. Mai încearcă o dată.");
-    intrebari.filter((q) => q.text_id === rand.slug).forEach((q) => { q.tema = rand.titlu; delete q._c; });
+    if (rand.clasa <= 8) intrebari.filter((q) => q.text_id === rand.slug).forEach((q) => { q.tema = rand.titlu; delete q._c; }); // la liceu, tema rămâne a ei
     texte = [...texte.filter((t) => t.slug !== rand.slug), rand];
     laSchimbare(texte);
     showToast(`„${rand.titlu}”, salvat`, { kind: "success" });
@@ -93,7 +95,7 @@ export function deschideTextele(texte, intrebari, laSchimbare) {
     switch (b?.dataset.t) {
       case "inchide": return dlg.close();
       case "inapoi": return lista();
-      case "nou": return formular(GOL);
+      case "nou": return formular(gol);
       case "schimba": return formular(texte.find((t) => t.slug === b.dataset.v));
       case "salveaza": return void salveaza();
       default: return;

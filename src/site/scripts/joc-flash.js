@@ -154,7 +154,8 @@ export function initJocFlash(mountEl, cat = null) {
   deseneaza();
   aduRecordurile();
   J.texte = [];
-  if (clasa === 8) aduTextele().then((t) => { if (J.clasa === 8) { J.texte = t; puneRaftul(); } });
+  // Raftul: la gimnaziu, textele studiate (clasele 5–8); la liceu, operele (clasele 9–12, 0164).
+  aduTextele().then((t) => { if (J.clasa !== clasa) return; J.texte = t.filter((x) => (x.clasa > 8) === (clasa === 12)); puneRaftul(); });
   import("./joc-strigate.js").then((m) => { strigate = m; }).catch((e) => console.warn("strigătele:", e.message));
 }
 
@@ -216,7 +217,7 @@ function deschideTextul(slug) {
   const laIntrebare = J.ecran === "joc";
   const jos = () => (laIntrebare ? `<button type="button" class="tgame-btn tgame-btn--primary" data-flt="inchide">Înapoi la întrebare</button>`
     : `<div class="tgame-chips" role="group" aria-label="Cronometru la fiecare întrebare">${pastile(CEASURI.map((c) => ({ s: c.s, nume: c.scurt })), "ceas", J.ceas, (c) => c.s, "flt")}</div>
-      <button type="button" class="tgame-btn tgame-btn--primary" data-flt="joaca">Joacă o rundă despre acest text</button>`);
+      <button type="button" class="tgame-btn tgame-btn--primary" data-flt="joaca">Joacă o rundă despre ${J.clasa === 12 ? "această operă" : "acest text"}</button>`);
   citeste(root.closest("main") || document.body, slug, {
     titlu: titlulTextului(slug), jos: jos(),
     laClic(ce, v) {
@@ -606,7 +607,7 @@ function cardHtml(q, noua = false) {
   return `<article class="tgame-card fls-card${q.special ? " is-speciala" : ""}${noua ? " is-noua" : ""}${r ? (r.bun ? " is-bun" : " is-gresit") : ""}">
       <div class="fls-meta${q.text ? " fls-meta--text" : ""}">
         <span class="fls-fel fls-fel--${q.tip}">${esc(f.nume)}</span>
-        <span class="fls-tema">${q.text ? "Text studiat: " : ""}${esc(q.tema)}</span>
+        <span class="fls-tema">${q.text && J.clasa === 8 ? "Text studiat: " : ""}${esc(q.tema)}</span>
         ${q.text && (r ? r.bun : !J.ceas) ? butonulTextului(q) : ""}
         ${q.special ? `<span class="fls-special">${STEA}Specială <b>+${BONUS}</b></span>` : `<span class="fls-nr">${aCata()} din ${obisnuite().length}</span>`}
       </div>
@@ -687,7 +688,7 @@ function verdictHtml(q) {
   if (r.putere) spus += ` <span class="fls-putere">Ai câștigat: ${NUME_PUTERI[r.putere]}</span>`;
   return `<p class="tgame-verdict ${r.bun ? "ok" : "no"}">${spus}</p>
     ${r.explicatie ? `<p class="fls-explicatie">${text(r.explicatie)}</p>` : ""}
-    ${q.text && !r.bun ? `<p class="fls-explicatie fls-explicatie--text">Răspunsul se află în prezentarea textului. ${butonulTextului(q)}</p>` : ""}
+    ${q.text && !r.bun ? `<p class="fls-explicatie fls-explicatie--text">${J.clasa === 12 ? "" : "Răspunsul se află în prezentarea textului. "}${butonulTextului(q)}</p>` : ""}
     <div class="fls-mers">
       ${semnalareHtml(q)}
       ${r.bun ? `<button type="button" class="tgame-btn fls-stai" data-fls="stai" hidden>Stai puțin</button>` : ""}

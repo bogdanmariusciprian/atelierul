@@ -17,11 +17,14 @@ import { esc } from "./joc-comun.js";
 const CHEIE_CITITE = "flash:citite"; // { oracolul: când a ajuns la capătul prezentării }
 const CUVINTE_PE_MINUT = 150;        // cât citește un elev de gimnaziu, cu atenție
 
-export const CLASE = { 5: "a V-a", 6: "a VI-a", 7: "a VII-a", 8: "a VIII-a" };
-export const GENURI = { narativ: "text narativ", liric: "text liric", dramatic: "text dramatic" };
+export const CLASE = { 5: "a V-a", 6: "a VI-a", 7: "a VII-a", 8: "a VIII-a", 9: "a IX-a", 10: "a X-a", 11: "a XI-a", 12: "a XII-a" };
+/** Sub titlu: clasa în care se studiază textul („clasa a VII-a”; la liceu, „clasa a X-a”, 0164). */
+export const clasaTextului = (c) => `clasa ${CLASE[c] || c}`;
+export const GENURI = { narativ: "text narativ", liric: "text liric", dramatic: "text dramatic", critica: "studiu critic" };
 export const CARTE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-3-2-6-2-9-.4v13c3-1.6 6-1.6 9 .4 3-2 6-2 9-.4v-13C18 4 15 4 12 6zm0 0v13"/></svg>`;
 const DESENE = {
   narativ: CARTE,
+  critica: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4a6.500 6.500 0 1 0 0 13a6.500 6.500 0 1 0 0-13zM15.300 15.300 21 21"/></svg>`,
   liric: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3C12 3 6.500 8 5.500 15.500c6.500.8 12.500-3 15-12.500zM3.500 21l2-5.500L15 8"/></svg>`,
   dramatic: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 4.500c3 1.400 6.500 1.400 9.500 0V11c0 3.600-2 6-4.700 6.600C4.500 17 2.500 14.600 2.500 11zM5 9h1.500M8.200 9h1.500M5 12.300c1.400 1.700 3.200 1.700 4.600 0M14 8c2.500.9 5 .7 7.500-.5V14c0 3.600-2 6-4.700 6.600-1.400-.3-2.700-1.200-3.500-2.500M14.700 12h1.500M18 12h1.500M14.800 16.700c1.300-1.600 3-1.600 4.300 0"/></svg>`,
 };
@@ -32,12 +35,13 @@ const citite = () => iaLocal(CHEIE_CITITE, {}) || {};
 export function raftHtml(texte, recorduri) {
   if (!texte.length) return "";
   const c = citite();
-  return `<h2 class="tgame-cfg-lab" id="fls-raft">Texte studiate</h2>
-    <p>Citește prezentarea unui text, apoi joacă o rundă numai despre el.</p>
+  const liceu = texte[0].clasa > 8;
+  return `<h2 class="tgame-cfg-lab" id="fls-raft">${liceu ? "Opere studiate" : "Texte studiate"}</h2>
+    <p>${liceu ? "Citește prezentarea unei opere, apoi joacă o rundă numai despre ea." : "Citește prezentarea unui text, apoi joacă o rundă numai despre el."}</p>
     <ul>${texte.map((t) => {
       const rec = recorduri[`text:${t.slug}`];
       return `<li><button type="button" class="fls-coperta fls-coperta--${esc(t.gen)}" data-fls="text" data-v="${esc(t.slug)}">
-        <span class="fls-coperta__cls">clasa ${CLASE[t.clasa]}</span>
+        <span class="fls-coperta__cls">${clasaTextului(t.clasa)}</span>
         <b>${esc(t.titlu)}</b>
         <small>${esc(t.autor)}</small>
         <span class="fls-coperta__jos">${c[t.slug] ? `<i class="is-citit">✓ citit</i>` : ""}${rec == null ? "" : `<i class="is-record" title="Recordul tău">★ ${rec}</i>`}${!c[t.slug] && rec == null ? `${countNoun(t.intrebari, "întrebare", "întrebări")}` : ""}</span>
@@ -109,7 +113,7 @@ export async function citeste(main, slug, { titlu, jos, laClic, laInchidere }) {
     }
     const minute = Math.max(1, Math.round(t.prezentare.split(/\s+/).length / CUVINTE_PE_MINUT));
     dlg.classList.add(`flt--${t.gen}`);
-    dlg.querySelector(".flt-cap").innerHTML = `<p class="flt-fel">${esc(GENURI[t.gen])}, clasa ${CLASE[t.clasa]}</p>
+    dlg.querySelector(".flt-cap").innerHTML = `<p class="flt-fel">${esc(GENURI[t.gen])}, ${clasaTextului(t.clasa)}</p>
       <h2 class="fls-titlu" id="flt-titlu">${esc(t.titlu)}</h2>
       <p class="flt-autor">${t.autor ? `<b>${esc(t.autor)}</b>` : ""}<span>cam ${countNoun(minute, "minut", "minute")} de citit</span></p>${DESENE[t.gen] || CARTE}`;
     loc.innerHTML = prezentareHtml(t.prezentare);
