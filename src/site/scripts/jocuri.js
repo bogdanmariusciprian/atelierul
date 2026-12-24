@@ -38,7 +38,7 @@ const JOCURI = {
   flashgame: {
     nume: "FlashGame", lume: "flash", font: "Bangers", stiluri: ["joc-flash.css", "joc-flash-text.css", "joc-mascota.css", "album.css"],
     spune: "10 întrebări rapide din gramatică, din textul literar și din textele studiate la clasă.",
-    feluri: ["Peste 12.000 de întrebări", "3 feluri", "Speciale, cu bonus"],
+    feluri: ["Peste 12.000 de întrebări", "Singur sau cu colegii", "Speciale, cu bonus"],
     aduce: () => import("./joc-flash.js").then((m) => ({
       intra: m.initJocFlash, pleaca: m.plecDinFlash, bilant: m.bilantFlash })),
     profesor: { hash: "flashgame-intrebari", nume: "Întrebările jocului", pas: "Întrebările",
@@ -67,8 +67,14 @@ let peEcran = null; // ce se vede acum; un ecran nou începe de sus
 
 /* Lumea de culori a ecranului. null = a paginii, cum era. */
 function puneLumea(lume) {
+  if ((lume || undefined) === document.body.dataset.lume) return;
   if (lume) document.body.dataset.lume = lume; else delete document.body.dataset.lume;
+  masoaraAntetul();
 }
+/* La FlashGame, antetul site-ului e mai mic (jocuri.css), după cât de înalt e ecranul ori ce s-a ales în „Setări”:
+   locul lui, pe care îl ține site-chrome.js, se măsoară din nou. */
+const masoaraAntetul = () => dispatchEvent(new Event("resize"));
+document.addEventListener("joc-ecran", masoaraAntetul);
 
 /* Camera „Cu colegii” se îmbracă în lumea jocului ei: litera, foile, culorile, dispunerea din „Setări”. */
 async function imbracaLumea(cheie) {
@@ -118,9 +124,10 @@ export async function arataJocurile(root, cat, unde, { profesor = false } = {}) 
     if (acesta === bilet) deschideTabelul(root, cat);
     return;
   }
-  // „Cu colegii” (joc-camera.js): #camera, ori #camera=48217 (codul doar se pune în câmp).
+  // „Cu colegii” (joc-camera.js) ține de FlashGame, singurul joc cu camere: #camera, ori #camera=48217 (codul doar
+  // se pune în câmp).
   if (unde === "camera" || unde.startsWith("camera=")) {
-    drumul(cat, ["", "Cu colegii"]);
+    drumul(cat, ["flashgame", JOCURI.flashgame.nume], ["", "Cu colegii"]);
     const [camera] = await Promise.all([import("./joc-camera.js"), ...["jocuri.css", "joc-ecran.css", "joc-camera.css"].map(puneStilul)]);
     if (acesta !== bilet) return;
     if (deschis?.cheie !== "camera") { pleacaDinJoc(); puneLumea("hol"); }
@@ -196,11 +203,6 @@ async function ecranulCuJocuri(root, cat, profesor, acesta) {
       <ul class="jcr__lista">
         ${chei.map((k) => cartonas(k, JOCURI[k], profesor)).join("")}
       </ul>
-      <section class="jcr__colegi" aria-labelledby="jcr-colegi">
-        <h2 id="jcr-colegi" class="jcr__colegi-titlu">Cu colegii</h2>
-        <p>O cameră cu un cod din 5 cifre: toată clasa joacă deodată, fiecare de pe telefon, iar tabla arată întrebările și clasamentul. Merge și pentru doi prieteni.</p>
-        <a class="tgame-btn tgame-btn--primary" href="#camera">Joacă cu colegii</a>
-      </section>
       <p class="jcr__urmeaza">Urmează și alte jocuri.</p>
       ${profesor ? `<p class="jcr__prof">Numai pentru tine: <a href="/comunitate/#admin/jocuri">punctajele elevilor</a> · <a href="#puzzle-imagini">imaginile albumului</a> · <a href="#joc">grila de itemi a categoriei</a></p>` : ""}
     </div>`;

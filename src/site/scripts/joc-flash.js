@@ -15,7 +15,12 @@
 // cel mai scurt. Intră în punctaj și în record, iar în cont se strâng într-un borcan: la 100, o piesă pentru
 // album, chiar dacă runda a avut greșeli (joc-rezervor.js). Le socotește serverul, care măsoară și el timpul.
 //
-// TEXTELE STUDIATE (0152): pe ecranul de pornire e raftul lor. Elevul citește prezentarea unui text,
+// PORNIREA are două ecrane, fiecare cât să încapă fără derulare (J.pas): 1, „De unul singur” și „Cu colegii” (un cod
+// ori o cameră nouă, joc-camera-usa.js); 2, „Alege runda”: tema și cronometrul, ori raftul. Al doilea are locul lui
+// în istoria browserului (`fls: 2`), ca „Înapoi” de pe telefon să ducă la primul, nu afară din joc. Explicațiile
+// lungi stau în „Cum se joacă” (joc-flash-cum.js).
+//
+// TEXTELE STUDIATE (0152): pe al doilea ecran de pornire e raftul lor. Elevul citește prezentarea unui text,
 // apoi joacă o rundă numai despre el (J.text). La orice întrebare despre un text se poate deschide
 // prezentarea: fără cronometru, și înainte de răspuns; cu cronometru, numai după. joc-flash-text.js.
 //
@@ -47,7 +52,7 @@
 // =========================================================
 import { aduRunda, verificaRaspuns, semnaleazaIntrebarea, aduTextele } from "../../shared/scripts/flash-repo.js";
 import { jocurileMele, TEME_FLASH, TEME_FLASH_12 } from "../../shared/scripts/jocuri-repo.js";
-import { puncteViteza, celMultViteza, anuntaIntrebarea, rezervorDeProba, REZERVOR, INTRA_DE_LA } from "../../shared/scripts/joc-viteza.js";
+import { puncteViteza, anuntaIntrebarea, rezervorDeProba, REZERVOR, INTRA_DE_LA } from "../../shared/scripts/joc-viteza.js";
 import { piesePeRunda } from "../../shared/scripts/puzzle-repo.js";
 import { puterePrag, felurile, folosestePuterea, jumatateFlash, incercareFlash, INGHETAT } from "../../shared/scripts/puteri-repo.js";
 import { iaLocal, punLocal, isLoggedIn, isAdmin } from "../../shared/scripts/session.js";
@@ -56,7 +61,7 @@ import { showToast } from "../../shared/scripts/toast.js";
 import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { plural, countNoun } from "../../shared/scripts/format.js";
 import { esc, calm, inRunda, aduSus, scrieAltundeva, amesteca, confetti, urcaCifra, cereSemnalarea, arataAlbumul, ALBUM, RASPLATA } from "./joc-comun.js";
-import { efect, fanfara, muzica, intensitate, butoaneSunet, pregatesteSunetul, subApa } from "./joc-sunet.js";
+import { efect, fanfara, muzica, intensitate, butoaneSunet, pregatesteSunetul, deblocheazaSunetul, subApa } from "./joc-sunet.js";
 import { butonSetari, ecran } from "./joc-ecran.js";
 import { poza, vibreaza } from "./joc-simt.js";
 import { lumina, mijlocul, trasneste, curentMic, instrumente, chipul, greseala, lovitura, vorbaPunctajului, laSfarsit } from "./joc-flash-simt.js";
@@ -97,8 +102,8 @@ const FULGER = `<svg viewBox="0 0 60 96" aria-hidden="true"><path d="M36 3 6 54h
 
 const CEASURI = [
   { s: 0, nume: "Fără", scurt: "Fără cronometru" },
-  { s: 45, nume: "45 de secunde", scurt: "45 s" },
-  { s: 25, nume: "25 de secunde", scurt: "25 s" },
+  { s: 45, nume: "45 s", scurt: "45 s" },
+  { s: 25, nume: "25 s", scurt: "25 s" },
 ];
 
 const BRAVO = ["Corect!", "Exact!", "Așa e!", "Foarte bine!"];
@@ -113,10 +118,12 @@ let root = null;
 let legat = false;
 const J = {
   ecran: "start",      // start | incarc | eroare | joc | gata
+  pas: 1,              // ecranul de pornire: 1 = „De unul singur” și „Cu colegii”, 2 = „Alege runda”
+  fila: "teme",        // în al doilea: teme | raft
   clasa: 8,            // clasa paginii: 8 ori 12 (0160)
   domeniu: null,
   text: null,          // textul studiat despre care e toată runda; null = runda e din `domeniu`
-  texte: [],           // textele de pe raft
+  texte: null,         // textele de pe raft; null = încă se aduc
   ceas: 0,
   runda: [],           // întrebările, fiecare cu `ordine` (variantele amestecate) și `raspuns`
   id: null,            // runda din cont; null = nu se salvează
@@ -151,11 +158,12 @@ export function initJocFlash(mountEl, cat = null) {
   J.domeniu = TEME.some((d) => d.key === tinute.domeniu) ? tinute.domeniu : TEME[0].key;
   J.ceas = CEASURI.some((c) => c.s === tinute.ceas) ? tinute.ceas : 0;
   J.ecran = "start";
+  J.pas = pasulDinIstorie();
   J.text = null;
   pregatesteSunetul("flash");
   deseneaza();
   aduRecordurile();
-  J.texte = [];
+  J.texte = null;
   // Raftul: la gimnaziu, textele studiate (clasele 5–8); la liceu, operele (clasele 9–12, 0164).
   aduTextele().then((t) => { if (J.clasa !== clasa) return; J.texte = t.filter((x) => (x.clasa > 8) === (clasa === 12)); puneRaftul(); });
   import("./joc-strigate.js").then((m) => { strigate = m; }).catch((e) => console.warn("strigătele:", e.message));
@@ -172,6 +180,7 @@ export function plecDinFlash() {
   mascota?.opreste(); mascota = null;
   J.bilet += 1;
   J.ecran = "start";
+  J.pas = 1; J.fila = "teme";
   J.text = null;
   J.runda = [];
   inRunda(false);
@@ -203,15 +212,18 @@ async function aduRecordurile() {
 
 // ---------- textele studiate ----------
 
-/* Raftul stă sub foaia cu alegeri: vine după ea, fără s-o miște. */
+/* Raftul, pe al doilea ecran de pornire. Se umple din nou când vin textele ori recordurile, cu el derulat unde era. */
 function puneRaftul() {
   const loc = J.ecran === "start" && root.querySelector(".fls-raft");
   if (!loc) return;
-  loc.innerHTML = raftHtml(J.texte, recorduri());
-  loc.hidden = !J.texte.length;
+  const unde = loc.querySelector("ul")?.scrollLeft || 0;
+  loc.innerHTML = !J.texte ? `<p role="status">Se aduc prezentările…</p>`
+    : raftHtml(J.texte, recorduri()) || `<p role="status">N-am putut aduce prezentările. Verifică internetul și deschide jocul din nou.</p>`;
+  const ul = loc.querySelector("ul");
+  if (ul) ul.scrollLeft = unde;
 }
 
-const titlulTextului = (slug) => J.texte.find((t) => t.slug === slug)?.titlu || J.runda.find((q) => q.text === slug)?.tema || "Text studiat";
+const titlulTextului = (slug) => J.texte?.find((t) => t.slug === slug)?.titlu || J.runda.find((q) => q.text === slug)?.tema || "Text studiat";
 
 /* Prezentarea unui text. De la o întrebare la care nu s-a răspuns, drumul duce înapoi la ea; din altă
    parte, la o rundă despre text. */
@@ -232,8 +244,7 @@ function deschideTextul(slug) {
     laInchidere() {
       if (J.ecran === "joc") return void campulGata();
       if (J.ecran !== "start") return;
-      root.querySelector(".fls-panou").outerHTML = panouHtml(); // poate a schimbat cronometrul
-      puneRaftul();
+      puneRaftul(); // poate a citit-o până la capăt
       root.querySelector(`.fls-coperta[data-v="${slug}"]`)?.focus({ preventScroll: true });
     },
   });
@@ -464,7 +475,7 @@ function puneMascota() {
   if (loc && mascota?.ecran === J.ecran) return mascota.muta(loc);
   mascota?.opreste();
   mascota = loc && Object.assign(faMascota(loc, "flash"), { ecran: J.ecran });
-  if (J.ecran === "start") { mascota.stare("salut"); mascota.spune(primaOara ? "Salut!" : "Facem scântei?"); primaOara = false; }
+  if (loc && J.ecran === "start") { mascota.stare("salut"); mascota.spune(primaOara ? "Salut!" : "Facem scântei?"); primaOara = false; }
 }
 
 function deseneaza() {
@@ -516,7 +527,7 @@ function subPornireHtml() {
   if (cuCont() && alContului === undefined) return "";
   const rec = recordulTemei();
   const spus = rec == null ? "" : `Recordul tău aici: <b>${countNoun(rec, "punct", "puncte")}</b>.`;
-  return cuCont() ? spus || "Punctajul fiecărei runde rămâne în contul tău."
+  return cuCont() ? spus
     : `${spus} Fără cont, punctajul nu se salvează. ${CONT}`;
 }
 
@@ -524,46 +535,92 @@ const pastile = (lista, ce, ales, val, unde = "fls") => lista.map((x) => `
     <button type="button" class="tgame-chip${val(x) === ales ? " on" : ""}" aria-pressed="${val(x) === ales}"
       data-${unde}="${ce}" data-v="${val(x) ?? ""}">${esc(x.nume)}</button>`).join("");
 
-/* Foaia cu alegeri și cu butonul care pornește runda. */
-function panouHtml() {
-  return `<div class="fls-panou">
-    <div>
-      <section class="fls-alegere" aria-labelledby="fls-tema">
+/* Ce rundă pornește acum: „Toate temele, fără cronometru.” */
+const alegereaDeAcum = () => `${J.domeniu === TEME[0].key ? "Toate temele" : TEME.find((d) => d.key === J.domeniu).nume}, ${J.ceas ? `${J.ceas} de secunde la întrebare` : "fără cronometru"}.`;
+
+/* Camera în care era pe aparatul acesta (joc-camera.js o ține minte): butonul îl duce înapoi în ea. */
+function cameraTinuta() {
+  const c = cuCont() || isAdmin() ? iaLocal("camera:acum") : null;
+  return c?.cod && Date.now() - (Number(c.la) || 0) < 4 * 3600e3 ? c.cod : null;
+}
+
+const startHtml = () => `<div class="fls fls-start fls-start--${J.pas}">${J.pas === 2 ? alegeHtml() : joacaHtml()}</div>`;
+
+/* Primul ecran: runda de unul singur pornește dintr-o apăsare, cu alegerile de data trecută; lângă ea, colegii. */
+function joacaHtml() {
+  const opere = J.clasa === 12 ? "opera" : "textul", tinuta = cameraTinuta();
+  return `<header class="fls-cap"><div class="fls-mascota"></div>
+      <h1 class="fls-titlu" aria-label="FlashGame"><span>Flash</span><i>${FULGER}</i><span>Game</span></h1>
+    </header>
+    <div class="fls-moduri">
+      <section class="fls-panou fls-singur" aria-labelledby="fls-singur">
+        <h2 id="fls-singur">De unul singur</h2>
+        <button type="button" class="tgame-btn tgame-btn--primary tgame-btn--lg" data-fls="porneste">Începe runda</button>
+        <p class="fls-acum">${esc(alegereaDeAcum())}</p>
+        <button type="button" class="tgame-btn" data-fls="pas" data-v="2">Alege tema sau ${opere} <span aria-hidden="true">→</span></button>
+        <p class="fls-record">${subPornireHtml()}</p>
+      </section>
+      <section class="fls-panou fls-colegi" aria-labelledby="fls-colegi">
+        <h2 id="fls-colegi">Cu colegii</h2>
+        <form class="fls-cod" novalidate>
+          <label for="fls-cod">Am un cod:</label>
+          <input id="fls-cod" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="•••••" aria-describedby="fls-cod-spune" />
+          <button type="submit" class="tgame-btn tgame-btn--primary">Intră</button>
+          <p id="fls-cod-spune" role="alert"></p>
+        </form>
+        <p class="fls-sau" aria-hidden="true"><span>sau</span></p>
+        <button type="button" class="tgame-btn" data-fls="colegi">${tinuta ? `Înapoi în camera ${esc(tinuta)}` : "Fac o cameră"}</button>
+        <p class="fls-colegi__spune">Răspundeți deodată, fiecare de pe telefonul lui. Tabla arată întrebările și clasamentul.</p>
+      </section>
+    </div>
+    <footer class="fls-unelte">
+      ${ALBUM}${rezervorHtml("flash", borcan)}
+      <button type="button" class="joc-sunet fls-cum-buton" data-fls="cum" aria-haspopup="dialog" title="Cum se joacă"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 9a3.6 3.6 0 1 1 5.4 3.1c-1.3.8-1.9 1.5-1.9 2.9M12 18.7v.1"/></svg><span>Cum se joacă</span></button>
+      ${butoaneSunet(butonSetari({ voce: true }))}
+    </footer>`;
+}
+
+/* Al doilea: din ce e runda. Ori pe teme, ori despre un singur text. */
+function alegeHtml() {
+  const teme = J.fila === "teme", pornire = `<button type="button" class="tgame-btn tgame-btn--primary tgame-btn--lg" data-fls="porneste">Începe runda</button>`;
+  const file = [["teme", "Pe teme"], ["raft", J.clasa === 12 ? "Opere studiate" : "Un text studiat"]]; // „Texte studiate” e una dintre teme
+  return `<header class="fls-sus"><button type="button" class="tgame-btn" data-fls="pas" data-v="1">← Înapoi</button>
+      <h1 class="fls-ascuns" tabindex="-1">Alege runda</h1>
+      <div class="fls-file" role="group" aria-label="Din ce joci?">${file.map(([k, nume]) => `<button type="button" aria-pressed="${k === J.fila}" data-fls="fila" data-v="${k}">${nume}</button>`).join("")}</div>
+      <div class="fls-mascota"></div></header>
+    <div class="fls-panou fls-alege">
+      ${teme ? `<section class="fls-alegere" aria-labelledby="fls-tema">
         <h2 class="tgame-cfg-lab" id="fls-tema">Din ce joci?</h2>
         <div class="tgame-chips">${pastile(TEME, "domeniu", J.domeniu, (d) => d.key)}</div>
       </section>
       <section class="fls-alegere" aria-labelledby="fls-ceasul">
-        <h2 class="tgame-cfg-lab" id="fls-ceasul">Cu cronometru la fiecare întrebare?</h2>
+        <h2 class="tgame-cfg-lab" id="fls-ceasul">Cronometru la fiecare întrebare</h2>
         <div class="tgame-chips">${pastile(CEASURI, "ceas", J.ceas, (c) => c.s)}</div>
-        <p class="fls-piese">O baterie plină, fără nicio greșeală, aduce <b>${["o piesă", "două piese", "trei piese"][piesePeRunda.flash(J.ceas) - 1]}</b> pentru album.</p>
-        <p class="fls-puteri-spus">${J.ceas ? "La 3, la 5 și la 8 răspunsuri bune la rând primești câte o putere: 50:50, timpul înghețat și scutul, care îți dă a doua încercare."
-          : "La 3 și la 5 răspunsuri bune la rând primești câte un 50:50, iar la 8, scutul, care îți dă a doua încercare."}</p>
-        ${rezervorHtml("flash", borcan, `Timpul rămas la un răspuns bun se face scântei, cel mult ${celMultViteza("flashgame", J.ceas)} la fiecare întrebare. Borcanul plin aduce și el o piesă, chiar dacă ai și greșeli.${cuCont() || isAdmin() ? "" : " Se strâng numai în cont."}`)}
       </section>
-    </div>
-    <div class="fls-pornire">
-      <button type="button" class="tgame-btn tgame-btn--primary tgame-btn--lg" data-fls="porneste">Începe runda</button>
-      <button type="button" class="tgame-btn" data-fls="colegi">Cu colegii</button>
-      <p class="fls-record">${subPornireHtml()}</p>
-      ${butoaneSunet(butonSetari({ voce: true }))}
-    </div>
-  </div>`;
+      <div class="fls-pornire">${pornire}<p class="fls-record">${subPornireHtml()}</p></div>`
+      : `<section class="fls-raft" aria-label="${file[1][1]}"></section>`}
+    </div>`;
 }
 
-function startHtml() {
-  return `<div class="fls fls-start">
-    <header class="fls-cap"><div class="fls-mascota"></div>
-      <h1 class="fls-titlu" aria-label="FlashGame"><span>Flash</span><i>${FULGER}</i><span>Game</span></h1>
-      <p class="fls-sub">10 întrebări. Fiecare răspuns bun încarcă bateria cu ${PUNCTE}, iar după fiecare vezi și explicația.</p>
-      ${ALBUM}
-    </header>
-    <ul class="fls-feluri">${Object.entries(FELURI).map(([k, f]) => `
-      <li><span class="fls-mini fls-mini--${k}" aria-hidden="true">${f.desen}</span><b>${esc(f.nume)}</b><small>${esc(f.scurt)}</small></li>`).join("")}
-      <li class="fls-feluri__speciala"><span class="fls-mini fls-mini--speciala" aria-hidden="true"><i>${STEA}</i><u>+${BONUS}</u></span><b>Specială</b><small>e mai grea: aduce bonus, iar dacă greșești, nu pierzi nimic</small></li>
-    </ul>
-    ${panouHtml()}
-    <section class="fls-raft" aria-labelledby="fls-raft" hidden></section>
-  </div>`;
+/* Ecranul nou intră dinspre partea unde se află, iar cititorul de ecran și tastele pornesc de la capătul lui. */
+function mergiLa(pas) {
+  if (pas === 2 && pasulDinIstorie() !== 2) history.pushState({ fls: 2 }, "");
+  J.pas = pas;
+  deseneaza();
+  root.querySelector(".fls-start").classList.add(pas === 2 ? "vine-dreapta" : "vine-stanga");
+  if (root.getBoundingClientRect().top < 0) window.scrollTo({ top: 0, behavior: "instant" });
+  root.querySelector(pas === 2 ? "h1" : '[data-fls="pas"]').focus({ preventScroll: true });
+}
+
+const pasulDinIstorie = () => (history.state?.fls === 2 ? 2 : 1);
+
+/* „Înapoi” și „Înainte” ale browserului, între cele două ecrane; de la sfârșitul rundei, la fel. Runda începută rămâne. */
+function dinIstorie() {
+  if (location.hash !== "#flashgame" || !root.querySelector(".fls-start, .fls-gata")) return;
+  const pas = pasulDinIstorie();
+  if (J.ecran === "start" && J.pas === pas) return;
+  J.ecran = "start"; J.text = null;
+  mergiLa(pas);
 }
 
 function eroareHtml() {
@@ -1026,11 +1083,25 @@ function peApasare(e) {
       root.querySelector(`[data-fls="${ce}"][data-v="${val}"]`)?.focus();
       return;
     }
+    case "pas": return v === "1" && pasulDinIstorie() === 2 ? history.back() : mergiLa(Number(v));
+    case "fila":
+      J.fila = v;
+      deseneaza();
+      return root.querySelector(`[data-fls="fila"][data-v="${v}"]`).focus({ preventScroll: true });
+    case "raft": { // săgețile: cât se vede deodată, mai puțin o copertă
+      const ul = root.querySelector(".fls-raft ul");
+      return void ul.scrollBy({ left: Number(v) * Math.max(200, ul.clientWidth - 220), behavior: calm() ? "auto" : "smooth" });
+    }
+    case "cum": return void import("./joc-flash-cum.js").then((m) => m.arataCum(root.closest("main") || document.body, {
+      feluri: [...Object.entries(FELURI).map(([cheie, x]) => ({ cheie, ...x })), { cheie: "speciala", nume: "Specială", scurt: "e mai grea: aduce bonus, iar dacă greșești, nu pierzi nimic", desen: `<i>${STEA}</i><u>+${BONUS}</u>` }],
+      puncte: PUNCTE, ceas: J.ceas, cont: cuCont() || isAdmin() })).catch((e) => console.warn("cum se joacă:", e.message));
     case "text": stai(); return deschideTextul(v);
     case "porneste": return void pornesteRunda();
-    case "colegi": return void import("./joc-camera-usa.js") // „Cu colegii”: camera, cu tema aleasă aici
+    case "colegi": deblocheazaSunetul(); return void import("./joc-camera-usa.js") // „Cu colegii”: camera, cu tema aleasă aici
       .then((m) => m.spreCamera("flashgame", { tema: temaRundei() })).catch(() => { location.hash = "camera"; });
-    case "acasa": J.ecran = "start"; J.text = null; return deseneaza();
+    case "acasa": // „Schimbă tema” ori „Alt text”: direct acolo unde se aleg
+      J.ecran = "start"; J.fila = J.text ? "raft" : "teme"; J.text = null;
+      return mergiLa(2);
     case "alege": return void raspunde({ i: Number(b.dataset.i) });
     case "urmatoarea": return maiDeparte();
     case "stai": return stai();
@@ -1043,6 +1114,16 @@ function peApasare(e) {
       return void ieseDinRunda();
     default: return;
   }
+}
+
+/* Codul unei camere, scris aici: camera se deschide direct (joc-camera.js). */
+function intraCuCod(cod) {
+  if (!/^[1-9]\d{4}$/.test(cod)) {
+    root.querySelector("#fls-cod-spune").textContent = "Codul are 5 cifre și nu începe cu 0.";
+    return root.querySelector("#fls-cod").focus();
+  }
+  deblocheazaSunetul(); // cât ține apăsarea: pe iPhone, mai târziu nu se mai poate
+  import("./joc-camera-usa.js").then((m) => m.spreCod(cod)).catch(() => { location.hash = `camera=${cod}`; });
 }
 
 /* 1–4 alege varianta, Enter merge mai departe. */
@@ -1063,8 +1144,21 @@ function peTasta(e) {
 }
 
 function leagaEvenimente() {
+  addEventListener("popstate", dinIstorie);
   root.addEventListener("click", peApasare);
+  root.addEventListener("input", (e) => { // codul unei camere: numai cifre, cel mult 5; a cincea intră singură
+    const c = e.target;
+    if (c.id !== "fls-cod") return;
+    const curat = c.value.replace(/\D+/g, "").slice(0, 5);
+    if (curat !== c.value) c.value = curat;
+    root.querySelector("#fls-cod-spune").textContent = "";
+    if (curat.length === 5 && e.isTrusted) intraCuCod(curat);
+  });
   root.addEventListener("submit", (e) => {
+    if (e.target.matches(".fls-cod")) {
+      e.preventDefault();
+      return intraCuCod(root.querySelector("#fls-cod").value);
+    }
     if (!e.target.matches(".fls-form")) return;
     e.preventDefault();
     const c = root.querySelector(".fls-camp");

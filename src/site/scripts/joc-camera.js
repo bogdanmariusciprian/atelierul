@@ -1,5 +1,5 @@
 // =========================================================
-// „CU COLEGII”: camera de joc cu un cod din 5 cifre (Teste → Clasa a 8-a ori a 12-a → Jocuri → „Joacă cu colegii”,
+// „CU COLEGII”: camera de joc cu un cod din 5 cifre (Teste → Clasa a 8-a ori a 12-a → Jocuri → FlashGame → „Cu colegii”,
 // ori scurt: atelierulderomana.ro/camera). Planul întreg: Diverse/LOBBY-PROIECT.md; baza: migrările 0156, 0157.
 //
 //   #camera          intrarea: „Am un cod” ori „Fac o cameră”; apoi camera, cu toate fazele ei
@@ -222,8 +222,10 @@ async function porneste(cod = "") {
   opresteBucla();
   if (!isLoggedIn()) return arataCont();
   // 1. Camera în care erai (după o reîncărcare, ori după ce ai fost pe alt ecran).
+  // Un alt cod, scris acum în joc, trece înaintea ei.
+  const p = iaPregatit();
   const tinuta = iaLocal(CHEIE_ACUM);
-  if (tinuta?.camera && Date.now() - (Number(tinuta.la) || 0) < PATRU_ORE) {
+  if (tinuta?.camera && Date.now() - (Number(tinuta.la) || 0) < PATRU_ORE && (!p?.cod || p.cod === String(tinuta.cod))) {
     arataIncarc();
     for (let i = 0; i < 2; i++) {
       try {
@@ -245,9 +247,10 @@ async function porneste(cod = "") {
       }
     }
     stergLocal(CHEIE_ACUM);
+    if (p && !p.cod) return arataIntrarea("", `Camera ${tinuta.cod} s-a închis ori nu mai ești în ea.`); // „Înapoi în camera…”, din joc
   }
-  // 2. Din jocul de unul singur („Cu colegii”), cu jocul și tema alese acolo.
-  const p = iaPregatit();
+  // 2. Din joc („Cu colegii”): cu codul scris acolo ori cu jocul și tema alese acolo.
+  if (p?.cod) { arataIntrarea(p.cod); return void intraCuCod(p.cod); }
   if (p && RANDATORI[p.joc]) return arataFa(p.joc, p.setari);
   // 3. Intrarea.
   arataIntrarea(cod);
@@ -276,7 +279,7 @@ const capulHolului = `<header class="cam-hol__cap">
     <h1 class="cam-hol__titlu">Cu colegii</h1>
     <p class="cam-hol__sub">O cameră de joc pentru toată clasa ori pentru câțiva prieteni. Fiecare joacă de pe telefon, iar tabla arată întrebările și clasamentul.</p>
   </header>`;
-const inapoiLaJocuri = `<p class="cam-hol__inapoi"><a class="tgame-back" href="#jocuri">← Înapoi la jocuri</a></p>`;
+const inapoiLaJoc = `<p class="cam-hol__inapoi"><a class="tgame-back" href="#flashgame">← Înapoi la FlashGame</a></p>`;
 
 function holul(html) {
   inHol();
@@ -294,7 +297,7 @@ function arataCont() {
       <p class="cam-carte__sub">Camerele cer un cont pe site: așa știm cine e în cameră.</p>
       <a class="tgame-btn tgame-btn--primary" href="/comunitate/login/" data-cam="cont">Intră în cont</a>
     </section>
-    ${inapoiLaJocuri}`);
+    ${inapoiLaJoc}`);
 }
 
 function arataIncarc() {
@@ -329,7 +332,7 @@ function arataIntrarea(cod = "", mesaj = "") {
         </div>
       </section>
     </div>
-    ${inapoiLaJocuri}`);
+    ${inapoiLaJoc}`);
   if (!cod && window.matchMedia?.("(pointer: fine)").matches) K.root.querySelector("#cam-cod")?.focus({ preventScroll: true });
 }
 
@@ -402,7 +405,7 @@ async function arataFa(joc, setari = null) {
   K.root.className = "cam-wrap";
   K.root.innerHTML = `<div class="cam ${esc(R.CLASA)} cam-fa">
       <header class="cam-cap">
-        <button type="button" class="tgame-back cam-inapoi" data-cam="intrare">← Înapoi</button>
+        <a class="tgame-back cam-inapoi" href="#${joc}">← Înapoi la ${esc(NUME_JOC[joc])}</a>
         <span class="cam-cap__unelte">${butonSetari()}</span>
       </header>
       <form class="cam-setari cam-foaie" novalidate aria-labelledby="cam-fa-t">
@@ -470,7 +473,7 @@ function iesi(motiv) {
   holul(`<section class="cam-carte cam-iesit" role="status">
       <h1 class="cam-iesit__t">${esc(spus)}</h1>
       <div class="cam-butoane">
-        <a class="tgame-btn tgame-btn--primary" href="#jocuri">Înapoi la jocuri</a>
+        <a class="tgame-btn tgame-btn--primary" href="#flashgame">Înapoi la FlashGame</a>
         <button type="button" class="tgame-btn" data-cam="intrare">Intră cu un cod</button>
       </div>
     </section>`);

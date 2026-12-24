@@ -31,23 +31,22 @@ const DESENE = {
 
 const citite = () => iaLocal(CHEIE_CITITE, {}) || {};
 
-/** Raftul: câte o copertă de fiecare text. `recorduri`: ale mele, pe teme („text:oracolul”). */
+/** Raftul: câte o copertă de fiecare text, pe un fir care se derulează în lateral (cu degetul ori din săgeți). `recorduri`: ale mele, pe teme („text:oracolul”). */
 export function raftHtml(texte, recorduri) {
   if (!texte.length) return "";
   const c = citite();
   const liceu = texte[0].clasa > 8;
-  return `<h2 class="tgame-cfg-lab" id="fls-raft">${liceu ? "Opere studiate" : "Texte studiate"}</h2>
-    <p>${liceu ? "Citește prezentarea unei opere, apoi joacă o rundă numai despre ea." : "Citește prezentarea unui text, apoi joacă o rundă numai despre el."}</p>
-    <ul>${texte.map((t) => {
+  const sageata = (incotro, nume, semn) => `<button type="button" class="fls-raft__sageata" data-fls="raft" data-v="${incotro}" aria-label="${nume}">${semn}</button>`;
+  return `<p>${liceu ? "Citește prezentarea unei opere, apoi joacă o rundă numai despre ea." : "Citește prezentarea unui text, apoi joacă o rundă numai despre el."}</p>
+    <div class="fls-raft__fir">${sageata(-1, "Cele dinainte", "‹")}<ul>${texte.map((t) => {
       const rec = recorduri[`text:${t.slug}`];
       return `<li><button type="button" class="fls-coperta fls-coperta--${esc(t.gen)}" data-fls="text" data-v="${esc(t.slug)}">
-        <span class="fls-coperta__cls">${clasaTextului(t.clasa)}</span>
         <b>${esc(t.titlu)}</b>
         <small>${esc(t.autor)}</small>
-        <span class="fls-coperta__jos">${c[t.slug] ? `<i class="is-citit">✓ citit</i>` : ""}${rec == null ? "" : `<i class="is-record" title="Recordul tău">★ ${rec}</i>`}${!c[t.slug] && rec == null ? `${countNoun(t.intrebari, "întrebare", "întrebări")}` : ""}</span>
+        <span class="fls-coperta__jos"><i>${clasaTextului(t.clasa)}</i>${c[t.slug] && rec == null ? `<i class="is-citit">✓ citit</i>` : ""}${rec == null ? "" : `<i class="is-record" title="Recordul tău">★ ${rec}</i>`}</span>
         ${DESENE[t.gen] || CARTE}
       </button></li>`;
-    }).join("")}</ul>`;
+    }).join("")}</ul>${sageata(1, "Următoarele", "›")}</div>`;
 }
 
 /** Prezentarea, ca HTML: fiecare subtitlu își ține paragrafele în caseta lui. */
