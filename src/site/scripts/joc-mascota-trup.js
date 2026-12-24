@@ -35,7 +35,9 @@ const tub = (A, C, B, n, raze, k = 1) => [A, intre(A, C, k), intre(B, C, k), B, 
 
 export function schelet(cine, p) {
   const m = MASURI[cine], sq = 1 + p.sq, lat = 1 / Math.sqrt(sq);
-  const R = inmulteste(muta(p.x, p.y, p.z), muta(0, m.mij, 0), rotY(p.ry), rotX(p.rx), rotZ(p.rz), muta(0, -m.mij, 0), scara(lat, sq, lat));
+  // Pivotul mobil: `pv` mută punctul în jurul căruia se apleacă ori cade tot trupul, de la mijloc (0) până în tălpi (1),
+  // ca să se clatine sprijinit pe glezne, ca un om, nu în jurul buricului. Întoarcerea pe loc (ry) nu se schimbă.
+  const piv = m.mij * (1 - prins(p.pv || 0)), R = inmulteste(muta(p.x, p.y, p.z), muta(0, piv, 0), rotY(p.ry), rotX(p.rx), rotZ(p.rz), muta(0, -piv, 0), scara(lat, sq, lat));
   const B = inmulteste(R, muta(...m.bazin), rotZ(p.bz), rotY(p.ty * 0.35));
   const T = inmulteste(B, rotY(p.ty * 0.65), rotX(p.tx), rotZ(p.tz));
   const K = inmulteste(T, muta(m.gat[0], m.gat[1], m.gat[2] + p.cz), rotY(p.cy), rotX(p.cp), rotZ(p.cr));
@@ -53,9 +55,18 @@ export function schelet(cine, p) {
     // piciorul: pe podea, ori atârnat când zboară
     const a = prins(p.aer), L = punct(B, m.sold[i]), lung = m.picior[0] + m.picior[1];
     const jos = punct(sol, [q("px"), m.talpa + q("py"), q("pz")]), aerian = punct(B, [m.sold[i][0] * 1.1 + q("px") * 0.35, m.sold[i][1] - lung * 0.94 + q("py"), m.sold[i][2] + q("pz")]);
-    const G = intre(jos, aerian, a), K2 = cot(L, G, m.picior, directie(B, [sg * 0.35, 0.1, 1]));
+    let G = intre(jos, aerian, a), b = a;
+    // Foot locking cât sare o mascotă care stă pe podea (`lipit`, cât de liberă e talpa să plece din locul ei de pe podea): talpa
+    // nu coboară sub locul ei de pe podea (la un salt mic, piciorul de sub șoldul mai jos ar atârna până dedesubt), iar cât e încă
+    // lângă el nu alunecă și nu se întoarce: spre locul și întoarcerea din aer pornește abia după jumătate de centimetru și e
+    // liberă de la 3,5 cm. Așa se desprinde și aterizează pe loc.
+    if (p.lipit != null && a > 0) {
+      const e = Math.max(0, G[1] - jos[1]);
+      b = a * Math.min(p.lipit, prins((e - 0.005) / 0.03)); G = [jos[0] + (aerian[0] - jos[0]) * b, jos[1] + e, jos[2] + (aerian[2] - jos[2]) * b];
+    }
+    const K2 = cot(L, G, m.picior, directie(B, [sg * 0.35, 0.1, 1]));
     const Oj = inmulteste(sol, rotY(sg * q("pe")), rotX(q("pt"))), Oa = inmulteste(B, rotY(sg * q("pe")), rotX(q("pt")));
-    const oy = unu(intre([Oj[4], Oj[5], Oj[6]], [Oa[4], Oa[5], Oa[6]], a)), oz0 = intre([Oj[8], Oj[9], Oj[10]], [Oa[8], Oa[9], Oa[10]], a), ox = unu(cruce(oy, oz0));
+    const oy = unu(intre([Oj[4], Oj[5], Oj[6]], [Oa[4], Oa[5], Oa[6]], b)), oz0 = intre([Oj[8], Oj[9], Oj[10]], [Oa[8], Oa[9], Oa[10]], b), ox = unu(cruce(oy, oz0));
     s.picioare.push({ t: tub(L, K2.C, G, K2.n, [m.razaP[0], m.razaP[1], m.cute[0], m.cute[1] * 0.7], 1), M: axe(ox, oy, cruce(ox, oy), G) });
   }
   return s;

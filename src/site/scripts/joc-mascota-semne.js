@@ -137,8 +137,8 @@ export function faSemnele(canvas, cine) {
       // o lucire care trece peste bulă
       const un = -2.2 + q * 2.6; g.strokeStyle = `rgba(255,255,255,${0.75 * a})`; g.lineWidth = u * 0.7 * (rx / ry); g.lineCap = "round"; g.beginPath(); g.arc(0, 0, rx * 0.9, un, un + 0.7); g.stroke();
       g.restore();
-      // unde a lovit: un cerc care se lărgește, la palma ridicată
-      const P = L.palme?.[s.sg < 0 ? 0 : 1] || L.cap, t = prins(q * 1.6);
+      // unde a lovit: un cerc care se lărgește, la palma ridicată (gestul o ridică pe cea din stânga ecranului; în oglindă, pe cealaltă)
+      const P = L.palme?.[s.og ? 1 : 0] || L.cap, t = prins(q * 1.6);
       g.globalAlpha = prins((1 - t) * 1.6) * 0.9; g.strokeStyle = "#c8fcff"; g.lineWidth = u * 0.5; g.beginPath(); g.arc(P[0], P[1], L.r * (0.2 + 0.9 * iesire(t)), 0, TAU); g.stroke();
     },
     praf(q, s, L, u) {
@@ -157,14 +157,14 @@ export function faSemnele(canvas, cine) {
 
   return {
     get vii() { return lista.length + scantei.length; },
-    /** Un semn nou. */
-    da(fel) {
+    /** Un semn nou. `og`: gestul care l-a cerut e făcut în oglindă. */
+    da(fel, og = false) {
       const sg = fel === "scut" ? -1 : Math.random() < 0.5 ? -1 : 1, bucati = Array.from({ length: { scantei: 8, picaturi: 7, abur: 5, praf: 8, inimi: 3, fulgere: 5, stelute: 11, fulgi: 8 }[fel] || 0 }, (_, i, t = { scantei: 8, picaturi: 7, fulgere: 5, praf: 8, stelute: 11 }[fel] || 5) => ({
         u: fel === "picaturi" ? -Math.PI / 2 + ((i + 0.5) / t - 0.5) * 2.6 + la(-0.15, 0.15) : fel === "praf" || fel === "stelute" ? (i % 2 ? Math.PI : 0) + la(-0.6, 0.6) : (i / t) * TAU + la(-0.25, 0.25),
         d: fel === "abur" || fel === "inimi" ? i : fel === "fulgi" ? i / 8 : la(0.35, 0.95), r: fel === "fulgi" ? la(0.7, 1.25) : la(0.75, 1.5), rot: la(0, 3), w: la(-5, 5), x: fel === "inimi" ? [-0.8, 0.85, 0.2][i] : fel === "fulgi" ? (i % 2 ? 1 : -1) * la(0.62, 1.05) : la(-0.8, 0.8), y: la(-0.5, 0.5), c: C.scantei[i % C.scantei.length],
       }));
       const n = 7, raze = Array.from({ length: n }, (_, i) => -Math.PI / 2 + ((i + 0.5) / n - 0.5) * 3.5 + la(-0.08, 0.08));
-      lista.push({ fel, t: 0, sg, faza: la(0, 6), dubla: Math.random() < 0.5, c: C.nota[Math.floor(Math.random() * C.nota.length)], bucati, raze });
+      lista.push({ fel, t: 0, sg, og, faza: la(0, 6), dubla: Math.random() < 0.5, c: C.nota[Math.floor(Math.random() * C.nota.length)], bucati, raze });
       if (lista.length > 9) lista.shift();
     },
     /** Un cadru. `L`: { cap, gura, varf, jos, palme: locuri pe pânză, în pixeli CSS; r: raza capului; w, h, kk: pânza }. */
