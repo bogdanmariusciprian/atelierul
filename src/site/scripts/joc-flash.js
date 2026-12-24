@@ -616,9 +616,10 @@ const pasulDinIstorie = () => (history.state?.fls === 2 ? 2 : 1);
 
 /* „Înapoi” și „Înainte” ale browserului, între cele două ecrane; de la sfârșitul rundei, la fel. Runda începută rămâne. */
 function dinIstorie() {
-  if (location.hash !== "#flashgame" || !root.querySelector(".fls-start, .fls-gata")) return;
+  if (location.hash !== "#flashgame" || (J.ecran !== "eroare" && !root.querySelector(".fls-start, .fls-gata"))) return;
   const pas = pasulDinIstorie();
   if (J.ecran === "start" && J.pas === pas) return;
+  root.closest("main")?.querySelectorAll("dialog[open]").forEach((d) => d.close()); // albumul, regulile, textul: țin de ecranul care pleacă
   J.ecran = "start"; J.text = null;
   mergiLa(pas);
 }

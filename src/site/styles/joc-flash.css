@@ -49,6 +49,8 @@
 @keyframes fls-trosc { from { opacity: 0; transform: scale(2.2) rotate(6deg); } }
 .fls-sub { margin: 0; font-weight: 600; line-height: 1.6; text-wrap: balance; }
 .fls-cap { position: relative; display: grid; place-items: center; min-height: clamp(4.6rem, 17.5 * var(--vh, 1vh), 12rem); }
+/* Pe telefon, vh e fereastra cu bara de adrese ascunsă; la deschidere însă ea se vede. */
+@supports (height: 1svh) { html:not([data-ecran]) .fls-start { --vh: 1svh; } }
 .fls-start:is(.vine-dreapta, .vine-stanga) > * { animation: fls-intra 0.34s cubic-bezier(0.25, 1.2, 0.45, 1) backwards; }
 .fls-start.vine-dreapta > * { --de: 3.5rem; }
 .fls-start.vine-stanga > * { --de: -3.5rem; }
