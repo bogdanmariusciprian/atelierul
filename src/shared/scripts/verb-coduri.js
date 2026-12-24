@@ -180,8 +180,8 @@ export const TEME_VERB = [
   { key: null, nume: "Toate modurile", la: "din toate modurile", spune: "Indicativ, conjunctiv, condițional-optativ, imperativ și modurile nepersonale, amestecate." },
   { key: "indicativ", nume: "Indicativ", la: "la indicativ", spune: "Prezent, imperfect, perfect compus, perfect simplu, mai-mult-ca-perfect, viitor, viitor anterior." },
   { key: "trecut", nume: "Numai trecutul", la: "la timpurile trecute ale indicativului", spune: "Imperfect, perfect compus, perfect simplu, mai-mult-ca-perfect." },
-  { key: "personale", nume: "Conjunctiv, condițional, imperativ", la: "la conjunctiv, condițional și imperativ", spune: "Conjunctiv și condițional-optativ, la prezent și la perfect, și imperativ." },
   { key: "nepersonale", nume: "Moduri nepersonale", la: "la modurile nepersonale", spune: "Infinitiv, gerunziu, participiu, supin." },
+  { key: "personale", nume: "Conjunctiv, condițional, imperativ", la: "la conjunctiv, condițional și imperativ", spune: "Conjunctiv și condițional-optativ, la prezent și la perfect, și imperativ." },
 ];
 
 /** Secundele de verb și ce aduc în plus la fiecare răspuns corect. */
