@@ -9,7 +9,9 @@
 .fls {
   --litera: "Bangers", "Arial Black", "Segoe UI Black", sans-serif;
   --umbra: 5px 5px 0 var(--tus);
-  --o1: #ff9dbd; --o2: #8fe6fb; --o3: #ffe873; --o4: #bdf27d;
+  /* culorile celor patru variante: niciuna verde, fiindcă verdele înseamnă numai „corect” */
+  --o1: #ff9dbd; --o2: #8fe6fb; --o3: #ffe873; --o4: #cdb4ff;
+  --o-fara: #f3efe4; --tus-sters: #5d5673; /* varianta rămasă fără culoare, la verdict */
   max-width: 1040px; margin: 1.2rem auto 0;
 }
 .fls-stare { text-align: center; padding: var(--space-lg) 0; font-weight: 700; }
@@ -217,6 +219,12 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
 /* Cea greșită crapă. */
 .fls .fls-opt.opt-wrong::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--tus); clip-path: polygon(58% 0, 60.5% 0, 55% 30%, 62% 44%, 52% 70%, 57% 100%, 54.5% 100%, 49.5% 70%, 59% 45%, 52.5% 30%); }
 .fls .fls-opt.is-stinsa { opacity: 0.45; box-shadow: none; }
+/* La verdict (.is-aratata), varianta corectă e singura verde, cu inel galben și etichetă; cea aleasă greșit e roșie, iar
+   celelalte își pierd culoarea, dar se citesc. La fel și la „Cu colegii” (telefonul; tabla își are regulile ei). */
+.fls .fls-variante.is-aratata > .fls-opt.is-stinsa { --o: var(--o-fara); opacity: 1; color: var(--tus-sters); border-color: #9a93ab; box-shadow: none; }
+.fls .fls-variante.is-aratata > .fls-opt.is-stinsa::before { background: #9a93ab; } /* coada balonului, la „Intrusul” */
+.fls .fls-variante.is-aratata > .fls-opt.is-stinsa .tgame-opt__k { color: var(--tus-sters); border-color: #9a93ab; }
+.fls .fls-variante.is-aratata > .fls-opt.opt-correct { outline: 5px solid #ffc21a; outline-offset: 0; }
 /* La intrus, mâna care trece peste o variantă o taie: se vede că o elimini, nu că o alegi. */
 .fls-opt--taie:not(:disabled):hover .tgame-opt__t { text-decoration: line-through; text-decoration-color: #e01146; text-decoration-thickness: 3px; }
 .fls-opt--taie:not(:disabled) { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke='%231a1033' stroke-width='3' stroke-linecap='round'%3E%3Ccircle cx='8' cy='24' r='4.5' fill='%23ff5a94'/%3E%3Ccircle cx='24' cy='24' r='4.5' fill='%23ff5a94'/%3E%3Cpath d='M10.5 20 22 3M21.5 20 10 3'/%3E%3C/g%3E%3C/svg%3E") 16 3, pointer; }
@@ -228,6 +236,9 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
 @keyframes fls-cade { 14% { opacity: 1; transform: translateX(calc(var(--x) * 0.25)) rotate(calc(var(--r) * 0.1)); } 100% { opacity: 0; transform: translate(var(--x), 15rem) rotate(var(--r)); } }
 /* Eticheta stă pe marginea variantei, nu în rândul ei: textul nu se mai rearanjează. */
 .fls-opt__spune { position: absolute; top: -0.85rem; right: 0.9rem; padding: 0 0.6rem; border: 2.5px solid var(--tus); border-radius: 9px; font: 400 0.95rem/1.5 var(--litera); letter-spacing: 0.04em; color: var(--tus); background: #fff; }
+.fls-variante.is-aratata > .fls-opt .fls-opt__spune { top: -1.05rem; }
+.fls-opt__spune.is-corecta { color: #fff; background: #0b7a34; }
+.fls-opt__spune.is-corecta::before { content: "✓ " / ""; font-family: system-ui, "Segoe UI Symbol", sans-serif; font-weight: 900; }
 
 /* Câmpul stă chiar în propoziție. */
 .fls-camp {
@@ -395,6 +406,7 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
   .fls-feluri small { align-self: start; }
   .fls-variante { grid-template-columns: 1fr; gap: 0.65rem; }
   .fls .fls-opt { min-height: 3.3rem; padding: 0.55rem 0.8rem; }
+  .fls-variante.is-aratata > .fls-opt .fls-opt__spune { top: -1.2rem; } /* textul pe mai multe rânduri începe mai sus */
   .fls-card { padding: 1.7rem 1.05rem 1.1rem; border-radius: 22px; box-shadow: 6px 6px 0 var(--tus); }
   .fls-asaza { margin-top: 3rem; }
   .fls-asaza .msc { --msc: 6.8rem; right: 8%; }

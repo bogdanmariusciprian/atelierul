@@ -184,7 +184,7 @@ body.tcat-page.tgame-active[data-lume]:not(.tg-mode) .page-crumbs { font-weight:
 .dmf__q u.bun { background: #bdf27d; border-color: #0a7337; }
 .dmf__ops { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; align-content: center; }
 .dmf__ops span { position: relative; display: grid; place-items: center; min-height: 2.5rem; padding: 0.2rem 0.4rem; text-align: center; font-size: clamp(0.8rem, 3.6cqi, 0.95rem); border: 2.5px solid var(--tus); border-radius: 11px; background: var(--o); box-shadow: 3px 3px 0 var(--tus); transition: opacity 0.2s ease, background 0.2s ease, transform 0.12s ease, box-shadow 0.12s ease; }
-.dmf__ops span:nth-child(1) { --o: #ff9dbd; } .dmf__ops span:nth-child(2) { --o: #8fe6fb; } .dmf__ops span:nth-child(3) { --o: #ffe873; } .dmf__ops span:nth-child(4) { --o: #bdf27d; }
+.dmf__ops span:nth-child(1) { --o: #ff9dbd; } .dmf__ops span:nth-child(2) { --o: #8fe6fb; } .dmf__ops span:nth-child(3) { --o: #ffe873; } .dmf__ops span:nth-child(4) { --o: #cdb4ff; }
 .dmf__ops.vine span { animation: dmf-op 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--i) * 70ms + 0.15s) both; }
 @keyframes dmf-op { from { opacity: 0; transform: scale(0.4); } }
 .dmf__ops span.apasat { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--tus); }

@@ -288,12 +288,24 @@ document.addEventListener("click", (e) => {
   potrivesteAmbient();
 });
 
-/** La intrarea în joc: citește alegerile și pregătește instrumentele, ca muzica să pornească
- *  odată cu runda. */
-export function pregatesteSunetul(nume) {
+function citesteAlegerile() {
   const t = iaLocal(CHEIE) || { sunet: iaLocal("verb:sunet", true) }; // cheia de dinaintea muzicii
   S.sunet = t.sunet !== false;
   S.muzica = t.muzica !== false;
+}
+
+/** Pe o apăsare: browserul lasă sunetul să se audă de acum încolo. „Cu colegii”, primul sunet vine abia odată cu
+ *  runda, fără nicio apăsare pe aparatul acesta, deci se cere la intrarea în cameră (și la orice atingere din ea). */
+export function deblocheazaSunetul() {
+  if (ctx?.state === "running") return;
+  citesteAlegerile();
+  if (S.sunet) contextul();
+}
+
+/** La intrarea în joc: citește alegerile și pregătește instrumentele, ca muzica să pornească
+ *  odată cu runda. `cuMuzica`: false unde nu cântă (telefonul din clasă: muzica se aude de pe tablă). */
+export function pregatesteSunetul(nume, { cuMuzica = true } = {}) {
+  citesteAlegerile();
   if (nume === "flash") setTimeout(() => { faArcuri(); import("./joc-fanfare.js").then((m) => m.coaceFanfarele()).catch(() => {}); }, 900);
-  if (S.sunet && S.muzica) setTimeout(() => import("./joc-muzica.js").then((m) => m.coace(nume)).catch(() => {}), 600);
+  if (cuMuzica && S.sunet && S.muzica) setTimeout(() => import("./joc-muzica.js").then((m) => m.coace(nume)).catch(() => {}), 600);
 }

@@ -1,8 +1,9 @@
 // =========================================================
 // „CU COLEGII” · FlashGame: randatorul camerei. joc-camera.js îl aduce când camera e de FlashGame și îi
-// cere numai HTML, din ce a trimis baza: formularul „Fă o cameră”, rezumatul setărilor, întrebarea (pe tablă
-// și pe telefon), rezultatul și recapitularea de la sfârșit. Fără ceasuri, fără cereri spre bază, fără
-// evenimente: pe toate le are joc-camera.js. VerbGame are, în faza 2, aceeași interfață (joc-camera-verb.js).
+// cere HTML, din ce a trimis baza: formularul „Fă o cameră”, rezumatul setărilor, întrebarea (pe tablă și pe
+// telefon), rezultatul și recapitularea de la sfârșit. Fără cereri spre bază și fără evenimente: pe toate le are
+// joc-camera.js. Sunetele, animațiile și mascota, ca la jocul de unul singur, sunt în joc-camera-flash-viu.js
+// (`viu`). VerbGame are, în faza 2, aceeași interfață (joc-camera-verb.js).
 //
 // Rădăcina e `.cam.fls`, deci variantele (.fls-opt), culorile lor și tușul din joc-flash.css se aplică și aici.
 // Butoanele au numai data-cam (secțiunea 2.25 din proiect): atributele și formularele jocului de unul singur
@@ -10,17 +11,26 @@
 //
 // Pe TABLĂ variantele sunt neutre: fără numere și fără culori pe poziții (fiecare telefon le are în altă
 // ordine, deci „apasă pe a doua” ori „pe roșu” nu înseamnă nimic). Pe TELEFON sunt numerotate și colorate,
-// ca la jocul de unul singur.
+// ca la jocul de unul singur, fără verde: verdele e păstrat pentru răspunsul corect (joc-flash.css).
+//
+// La REZULTAT, pe toate ecranele: varianta corectă e singura verde, celelalte își pierd culoarea, iar sub fiecare
+// stau numele celor care au ales-o (rezultat.cine, de la 0166; dacă baza nu-l trimite, numele nu apar).
 // =========================================================
 import { TEME_FLASH, TEME_FLASH_12 } from "../../shared/scripts/jocuri-repo.js";
 import { aduTextele } from "../../shared/scripts/flash-repo.js";
 import { countNoun, plural } from "../../shared/scripts/format.js";
 import { esc } from "./joc-comun.js";
+import { vorbaPunctajului } from "./joc-flash-simt.js";
+import { viu, celulele, fitilul } from "./joc-camera-flash-viu.js";
+
+export { viu };
 
 export const JOC = "flashgame";
 export const NUME = "FlashGame";
 /** Clasa rădăcinii, lângă `.cam` (lumea jocului, din jocuri.js, e „flash”). */
 export const CLASA = "fls";
+/** Clasa mesei (.cam-masa): mascota se ițește de după carte, ca la jocul de unul singur. */
+export const MASA = "fls-asaza";
 
 const SECUNDE = [20, 30, 45];
 const IMPLICIT = { tema: null, secunde: 30, minus: true, pas: "singur" };
@@ -126,6 +136,46 @@ export const despreMinus = (setari = {}) => (setari?.minus === false ? "" : "Ră
 
 // ---------- întrebarea și rezultatul ----------
 
+/** Pe telefon, între bord și carte: bateria rundei și fitilul, ca la jocul de unul singur. */
+export function deasupra(st, faza, trimis = null) {
+  if (!st.eu?.joaca) return "";
+  const c = celulele(st, faza), judecate = c.filter((x) => x.cum && x.cum !== "acum").length, bune = c.filter((x) => x.cum === "ok").length;
+  const { k, oprit, putin } = fitilul(st, faza, trimis);
+  return `<div class="fls-baterie cam-baterie" role="img" aria-label="Întrebarea ${st.loc} din ${st.n}. ${bune} ${plural(bune, "corectă", "corecte")} din ${judecate}.">${c.map((x) =>
+    `<i class="${x.stea ? "stea " : ""}${x.cum}">${x.stea ? STEA : ""}</i>`).join("")}</div>
+    <div class="fls-ceas cam-fitil${putin ? " is-putin" : ""}${oprit ? " is-oprit" : ""}" style="--k:${k}" aria-hidden="true"><i style="transform:scaleX(${k})"></i></div>`;
+}
+
+/** La sfârșit, pe telefon: cercul cu răspunsurile corecte, mascota lângă el și vorba de sub ele. `din`: câte s-au
+ *  judecat. Cifrele se spun și în rândul de dedesubt, deci cercul nu se mai citește o dată. */
+export function scorHtml(st, din) {
+  if (!(din > 0)) return "";
+  const b = Number(st.eu?.bune) || 0, p = Math.round((100 * b) / din);
+  return `<div class="fls-scor cam-scor" style="--p:${p}" aria-hidden="true"><b class="fls-scor__n">${b}</b><span>din <span data-din>${din}</span></span><div class="fls-mascota"></div></div>
+    <p class="cam-final__vorba">${p >= 100 ? "Fără nicio greșeală!" : vorbaPunctajului(p)}</p>`;
+}
+
+/** Vestea răspunsului meu, pe cartea de pe telefon, fără s-o desenez din nou: baloanele rămân unde pluteau, iar
+ *  varianta apăsată rămâne apăsată. Aceleași stări ca în varianteHtml și completareHtml. */
+export function potrivesteCartea(card, pas, { faza, trimis = null }) {
+  const reia = trimis?.stare === "nu", ales = reia ? null : trimis?.ales ?? null;
+  const incuiat = faza !== "intrebare" || (trimis ? !reia : false);
+  card.classList.toggle("is-verific", incuiat); // baloanele stau pe loc, ca la „se verifică”
+  if (pas?.intrebare?.tip === "completare") {
+    const camp = card.querySelector(".cam-camp");
+    if (camp && incuiat && ales != null && camp.value !== ales) camp.value = ales;
+    for (const x of card.querySelectorAll(".cam-form :is(input, button)")) x.disabled = incuiat;
+    return;
+  }
+  for (const b of card.querySelectorAll(".cam-opt")) {
+    const eu = ales != null && b.dataset.k === String(ales);
+    b.classList.toggle("opt-picked", eu);
+    b.classList.toggle("is-stinsa", incuiat && !eu);
+    b.disabled = incuiat;
+    if (eu) b.setAttribute("aria-pressed", "true"); else b.removeAttribute("aria-pressed");
+  }
+}
+
 /** Îndemnul de sub variante, pe telefon, cât nu ai răspuns. */
 export const indemn = (pas) => felul(pas?.intrebare?.tip).indemn;
 
@@ -141,12 +191,26 @@ export function verdict(pas) {
   return ["no", p < 0 ? `Răspuns greșit: −${countNoun(-p, "punct", "puncte")}` : "Răspuns greșit."];
 }
 
+/* Cine ce a răspuns: numele, cu bulina lor. `om` (din joc-camera.js) scrie numele ca text, `eu` e numărul meu. */
+const numeleLor = (lista, { om, eu }) => lista.map((j) => `<span class="cam-ales${j.nr === eu ? " is-eu" : ""}">${om(j)}</span>`).join(`<span class="cam-ascuns">, </span>`);
+/* Sub o variantă: cei care au ales-o. */
+const cineAAles = (lista, cu) => (lista.length ? `<span class="cam-cine"><span class="cam-ascuns">${lista.length === 1 ? "A ales-o" : "Au ales-o"}: </span>${numeleLor(lista, cu)}</span>` : "");
+/* (Nu cu plural(): acela pune „de” de la 20 în sus, bun la substantive, nu la verbe.)
+   Un rând întreg: „N-au răspuns: …”; la completare și „Au răspuns corect: …”, „Au greșit: …” (nu și ce a scris fiecare:
+   un cuvânt scris de un elev n-ajunge pe ecranele celorlalți). */
+const randulLor = (lista, cu, cls, unul, multi) => (lista.length
+  ? `<p class="cam-cine-rand ${cls}"><b>${lista.length === 1 ? unul : multi}:</b> ${numeleLor(lista, cu)}</p>` : "");
+const faraRaspuns = (cine, cu) => randulLor(cine.filter((j) => j.bun == null), cu, "is-fara", "N-a răspuns", "N-au răspuns");
+/* Lista din bază, numai când are cu cine să te compari. */
+const cineRaspunde = (r, om) => (om && r && !r.anulata && Array.isArray(r.cine) && r.cine.length > 1 ? r.cine : []);
+
 /** Întrebarea, ori, cu `pas.rezultat` și faza „rezultate”, rezultatul.
  *  `tabla`: ecranul gazdei care nu joacă (variante neutre, mari; la rezultat, câți au ales fiecare variantă).
  *  `faza`: „intrebare” (se poate răspunde), „timp” (s-a terminat timpul), „rezultate”.
  *  `trimis`: răspunsul meu la întrebarea aceasta ({ ales, stare: trimite | trimis | nu | tarziu }), ori null.
- *  `scris`: ce era scris în câmpul de la completare, ca să nu se piardă când foaia se desenează din nou. */
-export function pasHtml(pas, { tabla = false, faza = "intrebare", trimis = null, scris = "" } = {}) {
+ *  `scris`: ce era scris în câmpul de la completare, ca să nu se piardă când foaia se desenează din nou.
+ *  `om`, `eu`: cum se scrie un nume și numărul meu din cameră, pentru „cine ce a răspuns”. */
+export function pasHtml(pas, { tabla = false, faza = "intrebare", trimis = null, scris = "", om = null, eu = null } = {}) {
   const q = pas?.intrebare;
   if (!q) return "";
   const r = faza === "rezultate" ? pas.rezultat || null : null;
@@ -155,55 +219,62 @@ export function pasHtml(pas, { tabla = false, faza = "intrebare", trimis = null,
   // „Nu s-a putut trimite”: răspunsul n-a ajuns, deci variantele arată ca înainte de el (alese din nou, nu stinse)
   const reia = !r && trimis?.stare === "nu";
   const f = felul(q.tip);
+  const cine = cineRaspunde(r, om), cu = { om, eu };
   const stare = r ? (r.anulata || r.bun == null ? "" : r.bun ? " is-bun" : " is-gresit") : "";
   const corp = q.tip === "completare" ? completareHtml(q, { tabla, r, ales, incuiat, scris })
-    : varianteHtml(q, { tabla, r, ales: reia ? null : ales, incuiat });
-  return `<article class="tgame-card fls-card cam-card${q.special ? " is-speciala" : ""}${stare}">
+    : varianteHtml(q, { tabla, r, ales: reia ? null : ales, incuiat, cine, cu });
+  const noua = faza === "intrebare" && (tabla || !incuiat) ? " is-noua" : !r && incuiat && !tabla ? " is-verific" : "";
+  return `<div class="fls-mascota"></div>
+    <article class="tgame-card fls-card cam-card${q.special ? " is-speciala" : ""}${stare}${noua}">
       <div class="fls-meta cam-meta">
         <span class="fls-fel fls-fel--${esc(q.tip)}">${esc(f.nume)}</span>
         <span class="fls-tema">${q.text && !TEME_FLASH_12.some((t) => t.key === q.domeniu) ? "Text studiat: " : ""}${esc(q.tema)}</span>
       </div>
       ${q.special ? `<p class="cam-insigna">${STEA}<span>Specială: punctele se dublează</span></p>` : ""}
       ${corp}
-      ${r ? rezultatHtml(pas, { tabla, ales }) : ""}
+      ${r ? rezultatHtml(pas, { tabla, ales, cine, cu }) : ""}
     </article>`;
 }
 
-function varianteHtml(q, { tabla, r, ales, incuiat }) {
+function varianteHtml(q, { tabla, r, ales, incuiat, cine, cu }) {
   const variante = Array.isArray(q.variante) ? q.variante : [];
   const intrus = q.tip === "intrus";
   const bunLa = r && !r.anulata ? r.bun_la : null;
+  const aratata = bunLa != null ? " is-aratata" : "", auAles = (k) => cineAAles(cine.filter((j) => j.la === k), cu);
   if (tabla) {
     const cati = r && Array.isArray(r.cati) ? r.cati.map((x) => Number(x) || 0) : null;
     const tot = cati ? cati.reduce((a, b) => a + b, 0) : 0;
     return `<p class="tgame-q fls-q cam-q">${text(q.enunt)}</p>
-      <div class="cam-variante cam-variante--tabla" data-cate="${variante.length}">${variante.map((v, k) => {
+      <div class="cam-variante cam-variante--tabla${aratata}${cine.length ? " are-nume" : ""}${cine.length > 16 ? " are-multi" : ""}" data-cate="${variante.length}">${variante.map((v, k) => {
         const buna = bunLa === k;
         return `<div class="cam-v${buna ? " is-buna" : r ? " is-alta" : ""}" style="--i:${k}">
             <span class="cam-v__t">${text(v)}</span>
-            ${buna && intrus ? `<span class="fls-opt__spune">intrusul</span>` : ""}
+            ${buna ? `<span class="fls-opt__spune is-corecta">${intrus ? "intrusul" : "corect"}</span>` : ""}
             ${cati ? `<span class="cam-v__cati"><i style="--p:${tot ? (cati[k] / tot).toFixed(3) : 0}"></i><b>${cati[k]}</b><span class="cam-ascuns"> ${cati[k] === 1 ? "a ales-o" : "au ales-o"}</span></span>` : ""}
+            ${auAles(k)}
           </div>`;
-      }).join("")}</div>`;
+      }).join("")}</div>${faraRaspuns(cine, cu)}`;
   }
   const aleasa = ales != null && /^\d$/.test(ales) ? Number(ales) : null;
   return `<p class="tgame-q fls-q cam-q">${text(q.enunt)}</p>
-    <div class="cam-variante" data-cate="${variante.length}">${variante.map((v, k) => {
+    <div class="cam-variante fls-variante${aratata}" data-cate="${variante.length}">${variante.map((v, k) => {
       const cls = ["tgame-opt", "fls-opt", "cam-opt"];
       let eticheta = "";
       if (r) {
-        if (k === bunLa) { cls.push("opt-correct"); if (intrus) { cls.push("is-scoasa"); eticheta = "intrusul"; } }
+        if (k === bunLa) { cls.push("opt-correct"); eticheta = intrus ? "intrusul" : k === aleasa ? "corect, ai ales-o" : "corect"; if (intrus) cls.push("is-scoasa"); }
+        else if (k === aleasa && r.anulata) { cls.push("opt-picked"); eticheta = "ai ales"; } // anulată: nici bun, nici greșit
         else if (k === aleasa) { cls.push("opt-wrong"); eticheta = intrus ? "se potrivea" : "ai ales"; }
         else cls.push("is-stinsa");
       } else if (aleasa != null) cls.push(k === aleasa ? "opt-picked" : "is-stinsa");
       else if (incuiat) cls.push("is-stinsa");
-      if (intrus && !incuiat) cls.push("fls-opt--taie");
-      return `<button type="button" class="${cls.join(" ")}" style="--i:${k}" data-cam="alege" data-k="${k}"${incuiat ? " disabled" : ""}${k === aleasa ? ` aria-pressed="true"` : ""}>
+      if (intrus && !r) cls.push("fls-opt--taie");
+      return `<button type="button" class="${cls.join(" ")}" style="--i:${k}" data-cam="alege" data-k="${k}" data-i="${k}"${incuiat ? " disabled" : ""}${k === aleasa ? ` aria-pressed="true"` : ""}>
           <span class="tgame-opt__k">${k + 1}</span>
           <span class="tgame-opt__t">${text(v)}</span>
-          ${eticheta ? `<span class="fls-opt__spune">${eticheta}</span>` : ""}
+          ${eticheta ? `<span class="fls-opt__spune${k === bunLa ? " is-corecta" : ""}">${eticheta}</span>` : ""}
+          ${auAles(k)}
         </button>`;
-    }).join("")}</div>`;
+    }).join("")}</div>${faraRaspuns(cine, cu)}`;
 }
 
 function completareHtml(q, { tabla, r, ales, incuiat, scris }) {
@@ -227,13 +298,15 @@ function completareHtml(q, { tabla, r, ales, incuiat, scris }) {
 }
 
 /* Sub întrebare, după judecare. Pe telefon: verdictul, răspunsul corect, explicația. Pe tablă: explicația. */
-function rezultatHtml(pas, { tabla, ales }) {
+function rezultatHtml(pas, { tabla, ales, cine, cu }) {
   const q = pas.intrebare, r = pas.rezultat;
   if (r.anulata) return `<div class="cam-jos"><p class="tgame-verdict is-mute">Întrebarea a fost anulată: nu se dau puncte pentru ea.</p></div>`;
   const explicatie = r.explicatie ? `<p class="fls-explicatie cam-explicatie">${text(r.explicatie)}</p>` : "";
+  const lor = q.tip !== "completare" ? "" : randulLor(cine.filter((j) => j.bun === true), cu, "is-bine", "A răspuns corect", "Au răspuns corect")
+    + randulLor(cine.filter((j) => j.bun === false), cu, "is-rau", "A greșit", "Au greșit") + faraRaspuns(cine, cu);
   if (tabla) {
     const raspuns = q.tip === "completare" ? "" : `<p class="cam-corect">${q.tip === "intrus" ? "Intrusul" : "Răspunsul corect"}: <b>${text(r.raspuns)}</b></p>`;
-    return `<div class="cam-jos">${raspuns}${explicatie}</div>`;
+    return `<div class="cam-jos">${lor}${raspuns}${explicatie}</div>`;
   }
   const [cls, spus] = verdict(pas);
   const scris = q.tip === "completare" && r.bun === false && ales ? `<p class="cam-scris">Ai scris: „${esc(ales)}”.</p>` : "";
@@ -241,6 +314,7 @@ function rezultatHtml(pas, { tabla, ales }) {
       <p class="tgame-verdict ${cls} cam-verdict">${esc(spus)}</p>
       ${scris}
       <p class="cam-corect">${q.tip === "intrus" ? "Intrusul" : "Răspunsul corect"}: <b>${text(r.raspuns)}</b></p>
+      ${lor}
       ${explicatie}
     </div>`;
 }

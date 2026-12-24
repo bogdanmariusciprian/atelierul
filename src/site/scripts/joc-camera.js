@@ -10,8 +10,9 @@
 // cum s-au împărțit răspunsurile și primii cinci; la sfârșit vine podiumul.
 //
 // CINE CE VEDE. Tabla (st.tabla: gazda care nu joacă) e scena: 16:9, mare, cu codul, întrebarea, rezultatul și
-// clasamentul. Telefonul (oricine joacă) e o telecomandă ușoară: variantele mari, punctele lui, fără sunet, cu o
-// vibrație scurtă la fiecare întrebare nouă. Gazda care joacă (doi prieteni) are telefonul și, pe lângă el,
+// clasamentul. Telefonul (oricine joacă) e jocul întreg, ca de unul singur: variantele mari, punctele și bateria lui,
+// aceleași sunete, strigăte, voci și animații, cu mascotă cu tot, plus o vibrație scurtă la fiecare întrebare nouă;
+// numai muzica o cântă tabla (pe telefoane se aude în camera fără tablă). Gazda care joacă (doi prieteni) are telefonul și, pe lângă el,
 // butoanele gazdei, dar nu grăbește întrebarea, nu scoate pe nimeni în rundă și pune pauză numai pe rezultat;
 // profesorul intrat în camera unor elevi le are pe toate.
 //
@@ -22,7 +23,8 @@
 // NUMELE vin din profiluri, deci le scrie oricine: în HTML stă numai un loc gol (data-n), umplut apoi cu
 // textContent. Niciun nume nu trece prin innerHTML (nici prin fereastra de confirmare).
 //
-// Randatorii jocurilor: joc-camera-flash.js (VerbGame vine în faza 2, cu aceeași interfață). Stilurile:
+// Randatorii jocurilor: joc-camera-flash.js, cu viața rundei în joc-camera-flash-viu.js (VerbGame vine în faza 2, cu
+// aceeași interfață). Nicio animație nu ține camera pe loc: la faza următoare, ce era pornit se stinge. Stilurile:
 // joc-camera.css. Butoanele au numai data-cam: jocurile de unul singur ascultă pe aceeași rădăcină.
 // =========================================================
 import {
@@ -35,7 +37,7 @@ import { showToast } from "../../shared/scripts/toast.js";
 import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { countNoun } from "../../shared/scripts/format.js";
 import { esc, calm, inRunda, aduSus, scrieAltundeva, cereSemnalarea, puneLitera } from "./joc-comun.js";
-import { efect, muzica, butoaneSunet, pregatesteSunetul } from "./joc-sunet.js";
+import { butoaneSunet, deblocheazaSunetul } from "./joc-sunet.js";
 import { butonSetari, ecran } from "./joc-ecran.js";
 import { vibreaza } from "./joc-simt.js";
 
@@ -94,7 +96,7 @@ const K = {
   vazute: null,        // câte întrebări a văzut judecate pagina în runda de acum: { runda, n }
   aflu: 0,             // runda pentru care recapitularea e pe drum (aflaJudecatele)
   semnalate: new Set(),
-  vibratLa: "", sunatLa: "", ultimulNumar: "",
+  vibratLa: "", ultimulNumar: "",
   anuntat: "",         // ultima veste spusă cititorului de ecran (anunta)
   wake: null, aprinde: false, // Wake Lock: ținut acum; o cerere pe drum
   alesOm: null,        // numărul celui atins în lista gazdei: lângă numele lui apare „×”
@@ -175,7 +177,6 @@ export function plecDinCamera() {
   K.bilet += 1;
   opresteBucla();
   lasaStins();
-  muzica(null);
   inRunda(false);
   K.ecran = "";
   K.cheie = "";
@@ -185,12 +186,16 @@ export function plecDinCamera() {
 function leaga(root) {
   if (legatPe !== root) {
     legatPe = root;
-    root.addEventListener("pointerdown", (e) => { K.deget = e.pointerType !== "mouse"; }, { passive: true });
+    root.addEventListener("pointerdown", (e) => {
+      K.deget = e.pointerType !== "mouse";
+      if (K.ecran === "camera") deblocheazaSunetul(); // pagina reîncărcată: sunetul cere o atingere
+    }, { passive: true });
     root.addEventListener("focusin", (e) => { // Tab se întoarce în listă pe „×”-ul de unde a plecat
       const x = e.target.closest?.(".cam-om__x");
       if (x) { K.xNr = Number(x.dataset.nr); potrivesteX(); }
     });
     root.addEventListener("click", peApasare);
+    root.addEventListener("click", peMuzica);
     root.addEventListener("submit", peTrimitere);
     root.addEventListener("beforeinput", peInainteDeScriere);
     root.addEventListener("input", peScriere);
@@ -348,6 +353,7 @@ async function intraCuCod(cod) {
   const spune = (t) => { const m = form.querySelector(".cam-mesaj"); if (m) m.textContent = t; };
   if (!/^\d{5}$/.test(cod) || cod[0] === "0") return spune(MESAJE.forma);
   const bilet = K.bilet, buton = form.querySelector("button[type=submit]");
+  deblocheazaSunetul(); // cât ține apăsarea (ori a cincea cifră): runda pornește mai târziu, fără nicio apăsare aici
   K.intra = true;
   form.classList.add("is-trimite");
   buton.disabled = true;
@@ -411,6 +417,7 @@ async function faCamera(form, noua = false) {
   const setari = K.randator.citesteSetari(form);
   const joaca = !!form.querySelector('[name="cam-joaca"]')?.checked;
   punLocal(cheiaSetarilor(K.joc), setari);
+  deblocheazaSunetul();
   const bilet = K.bilet, buton = form.querySelector("button[type=submit]");
   K.ocupat = true;
   buton.disabled = true;
@@ -449,7 +456,6 @@ async function faCamera(form, noua = false) {
 function iesi(motiv) {
   opresteBucla();
   lasaStins();
-  muzica(null);
   stergLocal(CHEIE_ACUM);
   K.camera = null; K.st = null; K.trimis = null; K.recap = null;
   K.ecran = "iesit";
@@ -494,7 +500,7 @@ async function intraInStare(st, bilet = K.bilet) {
       <div class="cam-scena"></div>
     </div>`;
   K.randator.pregateste?.().then((a) => { if (K.camera === st.camera) { K.ajutor = a || {}; K.cheie = ""; deseneaza(); } }).catch(() => {});
-  if (st.tabla) pregatesteSunetul("flash");
+  K.randator.viu?.pregateste(K.root, st, { acum: K.ceas.acum });
   tineAprins();
   primeste(st);
   reiaBucla();
@@ -508,7 +514,9 @@ function reiaBucla() {
   planifica();
 }
 
+/* Se opresc ceasurile camerei și tot ce e viu în ea (sunetul, mascota, strigătul). */
 function opresteBucla() {
+  K.randator?.viu?.pleaca();
   clearTimeout(K.timer); clearInterval(K.tic); clearTimeout(K.moment);
   K.timer = K.tic = K.moment = 0;
 }
@@ -607,6 +615,7 @@ function ticaie() {
   if (!K.st || K.ecran !== "camera") return;
   if (fazaLocala() !== K.fazaDesenata) return deseneaza();
   potriveste();
+  K.randator?.viu?.tic({ st: K.st, faza: K.fazaDesenata, tabla: !!K.st.tabla, trimis: trimisulMeu(K.st) });
 }
 
 // ---------- desenul ----------
@@ -629,6 +638,7 @@ function deseneaza() {
   const nou = v.cheie !== K.cheie;
   if (nou) {
     const scris = scena.querySelector(".cam-camp:not(:disabled)")?.value || "";
+    K.randator.viu?.inainte();
     K.cheie = v.cheie;
     K.parti = {};
     puneIn(scena, () => v.scena(scris));
@@ -640,9 +650,18 @@ function deseneaza() {
   if (faza === "podium" && !tabla) aflaJudecatele(st);
   if (tabla) strangeTabla();
   if (nou) dupaScena(st, faza, tabla, altaFaza); // după părți: scena are deja înălțimea ei când se aduce sus
+  if (!tabla && (faza === "intrebare" || faza === "timp")) { // vestea răspunsului meu, pe aceeași carte
+    const carte = scena.querySelector(".cam-card");
+    if (carte) K.randator.potrivesteCartea?.(carte, st.pas, { faza, trimis: trimisulMeu(st) });
+  }
+  const din = scena.querySelector("[data-din]"); // runda oprită: din câte, se află abia după recapitulare
+  if (din && din.textContent !== String(dinCate(st))) din.textContent = dinCate(st);
   potriveste();
-  sunetulTablei(st, faza);
+  K.randator.viu?.dupa({ st, faza, tabla, noua: nou, trimis: trimisulMeu(st), din: faza === "podium" ? dinCate(st) : 0 });
 }
+
+/* Răspunsul meu la întrebarea de acum, ori null. */
+const trimisulMeu = (st) => (K.trimis && K.trimis.loc === st.loc ? K.trimis : null);
 
 function potrivesteParti(parti) {
   for (const [p, fa] of Object.entries(parti)) {
@@ -741,6 +760,8 @@ function strangeTabla() {
   const cs = getComputedStyle(cam);
   let loc = parseFloat(cs.minHeight) || window.innerHeight;
   if (cs.boxSizing !== "border-box") loc += ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"].reduce((s, p) => s + (parseFloat(cs[p]) || 0), 0);
+  // cu numele sub variante („cine ce a răspuns”) se strâng întâi spațiile, ca numele să rămână citețe din bancă
+  if (cam.querySelector(".cam-variante.are-nume") && cam.offsetHeight > loc + 1) cam.classList.add("is-plina");
   let k = 1, h = cam.offsetHeight;
   while (h > loc + 1 && k > 0.701) {
     const k2 = Math.round((k - 0.05) * 100) / 100;
@@ -850,7 +871,7 @@ function potriveste() {
 /* Ce s-a întâmplat cu răspunsul meu la întrebarea de acum; "" cât n-am răspuns și mai e timp. */
 function vesteaRaspunsului(st) {
   const faza = fazaLocala(st);
-  const tr = K.trimis && K.trimis.loc === st.loc ? K.trimis : null;
+  const tr = trimisulMeu(st);
   if (tr?.stare === "trimite") return "Se trimite…";
   if (tr?.stare === "trimis") return "Trimis. Așteaptă rezultatul.";
   if (faza === "timp" || tr?.stare === "tarziu") return "Timpul s-a terminat.";
@@ -880,7 +901,7 @@ function capulTablei(st, mijloc = "") {
       <span class="cam-cap__joc">${esc(NUME_JOC[st.joc] || "")}</span>
       ${mijloc}
       <span class="cam-cap__cod">Codul <b>${esc(st.cod)}</b></span>
-      <span class="cam-cap__unelte">${butoaneSunet(butonSetari())}</span>
+      <span class="cam-cap__unelte">${butoaneSunet(butonSetari({ voce: true }))}</span>
     </header>`;
 }
 
@@ -894,11 +915,12 @@ function bordulTablei(st, { ceas = true, raspunsuri = true } = {}) {
     </div>`;
 }
 
-/* Cât arată cercul timpului acum: arcul (--k, de la 1 la 0), roșu pe ultimele 5 secunde, cifra din mijloc. */
+/* Cât arată cercul timpului acum: arcul (--k, de la 1 la 0), roșu pe ultimele 8 secunde (ca fitilul jocului de unul
+   singur), cifra din mijloc. */
 function timpulRamas(secunde, st, t = K.ceas.acum()) {
   const tot = secunde * 1000, ramas = Math.max(0, Math.min(tot, la(st?.termen) - t));
   const bun = Number.isFinite(ramas);
-  return { k: (bun && tot ? ramas / tot : 0).toFixed(3), putin: bun && ramas <= 5000, cifra: bun ? String(Math.ceil(ramas / 1000)) : "" };
+  return { k: (bun && tot ? ramas / tot : 0).toFixed(3), putin: bun && ramas < 8000, cifra: bun ? String(Math.ceil(ramas / 1000)) : "" };
 }
 /* Cercul se desenează de la început cu timpul de acum: altfel, la o scenă nouă (de pildă „Timpul s-a terminat.”),
    arcul ar porni plin și s-ar goli vizibil (are tranziție) până la cât trebuie. */
@@ -958,7 +980,7 @@ function vedereaTablei(st, faza) {
       cheie: `t:q:${st.runda}:${st.loc}`,
       scena: () => `${capulTablei(st)}
         ${bordulTablei(st)}
-        <div class="cam-masa">${R.pasHtml(st.pas, { tabla: true, faza })}</div>
+        <div class="cam-masa ${R.MASA || ""}">${R.pasHtml(st.pas, { tabla: true, faza })}</div>
         <p class="cam-stare cam-stare--tabla" role="status" data-parte="timp"></p>
         ${butoaneleGazdei(st, faza)}`,
       parti: { timp: () => (faza === "timp" ? "Timpul s-a terminat." : "") },
@@ -970,7 +992,7 @@ function vedereaTablei(st, faza) {
       scena: () => `${capulTablei(st)}
         ${bordulTablei(st, { ceas: false })}
         <div class="cam-rezultat">
-          <div class="cam-masa">${R.pasHtml(st.pas, { tabla: true, faza })}</div>
+          <div class="cam-masa ${R.MASA || ""}">${R.pasHtml(st.pas, { tabla: true, faza, om: omHtml, eu: st.eu?.nr })}</div>
           <div class="cam-rezultat__dreapta">
             <section class="cam-clasament-loc" aria-labelledby="cam-clas-t">
               <h2 class="cam-clasament__t" id="cam-clas-t">Clasamentul</h2>
@@ -995,6 +1017,7 @@ function vedereaTablei(st, faza) {
     cheie: `t:podium:${st.runda}:${K.recap ? 1 : 0}`,
     scena: () => `${capulTablei(st)}
       <section class="cam-podium-loc" aria-labelledby="cam-podium-t">
+        <div class="fls-mascota"></div>
         <h1 class="cam-podium__t" id="cam-podium-t">Podiumul</h1>
         <div class="cam-podium__grila">
           <div data-parte="podium"></div>
@@ -1147,7 +1170,7 @@ function capulTelefonului(st) {
   return `<header class="cam-cap cam-cap--telefon">
       <span class="cam-cap__cod">Camera <b>${esc(st.cod)}</b></span>
       <span class="cam-cap__eu" data-parte="eu"></span>
-      <span class="cam-cap__unelte">${butonSetari()}</span>
+      <span class="cam-cap__unelte">${butoaneSunet(butonSetari({ voce: true }))}</span>
     </header>`;
 }
 
@@ -1164,7 +1187,7 @@ function vedereaTelefonului(st, faza) {
   const R = K.randator, eu = st.eu || {};
   const parti = {
     eu: () => `${bulina(eu.culoare)}${numele(eu.nume)}${semnProf(eu)}`,
-    puncte: () => `${Number(eu.puncte) || 0} p`,
+    puncte: () => `<b>${Number(eu.puncte) || 0}</b> p`,
   };
   if (faza === "asteapta") {
     const gazda = !!eu.gazda;
@@ -1215,14 +1238,16 @@ function vedereaTelefonului(st, faza) {
     };
   }
   if (faza === "intrebare" || faza === "timp") {
-    const tr = K.trimis && K.trimis.loc === st.loc ? K.trimis : null;
-    // Scena se desenează din nou la fiecare veste a răspunsului („Se trimite…”, „Trimis…”, „Timpul s-a terminat.”),
-    // deci rândul de stare nu e o regiune aria-live (s-ar naște plină): vestea se spune prin [data-anunt] (potriveste).
+    const tr = trimisulMeu(st);
+    // O singură scenă de la deschidere până la rezultat: vestea răspunsului („Se trimite…”, „Trimis…”) și „Timpul s-a
+    // terminat.” se pun pe aceeași carte (potrivesteCartea), ca intrarea, baloanele și apăsarea să nu o ia de la capăt.
+    // Rândul de stare nu e o regiune aria-live: vestea se spune prin [data-anunt] (potriveste).
     return {
-      cheie: `p:q:${st.runda}:${st.loc}:${faza}:${tr?.stare || ""}:${tr?.ales ?? ""}`,
+      cheie: `p:q:${st.runda}:${st.loc}`,
       scena: (scris) => `${capulTelefonului(st)}
         ${bordulTelefonului(st, faza)}
-        <div class="cam-masa">${R.pasHtml(st.pas, { tabla: false, faza, trimis: tr, scris })}</div>
+        ${R.deasupra?.(st, faza, tr) || ""}
+        <div class="cam-masa ${R.MASA || ""}">${R.pasHtml(st.pas, { tabla: false, faza, trimis: tr, scris })}</div>
         <p class="cam-stare" data-c="stare"></p>
         ${eSef(st) ? butoaneleGazdei(st, faza) : ""}`,
       parti,
@@ -1234,7 +1259,8 @@ function vedereaTelefonului(st, faza) {
       cheie: `p:rez:${st.runda}:${st.loc}:${K.semnalate.has(cheieSemnal) ? 1 : 0}`,
       scena: () => `${capulTelefonului(st)}
         ${bordulTelefonului(st, faza)}
-        <div class="cam-masa" aria-live="polite">${R.pasHtml(st.pas, { tabla: false, faza })}</div>
+        ${R.deasupra?.(st, faza, trimisulMeu(st)) || ""}
+        <div class="cam-masa ${R.MASA || ""}">${R.pasHtml(st.pas, { tabla: false, faza, om: omHtml, eu: st.eu?.nr })}</div>
         <p class="cam-locul" data-parte="locul"></p>
         ${st.pas?.rezultat && !st.pas.rezultat.anulata ? `<p class="cam-semnal">${K.semnalate.has(cheieSemnal)
           ? `<span class="tgame-report">⚑ semnalată</span>` : `<button type="button" class="tgame-report" data-cam="semnaleaza">⚑ Semnalează o greșeală</button>`}</p>` : ""}
@@ -1257,6 +1283,7 @@ function vedereaTelefonului(st, faza) {
     scena: () => `${capulTelefonului(st)}
       <section class="cam-foaie cam-final" aria-labelledby="cam-final-t">
         <h1 class="cam-final__t" id="cam-final-t">Runda s-a terminat.</h1>
+        ${R.scorHtml?.(st, dinCate(st)) || ""}
         <p class="cam-final__cifre" data-parte="cifre"></p>
         <p class="cam-final__loc" data-parte="locul-final"></p>
         ${oprita(st) ? `<p class="cam-nota">Runda <span class="cam-nb">s-a</span> oprit înainte de sfârșit, deci nu intră în istoric.</p>` : ""}
@@ -1317,17 +1344,10 @@ function loculMeu(st) {
   return st.locul_meu != null ? `Locul ${Number(st.locul_meu)} din ${Number(st.in_clasament) || 0} · ${p}` : p;
 }
 
-// ---------- sunetul tablei (telefoanele tac) ----------
-
-function sunetulTablei(st, faza) {
-  if (!st.tabla) return;
-  const acum = `${st.runda}:${st.loc}:${faza}`;
-  if (K.sunatLa === acum) return;
-  K.sunatLa = acum;
-  if (faza === "podium") { muzica(null); efect("fanfara"); return; }
-  if (faza === "pauza" || faza === "asteapta") return void muzica(null);
-  muzica("flash");
-  if (faza === "rezultate") efect("treapta");
+/* „Muzică”, apăsată pe un telefon din camera cu tablă: alegerea se ține minte, dar aici nu cântă nimic, deci se spune. */
+function peMuzica(e) {
+  if (K.ecran !== "camera" || !K.st || K.st.tabla || !e.target.closest?.('[data-sunet="muzica"]')) return;
+  if (K.randator?.viu?.areMuzica?.() === false) showToast("În camera aceasta, muzica se aude de pe tablă.");
 }
 
 // ---------- răspunsul (6.4) ----------
@@ -1423,7 +1443,6 @@ async function plec() {
 function iesiDeBunaVoie() {
   opresteBucla();
   lasaStins();
-  muzica(null);
   stergLocal(CHEIE_ACUM);
   K.camera = null; K.st = null; K.trimis = null; K.recap = null;
   arataIntrarea();
@@ -1484,11 +1503,7 @@ function peApasare(e) {
     case "fa": return void arataFa(b.dataset.joc);
     case "alege": return void raspunde(Number(b.dataset.k));
     case "litera": return scrieLitera(b.dataset.v);
-    case "porneste":
-      if (K.st?.tabla) { efect("pornit"); muzica("flash"); }
-      return void comanda("porneste");
-    case "incuie": case "descuie": case "arata": case "mai_departe": case "pauza": case "continua": case "iar":
-      if (ce === "continua" && K.st?.tabla) muzica("flash");
+    case "porneste": case "incuie": case "descuie": case "arata": case "mai_departe": case "pauza": case "continua": case "iar":
       return void comanda(ce);
     case "setari": {
       K.schimb = true;
@@ -1616,7 +1631,7 @@ function peTasta(e) {
   }
   if (e.repeat) { if (e.key === "Enter" || e.key === " ") e.preventDefault(); return; }
   if (eSef(st) && /^[pP]$/.test(e.key)) {
-    if (faza === "pauza") { e.preventDefault(); if (st.tabla) muzica("flash"); return void comanda("continua"); }
+    if (faza === "pauza") { e.preventDefault(); return void comanda("continua"); }
     if (FAZE_RUNDA.includes(faza) && (!limitat(st) || faza === "rezultate")) { e.preventDefault(); return void comanda("pauza"); }
     return;
   }
