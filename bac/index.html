@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<title>BACul în joc · Atelierul</title>
+<!-- Ce se vede când trimiți linkul (WhatsApp, Messenger, Telegram...). Adresa imaginii e întreagă: unele aplicații nu o iau altfel. -->
+<meta property="og:title" content="BACul nu mai curentează." />
+<meta property="og:description" content="L-am transformat în joc." />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Atelierul-LRO" />
+<meta property="og:locale" content="ro_RO" />
+<meta property="og:image" content="https://atelierulderomana.ro/assets/images/previzualizare-bac.jpg" />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Mascota-fulger, electrizată, cu mâna pe un panou electric pe care scrie BAC." />
+<meta name="twitter:card" content="summary_large_image" />
+<script>
+  // atelierulderomana.ro/bac: drumul scurt spre camerele „Cu colegii” de la clasa a 12-a (joc-camera.js), bun de trimis în mesaje.
+  // Un cod pus după # (atelierulderomana.ro/bac#48217) doar se scrie în câmp: intrarea cere o apăsare.
+  (function () {
+    var c = (location.hash.match(/^#?([1-9][0-9]{4})$/) || [])[1];
+    location.replace("/teste/clasa-12/#camera" + (c ? "=" + c : ""));
+  })();
+</script>
+</head>
+<body>
+<noscript><p><a href="/teste/clasa-12/#camera">Mergi la „Cu colegii”</a></p></noscript>
+</body>
+</html>
