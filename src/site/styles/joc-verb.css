@@ -554,10 +554,14 @@
    Sub cursor, sub deget ori cu focalizarea de la tastatură, se aprinde și se învârte mai repede (viteza o schimbă
    scriptul, lin), iar un luciu stă unde e cursorul (--lu, --lv, --luciu, puse de script); poarta însăși se întoarce
    spre el (proprietatea rotate, pusă tot de script). Aceleași reguli la toate porțile.
-   Vârtejul stă în spatele scrisului (z-index -1, în poarta izolată) și se taie pe forma ei. Pătratul care se
-   rotește are latura cât 1,42 din latura mai mare a porții (cqmax), deci o acoperă oricum ar fi rotit. --vt: cât de
-   aprins e vârtejul (--vt-t: în cât timp se schimbă); --vartej-tarie: cât se vede din el și din luciu pe un ecran
-   anume (la videoproiector, mai puțin: joc-ecran.css). */
+   Vârtejul stă în spatele scrisului (z-index -1, în poarta izolată) și se taie pe forma ei. Spirala e un pătrat cu
+   latura cât 1,42 din latura mai mare a porții (cqmax). Pătratul care se rotește e mai mic: cât diagonala porții
+   (hypot), deci o acoperă oricum ar fi rotit, iar spirala și lumina din el își păstrează mărimea și locul (aceeași
+   mărime a măștii și a fondului, la mijloc). Arată la fel, dar ține cam jumătate din memoria plăcii video: pe un
+   telefon cu 3 puncte pe pixel, unde porțile sunt late și scunde, stratul fiecărei porți are 1010 puncte pe latură, nu
+   1400. Unde hypot nu e cunoscut, pătratul rămâne cât spirala. --vt: cât de aprins e vârtejul (--vt-t: în cât timp se
+   schimbă); --vartej-tarie: cât se vede din el și din luciu pe un ecran anume (la videoproiector, mai puțin:
+   joc-ecran.css). */
 .vrb-opt { isolation: isolate; }
 .vrb-opt__vartej {
   --vt: 0.42; --vt-t: 0.35s;
@@ -565,10 +569,10 @@
 }
 .vrb-opt__vartej::before, .vrb-opt__vartej::after { content: ""; position: absolute; left: 50%; top: 50%; }
 .vrb-opt__vartej::before {
-  width: 142cqmax; aspect-ratio: 1; translate: -50% -50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--p) 45%, #fff) 6%, var(--p) 40%, color-mix(in srgb, var(--p) 50%, #b98cff) 68%, #ff6fae);
-  -webkit-mask: var(--vrb-vartej, linear-gradient(#0000, #0000)) center / 100% 100% no-repeat;
-  mask: var(--vrb-vartej, linear-gradient(#0000, #0000)) center / 100% 100% no-repeat;
+  width: 142cqmax; width: min(142cqmax, hypot(100cqw, 100cqh) + 2px); aspect-ratio: 1; translate: -50% -50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--p) 45%, #fff) 6%, var(--p) 40%, color-mix(in srgb, var(--p) 50%, #b98cff) 68%, #ff6fae) center / 142cqmax 142cqmax no-repeat;
+  -webkit-mask: var(--vrb-vartej, linear-gradient(#0000, #0000)) center / 142cqmax 142cqmax no-repeat;
+  mask: var(--vrb-vartej, linear-gradient(#0000, #0000)) center / 142cqmax 142cqmax no-repeat;
   opacity: calc(var(--vt) * var(--vartej-tarie, 1) * var(--vrb-vartej-gata, 0)); transition: opacity var(--vt-t) ease;
   animation: vrb-vartej 18s linear infinite;
 }

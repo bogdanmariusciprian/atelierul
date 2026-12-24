@@ -108,20 +108,27 @@ html:is([data-ecran-lat], [data-ecran="tableta"]) .vrb-joc .vrb-lume {
 html:is([data-ecran-lat], [data-ecran="tableta"]) .vrb-joc .vrb-scena { flex: 1 1 0; min-height: 0; }
 html:is([data-ecran-lat], [data-ecran="tableta"]) .vrb-joc .vrb-scena__in { min-height: 0; }
 html:is([data-ecran-lat], [data-ecran="tableta"]) .vrb-joc .vrb-variante { flex: none; }
-/* Verdictul are locul lui ținut de la început (cât unul bun), ca lumea să nu sară la fiecare
-   răspuns bun; unul lung o strânge, iar dacă tot nu încape, se derulează el, nu pagina. Pe lat,
-   butoanele stau în dreapta textului, iar formele timpului, pe un singur rând. */
+/* Verdictul are locul lui ținut de la început, cât unul bun, ca lumea să nu se strângă la fiecare
+   răspuns bun și să nu crească la loc la verbul următor; unul lung (greșit, cu o notă ori cu
+   explicația profesorului) o strânge, iar dacă tot nu încape, se derulează el, nu pagina.
+   Pe lat și pe tableta culcată, butoanele stau în dreapta textului, unul sub altul, iar formele
+   timpului, pe un singur rând. Cât se vede „Stai puțin”, „Semnalează o greșeală” așteaptă și vine
+   în locul lui după ce l-ai apăsat (ca pe telefon): coloana are cel mult două butoane, deci
+   verdictul bun încape în locul ținut. Pe tableta ținută drept, butoanele stau sub text, pe un
+   rând, iar locul e cât verdictul bun de acolo. */
 html:is([data-ecran-lat], [data-ecran="tableta"]) .vrb-joc .vrb-verdict {
-  flex: none; min-height: 6.4rem; max-height: 46%; margin: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  flex: none; min-height: 8.75rem; max-height: 46%; margin: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
 }
-html[data-ecran-lat] .vrb-joc .vrb-verdict:has(.tgame-verdict) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.6rem; align-content: center; padding-block: 0.8rem 0.9rem; }
-html[data-ecran-lat] .vrb-joc .vrb-verdict > * { grid-column: 1; }
-html[data-ecran-lat] .vrb-joc .vrb-verdict > p { margin-bottom: 0.3rem; }
-html[data-ecran-lat] .vrb-joc .vrb-verdict > .vrb-mers { grid-column: 2; grid-row: 1 / span 9; align-self: end; flex-direction: column; align-items: stretch; gap: 0.5rem; margin: 0; }
-html[data-ecran-lat] .vrb-joc .vrb-verdict .vrb-mers .tgame-report { order: 3; margin: 0; align-self: center; }
-html[data-ecran-lat] .vrb-joc .vrb-verdict .vrb-rand { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 0.4rem; }
-html[data-ecran-lat] .vrb-joc .vrb-verdict .vrb-rand--nepers { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-html[data-ecran-lat] .vrb-joc .vrb-verdict .vrb-rand li { padding: 0.35rem 0.7rem; }
+html[data-ecran="tableta"][data-ecran-sta] .vrb-joc .vrb-verdict { min-height: 10.5rem; }
+html:is([data-ecran-lat], [data-ecran="tableta"]:not([data-ecran-sta])) .vrb-joc .vrb-verdict:has(.tgame-verdict) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.6rem; align-content: center; padding-block: 0.8rem 0.9rem; }
+html:is([data-ecran-lat], [data-ecran="tableta"]:not([data-ecran-sta])) .vrb-joc .vrb-verdict > * { grid-column: 1; }
+html:is([data-ecran-lat], [data-ecran="tableta"]:not([data-ecran-sta])) .vrb-joc .vrb-verdict > p { margin-bottom: 0.3rem; }
+html:is([data-ecran-lat], [data-ecran="tableta"]:not([data-ecran-sta])) .vrb-joc .vrb-verdict > .vrb-mers { grid-column: 2; grid-row: 1 / span 9; align-self: end; flex-direction: column; align-items: stretch; gap: 0.5rem; margin: 0; }
+html:is([data-ecran-lat], [data-ecran="tableta"]:not([data-ecran-sta])) .vrb-joc .vrb-verdict .vrb-mers .tgame-report { order: 3; margin: 0; align-self: center; }
+html:is([data-ecran-lat], [data-ecran="tableta"]:not([data-ecran-sta])) .vrb-joc .vrb-verdict .vrb-mers:has(.vrb-stai:not([hidden])) .tgame-report { display: none; }
+html:is([data-ecran-lat], [data-ecran="tableta"]:not([data-ecran-sta])) .vrb-joc .vrb-verdict .vrb-rand { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 0.4rem; }
+html:is([data-ecran-lat], [data-ecran="tableta"]:not([data-ecran-sta])) .vrb-joc .vrb-verdict .vrb-rand--nepers { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+html:is([data-ecran-lat], [data-ecran="tableta"]:not([data-ecran-sta])) .vrb-joc .vrb-verdict .vrb-rand li { padding: 0.35rem 0.7rem; }
 /* Cât ține runda, drumul paginii („Acasă › Teste…”) nu mai stă deasupra scenei. */
 html:is([data-ecran-lat], [data-ecran="tableta"]) body.joc-in-runda .page-crumbs { display: none; }
 html:is([data-ecran-lat], [data-ecran="tableta"]) .vrb-joc .vrb-verdict.is-lipit { position: static; }

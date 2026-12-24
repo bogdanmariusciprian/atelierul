@@ -49,6 +49,7 @@ import { esc, calm, inRunda, aduSus, scrieAltundeva, plusPuncte, confetti, cereS
 import { contorHtml, rotesteContorul } from "./joc-contor.js";
 import { lumeaTimpului, luminaLumii } from "./joc-orizont.js";
 import { faScena } from "./joc-scena.js";
+import { calitate } from "./joc-calitate.js";
 import { efect, fanfara, muzica, intensitate, butoaneSunet, pregatesteSunetul, subApa } from "./joc-sunet.js";
 import { butonSetari, ecran } from "./joc-ecran.js";
 import { tresare, impinge, incetinitor, scantei, sparge, poza, vibreaza, striveste } from "./joc-simt.js";
@@ -128,6 +129,7 @@ export function initJocVerb(mountEl) {
 
 export function plecDinVerb() {
   opresteCeasul();
+  lasaSosirea();
   opresteGheata();
   clearTimeout(J.singur);
   lasaSaltul();
@@ -212,6 +214,7 @@ async function raspunde(i) {
   const q = J.runda[J.loc];
   if (J.ecran !== "joc" || !q || q.raspuns || J.seVerifica || (i != null && (!(i in q.variante) || J.folosite.j?.includes(i)))) return;
   J.seVerifica = true;
+  pornesteAcum(); // a răspuns (cu tastele) înainte să înceapă să vină verbul: cronometrul și anunțul pornesc acum
   // secundele înghețate nu se socotesc
   const ms = J.deLa ? Math.round(performance.now() - J.deLa - (J.ingheatDe ? performance.now() - J.ingheatDe : 0)) : 0;
   opresteCeasul();
@@ -345,6 +348,54 @@ function pornesteCeasul(ms = J.ceas * 1000) {
   J.tic = setInterval(pas, 100);
 }
 
+/* Cronometrul unui verb nou pornește când verbul chiar începe să vină pe ecran, nu la clic: după anticipare (cât se
+   strânge și sare cel vechi) și după ce aparatul a desenat pagina nouă, care pe unul încet ține câteva zecimi de
+   secundă. Semnul e începutul sosirii (vrb-vine-verbul, din joc-verb.css); fără mișcare, primul cadru desenat. Până
+   atunci bara stă plină, iar serverul n-a aflat încă de verb: anunțul pleacă odată cu cronometrul. Ca la primul verb
+   din rundă, punctele de viteză se socotesc de când începe să vină verbul. Un răspuns ori o putere cerută mai devreme
+   (cu tastele, înainte să se vadă verbul) îl pornesc pe loc (pornesteAcum). */
+let sosirea = null;
+function pornesteLaSosire(verb) {
+  lasaSosirea();
+  umpleCeasul();
+  J.deLa = 0;
+  const s = (sosirea = {});
+  const porneste = () => { if (sosirea === s) pornesteAcum(); };
+  if (verb && !calm()) {
+    s.verb = verb;
+    s.f = (e) => { if (e.target === verb && e.animationName === "vrb-vine-verbul") porneste(); };
+    verb.addEventListener("animationstart", s.f);
+  } else s.raf = requestAnimationFrame(() => { s.t = setTimeout(porneste, 0); });
+  s.cel = setTimeout(porneste, ANTICIPARE + 1500); // fila în spate ori o animație care n-a pornit: nu mai mult de atât
+}
+function lasaSosirea() {
+  const s = sosirea;
+  if (!s) return;
+  sosirea = null;
+  s.verb?.removeEventListener("animationstart", s.f);
+  cancelAnimationFrame(s.raf);
+  clearTimeout(s.t);
+  clearTimeout(s.cel);
+}
+/* Cronometrul verbului de pe ecran pornește acum, dacă încă aștepta sosirea. */
+function pornesteAcum() {
+  if (!sosirea) return;
+  lasaSosirea();
+  pornesteCeasul();
+}
+/* La verbul nou, bara se umple la loc, cum era la început, dar nu curge încă. */
+function umpleCeasul() {
+  opresteCeasul();
+  J.ramas = J.ceas * 1000;
+  const bara = root.querySelector(".vrb-ceas");
+  if (!bara) return;
+  bara.classList.remove("is-oprit", "e-golit", "is-putin");
+  bara.firstElementChild.style.transform = "scaleX(1)";
+  bara.style.setProperty("--k", "1");
+  const cifra = bara.querySelector("b");
+  if (cifra) cifra.firstChild.nodeValue = String(J.ceas);
+}
+
 // ---------- ecranul de pornire ----------
 
 /* Astronautul: pe cerul de la pornire, lângă verb în rundă, lângă punctaj la sfârșit. */
@@ -420,6 +471,7 @@ function deseneaza() {
   taciBalonul(true);
   stingeCerul(true);
   lasaSaltul();
+  lasaSosirea();
   cer?.opreste(); cer = null;
   root.className = "vrb-wrap";
   inRunda(J.ecran === "joc");
@@ -730,6 +782,12 @@ function spargePoarta(cutie, model) {
 
 const ANTICIPARE = 130; // ms: cât se strânge verbul vechi înainte de salt (cât --salt-dupa din joc-verb.css)
 
+/* Un aparat care nu ține pasul: treapta desenului (joc-calitate.js) a coborât la 1 ori la 0, fiindcă pierdea cadre,
+   ori a pornit de la 1, la un aparat cu memorie puțină. Treapta se ține minte pe aparat, deci data viitoare se știe de
+   la primul verb. Pe el, verbul nou vine direct, ca primul din rundă: fără copia celui vechi și urmele ei de lumină,
+   fără litera care se îngroașă și fără nicio măsurare a literelor la clic. Pe celelalte, totul rămâne ca până acum. */
+const aparatSlab = () => calitate.treapta <= 1;
+
 function arataVerbul() {
   const q = J.runda[J.loc];
   J.folosite = { j: null, t: false };
@@ -737,7 +795,8 @@ function arataVerbul() {
   arataBordul();
   // Verbul de dinainte se strânge o clipă (anticiparea), apoi sare spre tine și se stinge; cel nou pornește de la
   // orizont abia când sare el, odată cu porțile și cu saltul scenei.
-  const fantoma = J.loc > 0 && !calm() ? desprinde(loc) : null, salt = fantoma ? " e-salt" : "";
+  const usor = aparatSlab();
+  const fantoma = J.loc > 0 && !calm() && !usor ? desprinde(loc) : null, salt = fantoma ? " e-salt" : "";
   scena.className = `vrb-scena${q.aur ? " is-aur" : ""}${salt}`;
   loc.innerHTML = scenaHtml(q);
   if (fantoma) loc.append(...urmeleVerbului(fantoma), fantoma);
@@ -750,7 +809,7 @@ function arataVerbul() {
     <span class="vrb-taste">Ori tastele 1–${q.variante.length}.</span></p>`;
   // Abia acum, cu porțile și îndemnul în locul verdictului: pe tablă, la videoproiector, pe laptop și pe tabletă, litera
   // verbului ține de înălțimea lumii (cqh), care crește când pleacă verdictul; măsurate mai devreme, cutiile ar fi mici.
-  seIngroasa(loc);
+  if (!usor) seIngroasa(loc);
   // Verbul următor: saltul, cu o cotitură ori un deal, iar noaptea înaintează. Cât se răspunde, scena nu arată timpul verbului.
   const pe = { k: J.loc, n: J.runda.length, aur: q.aur, x: inmultitor(J.sir) };
   sari(() => {
@@ -759,7 +818,7 @@ function arataVerbul() {
   }, fantoma ? ANTICIPARE : 0);
   mascota.priveste(scena.querySelector(".vrb-verb, .vrb-descriere"));
   mascota.stare(q.aur ? "uimit" : "atent", q.aur ? 1800 : 0, "atent");
-  pornesteCeasul();
+  pornesteLaSosire(loc.querySelector(":scope > :is(.vrb-verb, .vrb-descriere):not(.vrb-fantoma)"));
   scena.querySelector(".vrb-scena__in").focus({ preventScroll: true }); // de aici pleacă Tab și cititorul de ecran
   aduSus(root.querySelector(".vrb-lume"));
 }
@@ -1059,6 +1118,7 @@ async function folosestePuterea_(ce) {
   const q = J.runda[J.loc];
   if (J.ecran !== "joc" || !q || q.raspuns || J.seVerifica || J.cerePutere || !(J.puteri[ce] > 0)) return;
   if (ce === "j" && (J.folosite.j || q.variante.length < 3)) return;
+  pornesteAcum(); // cerută înainte să înceapă să vină verbul: cronometrul și anunțul pornesc acum
   if (ce === "t" && (J.folosite.t || !J.ceas || !J.tic)) return;
   J.cerePutere = true;
   const bilet = J.bilet, loc = J.loc;
