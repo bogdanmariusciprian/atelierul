@@ -15,6 +15,8 @@
 //
 // La REZULTAT, pe toate ecranele: varianta corectă e singura verde, celelalte își pierd culoarea, iar sub fiecare
 // stau numele celor care au ales-o (rezultat.cine, de la 0166; dacă baza nu-l trimite, numele nu apar).
+// Cine joacă mai vede, lângă rezultatul lui, două grupuri de colegi: „Au răspuns corect” (se bucură) și „Au greșit”
+// (se întristează o clipă). Pe un ecran lat stau pe laturile cărții, pe telefon sub verdict (joc-camera.css).
 // =========================================================
 import { TEME_FLASH, TEME_FLASH_12 } from "../../shared/scripts/jocuri-repo.js";
 import { aduTextele } from "../../shared/scripts/flash-repo.js";
@@ -201,6 +203,27 @@ const cineAAles = (lista, cu) => (lista.length ? `<span class="cam-cine"><span c
 const randulLor = (lista, cu, cls, unul, multi) => (lista.length
   ? `<p class="cam-cine-rand ${cls}"><b>${lista.length === 1 ? unul : multi}:</b> ${numeleLor(lista, cu)}</p>` : "");
 const faraRaspuns = (cine, cu) => randulLor(cine.filter((j) => j.bun == null), cu, "is-fara", "N-a răspuns", "N-au răspuns");
+/* Semnele grupurilor: o stea care râde, un nor care plouă puțin, trei puncte. */
+const SEMN = {
+  "is-bine": `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3.5L24.7 14.5L36.6 15.6L27.6 23.5L30.3 35.2L20 29L9.7 35.2L12.4 23.5L3.4 15.6L15.3 14.5z"/><g><path d="M16.2 17.2v2.2M23.8 17.2v2.2M15.6 22.4q4.4 4.4 8.8 0"/></g></svg>`,
+  "is-rau": `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M11.5 25.5a6.8 6.8 0 0 1-.6-13.5 9.6 9.6 0 0 1 18.3-1.6 7.6 7.6 0 0 1-.4 15.1z"/><g><path d="M16.2 14.8v2.2M23.8 14.8v2.2M16.4 21.6q3.6-2.8 7.2 0"/></g><g class="cam-picuri"><path d="M13.5 29.5v3.4"/><path d="M20 29.5v3.4"/><path d="M26.5 29.5v3.4"/></g></svg>`,
+  "is-fara": `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15"/><g><path d="M13 20v.1M20 20v.1M27 20v.1"/></g></svg>`,
+};
+/* Colegii mei, după cum au răspuns, fără mine (pe mine mă spune verdictul). Întâi ceilalți: cui a greșit i se arată
+   primii cei care au răspuns corect, cui a răspuns corect, cei care au greșit. La întrebările cu variante, numele celor
+   care au răspuns sunt deja sub variante, deci aici ajung primele opt; la completare sunt numai aici, deci toate. Cine
+   n-a răspuns nu e sub nicio variantă: se scriu mereu toți. */
+function grupurile(cine, cu, { bun, toate }) {
+  const grup = (cls, unul, multi, care, toti = toate) => {
+    const l = cine.filter((j) => j.nr !== cu.eu && care(j)), n = !toti && l.length > 9 ? 8 : l.length;
+    return !l.length ? "" : `<div class="cam-grup ${cls}"><p class="cam-grup__t">${SEMN[cls]}<b>${l.length === 1 ? unul : multi}<span class="cam-ascuns">:</span></b></p>
+        <p class="cam-grup__nume">${numeleLor(l.slice(0, n), cu)}${n < l.length ? `<span class="cam-ales cam-ales--rest"><span class="cam-ascuns"> și încă </span>+${l.length - n}</span>` : ""}</p></div>`;
+  };
+  const bine = grup("is-bine", "A răspuns corect", "Au răspuns corect", (j) => j.bun === true);
+  const rau = grup("is-rau", "A greșit", "Au greșit", (j) => j.bun === false) + grup("is-fara", "N-a răspuns", "N-au răspuns", (j) => j.bun == null, true);
+  const st = bine && `<div class="cam-latura is-st">${bine}</div>`, dr = rau && `<div class="cam-latura is-dr">${rau}</div>`;
+  return st || dr ? `<div class="cam-grupuri">${bun ? dr + st : st + dr}</div>` : "";
+}
 /* Lista din bază, numai când are cu cine să te compari. */
 const cineRaspunde = (r, om) => (om && r && !r.anulata && Array.isArray(r.cine) && r.cine.length > 1 ? r.cine : []);
 
@@ -274,7 +297,7 @@ function varianteHtml(q, { tabla, r, ales, incuiat, cine, cu }) {
           ${eticheta ? `<span class="fls-opt__spune${k === bunLa ? " is-corecta" : ""}">${eticheta}</span>` : ""}
           ${auAles(k)}
         </button>`;
-    }).join("")}</div>${faraRaspuns(cine, cu)}`;
+    }).join("")}</div>`;
 }
 
 function completareHtml(q, { tabla, r, ales, incuiat, scris }) {
@@ -302,7 +325,7 @@ function rezultatHtml(pas, { tabla, ales, cine, cu }) {
   const q = pas.intrebare, r = pas.rezultat;
   if (r.anulata) return `<div class="cam-jos"><p class="tgame-verdict is-mute">Întrebarea a fost anulată: nu se dau puncte pentru ea.</p></div>`;
   const explicatie = r.explicatie ? `<p class="fls-explicatie cam-explicatie">${text(r.explicatie)}</p>` : "";
-  const lor = q.tip !== "completare" ? "" : randulLor(cine.filter((j) => j.bun === true), cu, "is-bine", "A răspuns corect", "Au răspuns corect")
+  const lor = !tabla || q.tip !== "completare" ? "" : randulLor(cine.filter((j) => j.bun === true), cu, "is-bine", "A răspuns corect", "Au răspuns corect")
     + randulLor(cine.filter((j) => j.bun === false), cu, "is-rau", "A greșit", "Au greșit") + faraRaspuns(cine, cu);
   if (tabla) {
     const raspuns = q.tip === "completare" ? "" : `<p class="cam-corect">${q.tip === "intrus" ? "Intrusul" : "Răspunsul corect"}: <b>${text(r.raspuns)}</b></p>`;
@@ -314,7 +337,7 @@ function rezultatHtml(pas, { tabla, ales, cine, cu }) {
       <p class="tgame-verdict ${cls} cam-verdict">${esc(spus)}</p>
       ${scris}
       <p class="cam-corect">${q.tip === "intrus" ? "Intrusul" : "Răspunsul corect"}: <b>${text(r.raspuns)}</b></p>
-      ${lor}
+      ${grupurile(cine, cu, { bun: r.bun === true, toate: q.tip === "completare" })}
       ${explicatie}
     </div>`;
 }

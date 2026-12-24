@@ -304,6 +304,102 @@ body.joc-in-runda .cam--telefon .cam-banda { left: 0.35rem; right: 0.35rem; tran
 .cam.fls .cam-cine-rand.is-bine .cam-ales:not(.is-eu) { background: #5be37d; }
 .cam.fls .cam-cine-rand.is-rau .cam-ales:not(.is-eu) { background: #ffc2cd; }
 .cam.fls .cam-cine-rand.is-fara .cam-ales:not(.is-eu) { background: var(--o-fara); }
+.cam-ales--rest { padding-inline: 0.55rem; }
+
+/* ---------------------------------------------------------
+   Colegii, în timpul rundei: cine a răspuns deja, apoi cine a răspuns corect și cine a greșit
+   --------------------------------------------------------- */
+/* „Laura T. a răspuns!”: o clipă, deasupra cărții, în stânga mascotei. Nu ia loc în pagină și nu prinde atingerile. Pe
+   telefon trece peste fitil (timpul se vede și în cerc), ca să nu acopere felul întrebării; pe ecranul lat stă lângă el. */
+.cam-vesti { position: absolute; z-index: 3; left: 0; bottom: calc(100% + 1.1rem); display: block; width: max-content; max-width: min(18rem, 62%); pointer-events: none; }
+.cam-veste {
+  display: block; padding: 0.15rem 0.7rem 0.2rem 0.35rem; border: 3px solid var(--tus, #1a1033); border-radius: 14px 14px 14px 4px; color: var(--tus, #1a1033); background: #fff;
+  box-shadow: 3px 3px 0 var(--tus, #1a1033); font-size: 0.92rem; font-weight: 700; line-height: 1.25; text-wrap: balance; transform-origin: 0 100%;
+  animation: cam-veste 2.8s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.cam-veste b { font-weight: 800; white-space: nowrap; }
+.cam-veste .cam-bulina { width: 0.65em; height: 0.65em; }
+.cam-veste .cam-n { display: inline-block; max-width: 10em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; font-weight: 800; }
+.cam-veste.is-doi .cam-n { max-width: 6.5em; }
+@keyframes cam-veste {
+  0% { opacity: 0; transform: translateY(0.8rem) scale(0.5) rotate(-5deg); }
+  9% { opacity: 1; transform: scale(1.09) rotate(1.5deg); }
+  15%, 86% { opacity: 1; transform: none; animation-timing-function: ease-in; }
+  100% { opacity: 0; transform: translateY(-0.5rem) scale(0.94); }
+}
+/* „Au răspuns 2 din 5”: pe telefon, un rând de aceeași înălțime și când e gol, ca butoanele de sub el să nu se mute;
+   numele care nu mai încap se pierd în margine (cel mai nou e primul). */
+.cam-raspunsera { display: flex; align-items: center; gap: 0.6rem; height: 2.4rem; margin-top: 0.35rem; overflow: hidden; font-weight: 700; mask-image: linear-gradient(to right, #000 88%, transparent); }
+.cam-raspunsera[hidden] { display: none; }
+.cam-raspunsera p { margin: 0; }
+.cam-raspunsera__t { flex: none; font-size: 0.95rem; }
+.cam-raspunsera__t:only-child { margin-inline: auto; opacity: 0.8; }
+.cam-raspunsera__nume { display: flex; align-items: center; gap: 0.35rem; min-width: 0; }
+.cam-raspunsera .cam-ales { flex: none; max-width: 11rem; }
+.cam-ales.is-nou { animation: cam-sare-in 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) both; }
+@keyframes cam-sare-in { from { opacity: 0; transform: scale(0.4) rotate(-8deg); } }
+[data-moment="special"] .cam--telefon:not(.are-laturi) .cam-raspunsera__t { color: #fff; } /* direct pe pagina mov */
+/* La rezultat: două foi mici, fiecare cu semnul ei. Verdele e tot al răspunsului corect. */
+.cam-grupuri { display: grid; gap: 0.6rem; margin: 0.8rem 0 0.9rem; }
+.cam-latura { display: contents; }
+.cam.fls .cam-grup { min-width: 0; padding: 0.4rem 0.65rem 0.6rem; border: 3px solid var(--tus); border-radius: 16px; box-shadow: 3px 3px 0 var(--tus); }
+.cam.fls .cam-grup.is-bine { background: #c4f5cf; }
+.cam.fls .cam-grup.is-rau { background: #ffdbe2; }
+.cam.fls .cam-grup.is-fara { background: var(--o-fara); }
+.cam.fls .cam-grup p { margin: 0; }
+.cam.fls .cam-grup__t { display: flex; align-items: center; gap: 0.4rem; min-height: 2rem; }
+.cam.fls .cam-grup__t b { font: 400 1.2rem/1.2 var(--litera); letter-spacing: 0.04em; }
+.cam-grup__t svg { flex: none; width: 1.9rem; height: 1.9rem; overflow: visible; }
+.cam-grup__t svg > :is(path, circle) { stroke: var(--tus, #1a1033); stroke-width: 3; stroke-linejoin: round; fill: #fff; }
+.cam-grup.is-bine svg > path { fill: #ffc21a; }
+.cam-grup.is-rau svg > path { fill: #dfe7f5; }
+.cam-grup__t svg g { fill: none; stroke: var(--tus, #1a1033); stroke-width: 2.4; stroke-linecap: round; }
+.cam-grup__t svg .cam-picuri { stroke: #1f7fd6; stroke-width: 3; }
+.cam-grup.is-fara svg g { stroke-width: 4; }
+.cam.fls .cam-grup p.cam-grup__nume { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: 0.5rem; } /* loc pentru săritură și pentru picături */
+/* Ecranul lat (joc-camera.js, potrivesteLaturile): foile stau pe laturile cărții, la vedere fără să cobori. */
+.cam--telefon.are-laturi .cam-latura { position: absolute; top: 0; width: 13.2rem; display: grid; gap: 0.9rem; }
+.cam--telefon.are-laturi .cam-latura.is-st { right: calc(100% + 1.5rem); }
+.cam--telefon.are-laturi .cam-latura.is-dr { left: calc(100% + 1.9rem); }
+.cam--telefon.are-laturi .cam-grupuri { display: block; margin: 0; }
+.cam--telefon.are-laturi .cam-vesti { left: 11.5rem; bottom: calc(100% + 0.3rem); max-width: 17rem; }
+.cam.fls.cam--telefon.are-laturi .cam-raspunsera {
+  position: absolute; top: 0; right: calc(100% + 1.4rem); width: 13.2rem; height: auto; max-height: 100%; margin: 0; padding: 0.5rem 0.7rem 0.7rem; box-sizing: border-box; flex-direction: column; align-items: stretch; gap: 0; overflow: visible; mask-image: none;
+  border: 3px solid var(--tus); border-radius: 16px; background: #fffdf3; box-shadow: 4px 4px 0 var(--tus);
+}
+.cam.fls.cam--telefon.are-laturi .cam-raspunsera__t { font-size: 1rem; line-height: 1.5; text-align: center; }
+.cam.fls.cam--telefon.are-laturi .cam-raspunsera__nume {
+  flex-wrap: wrap; justify-content: center; min-height: 0; margin: 0.4rem 0 -0.7rem; padding-bottom: 1rem; overflow: hidden; mask-image: linear-gradient(to top, transparent, #000 1rem); /* nu trece de carte: cei mai vechi se pierd în margine */
+}
+/* Cele două feluri de animație, numai la rezultatul văzut pe loc (.e-viu, joc-camera-flash-viu.js): bucuria (numele sar pe
+   rând, steaua se învârte) și necazul, blând (numele se clatină și se lasă, norul plouă). */
+.e-viu .cam-grup { animation: cam-grup-vine 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) 0.75s both; }
+.e-viu .cam-latura.is-dr .cam-grup { animation-delay: 0.9s; }
+@keyframes cam-grup-vine { from { opacity: 0; transform: translateY(1rem) scale(0.8); } }
+.e-viu :is(.is-bine, .is-buna) .cam-ales { animation: cam-bucurie 0.72s ease-in-out 1.1s 3; }
+.e-viu :is(.is-rau, .is-alta) .cam-ales { animation: cam-necaz 1.5s ease-in-out 1.2s 1; }
+.e-viu .cam-ales:nth-of-type(3n + 2) { animation-delay: 1.24s; }
+.e-viu .cam-ales:nth-of-type(3n) { animation-delay: 1.38s; }
+@keyframes cam-bucurie {
+  0%, 100% { transform: none; }
+  18% { transform: scale(1.08, 0.86); }
+  46% { transform: translateY(-0.55rem) rotate(-5deg) scale(1.05); }
+  62% { transform: translateY(-0.45rem) rotate(4deg) scale(1.05); }
+  84% { transform: scale(1.07, 0.9); }
+}
+@keyframes cam-necaz {
+  0%, 100% { transform: none; }
+  10% { transform: rotate(-6deg); } 22% { transform: rotate(5deg); } 34% { transform: rotate(-4deg); }
+  50%, 82% { transform: translateY(0.22rem) rotate(3deg); opacity: 0.72; }
+}
+.e-viu .is-bine > .cam-grup__t svg { animation: cam-stea-rade 0.9s cubic-bezier(0.3, 1.5, 0.5, 1) 1s 2; }
+@keyframes cam-stea-rade { 0% { transform: none; } 45% { transform: translateY(-0.35rem) rotate(200deg) scale(1.25); } 100% { transform: rotate(360deg); } }
+.e-viu .is-rau > .cam-grup__t svg { animation: cam-nor 1.6s ease-in-out 1s 2; }
+@keyframes cam-nor { 25% { transform: translateX(-0.18rem); } 75% { transform: translateX(0.18rem); } }
+.e-viu .cam-picuri path { animation: cam-pic 0.8s ease-in 1s 4 both; }
+.e-viu .cam-picuri path:nth-child(2) { animation-delay: 1.25s; }
+.e-viu .cam-picuri path:nth-child(3) { animation-delay: 1.5s; }
+@keyframes cam-pic { 0% { opacity: 0; transform: translateY(-3px); } 30% { opacity: 1; } 100% { opacity: 0.25; transform: translateY(6px); } }
 .cam-form .cam-taste { margin-top: 0.4rem; }
 .cam-camp:disabled { opacity: 0.85; }
 .cam-gol { display: inline-block; width: 5.5em; height: 1.2em; margin: 0 0.15em; vertical-align: -0.2em; border-bottom: 4px solid var(--tus, #1a1033); border-radius: 6px 6px 0 0; background: #ffe3ee; }
@@ -368,6 +464,17 @@ body.joc-in-runda .cam--telefon .cam-banda { left: 0.35rem; right: 0.35rem; tran
 .cam.fls .cam-clasament tbody tr:first-child td { border-top: 0; }
 .cam.fls .cam-clasament td.cam-cifra { font: 400 1.4rem/1.2 var(--litera); letter-spacing: 0.03em; }
 .cam.fls .cam-clasament tr.is-eu td { background: #ffe3ee; }
+.cam-scoruri__om { display: flex; align-items: center; min-width: 0; line-height: 1.3; text-align: left; }
+.cam-scoruri__om .cam-n { min-width: 0; }
+.cam.fls .cam-scoruri__om :is(.cam-bulina, .cam-prof, .cam-tu) { flex: none; }
+.cam-tu { display: inline-block; margin-left: 0.4em; padding: 0 0.45em; border-radius: 99px; color: #fff; background: #c2185b; font-size: 0.78em; font-weight: 800; line-height: 1.5; vertical-align: 0.08em; }
+/* Tabelul tuturor, de la sfârșit (același pe toate ecranele). */
+.cam-scoruri { display: grid; gap: 1rem; align-items: start; }
+.cam-nota--prof { margin-top: 0.7rem; }
+.e-viu .cam-scoruri tbody tr { animation: cam-rand 0.4s ease-out calc(0.5s + min(var(--i), 14) * 90ms) both; }
+.e-viu .cam-scoruri tbody tr.is-eu td { animation: cam-aprinde 0.7s ease-in-out calc(1s + min(var(--i), 14) * 90ms) 3; }
+@keyframes cam-rand { from { opacity: 0; transform: translateX(-1.2rem); } }
+@keyframes cam-aprinde { 50% { background: #ffd54a; } }
 .cam-clasament__t { margin: 0 0 0.6rem; }
 .cam.fls .cam-clasament__t { font: 400 1.8rem/1.1 var(--litera); letter-spacing: 0.04em; }
 
@@ -393,7 +500,7 @@ body.joc-in-runda .cam--telefon .cam-banda { left: 0.35rem; right: 0.35rem; tran
 .cam-podium-loc { text-align: center; }
 .cam.fls .cam-podium__t { margin: 0 0 1.2rem; font: 400 clamp(2.6rem, 6vw, 4rem)/1 var(--litera); letter-spacing: 0.04em; color: #fff; -webkit-text-stroke: 0.15em var(--tus); paint-order: stroke fill; filter: drop-shadow(0.06em 0.06em 0 #ff3d7f); transform: rotate(-2deg); }
 .cam-podium-loc .cam-nota { text-align: justify; text-align-last: center; }
-.cam-podium-loc [data-parte="clasament"] { max-width: 34rem; margin: 1.4rem auto 0; }
+.cam-podium-loc [data-parte="scoruri"] { max-width: 34rem; margin: 1.4rem auto 0; }
 
 /* Recapitularea. „Vezi răspunsurile” (și „Schimbă setările”) duc pagina la ce s-a deschis, sub antetul site-ului și
    bara nivelului, care stau fixe sus (strânse, cât cobori: cam 83 px pe telefon, 113 px de la 721 px în sus); când
@@ -426,7 +533,7 @@ body.joc-in-runda .cam :is(.cam-recap-loc, .cam-schimb) { scroll-margin-top: 0.8
 /* Pe telefon, textele de la mijloc: un rând stă la mijloc, mai multe se întind la ambele margini (ultimul, la mijloc).
    Bucățile rezumatului se pot rupe aici (joc-camera.js, rezumatHtml), ca primul rând să fie plin. Titlul sălii
    („Ești în camera 48217.”) e titlu: rupt pe un telefon îngust, rândurile lui stau la mijloc, cât mai egale. */
-.cam--telefon :is(.cam-asteapta > p:not(.cam-asteapta__t), .cam-asteapta .cam-adresa, .cam-final > p, .cam-stare, .cam-locul, .cam-pauza p) { text-align: justify; text-align-last: center; hyphens: auto; }
+.cam--telefon :is(.cam-asteapta > p:not(.cam-asteapta__t), .cam-asteapta .cam-adresa, .cam-final > p, .cam-final__eu > p, .cam-final .cam-nota, .cam-stare, .cam-locul, .cam-pauza p) { text-align: justify; text-align-last: center; hyphens: auto; }
 .cam--telefon .cam-rezumat .cam-bucata { white-space: normal; }
 .cam.fls .cam-asteapta__t { font: 400 1.9rem/1.15 var(--litera); letter-spacing: 0.04em; text-wrap: balance; }
 .cam-asteapta__cod { margin: 0.6rem 0 1.2rem; }
@@ -463,7 +570,19 @@ body:has(.cam) .confirm-modal__card { min-width: 0; }
 @media (max-width: 560px) { .cam--telefon .cam-final__cifre .cam-rupe { display: block; height: 0; overflow: hidden; } }
 .cam.fls .cam-final__loc { margin: 0 0 1rem; font: 400 1.7rem/1.2 var(--litera); letter-spacing: 0.04em; }
 .cam-final__loc:empty { display: none; }
-.cam-final [data-parte="podium"] { margin: 1.2rem 0 0.4rem; }
+/* Rezultatul meu, apoi al tuturor; pe un ecran lat, alături, ca să se vadă amândouă deodată. */
+.cam.fls .cam-final__s { width: fit-content; margin: 0 auto 0.6rem; padding: 0.05rem 0.9rem; border: 3px solid var(--tus); border-radius: 12px; background: #ffe873; box-shadow: 3px 3px 0 var(--tus); font: 400 1.35rem/1.35 var(--litera); letter-spacing: 0.04em; }
+.cam-final__toti { margin-top: 1.6rem; }
+.cam-final [data-parte="podium"] { margin: 1rem 0 0; }
+.cam.fls.cam--telefon .cam-final .cam-clasament :is(th, td) { padding: 0.4rem 0.45rem; }
+.cam.fls.cam--telefon .cam-final .cam-clasament th { font-size: 1.1rem; }
+.cam.fls.cam--telefon .cam-final .cam-clasament td.cam-cifra { font-size: 1.25rem; }
+.cam-final .cam-clasament__nume { width: 100%; text-align: left; } /* tot locul rămas e al numelui */
+@media (min-width: 900px) and (min-height: 521px) {
+  .cam.fls.cam--telefon[data-faza="podium"] { max-width: 62rem; }
+  .cam--telefon .cam-final__grila { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 2.4rem; align-items: start; }
+  .cam-final__toti { margin-top: 0; }
+}
 .cam--telefon .cam-podium { gap: 0.4rem; }
 /* Pe treptele înguste ale telefonului, numele stă pe un rând: unul lung se micșorează (joc-camera.js), abia apoi „…”. */
 .cam.fls.cam--telefon .cam-treapta__om { display: flex; align-items: center; justify-content: center; font-size: 0.85rem; padding: 0.15rem 0.4rem; white-space: nowrap; }
@@ -569,6 +688,13 @@ body:has(.cam) .confirm-modal__card { min-width: 0; }
 .cam--tabla .cam-scena { display: contents; }
 .cam--tabla .cam-bord { margin-bottom: 0; }
 .cam.fls.cam--tabla .cam-bord__loc { font-size: clamp(1.4rem, 2.5cqi, 3.2rem); }
+.cam-bord__raspunsuri { position: relative; }
+.cam-bord__cati { display: inline-block; }
+.cam-bord__cati.e-nou { animation: cam-bate-usor 0.4s ease-out; }
+@keyframes cam-bate-usor { 40% { transform: scale(1.1); } }
+/* Pe tablă, „Laura T. a răspuns!” stă lângă „17 din 28 au răspuns”. */
+.cam--tabla .cam-vesti { left: auto; right: calc(100% + 1.2cqi); bottom: auto; top: 50%; max-width: 27cqi; translate: 0 -50%; }
+.cam--tabla .cam-veste { border-radius: 14px 14px 4px 14px; font-size: clamp(0.95rem, 1.45cqi, 1.8rem); transform-origin: 100% 50%; }
 .cam.fls.cam--tabla .cam-bord__cati { font-size: clamp(1rem, 1.6cqi, 2rem); }
 .cam--tabla .cam-bord .cam-ceas { width: clamp(3.6rem, 6.4cqi, 8rem); height: clamp(3.6rem, 6.4cqi, 8rem); }
 .cam--tabla .cam-bord .cam-ceas b { font-size: clamp(1.4rem, 2.5cqi, 3.1rem); }
@@ -678,7 +804,24 @@ body:has(.cam) .confirm-modal__card { min-width: 0; }
 .cam--tabla .cam-treapta--3 .cam-treapta__bloc { height: 5.6cqi; }
 .cam.fls.cam--tabla .cam-treapta__bloc b { font-size: clamp(2.4rem, 5cqi, 6.4rem); }
 .cam--tabla .cam-podium__grila { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 3cqi; align-items: end; }
-.cam--tabla .cam-podium-loc [data-parte="clasament"] { max-width: none; margin: 0; }
+.cam--tabla .cam-podium-loc [data-parte="scoruri"] { max-width: none; margin: 0; }
+/* O clasă întreagă: tabelul se împarte în două ori trei, alături, iar podiumul se îngustează. */
+.cam--tabla .cam-podium__grila[data-tabele="2"] { grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr); gap: 2.2cqi; }
+.cam--tabla .cam-podium__grila[data-tabele="3"] { grid-template-columns: minmax(0, 0.6fr) minmax(0, 1.4fr); gap: 1.6cqi; }
+.cam--tabla [data-tabele="2"] .cam-scoruri { grid-template-columns: 1fr 1fr; gap: 1.2cqi; }
+.cam--tabla [data-tabele="3"] .cam-scoruri { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1cqi; }
+.cam--tabla .cam-podium__grila:not([data-tabele="1"]) .cam-podium { gap: 0.6cqi; }
+.cam.fls.cam--tabla .cam-podium__grila:not([data-tabele="1"]) .cam-treapta__om { font-size: clamp(0.85rem, 1.25cqi, 1.6rem); }
+.cam.fls.cam--tabla .cam-podium__grila:not([data-tabele="1"]) .cam-treapta__p { font-size: clamp(0.95rem, 1.45cqi, 1.9rem); }
+.cam.fls.cam--tabla .cam-podium__grila:not([data-tabele="1"]) .cam-clasament :is(th, td) { padding: 0.35cqi 0.4cqi; }
+.cam.fls.cam--tabla .cam-podium__grila:not([data-tabele="1"]) .cam-clasament th { font-size: clamp(0.8rem, 1.15cqi, 1.5rem); }
+.cam.fls.cam--tabla .cam-podium__grila:not([data-tabele="1"]) .cam-clasament td { font-size: clamp(0.8rem, 1.15cqi, 1.5rem); }
+.cam.fls.cam--tabla .cam-podium__grila:not([data-tabele="1"]) .cam-clasament td.cam-cifra { font-size: clamp(0.95rem, 1.35cqi, 1.75rem); }
+.cam.fls.cam--tabla .cam-podium__grila[data-tabele="2"] .cam-clasament :is(th, td) { font-size: clamp(0.85rem, 1.35cqi, 1.75rem); }
+.cam.fls.cam--tabla .cam-podium__grila[data-tabele="2"] .cam-clasament td.cam-cifra { font-size: clamp(1rem, 1.6cqi, 2.1rem); }
+.cam.fls.cam--tabla .cam-podium__grila[data-tabele="3"] .cam-treapta__om { padding: 0.15rem 0.35rem; font-size: clamp(0.8rem, 1.1cqi, 1.4rem); }
+.cam.fls.cam--tabla .cam-podium__grila[data-tabele="3"] .cam-treapta__om .cam-bulina { width: 0.65em; height: 0.65em; }
+.cam--tabla [data-tabele="3"] .cam-clasament__bune { display: none; } /* în trei tabele încap locul, numele și punctele */
 .cam--tabla .cam-podium__dreapta { display: flex; flex-direction: column; gap: 1.6cqi; }
 .cam--tabla .cam-podium__dreapta .cam-gazda { margin-top: 0; }
 
@@ -712,7 +855,11 @@ html[data-ecran="proiector"] .cam.fls.cam--tabla .cam-v.is-alta { background: #f
   .cam--tabla .cam-rezultat { grid-template-columns: 1fr; }
   .cam--tabla .cam-variante--tabla, .cam--tabla .cam-variante--tabla[data-cate="3"] { grid-template-columns: 1fr; }
   .cam.fls.cam--tabla .cam-sala__cod .cam-cod__cifra { font-size: clamp(2.4rem, 13cqi, 5rem); }
-  .cam--tabla .cam-podium__grila { grid-template-columns: 1fr; }
+  .cam--tabla .cam-podium__grila:is([data-tabele="1"], [data-tabele="2"], [data-tabele="3"]) { grid-template-columns: 1fr; }
+  .cam--tabla :is([data-tabele="2"], [data-tabele="3"]) .cam-scoruri { grid-template-columns: 1fr; }
+  .cam.fls.cam--tabla .cam-podium__grila:is([data-tabele="2"], [data-tabele="3"]) .cam-clasament :is(th, td) { padding: 0.35rem 0.4rem; font-size: 0.95rem; }
+  .cam.fls.cam--tabla .cam-podium__grila:is([data-tabele="2"], [data-tabele="3"]) .cam-clasament td.cam-cifra { font-size: 1.15rem; }
+  .cam--tabla .cam-vesti { top: calc(100% + 0.4rem); right: 0; max-width: 60vw; translate: none; }
   .cam.fls.cam--tabla .cam-podium-loc > .fls-mascota { --msc: 4.6rem; left: 0; }
   .cam--tabla .cam-treapta { flex-basis: 30cqi; }
 }
@@ -725,19 +872,32 @@ html[data-ecran="proiector"] .cam.fls.cam--tabla .cam-v.is-alta { background: #f
   .cam.fls.cam--telefon .cam-cap__cod b { font-size: 1.1rem; }
 }
 
+/* Tabelul de la sfârșit, pe telefonul ținut drept: capetele și marginile se strâng, ca numele să aibă loc pe un rând. */
+@media (max-width: 560px) {
+  .cam.fls.cam--telefon .cam-final .cam-clasament :is(th, td) { padding: 0.45rem 0.25rem; }
+  .cam.fls.cam--telefon .cam-final .cam-clasament th { font-size: 0.95rem; letter-spacing: 0.02em; }
+  .cam.fls.cam--telefon .cam-final .cam-clasament td { font-size: 0.95rem; }
+  .cam.fls.cam--telefon .cam-final .cam-clasament td.cam-cifra { font-size: 1.15rem; }
+  .cam.fls.cam--telefon .cam-final .cam-scoruri__om .cam-bulina { width: 0.6em; height: 0.6em; margin: 0 0.4em 0 0.3em; box-shadow: 0 0 0 1.5px var(--tus); }
+}
+
 /* Pe telefonul îngust, cele trei butoane de 48 px iau din cap: întâi cuvântul „Camera” (rămâne codul), apoi, sub
    360 px, tot cipul codului (se vede oricum în sala de așteptare); numele meu ține locul rămas. */
 @media (max-width: 430px) {
   .cam.fls.cam--telefon .cam-cap { gap: 0.4rem; }
   .cam.fls.cam--telefon .cam-cap__cod { font-size: 0; }
 }
-@media (max-width: 359.98px) { .cam.fls.cam--telefon .cam-cap__cod { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); } }
+@media (max-width: 359.98px) {
+  .cam.fls.cam--telefon :is(.cam-cap__cod, .cam-scoruri__om .cam-tu) { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); } /* rândul meu rămâne roz */
+  .cam.fls.cam--telefon .cam-final .cam-clasament :is(th, td) { padding-inline: 0.2rem; }
+  .cam.fls.cam--telefon .cam-final .cam-clasament th { font-size: 0.82rem; }
+}
 /* Telefonul culcat: bateria stă pe rândul bordului, între „3 / 12” și cerc, iar fitilul lasă ceasul pe seama cercului;
    mascota se strânge. Toate variantele rămân pe ecran. */
 @media (max-height: 520px) and (min-width: 600px) {
   .cam.fls.cam--telefon .cam-baterie { position: relative; z-index: 1; width: calc(50% - 10.2rem); margin: -3.15rem 0 0 6.6rem; }
   .cam.fls.cam--telefon .cam-fitil { display: none; }
-  .cam.fls.cam--telefon .cam-masa { margin-top: 2.4rem; }
+  .cam.fls.cam--telefon .cam-masa { z-index: 2; margin-top: 2.4rem; } /* „a răspuns!” trece peste baterie */
   .cam.fls.cam--telefon .cam-masa .msc { --msc: 5.2rem; right: 24%; }
 }
 /* Pe un telefon scund, ce stă deasupra cărții se strânge, ca să se vadă cât mai multe variante. */

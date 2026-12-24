@@ -144,7 +144,8 @@ export const REINCERCARI = [1000, 2000, 5000, 10000];
  *  Deschiderea întrebării nu scrie nimic, deci nu schimbă versiunea: o stare venită în numărătoare, cu
  *  întrebarea în ea, rămâne cea ținută cât e întrebarea deschisă (cererile de după primesc răspunsul scurt).
  *  De la deschisa_la încolo, după ceasul bazei, ea se socotește deci „intrebare” (la 3 s; la 1,5 s după
- *  răspuns; gazda și tabla la 1 s), nu „numaratoare”.
+ *  răspuns ori într-o cameră cu cel mult opt jucători, unde „a răspuns!” trebuie să vină repede; gazda și
+ *  tabla la 1 s), nu „numaratoare”.
  *  Momentele știute au întâietate: deschisa_la − 2,5 s (aduce întrebarea), termen + 1,2 s (o închide și o
  *  judecă), urmatoarea_la + 0,15 s. Dacă cererea de la termen + 1,2 s a ajuns totuși prea devreme (ceasul
  *  potrivit din drumuri lungi), întrebarea nejudecată se cere din nou la 1 s, nu la 3 s, până vine rezultatul.
@@ -156,7 +157,8 @@ export function urmatoareaCerere(st, { acum = Date.now(), greseli = 0, sonerie =
   const gazda = !!(st?.tabla || st?.eu?.gazda);
   let peste = greseli ? REINCERCARI[Math.min(greseli, 4) - 1] : FUNDAL[faza] ?? 3000;
   if (!greseli && faza === "intrebare") {
-    peste = gazda ? 1000 : raspuns || st.pas?.ales != null ? 1500 : 3000;
+    const putini = Number(st.activi) > 0 && Number(st.activi) <= 8;
+    peste = gazda ? 1000 : raspuns || putini || st.pas?.ales != null ? 1500 : 3000;
     if (acum > la(st.termen) + 1200) peste = Math.min(peste, 1000);
   }
   if (!greseli && sonerie) peste *= 3;

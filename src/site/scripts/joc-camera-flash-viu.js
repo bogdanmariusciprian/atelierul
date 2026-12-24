@@ -67,8 +67,8 @@ function curata() {
 const citeste = () => { try { return JSON.parse(sessionStorage.getItem(CHEIE)) || null; } catch { return null; } };
 const tine = () => { try { sessionStorage.setItem(CHEIE, JSON.stringify({ ...V.runda, tabla: V.tablaE })); } catch { /* fără memorie, merge și așa */ } };
 
-/* Camera are tablă? Se vede din lista jucătorilor (gazda joacă ori nu), care vine numai în așteptare și la podium;
-   gazda de pe telefon știe că nu are. */
+/* Camera are tablă? Se vede din lista jucătorilor (gazda joacă ori nu; până la 0167 venea numai în așteptare și la
+   podium); gazda de pe telefon știe că nu are. */
 function aflaTabla(st) {
   const gazda = (st.jucatori || []).find((j) => j.gazda);
   const e = st.tabla ? true : st.eu?.gazda ? false : gazda ? !gazda.joaca : V.tablaE;
@@ -210,6 +210,16 @@ function catAsteapta(st, strigat) {
   return pana > 0 ? Math.max(1200, Math.min(tine, pana)) : tine;
 }
 
+/* Colegii, lângă rezultatul meu: cei care au răspuns corect sar de bucurie, cu confetti din grupul lor, iar cei care au
+   greșit se clatină și se lasă o clipă sub nor (joc-camera.css). Vin după strigătul meu, ca să nu se calce. */
+function bucuraColegii(card) {
+  const g = card.querySelector(".cam-grupuri");
+  if (!g) return;
+  g.classList.add("e-viu");
+  const bine = g.querySelector(".is-bine");
+  if (bine) peste(() => { if (bine.isConnected) confetti(bine, { cate: 22 }); }, 1050);
+}
+
 function rezultatulMeu({ st }) {
   const r = st.pas?.rezultat, q = st.pas?.intrebare, card = V.root.querySelector(".cam-card"), m = V.mascota;
   if (!r || !card || !st.eu?.joaca) return;
@@ -226,6 +236,7 @@ function rezultatulMeu({ st }) {
   chipul(m, { bun, special: q.special, sir, greseli, asteapta });
   card.querySelector(".cam-jos")?.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
   if (calm()) return;
+  bucuraColegii(card);
   const masa = V.root.querySelector(".cam-masa"), tinta = card.querySelector(bun ? ".opt-correct, .fls-cuvant" : ".opt-wrong, .fls-cuvant") || card;
   if (strigat) V.strigate.striga(strigat, { langa: tinta, masa, sir: bun ? sir : 0 });
   if (!bun) return greseala({ card, masa, expirat, poza: V.poza, pocnit });
@@ -270,6 +281,7 @@ function rezultatulClasei({ st }) {
   const parte = r.anulata ? null : parteaClasei(st);
   if (parte == null || V.vazuta !== cheia(st) || V.serbata === cheia(st)) return void m?.stare("atent");
   V.serbata = cheia(st);
+  card.classList.add("e-viu"); // numele de sub varianta corectă se bucură, celelalte se clatină (joc-camera.css)
   // de la 80% în sus, treptele cele mai mari; între 50 și 79%, cele din mijloc; sub 50%, o încurajare blândă
   const bun = parte >= 0.5, sir = parte === 1 ? 10 : parte >= 0.8 ? 8 : parte >= 0.65 ? 6 : 4;
   const strigat = V.strigate?.alegeStrigatul(q.special ? (bun ? "special" : "special-gresit") : bun ? "bun" : "gresit", sir, 1);
@@ -298,7 +310,15 @@ function urcaTreptele(tabla) {
   });
 }
 
+/* Tabelul tuturor: rândurile vin unul după altul, iar al meu se aprinde. */
+function vinRandurile() {
+  const t = V.root.querySelector('[data-parte="scoruri"]');
+  t?.classList.add("e-viu");
+  peste(() => t?.classList.remove("e-viu"), 4200); // o listă redesenată mai târziu nu mai intră o dată
+}
+
 function sfarsitulMeu({ st, din }) {
+  vinRandurile();
   const scor = V.root.querySelector(".fls-scor"), m = V.mascota;
   if (!scor || !(din > 0)) return urcaTreptele(false);
   const bune = Number(st.eu?.bune) || 0, p = Math.round((100 * bune) / din);
@@ -307,12 +327,14 @@ function sfarsitulMeu({ st, din }) {
   efect(p >= 50 ? "fanfara" : "pierdut");
   urcaCifra(scor.querySelector(".fls-scor__n"), bune, { laPas: (v) => scor.style.setProperty("--p", (100 * v) / din) });
   if (treapta >= 5) confetti(scor, { cate: [28, 36, 44][treapta - 5] });
-  if (st.locul_meu != null && st.locul_meu <= 3) peste(() => confetti(V.root.querySelector(`.cam-treapta--${st.locul_meu}`) || scor), 1150);
+  const treaptaMea = (st.clasament || []).slice(0, 3).findIndex((j) => j.nr === st.eu?.nr) + 1; // la egalitate, locul nu spune treapta
+  if (treaptaMea) peste(() => confetti(V.root.querySelector(`.cam-treapta--${treaptaMea}`) || scor), 1150);
   urcaTreptele(false);
 }
 
 function sfarsitulClasei({ st }) {
   const m = V.mascota;
+  vinRandurile();
   if (!(st.clasament || []).length) return;
   if (m) { m.trepte(7, 0); laSfarsit(m, 100, vorbeste); }
   efect("fanfara");
@@ -388,6 +410,13 @@ export const viu = {
   },
 
   tic,
+
+  /** Un coleg a răspuns (nu se știe cum): mascota se uită la anunț, iar un sunet scurt urcă odată cu câți au răspuns.
+   *  Într-o clasă întreagă sună numai tabla: treizeci de telefoane ar țârâi la fiecare răspuns. */
+  coleg({ tabla, cati, din, mic, chip }) {
+    if (tabla || mic) efect("coleg", Math.round((12 * cati) / Math.max(1, din)));
+    if (chip && V.mascota && V.mascota.acum !== "panica") V.mascota.priveste(chip);
+  },
 
   /** Gata cu camera (ori cu ecranul ei): nimic nu mai cântă, nu mai mișcă și nu mai așteaptă. */
   pleaca() {

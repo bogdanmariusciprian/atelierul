@@ -49,6 +49,7 @@ const CHEIE_ACUM = "camera:acum";                           // { camera, cod, nr
 const cheiaSetarilor = (joc) => `camera:setari:${joc}${K.clasa === 12 ? ":12" : ""}`; // ultimele setări alese, pe cont și pe clasă
 const PREGATIT = "camera:pregatit";                         // sessionStorage, pus de joc-camera-usa.js
 const PATRU_ORE = 4 * 3600e3;
+const CAMERA_MICA = 8;                                       // până la atâția jucători, „a răspuns!” se aude și se citește
 const FAZE_RUNDA = ["numaratoare", "intrebare", "timp", "rezultate", "pauza"];
 
 const MESAJE = {
@@ -103,6 +104,8 @@ const K = {
   xNr: null,           // „×” din listă la care se ajunge cu Tab (ultimul pe care a stat focul); vezi potrivesteX
   deget: false,        // ultima apăsare a fost cu degetul (ori cu creionul), nu cu mausul
   redim: 0,            // potrivirea numelor de pe trepte, după o schimbare de mărime
+  auzit: null,         // { cheie: „camera:runda:loc”, nr: Set }: cine se știe deja că a răspuns la întrebarea de acum
+  veste: 0,            // ceasul care stinge „Laura T. a răspuns!”
 };
 
 const la = (iso) => (iso ? Date.parse(iso) : NaN);
@@ -206,7 +209,7 @@ function leaga(root) {
     document.addEventListener("keydown", peTasta);
     document.addEventListener("visibilitychange", laVedere);
     window.matchMedia?.(SCUND)?.addEventListener?.("change", laRotire);
-    const dinNou = () => { clearTimeout(K.redim); K.redim = setTimeout(() => { potrivesteTreptele(); strangeTabla(); }, 160); };
+    const dinNou = () => { clearTimeout(K.redim); K.redim = setTimeout(() => { potrivesteTreptele(); potrivesteLaturile(); strangeTabla(); }, 160); };
     addEventListener("resize", dinNou);
     document.addEventListener("joc-ecran", dinNou); // altă dispunere din „Setări”: alte mărimi
   }
@@ -497,6 +500,7 @@ async function intraInStare(st, bilet = K.bilet) {
   K.root.innerHTML = `<div class="cam ${esc(K.randator.CLASA)}" data-joc="${esc(st.joc)}">
       <p class="cam-banda" role="status" hidden>Legătura cu camera <span class="cam-nb">s-a</span> pierdut.<span class="cam-rupe"> </span>Încerc din nou…</p>
       <p class="cam-ascuns" aria-live="polite" data-anunt></p>
+      <p class="cam-ascuns" aria-live="polite" data-anunt-colegi></p>
       <div class="cam-scena"></div>
     </div>`;
   K.randator.pregateste?.().then((a) => { if (K.camera === st.camera) { K.ajutor = a || {}; K.cheie = ""; deseneaza(); } }).catch(() => {});
@@ -517,8 +521,8 @@ function reiaBucla() {
 /* Se opresc ceasurile camerei și tot ce e viu în ea (sunetul, mascota, strigătul). */
 function opresteBucla() {
   K.randator?.viu?.pleaca();
-  clearTimeout(K.timer); clearInterval(K.tic); clearTimeout(K.moment);
-  K.timer = K.tic = K.moment = 0;
+  clearTimeout(K.timer); clearInterval(K.tic); clearTimeout(K.moment); clearTimeout(K.veste);
+  K.timer = K.tic = K.moment = K.veste = 0;
 }
 
 /* Când se cere din nou starea (6.3): după faza camerei și la momentele știute. Cu fila ascunsă, nimic.
@@ -571,7 +575,7 @@ function primeste(st) {
   if (!st) return;
   if (st.membru === false) return iesi(st.scos ? "scos" : "afara");
   if (!("faza" in st)) { // răspunsul scurt: aceeași versiune, doar numărătorile
-    if (K.st) Object.assign(K.st, { raspunsuri: st.raspunsuri, activi: st.activi });
+    if (K.st) Object.assign(K.st, { raspunsuri: st.raspunsuri, activi: st.activi, au_raspuns: st.au_raspuns });
     return potriveste();
   }
   const inainte = K.st;
@@ -648,6 +652,7 @@ function deseneaza() {
   potrivesteX();
   if (faza === "podium") potrivesteTreptele();
   if (faza === "podium" && !tabla) aflaJudecatele(st);
+  potrivesteLaturile();
   if (tabla) strangeTabla();
   if (nou) dupaScena(st, faza, tabla, altaFaza); // după părți: scena are deja înălțimea ei când se aduce sus
   if (!tabla && (faza === "intrebare" || faza === "timp")) { // vestea răspunsului meu, pe aceeași carte
@@ -748,6 +753,21 @@ function potrivesteTreptele() {
   }
 }
 
+/* Pe un ecran lat (laptopul celui care joacă), colegii stau pe laturile cărții: cine a răspuns deja, apoi cine a
+   răspuns corect (în stânga) și cine a greșit (în dreapta). Unde nu e loc de amândouă părțile, stau sub ea ori în ea.
+   Se măsoară, nu se întreabă @media: joc-ecran.js mărește literele paginii (rem), deci și coloanele. La rezultat,
+   cartea e cel puțin cât foaia cea mai lungă, ca numele unei clase întregi să nu iasă pe sub marginea jocului. */
+function potrivesteLaturile() {
+  const cam = K.root?.querySelector(".cam--telefon");
+  if (!cam || K.ecran !== "camera") return;
+  const pagina = document.documentElement, { left, right } = cam.getBoundingClientRect();
+  const m = (cam.closest("main") || pagina).getBoundingClientRect(); // ce iese din <main> se taie: la „Telefon” și „Tabletă”, el e mai îngust decât ecranul
+  const lat = Math.min(left - Math.max(0, m.left), Math.min(pagina.clientWidth, m.right) - right) >= 15.6 * (parseFloat(getComputedStyle(pagina).fontSize) || 16);
+  cam.classList.toggle("are-laturi", lat);
+  const masa = cam.querySelector(".cam-masa"), foi = lat && masa ? [...masa.querySelectorAll(".cam-latura")].map((x) => x.offsetHeight) : [];
+  if (masa) masa.style.minHeight = foi.length ? `${Math.max(...foi) + 8}px` : "";
+}
+
 /* Tabla e scena: totul pe un ecran, fără derulare. O întrebare lungă ar împinge butoanele gazdei sub ecran; atunci
    literele întrebării (enunț, variante, explicație) se strâng pas cu pas, prin --cam-strans, până încape scena,
    dar nu sub 0,7 (de acolo, mai bine derulare decât litere prea mici pentru ultimul rând din clasă). */
@@ -805,7 +825,7 @@ function dupaScena(st, faza, tabla, altaFaza) {
     if (window.matchMedia?.("(pointer: fine)").matches) K.root.querySelector(".cam-camp:not(:disabled)")?.focus({ preventScroll: true });
   }
   const spus = faza === "rezultate" && st.pas?.rezultat ? (tabla ? "Rezultatul întrebării." : K.randator.verdict?.(st.pas)?.[1] || "")
-    : faza === "pauza" ? "Pauză. Jocul continuă în curând." : faza === "podium" ? "Runda s-a terminat." : "";
+    : faza === "pauza" ? "Pauză. Jocul continuă în curând." : faza === "podium" ? `Runda s-a terminat.${!tabla && loculLaSfarsit(st) ? ` ${loculLaSfarsit(st)}.` : ""}` : "";
   anunta(`${st.runda}:${st.loc}:${faza}`, spus);
 }
 
@@ -829,7 +849,11 @@ function potriveste() {
   const t = K.ceas.acum();
   const scrie = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
   const raspunsuri = Number(st.raspunsuri) || 0, activi = Math.max(Number(st.activi) || 0, raspunsuri);
-  scrie(r.querySelector('[data-c="au-raspuns"]'), `${raspunsuri} din ${activi} ${raspunsuri === 1 ? "a răspuns" : "au răspuns"}`);
+  const cati = r.querySelector('[data-c="au-raspuns"]'), scrisi = `${raspunsuri} din ${activi} ${raspunsuri === 1 ? "a răspuns" : "au răspuns"}`;
+  if (cati && cati.textContent !== scrisi) {
+    if (cati.textContent && raspunsuri && !calm()) { cati.classList.remove("e-nou"); void cati.offsetWidth; cati.classList.add("e-nou"); }
+    cati.textContent = scrisi;
+  }
   // numărătoarea de dinaintea întrebării
   const numar = r.querySelector('[data-c="numar"]');
   if (numar) {
@@ -866,6 +890,55 @@ function potriveste() {
     scrie(stare, veste || K.randator?.indemn?.(st.pas) || "");
     if (veste) anunta(`${st.runda}:${st.loc}:${veste}`, veste);
   }
+  vesteaColegilor(st);
+}
+
+/* Cine a răspuns deja la întrebarea deschisă (`au_raspuns`, de la 0167: numai cine, nu și ce ori dacă e bine). Cei noi
+   se anunță o clipă deasupra cărții, cu un sunet scurt, iar numele lor rămân în rândul „Au răspuns”. La prima stare a
+   unei întrebări (pagina reîncărcată la mijlocul ei) lista se ia ca știută, fără anunțuri. Cineva intrat chiar acum
+   n-are încă nume aici: se anunță când vine lista întreagă. */
+function vesteaColegilor(st) {
+  if (!Array.isArray(st.au_raspuns)) return; // baza de dinainte de 0167
+  const oameni = new Map((st.jucatori || []).map((j) => [j.nr, j])), cheie = `${st.camera}:${st.runda}:${st.loc}`;
+  const acum = st.au_raspuns.filter((nr) => oameni.has(nr));
+  if (K.auzit?.cheie !== cheie) K.auzit = { cheie, nr: new Set(acum) };
+  const noi = acum.filter((nr) => !K.auzit.nr.has(nr));
+  for (const nr of noi) K.auzit.nr.add(nr);
+  if (!/^(intrebare|timp)$/.test(K.fazaDesenata)) return;
+  const din = Math.max(Number(st.activi) || 0, st.au_raspuns.length);
+  const rand = K.root.querySelector('[data-c="colegi"]'), semn = `${acum.join()}/${din}`;
+  if (rand) rand.hidden = !cuColegii(st); // primul coleg poate intra în mijlocul întrebării
+  if (rand && rand.dataset.semn !== semn) {
+    rand.dataset.semn = semn;
+    puneIn(rand, () => raspunseraHtml(st, acum.map((nr) => oameni.get(nr)).reverse(), din, noi));
+  }
+  const altii = noi.filter((nr) => nr !== st.eu?.nr).map((nr) => oameni.get(nr));
+  if (altii.length) spuneVestea(st, altii, din);
+}
+
+/* „Laura T. a răspuns!”, o clipă. Un anunț nou îl ia pe cel dinainte. Cititorul de ecran îl spune numai într-o cameră
+   mică (într-o clasă ar vorbi fără oprire peste întrebare) și din regiunea lui, ca vestea răspunsului meu, din
+   [data-anunt], să nu fie luată de la capăt după fiecare coleg. */
+function spuneVestea(st, cine, din) {
+  const loc = K.root.querySelector(".cam-vesti"), spus = K.root.querySelector("[data-anunt-colegi]"), n = cine.length, [a, b] = cine;
+  if (!loc) return;
+  puneIn(loc, () => `<span class="cam-veste${n === 2 ? " is-doi" : ""}">${bulina(a.culoare)}${numele(a.nume)}${n === 2 ? ` și ${numele(b.nume)}`
+    : n > 2 ? ` și încă ${countNoun(n - 1, "coleg", "colegi")}` : ""} <b>${n === 1 ? "a răspuns!" : "au răspuns!"}</b></span>`);
+  clearTimeout(K.veste);
+  K.veste = setTimeout(() => loc.replaceChildren(), 2800);
+  if (spus && !st.tabla && din <= CAMERA_MICA) spus.textContent = `Întrebarea ${st.loc}: ${cine.map((j) => j.nume).join(", ")} ${n === 1 ? "a răspuns" : "au răspuns"}.`;
+  K.randator?.viu?.coleg?.({ st, tabla: !!st.tabla, cati: st.au_raspuns.length, din, mic: din <= CAMERA_MICA, chip: loc.firstElementChild });
+}
+
+/* Rândul „Au răspuns 2 din 5”, cu numele, cel mai nou primul. Pe telefon e un singur rând, mereu la fel de înalt (și
+   gol), ca butoanele de sub el să nu se mute când mai răspunde cineva; pe ecranul lat, o foaie în stânga cărții. */
+const CATI_IN_RAND = 12;
+function raspunseraHtml(st, cine, din, noi) {
+  if (!cine.length) return `<p class="cam-raspunsera__t">Încă n-a răspuns nimeni.</p>`;
+  const n = st.au_raspuns.length, rest = n - Math.min(cine.length, CATI_IN_RAND);
+  return `<p class="cam-raspunsera__t">${n === 1 ? "A răspuns" : "Au răspuns"} <b>${n} din ${din}</b></p>
+    <p class="cam-raspunsera__nume">${cine.slice(0, CATI_IN_RAND).map((j) => `<span class="cam-ales${j.nr === st.eu?.nr ? " is-eu" : ""}${noi.includes(j.nr) ? " is-nou" : ""}">${omHtml(j)}</span>`).join(" ")}${
+      rest > 0 ? ` <span class="cam-ales cam-ales--rest">+${rest}</span>` : ""}</p>`;
 }
 
 /* Ce s-a întâmplat cu răspunsul meu la întrebarea de acum; "" cât n-am răspuns și mai e timp. */
@@ -893,6 +966,10 @@ const rezumatul = (st) => `${NUME_JOC[st.joc] || ""} · ${K.randator.rezumat(st.
    de după el (.cam-nb, fără spațiu special în text). „·” rămâne la capătul rândului, lângă bucata dinaintea lui. */
 const rezumatHtml = (st) => rezumatul(st).split(" · ")
   .map((x) => `<span class="cam-bucata">${esc(x).replace(/(\d+) (\S+)/g, '<span class="cam-nb">$1 $2</span>')}</span>`).join("\u00a0· ");
+/* Ai cu cine juca? Altfel, rândul „Au răspuns” de lângă carte stă ascuns. */
+const cuColegii = (st) => (st.jucatori || []).filter((j) => j.joaca).length > 1;
+const LOCUL_VESTII = `<span class="cam-vesti" aria-hidden="true"></span>`; // cititorul de ecran o are din [data-anunt-colegi]
+
 /* Cei care joacă, fără tabla însăși (gazda care nu joacă). */
 const jucatorii = (st) => (st.jucatori || []).filter((j) => !(j.gazda && !j.joaca));
 
@@ -911,7 +988,7 @@ function bordulTablei(st, { ceas = true, raspunsuri = true } = {}) {
   return `<div class="cam-bord cam-bord--tabla">
       <span class="cam-bord__loc">${esc(K.randator.aCata(st.loc, st.n))}</span>
       ${ceas && secunde ? ceasHtml(secunde, st) : `<span class="cam-bord__gol"></span>`}
-      ${raspunsuri ? `<span class="cam-bord__cati" data-c="au-raspuns" aria-live="off"></span>` : `<span class="cam-bord__gol"></span>`}
+      ${raspunsuri ? `<span class="cam-bord__raspunsuri">${LOCUL_VESTII}<span class="cam-bord__cati" data-c="au-raspuns" aria-live="off"></span></span>` : `<span class="cam-bord__gol"></span>`}
     </div>`;
 }
 
@@ -1014,22 +1091,22 @@ function vedereaTablei(st, faza) {
   }
   // podium
   return {
-    cheie: `t:podium:${st.runda}:${K.recap ? 1 : 0}`,
+    cheie: `t:podium:${st.runda}:${K.recap ? 1 : 0}:${cateTabele(st)}`,
     scena: () => `${capulTablei(st)}
       <section class="cam-podium-loc" aria-labelledby="cam-podium-t">
         <div class="fls-mascota"></div>
         <h1 class="cam-podium__t" id="cam-podium-t">Podiumul</h1>
-        <div class="cam-podium__grila">
+        <div class="cam-podium__grila" data-tabele="${cateTabele(st)}">
           <div data-parte="podium"></div>
           <div class="cam-podium__dreapta">
-            <div data-parte="clasament"></div>
+            <div data-parte="scoruri"></div>
             ${butoaneleGazdei(st, faza)}
           </div>
         </div>
         ${oprita(st) ? `<p class="cam-nota">Runda <span class="cam-nb">s-a</span> oprit înainte de sfârșit, deci nu intră în istoric.</p>` : ""}
       </section>
       ${recapHtml()}`,
-    parti: { podium: () => podiumHtml(st), clasament: () => clasamentHtml(st) },
+    parti: { podium: () => podiumHtml(st), scoruri: () => scoruriHtml(st) },
   };
 }
 
@@ -1142,6 +1219,29 @@ function clasamentHtml(st) {
     </table>`;
 }
 
+/* La sfârșit, toate ecranele au același tabel: toți cei care au jucat, cu răspunsurile corecte și punctele (`scoruri`,
+   de la 0167; fără el, clasamentul de dinainte, cu primii cinci). Profesorul care joacă apare după punctele lui, dar
+   fără loc: el știe răspunsurile, iar primul trebuie să poată fi un elev. Pe tablă, o clasă întreagă se împarte în
+   două ori trei tabele alăturate, ca să se vadă toată deodată. */
+const cateTabele = (st) => { const n = st.tabla ? (st.scoruri || []).length : 0; return n > 20 ? 3 : n > 7 ? 2 : 1; };
+function scoruriHtml(st) {
+  const toti = st.scoruri, tabele = cateTabele(st);
+  if (!Array.isArray(toti)) return clasamentHtml(st);
+  if (!toti.length) return `<p class="cam-nota">Nu a jucat nimeni runda aceasta.</p>`;
+  const pe = Math.ceil(toti.length / tabele), rand = (j, i) => `<tr class="${j.nr === st.eu?.nr ? "is-eu" : ""}" style="--i:${i}">
+          <td class="cam-cifra">${j.locul == null ? `<span aria-hidden="true">–</span><span class="cam-ascuns">fără loc</span>` : Number(j.locul)}</td>
+          <td class="cam-clasament__nume"><span class="cam-scoruri__om">${omHtml(j)}${j.nr === st.eu?.nr ? ` <span class="cam-tu">tu</span>` : ""}</span></td>
+          <td class="cam-cifra cam-clasament__bune">${Number(j.bune) || 0}</td>
+          <td class="cam-cifra">${Number(j.puncte) || 0}</td>
+        </tr>`;
+  return `<div class="cam-scoruri">${Array.from({ length: tabele }, (_, t) => `<table class="cam-clasament">
+      <caption class="cam-ascuns">Rezultatele tuturor${tabele > 1 ? `, partea ${t + 1} din ${tabele}` : ""}</caption>
+      <thead><tr><th scope="col">Locul</th><th scope="col">Numele</th><th scope="col" class="cam-clasament__bune">Corecte</th><th scope="col">Punctele</th></tr></thead>
+      <tbody>${toti.slice(t * pe, (t + 1) * pe).map((j, i) => rand(j, t * pe + i)).join("")}</tbody>
+    </table>`).join("")}</div>
+    ${toti.some((j) => j.profesor) ? `<p class="cam-nota cam-nota--prof">Profesorul joacă în afara clasamentului: i se văd punctele, dar nu ocupă niciun loc.</p>` : ""}`;
+}
+
 /* Trei trepte: locul 1 la mijloc, 2 în stânga, 3 în dreapta (în pagină stau în ordinea locurilor). */
 function podiumHtml(st) {
   const trei = (st.clasament || []).slice(0, 3);
@@ -1247,8 +1347,10 @@ function vedereaTelefonului(st, faza) {
       scena: (scris) => `${capulTelefonului(st)}
         ${bordulTelefonului(st, faza)}
         ${R.deasupra?.(st, faza, tr) || ""}
-        <div class="cam-masa ${R.MASA || ""}">${R.pasHtml(st.pas, { tabla: false, faza, trimis: tr, scris })}</div>
-        <p class="cam-stare" data-c="stare"></p>
+        <div class="cam-masa ${R.MASA || ""}">${R.pasHtml(st.pas, { tabla: false, faza, trimis: tr, scris })}
+          <p class="cam-stare" data-c="stare"></p>
+          ${Array.isArray(st.au_raspuns) ? `${LOCUL_VESTII}<div class="cam-raspunsera" data-c="colegi"${cuColegii(st) ? "" : " hidden"}></div>` : ""}
+        </div>
         ${eSef(st) ? butoaneleGazdei(st, faza) : ""}`,
       parti,
     };
@@ -1277,29 +1379,45 @@ function vedereaTelefonului(st, faza) {
       parti,
     };
   }
-  // podium
+  // podium: rezultatul meu, apoi ce văd toți (podiumul și tabelul întreg). Într-o clasă mare, butoanele stau înaintea
+  // tabelului: altfel ar trebui coborât peste treizeci de rânduri până la ele.
+  const lung = (st.scoruri || []).length > 10, jucat = !Array.isArray(st.scoruri) || st.scoruri.some((j) => j.nr === st.eu?.nr);
   return {
-    cheie: `p:podium:${st.runda}:${K.recap ? 1 : 0}`,
-    scena: () => `${capulTelefonului(st)}
-      <section class="cam-foaie cam-final" aria-labelledby="cam-final-t">
-        <h1 class="cam-final__t" id="cam-final-t">Runda s-a terminat.</h1>
-        ${R.scorHtml?.(st, dinCate(st)) || ""}
-        <p class="cam-final__cifre" data-parte="cifre"></p>
-        <p class="cam-final__loc" data-parte="locul-final"></p>
-        ${oprita(st) ? `<p class="cam-nota">Runda <span class="cam-nb">s-a</span> oprit înainte de sfârșit, deci nu intră în istoric.</p>` : ""}
-        <div data-parte="podium"></div>
-        ${eSef(st) ? butoaneleGazdei(st, faza) : `<div class="cam-butoane">
+    cheie: `p:podium:${st.runda}:${K.recap ? 1 : 0}:${lung ? 1 : 0}:${jucat ? 1 : 0}`,
+    scena: () => {
+      const butoane = `${eSef(st) ? butoaneleGazdei(st, faza) : `<div class="cam-butoane">
           <button type="button" class="tgame-btn tgame-btn--primary" data-cam="recap">${K.recap ? "Ascunde răspunsurile" : "Vezi răspunsurile"}</button>
           <button type="button" class="tgame-btn" data-cam="plec">Ies din cameră</button>
         </div>`}
-        ${eSef(st) ? "" : `<p class="cam-nota">Poate urmează încă o rundă: rămâi pe pagină.</p>`}
+        ${eSef(st) ? "" : `<p class="cam-nota">Poate urmează încă o rundă: rămâi pe pagină.</p>`}`;
+      return `${capulTelefonului(st)}
+      <section class="cam-foaie cam-final" aria-labelledby="cam-final-t">
+        <h1 class="cam-final__t" id="cam-final-t">Runda s-a terminat.</h1>
+        <div class="cam-final__grila">
+          <section class="cam-final__eu" aria-labelledby="cam-final-eu">
+            <h2 class="cam-final__s" id="cam-final-eu">Rezultatul tău</h2>
+            ${jucat ? `${R.scorHtml?.(st, dinCate(st)) || ""}
+            <p class="cam-final__cifre" data-parte="cifre"></p>
+            <p class="cam-final__loc" data-parte="locul-final"></p>` : `<p class="cam-nota">N-ai jucat runda aceasta.</p>`}
+            ${oprita(st) ? `<p class="cam-nota">Runda <span class="cam-nb">s-a</span> oprit înainte de sfârșit, deci nu intră în istoric.</p>` : ""}
+            ${lung ? butoane : ""}
+          </section>
+          <section class="cam-final__toti" aria-labelledby="cam-final-toti">
+            <h2 class="cam-final__s" id="cam-final-toti">Rezultatele tuturor</h2>
+            <div data-parte="podium"></div>
+            <div data-parte="scoruri"></div>
+          </section>
+        </div>
+        ${lung ? "" : butoane}
       </section>
-      ${recapHtml()}`,
+      ${recapHtml()}`;
+    },
     parti: {
       ...parti,
       cifre: () => cifreleMele(st),
-      "locul-final": () => (st.locul_meu != null ? `Locul ${Number(st.locul_meu)} din ${Number(st.in_clasament) || 0}` : ""),
+      "locul-final": () => loculLaSfarsit(st),
       podium: () => podiumHtml(st),
+      scoruri: () => scoruriHtml(st),
     },
   };
 }
@@ -1342,6 +1460,13 @@ async function aflaJudecatele(st) {
 function loculMeu(st) {
   const p = countNoun(Number(st.eu?.puncte) || 0, "punct", "puncte");
   return st.locul_meu != null ? `Locul ${Number(st.locul_meu)} din ${Number(st.in_clasament) || 0} · ${p}` : p;
+}
+
+/* La podium, din tabelul tuturor (`scoruri`), unde oricum se văd toate locurile; altfel, ce spune baza despre mine. */
+function loculLaSfarsit(st) {
+  const eu = st.scoruri?.find((j) => j.nr === st.eu?.nr), locul = eu?.locul ?? st.locul_meu;
+  if (eu?.profesor) return "În afara clasamentului";
+  return locul != null ? `Locul ${Number(locul)} din ${st.scoruri?.filter((j) => !j.profesor).length ?? (Number(st.in_clasament) || 0)}` : "";
 }
 
 /* „Muzică”, apăsată pe un telefon din camera cu tablă: alegerea se ține minte, dar aici nu cântă nimic, deci se spune. */
