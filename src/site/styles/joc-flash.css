@@ -243,15 +243,12 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
 /* Câmpul stă chiar în propoziție. */
 .fls-camp {
   font: inherit; font-weight: 800; text-align: center; color: var(--tus); background: #ffe3ee;
-  width: 11ch; min-width: 9ch; max-width: 100%; field-sizing: content; box-sizing: content-box;
+  width: 15ch; min-width: 9ch; max-width: calc(100% - 1.4rem - 6px); box-sizing: content-box;
   padding: 0.05rem 0.7rem; border: 3px solid var(--tus); border-radius: 12px;
 }
+.fls-camp::placeholder { color: #8a5570; opacity: 1; font-weight: 600; }
 .fls-camp:focus { outline: 3px solid #ff5a94; outline-offset: 2px; }
-.fls-taste { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.8rem; }
-.fls-litere { display: inline-flex; gap: 0.45rem; }
-.fls-litera { width: 2.7rem; height: 2.7rem; border-radius: 12px; font-weight: 800; font-size: 1.1rem; border: 3px solid var(--tus); background: #fff; color: var(--tus); box-shadow: 0 4px 0 var(--tus); transition: transform 0.08s ease, box-shadow 0.08s ease; }
-.fls-litera:hover { background: var(--o3); }
-.fls-litera:active { transform: translateY(4px); box-shadow: 0 0 0 var(--tus); }
+.fls-taste { display: flex; justify-content: center; }
 .fls-cuvant { padding: 0.05rem 0.6rem; border-radius: 10px; color: var(--tus); background: #5be37d; border: 3px solid var(--tus); }
 .fls-cuvant.is-corectat { background: #fff; border-style: dashed; }
 
@@ -425,7 +422,6 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
   .fls-mers .fls-inainte { flex: 1 0 auto; }
   .fls-mers .tgame-btn { padding-inline: 1rem; white-space: nowrap; }
   .fls-mers:has(.fls-stai:not([hidden])) .tgame-report { display: none; } /* apare după „Stai puțin” */
-  .fls-litera { width: 2.5rem; }
   .fls-q { font-size: 1.12rem; text-align: left; } /* coloană îngustă, literă mare: s-ar face goluri */
   .fls-q .fls-pasaj { text-align: left; }
   .fls-final { flex-direction: column; text-align: center; gap: 2rem; margin-top: 1.6rem; }

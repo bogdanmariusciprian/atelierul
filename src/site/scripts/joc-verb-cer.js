@@ -83,7 +83,7 @@ export function reteta([text, cheie, replica], o) {
   const pentru = (x) => (typeof x === "function" ? x(p) : typeof x === "object" && x ? x[p.fel] ?? x[""] : x);
   return {
     text, replica, subiect: nume, p, k: o.k, rau: o.rau, ironic: !!o.ironic, treapta: o.treapta,
-    cat: Math.max(o.rau ? 2200 : 1500, pentru(sub.cat) || 0),
+    cat: Math.max(o.rau ? 3400 : 3000, pentru(sub.cat) || 0), // cât stă și vorba (joc-verb-baloane.js), ca să se citească pe îndelete
     forma: pentru(sub.forma) || null, paleta: pentru(sub.paleta) || null,
     tarie: pentru(sub.tarie) ?? 1,
     scena: (V) => sub.scena(V, p),

@@ -19,7 +19,7 @@ import { isLoggedIn, isAdmin } from "./session.js";
 
 const caIntrebari = (lista) => (Array.isArray(lista) ? lista : []).map((r) => ({
   id: r.id, nr: r.nr, tip: r.tip, domeniu: r.domeniu, tema: r.tema || "",
-  enunt: r.enunt || "", variante: Array.isArray(r.variante) ? r.variante : null, special: !!r.special, text: r.text || null,
+  enunt: r.enunt || "", variante: Array.isArray(r.variante) ? r.variante : null, special: !!r.special, text: r.text || null, opera: r.opera ?? null,
 }));
 
 /** O rundă nouă: { id, intrebari }. Zece întrebări și cel mult două speciale, fără

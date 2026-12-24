@@ -106,7 +106,9 @@ const K = {
   redim: 0,            // potrivirea numelor de pe trepte, după o schimbare de mărime
   auzit: null,         // { cheie: „camera:runda:loc”, nr: Set }: cine se știe deja că a răspuns la întrebarea de acum
   veste: 0,            // ceasul care stinge „Laura T. a răspuns!”
+  pauzaApoi: 0,        // runda în care gazda care joacă a cerut pauza în numărătoare: vine la rezultatul următor (amanaPauza)
 };
+const PREGATIRE = 3000; // ms: numărătoarea dintre rezultat și întrebarea următoare (0168)
 
 const la = (iso) => (iso ? Date.parse(iso) : NaN);
 const somn = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -480,7 +482,7 @@ async function intraInStare(st, bilet = K.bilet) {
   const incarca = RANDATORI[st.joc];
   K.camera = st.camera; K.cod = st.cod; K.joc = st.joc;
   K.st = null; K.v = 0; K.trimis = null; K.cheie = ""; K.greseli = 0; K.recap = null; K.schimb = false; K.alesOm = null; K.anuntat = "";
-  K.oprita = 0; K.judecate = null; K.vazute = null; // rundele altei camere au aceleași numere (1, 2 …)
+  K.oprita = 0; K.judecate = null; K.vazute = null; K.pauzaApoi = 0; // rundele altei camere au aceleași numere (1, 2 …)
   punLocal(CHEIE_ACUM, { camera: st.camera, cod: st.cod, nr: st.eu?.nr ?? null, joc: st.joc, la: Date.now() });
   if (/^#camera=/.test(location.hash)) history.replaceState(null, "", "#camera"); // codul iese din adresă, fără alt desen
   if (!incarca) {
@@ -584,7 +586,7 @@ function primeste(st) {
   if (st.eu?.plecat) return iesi("plecat");
   if (inainte && inainte.runda !== st.runda) { K.recap = null; K.semnalate.clear(); }
   // Câte întrebări s-au judecat, după ce vede pagina: rezultatul uneia, ori următoarea pe drum (vezi dinCate).
-  const judecate = st.faza === "rezultate" ? st.loc : st.faza === "numaratoare" || st.faza === "intrebare" ? st.loc - 1 : -1;
+  const judecate = st.faza === "rezultate" ? st.loc : st.faza === "numaratoare" || st.faza === "intrebare" ? st.loc - 1 : st.trecut?.loc ?? -1;
   if (judecate >= 0 && !(K.vazute?.runda === st.runda && K.vazute.n >= judecate)) K.vazute = { runda: st.runda, n: judecate };
   // Ce am trimis la întrebarea de acum: baza îl ține minte (și după o reîncărcare). Ea are dreptate.
   if (st.pas?.ales != null) K.trimis = { loc: st.pas.loc, ales: String(st.pas.ales), stare: "trimis" };
@@ -592,9 +594,10 @@ function primeste(st) {
   if (st.faza !== "asteapta") K.schimb = false;
   deseneaza();
   planificaMomente();
+  if (K.pauzaApoi && st.faza === "rezultate" && !K.ocupat) { const a = K.pauzaApoi === st.runda; K.pauzaApoi = 0; if (a) comanda("pauza"); }
 }
 
-/* Faza de pe ecran, după ceasul bazei: întrebarea se arată exact la deschisa_la (venise dinainte), iar după
+/* Faza camerei, după ceasul bazei: întrebarea se arată exact la deschisa_la (venise dinainte), iar după
    termen, „Timpul s-a terminat.” până vine rezultatul. Deschiderea nu schimbă versiunea, deci starea venită în
    numărătoare (cu întrebarea în ea) rămâne cea ținută toată întrebarea: după deschisa_la e „intrebare”, iar după
    termen „timp”, ca o stare venită cu faza „intrebare”. */
@@ -603,6 +606,16 @@ function fazaLocala(st = K.st) {
   if (st.faza === "numaratoare" && (!st.pas || !(t >= la(st.deschisa_la)))) return "numaratoare";
   if (st.faza === "numaratoare" || st.faza === "intrebare") return t > la(st.termen) ? "timp" : "intrebare";
   return st.faza;
+}
+
+/* Ce se vede: { st, faza }. De la judecată până la întrebarea următoare, pe ecran stă rezultatul: 2 secunde cât ține faza
+   „rezultate”, apoi cele 3 de numărătoare și pauza pusă în tot acest timp, când starea e deja a întrebării următoare, dar
+   aduce și întrebarea dinainte, cu rezultatul ei (`trecut`, 0168). `st.urmeaza`: clipa (ms, ceasul bazei) în care vine
+   întrebarea următoare ori podiumul; NaN în pauză. Prima numărătoare și o bază fără `trecut` au scena lor. */
+function peEcran(st = K.st) {
+  const faza = fazaLocala(st), tine = /^(numaratoare|pauza)$/.test(faza) && !!st.trecut?.rezultat;
+  const urmeaza = faza === "rezultate" ? la(st.urmatoarea_la) + (laUltima(st) ? 0 : PREGATIRE) : faza === "numaratoare" ? la(st.deschisa_la) : NaN;
+  return { faza: tine ? "rezultate" : faza, st: { ...st, urmeaza, ...(tine ? { loc: st.trecut.loc, pas: st.trecut } : {}) } };
 }
 
 /* Ceasurile exacte: întrebarea apare la deschisa_la, se încuie la termen. */
@@ -617,17 +630,18 @@ function planificaMomente() {
 
 function ticaie() {
   if (!K.st || K.ecran !== "camera") return;
-  if (fazaLocala() !== K.fazaDesenata) return deseneaza();
+  const { st, faza } = peEcran();
+  if (faza !== K.fazaDesenata) return deseneaza();
   potriveste();
-  K.randator?.viu?.tic({ st: K.st, faza: K.fazaDesenata, tabla: !!K.st.tabla, trimis: trimisulMeu(K.st) });
+  K.randator?.viu?.tic({ st, faza, tabla: !!st.tabla, trimis: trimisulMeu(st) });
 }
 
 // ---------- desenul ----------
 
 function deseneaza() {
-  const st = K.st, cam = K.root?.querySelector(".cam"), scena = cam?.querySelector(".cam-scena");
-  if (!st || !scena || K.ecran !== "camera") return;
-  const faza = fazaLocala(st);
+  const cam = K.root?.querySelector(".cam"), scena = cam?.querySelector(".cam-scena");
+  if (!K.st || !scena || K.ecran !== "camera") return;
+  const { st, faza } = peEcran();
   const tabla = !!st.tabla;
   const altaFaza = faza !== K.fazaDesenata;
   K.fazaDesenata = faza;
@@ -662,11 +676,12 @@ function deseneaza() {
   const din = scena.querySelector("[data-din]"); // runda oprită: din câte, se află abia după recapitulare
   if (din && din.textContent !== String(dinCate(st))) din.textContent = dinCate(st);
   potriveste();
-  K.randator.viu?.dupa({ st, faza, tabla, noua: nou, trimis: trimisulMeu(st), din: faza === "podium" ? dinCate(st) : 0 });
+  K.randator.viu?.dupa({ st, faza, tabla, noua: nou, trimis: trimisulMeu(st), din: faza === "podium" ? dinCate(st) : 0, pauza: fazaLocala() === "pauza" });
 }
 
-/* Răspunsul meu la întrebarea de acum, ori null. */
-const trimisulMeu = (st) => (K.trimis && K.trimis.loc === st.loc ? K.trimis : null);
+/* Răspunsul meu la întrebarea de acum, ori null. La un rezultat venit prin `trecut`, îl știe baza (`ales`). */
+const trimisulMeu = (st) => (K.trimis && K.trimis.loc === st.loc ? K.trimis
+  : st.pas === st.trecut && st.pas?.ales != null ? { loc: st.loc, ales: String(st.pas.ales), stare: "trimis" } : null);
 
 function potrivesteParti(parti) {
   for (const [p, fa] of Object.entries(parti)) {
@@ -686,7 +701,9 @@ function potrivesteParti(parti) {
       scrieNumele(el, lista);
       if (urma) {
         const sel = `[data-cam="${CSS.escape(urma.dataset.cam)}"]${urma.dataset.nr != null ? `[data-nr="${CSS.escape(urma.dataset.nr)}"]` : ""}`;
-        (el.querySelector(sel) || (urma.matches(".cam-om__x") ? el.querySelector(".cam-om__x") : null))?.focus({ preventScroll: true });
+        // „Pauză” și „Continuă” își iau locul una alteia: focul rămâne pe butonul acela
+        const pereche = urma.matches(".cam-om__x") ? ".cam-om__x" : { pauza: '[data-cam="continua"]', continua: '[data-cam="pauza"]' }[urma.dataset.cam];
+        (el.querySelector(sel) || (pereche ? el.querySelector(pereche) : null))?.focus({ preventScroll: true });
       }
     }
   }
@@ -825,6 +842,7 @@ function dupaScena(st, faza, tabla, altaFaza) {
     if (window.matchMedia?.("(pointer: fine)").matches) K.root.querySelector(".cam-camp:not(:disabled)")?.focus({ preventScroll: true });
   }
   const spus = faza === "rezultate" && st.pas?.rezultat ? (tabla ? "Rezultatul întrebării." : K.randator.verdict?.(st.pas)?.[1] || "")
+    : faza === "intrebare" ? `${K.randator.aCata(st.loc, st.n)}.` // a venit singură, peste rezultat
     : faza === "pauza" ? "Pauză. Jocul continuă în curând." : faza === "podium" ? `Runda s-a terminat.${!tabla && loculLaSfarsit(st) ? ` ${loculLaSfarsit(st)}.` : ""}` : "";
   anunta(`${st.runda}:${st.loc}:${faza}`, spus);
 }
@@ -850,7 +868,7 @@ function potriveste() {
   const scrie = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
   const raspunsuri = Number(st.raspunsuri) || 0, activi = Math.max(Number(st.activi) || 0, raspunsuri);
   const cati = r.querySelector('[data-c="au-raspuns"]'), scrisi = `${raspunsuri} din ${activi} ${raspunsuri === 1 ? "a răspuns" : "au răspuns"}`;
-  if (cati && cati.textContent !== scrisi) {
+  if (cati && cati.textContent !== scrisi && !(K.fazaDesenata === "rezultate" && st.trecut && st.trecut.loc !== st.loc)) { // rezultatul, cât merge numărătoarea: cifrele sunt deja ale întrebării următoare
     if (cati.textContent && raspunsuri && !calm()) { cati.classList.remove("e-nou"); void cati.offsetWidth; cati.classList.add("e-nou"); }
     cati.textContent = scrisi;
   }
@@ -871,12 +889,7 @@ function potriveste() {
     c.classList.toggle("is-putin", putin);
     scrie(c.querySelector("b"), cifra);
   }
-  // „Mai departe în 8”
-  const urm = r.querySelector('[data-c="mai-departe"]');
-  if (urm) {
-    const s = Math.ceil((la(st.urmatoarea_la) - t) / 1000);
-    scrie(urm, st.setari?.pas === "gazda" || !(s > 0) ? "" : laUltima(st) ? `Podiumul în ${s}` : `Mai departe în ${s}`);
-  }
+  numaraPana(r.querySelector('[data-c="urmeaza"]'), t);
   // butoanele gazdei
   const porn = r.querySelector('[data-cam="porneste"]');
   if (porn) porn.disabled = !(st.jucatori || []).some((j) => j.joaca);
@@ -892,6 +905,28 @@ function potriveste() {
   }
   vesteaColegilor(st);
 }
+
+/* Sub rezultat: „Întrebarea următoare în 5”, 4, apoi „Pregătește-te!” 3, 2, 1. După ultima întrebare, „Podiumul în 5”. */
+function numaraPana(el, t) {
+  if (!el) return;
+  const { st } = peEcran(), sta = fazaLocala() === "pauza", s = Math.ceil((st.urmeaza - t) / 1000);
+  const gata = s <= PREGATIRE / 1000, merge = s > 0 && s <= 10; // peste atât (o bază mai veche), nu se numără nimic
+  const text = sta ? "Pauză. Jocul continuă în curând." : !merge ? "" : laUltima(st) ? "Podiumul în" : gata ? "Pregătește-te!" : "Întrebarea următoare în";
+  if (sta) anunta(`${st.runda}:${st.loc}:pauza`, text);
+  const [spus, cifra] = el.children, scris = sta || !merge ? "" : String(s);
+  el.classList.toggle("is-gol", !text);
+  el.classList.toggle("is-gata", !!scris && gata);
+  if (spus.textContent !== text) spus.textContent = text;
+  if (cifra.textContent === scris) return;
+  cifra.textContent = scris;
+  if (scris && !calm()) { cifra.classList.remove("e-nou"); void cifra.offsetWidth; cifra.classList.add("e-nou"); }
+}
+/* Gazda are „Pauză” lângă numărătoare: numai 5 secunde s-o găsească, deci e și ea mereu pe ecran. Pe tablă, unde scena
+   se vede toată, stă dedesubt, cu „Oprește runda”. */
+const urmeazaHtml = (cuPauza) => `<div class="cam-urmeaza-loc"><p class="cam-urmeaza is-gol" data-c="urmeaza" aria-live="off"><span></span><b></b></p>${
+  cuPauza ? `<span class="cam-gazda__mic" data-parte="pauza"></span>` : ""}</div>`;
+const butonulPauzei = (st) => (!eSef(st) ? "" : fazaLocala(st) === "pauza" ? `<button type="button" class="tgame-btn tgame-btn--primary" data-cam="continua">Continuă</button>`
+  : `<button type="button" class="tgame-btn" data-cam="pauza">Pauză</button>`);
 
 /* Cine a răspuns deja la întrebarea deschisă (`au_raspuns`, de la 0167: numai cine, nu și ce ori dacă e bine). Cei noi
    se anunță o clipă deasupra cărții, cu un sunet scurt, iar numele lor rămân în rândul „Au răspuns”. La prima stare a
@@ -1075,10 +1110,11 @@ function vedereaTablei(st, faza) {
               <h2 class="cam-clasament__t" id="cam-clas-t">Clasamentul</h2>
               <div data-parte="clasament"></div>
             </section>
-            ${butoaneleGazdei(st, faza)}
+            ${urmeazaHtml(false)}
+            <div data-parte="butoane"></div>
           </div>
         </div>`,
-      parti: { clasament: () => clasamentHtml(st) },
+      parti: { clasament: () => clasamentHtml(st), butoane: () => butoaneleGazdei(K.st, faza) },
     };
   }
   if (faza === "pauza") {
@@ -1166,7 +1202,7 @@ function setariDeSchimbat(st) {
     </form>`;
 }
 
-/* Butoanele gazdei, pe faze. Pe tabla de atins (Setări › Tablă smart) sunt mari, de deget. */
+/* Butoanele gazdei, pe faze (`faza`: cea de pe ecran; `st`: starea camerei, neschimbată de peEcran). Pe tabla de atins (Setări › Tablă smart) sunt mari, de deget. */
 function butoaneleGazdei(st, faza) {
   if (!eSef(st)) return "";
   const lim = limitat(st);
@@ -1182,18 +1218,13 @@ function butoaneleGazdei(st, faza) {
     lista.push(b("iar", "Încă o rundă", "tgame-btn--primary tgame-btn--lg"), b("recap", K.recap ? "Ascunde răspunsurile" : "Vezi răspunsurile"), b("inchide", "Închide camera"));
     return `<div class="cam-gazda">${lista.join("")}</div>`;
   }
-  // „Oprește runda” nu e la ultima întrebare (nici la numărătoarea, pauza ori rezultatul ei, unde e „Spre podium”):
+  // „Oprește runda” nu e la ultima întrebare (nici la numărătoarea, pauza ori rezultatul ei):
   // oprită acolo, runda n-ar intra în istoric, dar baza nu spune că s-a oprit, iar podiumul de pe celelalte ecrane ar
   // arăta ca la o rundă întreagă, fără nota „Runda s-a oprit înainte de sfârșit…” (vezi oprita).
   const ultima = laUltima(st);
   const opreste = ultima ? "" : b("termina", "Oprește runda");
-  if (faza === "rezultate") {
-    return `<div class="cam-gazda cam-gazda--rezultat">
-        <span class="cam-gazda__timp" data-c="mai-departe" aria-live="off"></span>
-        ${b("mai_departe", ultima ? "Spre podium" : "Mai departe", "tgame-btn--primary tgame-btn--lg")}
-        <span class="cam-gazda__mic">${b("pauza", "Pauză")}${opreste}</span>
-      </div>`;
-  }
+  // Pe rezultat, camera merge singură mai departe; cine vrea să explice are „Pauză” lângă numărătoare (butonulPauzei).
+  if (faza === "rezultate") return `<div class="cam-gazda cam-gazda__mic">${st.tabla ? butonulPauzei(st) : ""}${opreste}</div>`;
   if (faza === "pauza") return `<div class="cam-gazda">${b("continua", "Continuă", "tgame-btn--primary tgame-btn--lg")}${opreste ? `<span class="cam-gazda__mic">${opreste}</span>` : ""}</div>`;
   // numărătoarea și întrebarea: gazda care joacă nu grăbește întrebarea și nu pune pauză cu ea deschisă
   if (!lim) lista.push(b("pauza", "Pauză"));
@@ -1363,11 +1394,12 @@ function vedereaTelefonului(st, faza) {
         ${bordulTelefonului(st, faza)}
         ${R.deasupra?.(st, faza, trimisulMeu(st)) || ""}
         <div class="cam-masa ${R.MASA || ""}">${R.pasHtml(st.pas, { tabla: false, faza, om: omHtml, eu: st.eu?.nr })}</div>
+        ${urmeazaHtml(true)}
         <p class="cam-locul" data-parte="locul"></p>
         ${st.pas?.rezultat && !st.pas.rezultat.anulata ? `<p class="cam-semnal">${K.semnalate.has(cheieSemnal)
           ? `<span class="tgame-report">⚑ semnalată</span>` : `<button type="button" class="tgame-report" data-cam="semnaleaza">⚑ Semnalează o greșeală</button>`}</p>` : ""}
-        ${eSef(st) ? butoaneleGazdei(st, faza) : ""}`,
-      parti: { ...parti, locul: () => loculMeu(st) },
+        <div data-parte="butoane"></div>`,
+      parti: { ...parti, locul: () => loculMeu(st), pauza: () => butonulPauzei(K.st), butoane: () => butoaneleGazdei(K.st, faza) },
     };
   }
   if (faza === "pauza") {
@@ -1516,7 +1548,7 @@ async function comanda(ce, cu = {}) {
   try {
     r = await comandaCamerei(camera, ce, cu);
     if (bilet !== K.bilet || camera !== K.camera) return null;
-    if (!r?.ok) showToast(MOTIVE[r?.motiv] || MOTIVE.nu, { kind: "error", duration: 4200 });
+    if (!r?.ok && !(ce === "pauza" && r?.motiv === "joci" && amanaPauza())) showToast(MOTIVE[r?.motiv] || MOTIVE.nu, { kind: "error", duration: 4200 });
   } catch (e) {
     if (bilet !== K.bilet || camera !== K.camera) return null;
     const ch = cheiaErorii(e);
@@ -1529,6 +1561,16 @@ async function comanda(ce, cu = {}) {
   }
   return r;
 }
+
+/* Gazda care joacă nu poate opri camera când întrebarea următoare e aproape (0157: ar avea timp de gândit în plus). Pauza
+   cerută atunci, cu rezultatul încă pe ecran, se ține minte și vine singură la rezultatul următor. */
+function amanaPauza() {
+  if (!K.st?.trecut && K.st?.faza !== "rezultate") return false; // pagina poate afla mai târziu că numărătoarea a pornit
+  K.pauzaApoi = K.st.runda;
+  showToast("Pauza vine după întrebarea următoare.");
+  return true;
+}
+const pauza = () => (limitat() && fazaLocala() === "numaratoare" && amanaPauza() ? null : comanda("pauza"));
 
 /* Confirmarea cu un nume în mesaj: fereastra îl pune ca HTML, deci textul se scrie după aceea, ca text. */
 function confirmaCuNume(text, optiuni) {
@@ -1602,7 +1644,8 @@ async function veziRaspunsurile() {
 }
 
 function semnaleaza() {
-  const st = K.st, loc = st?.pas?.loc, camera = K.camera, cheie = `${st?.runda}:${loc}`;
+  if (!K.st) return;
+  const { st } = peEcran(), loc = st.pas?.loc, camera = K.camera, cheie = `${st.runda}:${loc}`; // cea al cărei rezultat se vede
   if (!loc || K.semnalate.has(cheie)) return;
   cereSemnalarea(K.root, {
     titlu: "Ce nu e în regulă la această întrebare?",
@@ -1627,8 +1670,8 @@ function peApasare(e) {
     case "intrare": e.preventDefault(); K.bilet += 1; return void arataIntrarea();
     case "fa": return void arataFa(b.dataset.joc);
     case "alege": return void raspunde(Number(b.dataset.k));
-    case "litera": return scrieLitera(b.dataset.v);
-    case "porneste": case "incuie": case "descuie": case "arata": case "mai_departe": case "pauza": case "continua": case "iar":
+    case "pauza": return void pauza();
+    case "porneste": case "incuie": case "descuie": case "arata": case "continua": case "iar":
       return void comanda(ce);
     case "setari": {
       K.schimb = true;
@@ -1724,14 +1767,7 @@ function peSchimbare(e) {
   }
 }
 
-function scrieLitera(l) {
-  const c = K.root?.querySelector(".cam-camp:not(:disabled)");
-  if (!c) return;
-  c.focus({ preventScroll: true });
-  c.setRangeText(l, c.selectionStart ?? c.value.length, c.selectionEnd ?? c.value.length, "end");
-}
-
-/* Tastele: pe tabla gazdei, Space ori Enter = „Mai departe”, P = „Pauză” / „Continuă”; pe telefon (ori pe
+/* Tastele: la gazdă, P = „Pauză” / „Continuă”; pe telefon (ori pe
    un laptop cu care joci), 1–4 aleg varianta. */
 function peTasta(e) {
   if (K.ecran !== "camera" || !K.st || !K.viu || e.ctrlKey || e.altKey || e.metaKey) return;
@@ -1745,19 +1781,17 @@ function peTasta(e) {
     return void mutaX(tinta, e.key);
   }
   const st = K.st, faza = fazaLocala(st);
-  // Space ori Enter, la gazdă, cu focul pe pagină (un buton ori o legătură au tasta lor): „Mai departe”, pe rezultat.
-  // Apăsată mai devreme ori ținută, Space nu face nimic, dar nici nu derulează pagina: pe tablă, codul ori întrebarea
-  // ar fugi de sub ochii clasei până la scena următoare. Derulează, ca de obicei, numai unde pagina chiar se derulează.
+  // Space, la gazdă, cu focul pe pagină (un buton ori o legătură au tasta lor), nu face nimic, dar nici nu derulează: pe
+  // tablă, codul ori întrebarea ar fugi de sub ochii clasei până la scena următoare. Derulează numai unde pagina chiar
+  // se derulează.
   if (eSef(st) && (e.key === " " || e.key === "Enter") && !tinta.closest?.("button, a, summary")) {
     if (e.key === " " && !seDeruleaza(st, faza)) e.preventDefault();
-    if (faza !== "rezultate" || e.repeat) return;
-    e.preventDefault();
-    return void comanda("mai_departe");
+    return;
   }
   if (e.repeat) { if (e.key === "Enter" || e.key === " ") e.preventDefault(); return; }
   if (eSef(st) && /^[pP]$/.test(e.key)) {
     if (faza === "pauza") { e.preventDefault(); return void comanda("continua"); }
-    if (FAZE_RUNDA.includes(faza) && (!limitat(st) || faza === "rezultate")) { e.preventDefault(); return void comanda("pauza"); }
+    if (FAZE_RUNDA.includes(faza) && (!limitat(st) || peEcran().faza === "rezultate")) { e.preventDefault(); return void pauza(); }
     return;
   }
   if (!st.tabla && st.eu?.joaca && faza === "intrebare" && /^[1-4]$/.test(e.key)) {

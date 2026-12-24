@@ -30,7 +30,9 @@ import { faMascota } from "./joc-mascota.js";
 import { countNoun } from "../../shared/scripts/format.js";
 
 const CHEIE = "camera:runda"; // sessionStorage: runda mea până acum (bateria și șirul rezistă la o reîncărcare)
-const BUCURIE = 2600;         // ms: cât ține bucuria mascotei după un răspuns bun (SINGUR, la jocul de unul singur)
+const BUCURIE = 3400;         // ms: cât ține bucuria mascotei după un răspuns bun (SINGUR, la jocul de unul singur)
+const LOC_LIBER = 250;        // ms: cu atât înaintea întrebării următoare, strigătul s-a și stins
+const STRIGAT = 3300;         // ms: cât stă cel mult; din cele 5 secunde, restul e pentru explicație și pentru colegii de sub el
 const PUTIN = 8000;           // ms: de aici, ceasul e roșu, iar mascota intră în panică
 
 const V = {
@@ -204,11 +206,11 @@ function intrebarea({ st, tabla, trimis }) {
 
 // ---------- rezultatul ----------
 
+/* Cât mai e până la întrebarea următoare ori până la podium (`urmeaza`, din joc-camera.js): rezultatul, cu tot cu strigăt,
+   stă pe ecran și în numărătoare, deci mesajul se poate citi până la capăt. */
+const catMaiE = (st) => { const ms = st.urmeaza - V.acum() - LOC_LIBER; return ms > 0 ? ms : Infinity; };
 /* Cât poate ține bucuria: ca la jocul de unul singur, dar nu peste clipa în care camera merge mai departe. */
-function catAsteapta(st, strigat) {
-  const tine = Math.max(BUCURIE, strigat ? V.strigate.catTine(strigat) + 450 : 0), pana = Date.parse(st.urmatoarea_la) - V.acum();
-  return pana > 0 ? Math.max(1200, Math.min(tine, pana)) : tine;
-}
+const catAsteapta = (st, strigat) => Math.max(1200, Math.min(catMaiE(st), Math.max(BUCURIE, strigat ? V.strigate.catTine(strigat) + 450 : 0)));
 
 /* Colegii, lângă rezultatul meu: cei care au răspuns corect sar de bucurie, cu confetti din grupul lor, iar cei care au
    greșit se clatină și se lasă o clipă sub nor (joc-camera.css). Vin după strigătul meu, ca să nu se calce. */
@@ -238,7 +240,7 @@ function rezultatulMeu({ st }) {
   if (calm()) return;
   bucuraColegii(card);
   const masa = V.root.querySelector(".cam-masa"), tinta = card.querySelector(bun ? ".opt-correct, .fls-cuvant" : ".opt-wrong, .fls-cuvant") || card;
-  if (strigat) V.strigate.striga(strigat, { langa: tinta, masa, sir: bun ? sir : 0 });
+  if (strigat) V.strigate.striga(strigat, { langa: tinta, masa, sir: bun ? sir : 0, pana: Math.min(STRIGAT, catMaiE(st)) });
   if (!bun) return greseala({ card, masa, expirat, poza: V.poza, pocnit });
   const puncte = V.root.querySelector(".cam-bord__p"), cifra = puncte?.querySelector("b"), total = Number(st.eu.puncte) || 0, plus = Number(r.puncte) || 0;
   if (cifra) cifra.textContent = total - plus; // urcă odată cu scânteile
@@ -291,7 +293,7 @@ function rezultatulClasei({ st }) {
   chipul(m, { bun, special: q.special, sir, greseli: 1, asteapta });
   if (calm()) return;
   const masa = V.root.querySelector(".cam-masa"), tinta = card.querySelector(".is-buna, .fls-cuvant") || card;
-  if (strigat) V.strigate.striga(strigat, { langa: tinta, masa, sir: 0 });
+  if (strigat) V.strigate.striga(strigat, { langa: tinta, masa, sir: 0, pana: Math.min(STRIGAT, catMaiE(st)) });
   if (!bun) return; // clasa nu se clatină: strigătul blând ajunge
   lovitura({ masa, tinta, cine: () => V.mascota, asteapta, ceas: peste, perfect: st.loc >= st.n && parte >= 0.8 });
   if (parte >= 0.8) peste(() => confetti(tinta, { cate: parte === 1 ? 60 : 44 }), 380);
@@ -377,8 +379,9 @@ export const viu = {
     V.poza?.removeAttribute("data-cam");
   },
 
-  /** S-a desenat. `noua`: scena e alta (nu numai părțile ei). `din`: din câte se socotesc cele bune, la podium. */
-  dupa({ st, faza, tabla, trimis, din, noua }) {
+  /** S-a desenat. `noua`: scena e alta (nu numai părțile ei). `din`: din câte se socotesc cele bune, la podium. `pauza`:
+   *  gazda a pus pauză pe rezultat: el rămâne pe ecran, dar muzica tace, ca să se poată vorbi. */
+  dupa({ st, faza, tabla, trimis, din, noua, pauza = false }) {
     aflaTabla(st);
     V.cantaAici = tabla || V.tablaE === false;
     noteaza(st, faza);
@@ -394,7 +397,7 @@ export const viu = {
         intensitate(1);
       }
     }
-    muzicaCamerei(faza);
+    muzicaCamerei(pauza ? "pauza" : faza);
     lumina(/^(intrebare|timp|rezultate)$/.test(faza) && !!st.pas?.intrebare?.special);
     if (alta || noua) puneMascota(faza);
     if (alta) {

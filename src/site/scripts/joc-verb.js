@@ -68,7 +68,7 @@ const CHEIE_VAZUTE = "verb:vazute";   // numerele formelor jucate, de la cea mai
 const CHEIE_GRESITE = "verb:gresite"; // cele greșite ultima oară: se întorc
 const CHEIE_REINNOITA = "verb:reinnoita"; // în sessionStorage: pagina s-a reîncărcat deja o dată
 const CATE_VAZUTE = 2000, CATE_GRESITE = 100;
-const SINGUR = 2400;                  // ms până la verbul următor, după un răspuns bun (cât să se citească vorba astronautului)
+const SINGUR = 3400;                  // ms până la verbul următor, după un răspuns bun (cât să se citească vorba astronautului)
 
 const BRAVO = ["Exact!", "Corect!", "Așa e!", "Foarte bine!", "Bravo!"];
 const AUR = ["#fbbf24", "#fde68a", "#ffffff", "#67e8f9"];
@@ -1069,8 +1069,8 @@ function arataVerdictul(q) {
       mascota.stare("frica", undefined, "trist");
       // supărarea din cer crește și ea; din când în când, ironică (mai des cu cât sunt mai multe la rând)
       const c = alegeCer(r.ales ? "gresit" : "expirat", rau, releLaRand());
-      if (c) { vorbeste(420, c.text, { fel: "gresit", cat: 2900, forma: c.forma, paleta: c.paleta }); cerul(c, 420); }
-      else vorbeste(420, null, { fel: "gresit", cat: 2900 });
+      if (c) { vorbeste(420, c.text, { fel: "gresit", cat: 3700, forma: c.forma, paleta: c.paleta }); cerul(c, 420); }
+      else vorbeste(420, null, { fel: "gresit", cat: 3700 });
     }
   }
 
@@ -1083,7 +1083,7 @@ function arataVerdictul(q) {
   // profesorului (0159) nu: se citește întâi, apoi se trece mai departe de mână.
   if (r.bun && !calm() && !r.explicatie) {
     // când vorba vine mai târziu (după zborul de partea cealaltă ori după o putere câștigată), se așteaptă și ea
-    const singur = r.urcat || r.putere ? Math.max(SINGUR, 3150) : SINGUR;
+    const singur = r.urcat || r.putere ? Math.max(SINGUR, 4100) : SINGUR;
     buton.style.setProperty("--cat", `${singur}ms`);
     buton.classList.add("se-umple");
     joc.querySelector('[data-vrb="stai"]').hidden = false;

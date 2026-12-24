@@ -131,7 +131,7 @@ body.joc-in-runda .cam--telefon .cam-banda { left: 0.35rem; right: 0.35rem; tran
 .cam.fls { max-width: 46rem; }
 .cam.fls.cam--tabla { max-width: none; }
 .cam.fls.cam-fa { max-width: 52rem; }
-.cam.fls :is(.cam-gazda, .cam-butoane) .tgame-btn { min-height: 3rem; }
+.cam.fls :is(.cam-gazda, .cam-gazda__mic, .cam-butoane) .tgame-btn { min-height: 3rem; }
 .cam.fls .tgame-btn[aria-busy] { cursor: progress; }
 .cam.fls .tgame-back { margin: 0; padding: 0; border: 0; background: none; font: inherit; font-weight: 800; color: var(--tus); cursor: pointer; }
 .cam.fls .cam-banda { color: var(--tus); background: #ff8fa6; border: 3px solid var(--tus); box-shadow: 4px 4px 0 var(--tus); }
@@ -210,8 +210,20 @@ body.joc-in-runda .cam--telefon .cam-banda { left: 0.35rem; right: 0.35rem; tran
 .cam-gazda__mic { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
 .cam-gazda.cam-gazda__mic { display: flex; margin-top: 1rem; }
 .cam-gazda__mic .tgame-btn { font-size: 0.92rem; padding: 0.45rem 1.1rem; }
-.cam-gazda__timp { font: 400 1.5rem/1 var(--litera); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
-.cam-gazda__timp:empty { display: none; }
+/* Sub rezultat: „Întrebarea următoare în 5”, apoi „Pregătește-te!” 3, 2, 1 (joc-camera.js, numaraPana). Pe telefon stă
+   lipită de marginea de jos cât n-ai derulat până la locul ei. */
+.cam-urmeaza-loc { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.6rem 0.8rem; margin-top: 1.1rem; }
+.cam-urmeaza { display: flex; align-items: center; justify-content: center; gap: 0.6rem; max-width: 100%; min-height: 3.4rem; margin: 0; box-sizing: border-box; padding: 0.3rem 1.1rem; font-weight: 800; text-align: center; }
+.cam-urmeaza.is-gol { visibility: hidden; }
+.cam.fls .cam-urmeaza { font: 400 1.3rem/1.15 var(--litera); letter-spacing: 0.04em; color: var(--tus); background: #ffe34d; border: 4px solid var(--tus); border-radius: 18px; box-shadow: 5px 5px 0 var(--tus); }
+.cam.fls .cam-urmeaza.is-gata { background: #ff8fb8; }
+.cam-urmeaza b { min-width: 1ch; font-size: 1.9rem; line-height: 0.85; font-weight: inherit; font-variant-numeric: tabular-nums; }
+.cam-urmeaza.is-gata b { font-size: 2.3rem; }
+.cam-urmeaza b:empty { display: none; }
+.cam-urmeaza b.e-nou { animation: cam-bate 0.5s cubic-bezier(0.2, 1.7, 0.4, 1); }
+.cam-urmeaza-loc > :empty, .cam-gazda:empty { display: none; }
+.cam--telefon .cam-urmeaza-loc { position: sticky; bottom: max(0.8rem, env(safe-area-inset-bottom)); z-index: 6; }
+.cam--telefon .cam-jos { scroll-margin-bottom: 5.5rem; } /* verdictul adus în față nu rămâne sub ea */
 .cam.fls .tgame-btn:disabled { opacity: 0.45; box-shadow: none; transform: none; cursor: not-allowed; }
 
 /* Formularul „Fă o cameră” ori „Schimbă setările”: o foaie de bandă desenată, cu pastile-butoane radio. */
@@ -428,7 +440,7 @@ body.joc-in-runda .cam--telefon .cam-banda { left: 0.35rem; right: 0.35rem; tran
 .cam.fls .cam-masa .msc { --dupa: 1; --msc: 7.6rem; position: absolute; right: 14%; bottom: 0; }
 .cam.fls.cam--telefon .cam-masa { margin-top: 3.2rem; }
 /* La o specială, pagina e mov: ce stă direct pe ea se scrie cu alb. */
-[data-moment="special"] .cam.fls :is(.cam-bord__loc, .cam-stare, .cam-locul, .cam-cap__joc, .cam-gazda__timp, .cam-clasament__t, .cam-semnal .tgame-report) { color: #fff; }
+[data-moment="special"] .cam.fls :is(.cam-bord__loc, .cam-stare, .cam-locul, .cam-cap__joc, .cam-clasament__t, .cam-semnal .tgame-report) { color: #fff; }
 
 /* Rezultatul. */
 .cam-jos { margin-top: 1rem; }
@@ -594,16 +606,10 @@ body:has(.cam) .confirm-modal__card { min-width: 0; }
 .cam--telefon .cam-treapta--3 .cam-treapta__bloc { height: 2.8rem; }
 .cam--telefon .cam-treapta__bloc b { font-size: 2.2rem; }
 .cam.fls.cam--telefon .cam-opt { min-height: 3.6rem; font-size: 1.08rem; }
-/* Literele cu diacritice: ținte de deget de cel puțin 48 px; pe un telefon foarte îngust (320 px) se strâng toate
-   cinci deodată, ca „ț” să nu iasă din carte. */
-.cam.fls.cam--telefon .fls-litere { display: grid; grid-template-columns: repeat(5, minmax(0, 3.1rem)); flex: 0 1 auto; min-width: 0; }
-.cam.fls.cam--telefon .fls-litera { width: auto; min-width: 0; height: 3.1rem; padding: 0; font-size: 1.25rem; }
-/* Sub 360 px, cinci litere de câte 48 px nu încap în carte: se ia puțin din marginea paginii și din a cărții (numai cât
-   e deschisă o cameră pe telefon) și se strânge golul dintre ele, ca literele să rămână întregi, de 48 px. */
+/* Sub 360 px se ia puțin din marginea paginii și din a cărții (numai cât e deschisă o cameră pe telefon). */
 @media (max-width: 359.98px) {
   body.tcat-page.tgame-active:not(.tg-mode):has(.cam--telefon) main.container { padding-inline: 0.6rem; } /* peste tests.css */
   .cam.fls.cam--telefon .cam-card { padding-inline: 0.7rem; }
-  .cam.fls.cam--telefon .fls-litere { gap: 0.3rem; }
   /* Treptele podiumului au aici vreo 80 px: cipul numelui își strânge marginile dinăuntru, ca un nume ca „Bogdan Î.”
      să încapă întreg lângă bulină și inelul ei. */
   .cam.fls.cam--telefon .cam-treapta__om { padding-inline: 0.3rem; }
@@ -770,15 +776,17 @@ body:has(.cam) .confirm-modal__card { min-width: 0; }
 .cam--tabla .cam-stare--tabla { font-size: clamp(1.6rem, 2.6cqi, 3.3rem); }
 .cam--tabla .cam-gazda.cam-gazda__mic { margin-top: 1.4cqi; }
 .cam.fls.cam--tabla .cam-gazda__mic .tgame-btn { font-size: clamp(0.92rem, 1.2cqi, 1.5rem); }
-.cam.fls.cam--tabla .cam-gazda__timp { font-size: clamp(1.4rem, 2.2cqi, 2.8rem); }
+.cam--tabla .cam-urmeaza-loc { margin-top: 0; }
+.cam.fls.cam--tabla .cam-urmeaza { width: 100%; min-height: clamp(3.6rem, 5.4cqi, 7rem); font-size: clamp(1.2rem, 1.9cqi, 2.4rem); }
+.cam--tabla .cam-urmeaza b { font-size: clamp(2rem, 3.2cqi, 4rem); }
+.cam--tabla .cam-urmeaza.is-gata b { font-size: clamp(2.6rem, 4.2cqi, 5.4rem); }
 /* Rezultatul: întrebarea în stânga, clasamentul în dreapta. */
 .cam--tabla .cam-rezultat { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 30cqi); gap: 2.4cqi; align-items: start; }
 .cam--tabla .cam-rezultat .cam-masa { margin-top: 2.2cqi; }
 .cam--tabla .cam-clasament-loc { margin-top: 1cqi; }
 .cam--tabla .cam-rezultat__dreapta { display: flex; flex-direction: column; gap: 1.6cqi; min-width: 0; }
 .cam--tabla .cam-rezultat__dreapta .cam-gazda { flex-direction: column; align-items: stretch; gap: 0.9cqi; margin-top: 0; }
-.cam--tabla .cam-rezultat__dreapta .cam-gazda__timp { text-align: center; }
-.cam--tabla .cam-rezultat__dreapta .cam-gazda__mic { display: flex; justify-content: center; }
+.cam--tabla .cam-rezultat__dreapta .cam-gazda.cam-gazda__mic { flex-direction: row; justify-content: center; margin-top: 0; }
 .cam.fls.cam--tabla .cam-clasament__t { font-size: clamp(1.5rem, 2.4cqi, 3rem); }
 .cam.fls.cam--tabla .cam-clasament td { font-size: clamp(0.95rem, 1.45cqi, 1.8rem); }
 .cam.fls.cam--tabla .cam-clasament td.cam-cifra { font-size: clamp(1.2rem, 1.9cqi, 2.4rem); }

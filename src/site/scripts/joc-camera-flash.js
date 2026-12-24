@@ -23,6 +23,7 @@ import { aduTextele } from "../../shared/scripts/flash-repo.js";
 import { countNoun, plural } from "../../shared/scripts/format.js";
 import { esc } from "./joc-comun.js";
 import { vorbaPunctajului } from "./joc-flash-simt.js";
+import { eticheta } from "./joc-flash-eticheta.js";
 import { viu, celulele, fitilul } from "./joc-camera-flash-viu.js";
 
 export { viu };
@@ -35,7 +36,7 @@ export const CLASA = "fls";
 export const MASA = "fls-asaza";
 
 const SECUNDE = [20, 30, 45];
-const IMPLICIT = { tema: null, secunde: 30, minus: true, pas: "singur" };
+const IMPLICIT = { tema: null, secunde: 30, minus: true };
 const FELURI = {
   grila: { nume: "Grilă", indemn: "Alege varianta corectă." },
   completare: { nume: "Completare", indemn: "Scrie cuvântul care lipsește, apoi apasă „Trimite”." },
@@ -97,10 +98,6 @@ export function setariHtml(setari = {}, { texte = [], clasa = null } = {}) {
     <fieldset class="cam-alegere">
       <legend class="tgame-cfg-lab">Răspuns greșit</legend>
       <div class="tgame-chips">${pastila("cam-minus", "da", minus, "−10 puncte (la întrebările cu variante)")}${pastila("cam-minus", "nu", minus, "Fără minus")}</div>
-    </fieldset>
-    <fieldset class="cam-alegere">
-      <legend class="tgame-cfg-lab">După fiecare întrebare</legend>
-      <div class="tgame-chips">${pastila("cam-pas", "singur", s.pas === "gazda" ? "gazda" : "singur", "Merge singur mai departe")}${pastila("cam-pas", "gazda", s.pas === "gazda" ? "gazda" : "singur", "Aștept să apăs eu „Mai departe”")}</div>
     </fieldset>`;
 }
 
@@ -113,7 +110,6 @@ export function citesteSetari(form) {
     tema: tema === "text" ? (f.get("cam-text") ? `text:${f.get("cam-text")}` : null) : tema,
     secunde: SECUNDE.includes(secunde) ? secunde : 30,
     minus: f.get("cam-minus") !== "nu",
-    pas: f.get("cam-pas") === "gazda" ? "gazda" : "singur",
   };
 }
 
@@ -251,7 +247,7 @@ export function pasHtml(pas, { tabla = false, faza = "intrebare", trimis = null,
     <article class="tgame-card fls-card cam-card${q.special ? " is-speciala" : ""}${stare}${noua}">
       <div class="fls-meta cam-meta">
         <span class="fls-fel fls-fel--${esc(q.tip)}">${esc(f.nume)}</span>
-        <span class="fls-tema">${q.text && !TEME_FLASH_12.some((t) => t.key === q.domeniu) ? "Text studiat: " : ""}${esc(q.tema)}</span>
+        <span class="fls-tema">${esc(eticheta(q))}</span>
       </div>
       ${q.special ? `<p class="cam-insigna">${STEA}<span>Specială: punctele se dublează</span></p>` : ""}
       ${corp}
@@ -308,13 +304,11 @@ function completareHtml(q, { tabla, r, ales, incuiat, scris }) {
   }
   if (tabla) return `<p class="tgame-q fls-q cam-q">${text(q.enunt).replace("___", () => `<span class="cam-gol" aria-label="cuvântul care lipsește"></span>`)}</p>`;
   const valoare = ales ?? scris ?? "";
-  const camp = `<input class="fls-camp cam-camp" name="cam-cuvant" type="text" size="11" maxlength="40" autocomplete="off"
-      autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Cuvântul care lipsește" value="${esc(valoare)}"${incuiat ? " disabled" : ""} />`;
+  const camp = `<input class="fls-camp cam-camp" name="cam-cuvant" type="text" size="15" maxlength="40" autocomplete="off"
+      autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Răspunsul tău..." aria-label="Cuvântul care lipsește" value="${esc(valoare)}"${incuiat ? " disabled" : ""} />`;
   return `<form class="cam-form" novalidate>
       <p class="tgame-q fls-q cam-q">${text(q.enunt).replace("___", () => camp)}</p>
       <div class="fls-taste cam-taste">
-        <span class="fls-litere" role="group" aria-label="Litere cu diacritice">${["ă", "â", "î", "ș", "ț"].map((l) =>
-          `<button type="button" class="fls-litera" data-cam="litera" data-v="${l}"${incuiat ? " disabled" : ""}>${l}</button>`).join("")}</span>
         <button type="submit" class="tgame-btn tgame-btn--primary"${incuiat ? " disabled" : ""}>Trimite</button>
       </div>
     </form>`;

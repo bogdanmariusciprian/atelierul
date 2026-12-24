@@ -60,6 +60,7 @@ import { efect, fanfara, muzica, intensitate, butoaneSunet, pregatesteSunetul, s
 import { butonSetari, ecran } from "./joc-ecran.js";
 import { poza, vibreaza } from "./joc-simt.js";
 import { lumina, mijlocul, trasneste, curentMic, instrumente, chipul, greseala, lovitura, vorbaPunctajului, laSfarsit } from "./joc-flash-simt.js";
+import { eticheta } from "./joc-flash-eticheta.js";
 import { plutesc, pocneste } from "./joc-flash-baloane.js";
 import { faMascota } from "./joc-mascota.js";
 import { raftHtml, citeste, CARTE } from "./joc-flash-text.js";
@@ -70,7 +71,7 @@ const fara = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toL
 
 const PUNCTE = 10;
 const BONUS = 20;    // de întrebare specială; aceeași cifră e în bază (flash_raspunde)
-const SINGUR = 2600; // ms până la întrebarea următoare, după un răspuns bun; un strigăt lung mai cere puțin
+const SINGUR = 3400; // ms până la întrebarea următoare, după un răspuns bun; un strigăt lung mai cere puțin
 const CHEIE_RECORD = "flash:record";   // { toate: 90, gramatica: 100, "text:oracolul": 80, … }
 const CHEIE_ALEGERI = "flash:alegeri"; // { domeniu, ceas }
 const CHEIE_VAZUTE = "flash:vazute";   // id-uri, de la cea mai veche la cea mai nouă
@@ -605,7 +606,7 @@ function cardHtml(q, noua = false) {
   return `<article class="tgame-card fls-card${q.special ? " is-speciala" : ""}${noua ? " is-noua" : ""}${r ? (r.bun ? " is-bun" : " is-gresit") : ""}">
       <div class="fls-meta${q.text ? " fls-meta--text" : ""}">
         <span class="fls-fel fls-fel--${q.tip}">${esc(f.nume)}</span>
-        <span class="fls-tema">${q.text && J.clasa === 8 ? "Text studiat: " : ""}${esc(q.tema)}</span>
+        <span class="fls-tema">${esc(eticheta(q))}</span>
         ${q.text && (r ? r.bun : !J.ceas) ? butonulTextului(q) : ""}
         ${q.special ? `<span class="fls-special">${STEA}Specială <b>+${BONUS}</b></span>` : `<span class="fls-nr">${aCata()} din ${obisnuite().length}</span>`}
       </div>
@@ -646,16 +647,15 @@ function variantaHtml(q) {
     <div class="fls-variante${r ? " is-aratata" : ""}">${butoane}</div>`;
 }
 
+/* Se primește și fără diacritice, cu litere mari ori mici (_flash_curat, în bază), deci câmpul n-are butoane cu „ă”, „ț”. */
 function completareHtml(q) {
   const r = q.raspuns;
   if (r) return `<p class="tgame-q fls-q">${propozitiaPlina(q)}</p>`;
-  const camp = `<input class="fls-camp" name="cuvant" type="text" size="11" maxlength="40" autocomplete="off"
-      autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Cuvântul care lipsește" />`;
+  const camp = `<input class="fls-camp" name="cuvant" type="text" size="15" maxlength="40" autocomplete="off"
+      autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Răspunsul tău..." aria-label="Cuvântul care lipsește" />`;
   return `<form class="fls-form">
       <p class="tgame-q fls-q">${text(q.enunt).replace("___", () => camp)}</p>
       <div class="fls-taste">
-        <span class="fls-litere" role="group" aria-label="Litere cu diacritice">${["ă", "â", "î", "ș", "ț"].map((l) =>
-          `<button type="button" class="fls-litera" data-fls="litera" data-v="${l}">${l}</button>`).join("")}</span>
         <button type="submit" class="tgame-btn tgame-btn--primary">Verifică</button>
       </div>
     </form>`;
@@ -869,9 +869,9 @@ function strangeScanteile(joc, cate) {
 /* Oprește trecerea automată, dacă e pornită. */
 function stai() {
   clearTimeout(J.singur);
+  strigate?.stingeStrigatul(); // vrea să citească ori să iasă: strigătul ar sta peste fereastra de confirmare
   const oprire = root.querySelector('[data-fls="stai"]');
   if (!oprire || oprire.hidden) return;
-  strigate?.stingeStrigatul(); // vrea să citească
   oprire.hidden = true;
   const b = root.querySelector('[data-fls="urmatoarea"]');
   b.classList.remove("se-umple");
@@ -1036,7 +1036,6 @@ function peApasare(e) {
     case "stai": return stai();
     case "semnaleaza": stai(); return intreabaCeNuEBine(b.dataset.id);
     case "cont": return intoarceAiciDupaConectare(); // legătura își vede de drum
-    case "litera": return puneLitera(v);
     case "iesire":
       if (!J.runda.some((q) => q.raspuns)) return; // nimic de pierdut: merge legătura
       e.preventDefault();
@@ -1044,13 +1043,6 @@ function peApasare(e) {
       return void ieseDinRunda();
     default: return;
   }
-}
-
-function puneLitera(l) {
-  const c = root.querySelector(".fls-camp");
-  if (!c) return;
-  c.focus({ preventScroll: true });
-  c.setRangeText(l, c.selectionStart ?? c.value.length, c.selectionEnd ?? c.value.length, "end");
 }
 
 /* 1–4 alege varianta, Enter merge mai departe. */

@@ -397,20 +397,27 @@ export function alegeStrigatul(fel, sir = 1, greseli = 1) {
   }
   const k = la(sir, 1, BUNE.length), [cheie, lista, treapta] = { bun: [k, BUNE[k - 1], k], gresit: ["g", GRESITE, 2], expirat: ["e", EXPIRATE, 2], anunt: ["a", ANUNTURI, 5], special: ["s", SPECIALE, Math.max(7, k)], "special-gresit": ["sg", SPECIALE_GRESITE, 3] }[fel];
   const [cuvant, scena, sunet, tarie] = dinPunga(cheie, lista);
-  return { cuvant, k: treapta, scena, sunet, tarie, rau: /gresit|expirat/.test(fel), cat: fel === "anunt" ? 1450 : 0 };
+  return { cuvant, k: treapta, scena, sunet, tarie, rau: /gresit|expirat/.test(fel), cat: 0, scurt: fel === "anunt" };
 }
 
-/** Cât ține scena unui strigăt, în ms; 0 pentru cine a cerut mai puțină mișcare. */
-export const catTine = ({ k, rau, cat }) => (calm() ? 0 : cat || (rau ? 1350 : 1080 + k * 130));
+/** Cât stă un strigăt pe ecran, în ms; 0 pentru cine a cerut mai puțină mișcare. Întâmplarea (`cat`) își joacă mișcarea,
+ *  apoi rămâne, cu tot cu vorba ei, cât să fie citită pe îndelete: cel puțin 3,2 secunde, iar o vorbă lungă, până la 4,2
+ *  (elevii spuneau că dispar prea repede). Anunțul întrebării speciale (`scurt`) rămâne scurt: după el pornește ceasul. */
+export const catTine = ({ k, rau, cat, scurt, cuvant = "", replica }) => {
+  if (calm()) return 0;
+  if (scurt) return 1450;
+  const decitit = 3200 + 40 * Math.max(0, cuvant.length + (replica || "").length - 18);
+  return Math.max(Math.min(4200, decitit), (cat || (rau ? 1350 : 1080 + k * 130)) + 900);
+};
 
 let deAcum = null; // scena care ține: { loc, stinge }
 
 /** Pune strigătul în scenă. `langa`: varianta ori cuvântul de care e vorba; `masa`: ce tresare; `sir`: ce
- *  scrie dedesubt („4 la rând”). */
-export function striga(strigat, { langa, masa, sir = 0 }) {
+ *  scrie dedesubt („4 la rând”); `pana`: cel mult atâtea ms („Cu colegii”, până la întrebarea următoare). */
+export function striga(strigat, { langa, masa, sir = 0, pana = Infinity }) {
   stingeStrigatul();
   if (calm()) return;
-  const { cuvant, k, scena, rau } = strigat, cat = catTine(strigat), W = innerWidth, H = innerHeight, r = langa.getBoundingClientRect();
+  const { cuvant, k, scena, rau } = strigat, cat = Math.min(catTine(strigat), Math.max(900, pana)), W = innerWidth, H = innerHeight, r = langa.getBoundingClientRect();
   const loc = Object.assign(document.createElement("div"), { className: "stg" });
   loc.setAttribute("aria-hidden", "true");
   const { replica } = strigat;
