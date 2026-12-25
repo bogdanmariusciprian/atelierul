@@ -2,7 +2,8 @@
 // ALBUMUL CU PIESE: fereastra care se deschide din fiecare joc, în culorile lui.
 //
 // O RUNDĂ FĂRĂ NICIO GREȘEALĂ aduce una, două ori trei piese, după cât de grea a fost. Le dă
-// serverul (migrarea 0149), toate la aceeași imagine, până se umple. Aici piesele se așază SINGURE
+// serverul (migrarea 0149), toate la aceeași imagine, până se umple; următoarea vine la întâmplare,
+// alta la fiecare elev (0172). Aici piesele se așază SINGURE
 // la locul lor; elevul nu are nimic de tras. Cele pe care nu le-a văzut căzând (a închis jocul
 // prea devreme) cad data viitoare când deschide albumul.
 //
@@ -19,17 +20,17 @@
 // Planșa și zborul pieselor: album-plansa.js. Imaginea mare, cu povestea ei: album-mare.js. Butonul din
 // jocuri: album-buton.js. Stilurile: album.css.
 // =========================================================
-import { albumul, amVazut, aduBucata, aduImaginea, tabelulPuzzle } from "../../shared/scripts/puzzle-repo.js";
+import { albumul, amVazut, aduBucata, aduPoza, aduHarta, tabelulPuzzle } from "../../shared/scripts/puzzle-repo.js";
 import { isLoggedIn, isAdmin } from "../../shared/scripts/session.js";
 import { intoarceAiciDupaConectare } from "../../shared/scripts/auth.js";
 import { countNoun } from "../../shared/scripts/format.js";
-import { esc, calm, amesteca, sarit, puneStilul } from "./joc-comun.js";
+import { esc, calm, amesteca, sarit, puneStilul, candSeVad } from "./joc-comun.js";
 import { efect, muzica, butoaneSunet, sunetPornit } from "./joc-sunet.js";
 import { taie, drum, cutia } from "./puzzle-piese.js";
 import { scena } from "./puzzle-scena.js";
 import { faPlansa, faPlansaSimpla } from "./album-plansa.js";
 
-const SCENA = { id: 0, coloane: 5, randuri: 4, cate: 20, raport: 0.8, titlu: "Balonul de la răsărit", piese: [], scena: true, poveste: {
+const SCENA = { id: 0, coloane: 5, randuri: 4, cate: 20, latime: 1000, inaltime: 800, raport: 0.8, titlu: "Balonul de la răsărit", piese: [], scena: true, poveste: {
   spune: "Zorii au prins un balon în dungi deasupra munților. Dedesubt, un râu șerpuiește printre case, iar satul încă doarme.",
   repere: [
     { ce: "Balonul", inseamna: "curiozitatea", text: "Se ridică fiindcă e cald înăuntru, nu fiindcă îl împinge cineva. Și tu înveți mai ușor ce te încălzește: caută în fiecare lecție ceva care te miră.", x: 61, y: 30 },
@@ -112,8 +113,8 @@ function eroare(html, reia = false) {
 /* Desenul pieselor câștigate, fiecare la locul ei; în rest, gol. Imaginea întreagă vine numai când sunt toate. */
 async function desenul(p) {
   if (p.scena) return (await scena()).harta;
-  const toata = p.fisier && (F.mod === "profesor" || eGata(p)) && await aduImaginea(p.fisier);
-  if (toata) return toata.harta;
+  const toata = p.fisier && (F.mod === "profesor" || eGata(p)) && await aduHarta(p.fisier);
+  if (toata) return toata;
   const c = document.createElement("canvas");
   c.width = p.latime; c.height = p.inaltime;
   const g = c.getContext("2d"), bucati = await Promise.all(p.piese.map(({ i }) => aduBucata(p.dosar, i)));
@@ -204,13 +205,13 @@ const LA = {
 
 /* Imaginea abia terminată zboară la „Colecționate”, dacă locul ei se vede pe ecran. */
 async function trecePesteTot() {
-  const { p } = F, poza = p.scena ? await scena() : await aduImaginea(p.fisier);
+  const { p } = F, poza = p.scena ? (await scena()).url : await aduPoza(p.fisier);
   const cadrul = $(`.alb-tablou[data-id="${p.id}"] .alb-tablou__poza`), plansa = $(".alb-plansa");
   if (!poza || !cadrul || !plansa || calm()) return;
   const a = plansa.getBoundingClientRect(), b = cadrul.getBoundingClientRect();
   cadrul.parentElement.classList.add("e-noua");
   if (b.bottom > innerHeight || b.top < 0) return;
-  const img = Object.assign(document.createElement("img"), { src: poza.url, alt: "", className: "alb-zboara" });
+  const img = Object.assign(document.createElement("img"), { src: poza, alt: "", className: "alb-zboara" });
   Object.assign(img.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px` });
   F.d.appendChild(img);
   const k = b.width / a.width;
@@ -255,25 +256,26 @@ function cumHtml() {
     <p class="alb-cum__timp">Și timpul rămas la răspunsurile bune se strânge: în borcanul cu scântei la FlashGame, în rezervorul navei la VerbGame. Plin, aduce o piesă, chiar dacă ai și greșeli.</p></section>`;
 }
 
+const GOALE = 5; // rame goale, cel mult; pe celelalte le spune numărul din ultima
 /* Imaginile terminate, cu titlul lor, și ramele goale ale celor care urmează. La profesor, toate, de ales. */
 function colectiaHtml() {
   const prof = F.mod === "profesor", stranse = prof ? F.lista : F.lista.filter((p) => (p.scena ? F.gata : eGata(p) && !noile(p).length));
   const tablou = (p) => `<li><button type="button" class="alb-tablou" data-alb="${prof ? "alege" : "mare"}" data-id="${p.id}"${prof && p === F.p ? ` aria-current="true"` : ""}>
       <span class="alb-tablou__poza" style="--r:${p.raport.toFixed(3)}"><img alt="" data-id="${p.id}" /></span><span class="alb-tablou__nume">${esc(p.titlu || "")}</span></button></li>`;
-  const goale = prof ? 0 : F.total - stranse.length, inceputa = F.lista.find((p) => !stranse.includes(p) && F.puse.size);
+  const raman = prof ? 0 : F.total - stranse.length, goale = raman > GOALE + 1 ? GOALE + 1 : raman, inceputa = F.lista.find((p) => !stranse.includes(p) && F.puse.size);
   return `<section class="alb-colectia"><h3>${prof ? "Alege imaginea" : `Colecționate${stranse.length || F.total > 1 ? ` <small>${stranse.length} din ${F.total}</small>` : ""}`}</h3>
-      <ul>${stranse.map(tablou).join("")}${Array.from({ length: goale }, (_, i) => `<li><span class="alb-tablou e-inchis"><span class="alb-tablou__poza" style="--r:${(inceputa || F.p).raport.toFixed(3)}"><b aria-hidden="true">?</b></span></span></li>`).join("")}</ul>
+      <ul>${stranse.map(tablou).join("")}${Array.from({ length: goale }, (_, i) => `<li><span class="alb-tablou e-inchis"><span class="alb-tablou__poza" style="--r:${(inceputa || F.p).raport.toFixed(3)}"><b aria-hidden="true">${raman > goale && i === GOALE ? `+${raman - GOALE}` : "?"}</b></span></span></li>`).join("")}</ul>
       ${!prof && !stranse.length ? `<p>Prima imagine apare aici când ai toate piesele ei.</p>` : ""}</section>`;
 }
 
-/* Pozele din rame vin după: sunt fișiere private, aduse pe rând. */
-async function aduColectia() {
+/* Pozele din rame vin după, când ajungi la ele: sunt fișiere private. */
+function aduColectia() {
   const f = F;
-  for (const img of F.d.querySelectorAll(".alb-tablou img:not([src])")) {
-    const p = f.lista.find((x) => x.id === Number(img.dataset.id)), poza = p?.scena ? await scena() : p?.fisier && await aduImaginea(p.fisier);
-    if (F !== f) return;
-    if (poza) img.src = poza.url;
-  }
+  f.gataCuRamele?.();
+  f.gataCuRamele = candSeVad(f.d.querySelectorAll(".alb-tablou img:not([src])"), async (img) => {
+    const p = f.lista.find((x) => x.id === Number(img.dataset.id)), url = p?.scena ? (await scena()).url : p?.fisier && await aduPoza(p.fisier);
+    if (url && F === f) img.src = url;
+  });
 }
 
 function spune(html) {
@@ -304,7 +306,8 @@ function scrie() {
   const acte = $(".alb-acte"), tinea = acte.contains(document.activeElement);
   acte.innerHTML = F.vin ? "" : [
     F.gata && urmeaza && `<button type="button" class="alb-btn alb-btn--da" data-alb="alege" data-id="${urmeaza.id}">${noile(urmeaza).length ? `Mai ai ${cateva(noile(urmeaza).length)}: imaginea următoare` : "Imaginea următoare"}</button>`,
-    (F.gata || mod === "profesor") && `<button type="button" class="alb-btn" data-alb="mare" data-id="${p.id}">Vezi-o mare${p.poveste ? ", cu povestea ei" : ""}</button>`,
+    ...(p.poveste && p.povesteLiceu ? [["gimnaziu", "Povestea de gimnaziu"], ["liceu", "Povestea de liceu"]] : [["", `Vezi-o mare${p.poveste || p.povesteLiceu ? ", cu povestea ei" : ""}`]])
+      .map(([nivel, spune]) => (F.gata || mod === "profesor") && `<button type="button" class="alb-btn" data-alb="mare" data-nivel="${nivel}" data-id="${p.id}">${spune}</button>`),
     proba && !F.gata && `<button type="button" class="alb-btn alb-btn--da" data-alb="cade">Arată-mi cum cad ${raman < 3 ? "ultimele" : "trei piese"}</button>`,
     proba && raman > 3 && `<button type="button" class="alb-btn" data-alb="umple">Umple-o, fără ultima</button>`,
     proba && F.gata && `<button type="button" class="alb-btn" data-alb="alege" data-id="${p.id}">De la capăt</button>`,
@@ -316,9 +319,9 @@ function scrie() {
 /* Imaginea întreagă, pe tot ecranul, cu povestea ei; crește de unde a fost apăsată. */
 async function arataMare(id, de) {
   const p = F.lista.find((x) => x.id === id), f = F;
-  const [poza, { deschideMare }] = await Promise.all([p.scena ? scena() : aduImaginea(p.fisier), import("./album-mare.js")]);
+  const [poza, { deschideMare }] = await Promise.all([p.scena ? scena().then((s) => s.url) : aduPoza(p.fisier), import("./album-mare.js")]);
   if (!poza || F !== f) return;
-  deschideMare({ gazda: F.d, titlu: p.titlu || "", url: poza.url, latime: poza.harta.width, inaltime: poza.harta.height, poveste: p.poveste,
+  deschideMare({ gazda: F.d, titlu: p.titlu || "", url: poza, latime: p.latime, inaltime: p.inaltime, poveste: de.dataset.nivel === "liceu" ? p.povesteLiceu : p.poveste || p.povesteLiceu,
     de: de.matches(".alb-tablou") ? de.querySelector("img") : $(".alb-plansa") });
 }
 

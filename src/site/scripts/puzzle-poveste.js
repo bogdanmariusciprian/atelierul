@@ -1,5 +1,6 @@
 // =========================================================
-// POVESTEA UNEI IMAGINI, la profesor („Imaginile albumului” → „Povestea ei”).
+// POVEȘTILE UNEI IMAGINI, la profesor („Imaginile albumului” → „Poveștile ei”): una pentru gimnaziu, una,
+// mai adâncă, pentru liceu. Se trece de la una la alta de sus; „Salvează” le scrie pe amândouă.
 //
 // La stânga, imaginea cu locurile despre care e vorba: numerele se trag cu degetul ori cu mouse-ul,
 // sau se mută cu săgețile. La dreapta, textele: ce se vede, metaforele cu înțelesul lor pentru un elev
@@ -13,12 +14,20 @@ import { esc, puneStilul } from "./joc-comun.js";
 const CATE = 6; // metafore, cel mult
 const intre = (v) => Math.round(Math.min(98, Math.max(2, v)) * 10) / 10;
 
-/** `im`: imaginea ({ titlu, raport, latime, inaltime, poveste }); `url`: poza ei; `salveaza(poveste)`
- *  întoarce dacă a mers. */
+const NIVELURI = [["gimnaziu", "Gimnaziu"], ["liceu", "Liceu"]];
+
+const deScris = (poveste) => {
+  const p = { spune: "", gand: "", ...structuredClone(poveste || {}) };
+  p.repere = (p.repere || []).map((r) => ({ ce: "", inseamna: "", text: "", ...r }));
+  if (!p.repere.length) p.repere.push({ ce: "", inseamna: "", text: "", x: 50, y: 50 });
+  return p;
+};
+
+/** `im`: imaginea ({ titlu, raport, latime, inaltime, poveste, povesteLiceu }); `url`: poza ei;
+ *  `salveaza({ gimnaziu, liceu })` întoarce dacă a mers. */
 export function scriePovestea({ im, url, salveaza }) {
-  const P = { spune: "", gand: "", ...structuredClone(im.poveste || {}) };
-  P.repere = (P.repere || []).map((r) => ({ ce: "", inseamna: "", text: "", ...r }));
-  if (!P.repere.length) P.repere.push({ ce: "", inseamna: "", text: "", x: 50, y: 50 });
+  const toate = { gimnaziu: deScris(im.poveste), liceu: deScris(im.povesteLiceu) };
+  let nivel = "gimnaziu", P = toate[nivel];
   const d = document.createElement("dialog");
   d.className = "pv";
   d.setAttribute("aria-label", `Povestea imaginii „${im.titlu}”`);
@@ -26,13 +35,14 @@ export function scriePovestea({ im, url, salveaza }) {
   const $ = (s) => d.querySelector(s);
   let ales = 0, inainte = "", inchide = false;
 
-  const curata = () => {
+  const curata = (P) => {
     const t = (s) => String(s || "").trim().replace(/\s+/g, " ");
     const repere = P.repere.map((r) => ({ ce: t(r.ce), inseamna: t(r.inseamna), text: t(r.text), x: r.x, y: r.y })).filter((r) => r.ce || r.text);
     const p = { spune: t(P.spune), repere, gand: t(P.gand) };
     return p.spune || p.repere.length || p.gand ? p : null;
   };
-  const schimbat = () => JSON.stringify(curata()) !== inainte;
+  const ceE = () => ({ gimnaziu: curata(toate.gimnaziu), liceu: curata(toate.liceu) });
+  const schimbat = () => JSON.stringify(ceE()) !== inainte;
 
   const camp = (eticheta, nume, val, rand, max, i = "") => `<label><span>${eticheta}</span>${rand
     ? `<textarea rows="${rand}" maxlength="${max}" data-camp="${nume}" data-i="${i}">${esc(val)}</textarea>`
@@ -40,7 +50,8 @@ export function scriePovestea({ im, url, salveaza }) {
 
   function deseneaza() {
     d.innerHTML = `<form class="pv-in" method="dialog">
-        <header><h2>Povestea imaginii <small>${esc(im.titlu)}</small></h2><button type="button" class="pv-x" data-pv="inchide" aria-label="Închide">×</button></header>
+        <header><h2>Povestea imaginii <small>${esc(im.titlu)}</small></h2>
+          <div class="fi-pastile" role="group" aria-label="Pentru cine e povestea">${NIVELURI.map(([v, nume]) => `<button type="button" class="fi-pastila${v === nivel ? " on" : ""}" aria-pressed="${v === nivel}" data-pv="nivel" data-v="${v}">${nume}</button>`).join("")}</div><button type="button" class="pv-x" data-pv="inchide" aria-label="Închide">×</button></header>
         <div class="pv-poza" style="--r:${im.raport.toFixed(4)}"><div><img src="${url}" alt="" draggable="false" />${P.repere.map((r, i) => punct(r, i)).join("")}</div><p>Trage numerele la locul despre care vorbesc.</p></div>
         <div class="pv-text">
           ${camp("Ce se vede", "spune", P.spune, 3, 400)}
@@ -113,6 +124,11 @@ export function scriePovestea({ im, url, salveaza }) {
     switch (b.dataset.pv) {
       case "inchide": return cere();
       case "lasa": return d.close();
+      case "nivel":
+        if (b.dataset.v === nivel) return;
+        nivel = b.dataset.v; P = toate[nivel]; ales = 0;
+        deseneaza();
+        return $(`[data-v="${nivel}"]`).focus();
       case "adauga":
         P.repere.push({ ce: "", inseamna: "", text: "", x: 50, y: 50 });
         ales = P.repere.length - 1;
@@ -124,11 +140,11 @@ export function scriePovestea({ im, url, salveaza }) {
         return $(`[data-pv="adauga"]`).focus();
       case "vezi": {
         const [{ deschideMare }] = await Promise.all([import("./album-mare.js"), puneStilul("album.css")]);
-        return void deschideMare({ gazda: d, titlu: im.titlu, url, latime: im.latime, inaltime: im.inaltime, poveste: curata(), de: $(".pv-poza img") });
+        return void deschideMare({ gazda: d, titlu: im.titlu, url, latime: im.latime, inaltime: im.inaltime, poveste: curata(P), de: $(".pv-poza img") });
       }
       case "salveaza": {
         b.disabled = true;
-        const da = await salveaza(curata());
+        const da = await salveaza(ceE());
         if (da) return d.close();
         b.disabled = false;
         return spune("N-am putut salva. Verifică internetul și mai încearcă o dată.", true);
@@ -137,7 +153,7 @@ export function scriePovestea({ im, url, salveaza }) {
     }
   });
 
-  inainte = JSON.stringify(curata());
+  inainte = JSON.stringify(ceE());
   deseneaza();
   d.showModal();
   $(".pv-text textarea").focus({ preventScroll: true });

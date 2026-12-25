@@ -37,6 +37,15 @@ export function arataJos(el) {
   return Math.max(0, Math.min(bottom + (parseFloat(jos) || 0) - innerHeight, top - (parseFloat(sus) || 0), ramas));
 }
 
+/** Cheamă `ce(el)` pentru fiecare element, o singură dată, când ajunge aproape de ecran. Întoarce cum se oprește. */
+export function candSeVad(elemente, ce) {
+  const io = new IntersectionObserver((intrari) => {
+    for (const { target, isIntersecting } of intrari) if (isIntersecting) { io.unobserve(target); ce(target); }
+  }, { rootMargin: "400px 0px" });
+  for (const el of elemente) io.observe(el);
+  return () => io.disconnect();
+}
+
 /** Aduce o foaie de stil, dacă nu e deja pe pagină, și așteaptă să vină: ecranul nu se
    arată neîmbrăcat. Dacă nu vine, e ca un modul care n-a venit (test-category.js mai
    încearcă o dată, apoi o spune). */

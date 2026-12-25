@@ -15,14 +15,16 @@ const GALEATA = "puzzle";
  *  0149); de aici se scrie numai pe ecran. */
 export const piesePeRunda = { verb: (nivel) => Math.min(3, nivel), flash: (ceas) => (!ceas ? 1 : ceas <= 25 ? 3 : 2) };
 
+/* `poveste`: la elev, cea de pe nivelul lui, aleasă de bază (0172); la profesor, cea de gimnaziu, iar `povesteLiceu`, cealaltă. */
 const caImagine = (p) => ({
+  poveste: p.poveste || null, povesteLiceu: p.poveste_liceu || null,
   id: p.id, coloane: p.col, randuri: p.rand, cate: p.col * p.rand, latime: p.l, inaltime: p.h, raport: p.h / p.l,
-  dosar: p.dosar || null, fisier: p.fisier || null, titlu: p.titlu || null, poveste: p.poveste || null, gata: p.gata ? Date.parse(p.gata) : null,
+  dosar: p.dosar || null, fisier: p.fisier || null, titlu: p.titlu || null, gata: p.gata ? Date.parse(p.gata) : null,
   piese: (p.piese || []).map(([i, vazuta]) => ({ i, noua: !vazuta })),
 });
 
 /** Albumul meu: { total, lista }. În listă: imaginile începute, în ordinea în care au venit, iar dacă
- *  niciuna nu e la jumătate, și următoarea, goală. null = n-a mers. */
+ *  niciuna nu e la jumătate, și următoarea, goală: alta la fiecare elev, la întâmplare (0172). null = n-a mers. */
 export async function albumul() {
   const { data, error } = await supabase.rpc("puzzle_mele");
   if (error || !data) { console.warn("albumul:", error?.message); return null; }
@@ -59,16 +61,16 @@ function adu(cale) {
 /** Bucata unei piese, ca ImageBitmap. null = n-a venit ori încă nu e tăiată. */
 export const aduBucata = async (dosar, i) => { const b = dosar && await adu(`${dosar}/${i}`); return b ? createImageBitmap(b).catch(() => null) : null; };
 
-/** Imaginea întreagă: { url, harta }. Elevului i-o dă numai dacă are toate piesele. */
-const intregi = new Map();
-export async function aduImaginea(fisier) {
-  if (!intregi.has(fisier)) {
-    const b = await adu(fisier), harta = b && await createImageBitmap(b).catch(() => null);
-    if (!harta) return null;
-    intregi.set(fisier, { url: URL.createObjectURL(b), harta });
-  }
-  return intregi.get(fisier);
+/** Imaginea întreagă, pentru un <img>: adresa ei, ori null. Elevului i-o dă numai dacă are toate piesele. */
+const adrese = new Map();
+export async function aduPoza(fisier) {
+  const b = await adu(fisier);
+  if (b && !adrese.has(fisier)) adrese.set(fisier, URL.createObjectURL(b));
+  return adrese.get(fisier) || null;
 }
+
+/** Aceeași, ca ImageBitmap, pentru desen și tăiat. Nu se ține minte: câteva zeci, desfăcute, ar umple memoria. */
+export const aduHarta = async (fisier) => { const b = await adu(fisier); return b ? createImageBitmap(b).catch(() => null) : null; };
 
 // ---------- numai profesorul (baza refuză pe oricine altcineva) ----------
 
@@ -86,7 +88,7 @@ export async function tabelulPuzzle() {
 const galeata = () => supabase.storage.from(GALEATA);
 const dosarul = (fisier, coloane, randuri) => `${fisier.split(".")[0]}/${coloane}x${randuri}`;
 
-/** Urcă o imagine și o adaugă la coadă. Întoarce rândul ei ({ id, fisier, … }), ori null. */
+/** Urcă o imagine și o adaugă la sfârșit. Întoarce rândul ei ({ id, fisier, … }), ori null. */
 export async function adaugaPuzzle({ blob, latime, inaltime, titlu, coloane, randuri, ordine }) {
   const fisier = `${crypto.randomUUID()}.${{ "image/png": "png", "image/webp": "webp" }[blob.type] || "jpg"}`;
   const urcat = await galeata().upload(fisier, blob, { contentType: blob.type, cacheControl: "31536000" });
@@ -106,7 +108,7 @@ export async function urcaBucatile(im, bucati) {
   return bune.every(Boolean);
 }
 
-/** Titlul, povestea, grila (numai cât nu s-a dat nicio piesă), ordinea, dacă e în joc ori dacă e tăiată. */
+/** Titlul, poveștile, grila (numai cât nu s-a dat nicio piesă), dacă e în joc ori dacă e tăiată. */
 export async function schimbaPuzzle(id, campuri) {
   const { data, error } = await supabase.from("puzzle_imagini").update(campuri).eq("id", id).select("id");
   if (error) console.warn("schimbaPuzzle:", error.message);

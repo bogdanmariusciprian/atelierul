@@ -5,15 +5,16 @@
 // Dacă una a rămas netăiată (netul a căzut la mijloc), se taie singură data viitoare când profesorul
 // deschide jocurile (jocuri.js).
 // =========================================================
-import { tabelulPuzzle, aduImaginea, urcaBucatile, schimbaPuzzle } from "../../shared/scripts/puzzle-repo.js";
+import { tabelulPuzzle, aduHarta, urcaBucatile, schimbaPuzzle } from "../../shared/scripts/puzzle-repo.js";
 import { taie, bucatile } from "./puzzle-piese.js";
 
 /** Taie o imagine și îi urcă bucățile. Întoarce dacă a mers până la capăt. */
 export async function taieImaginea(im) {
-  const poza = await aduImaginea(im.fisier);
+  const poza = await aduHarta(im.fisier);
   if (!poza) return false;
   const t = taie({ coloane: im.coloane, randuri: im.randuri, raport: im.inaltime / im.latime, samanta: im.id });
-  return await urcaBucatile(im, await bucatile(t, poza.harta)) && schimbaPuzzle(im.id, { taiata: true });
+  const bucati = await bucatile(t, poza).finally(() => poza.close());
+  return await urcaBucatile(im, bucati) && schimbaPuzzle(im.id, { taiata: true });
 }
 
 let merge = null;

@@ -4,7 +4,7 @@
 // Se deschide din album („Vezi-o mare” ori o imagine de la „Colecționate”), numai pentru imaginile
 // strânse toate, și de la profesor, din „Imaginile albumului”.
 //
-// POVESTEA (puzzle_imagini.poveste, migrarea 0150):
+// POVESTEA (puzzle_imagini.poveste, pentru gimnaziu, și poveste_liceu; migrările 0150 și 0172):
 //   { spune: ce se vede, repere: [{ ce, inseamna, text, x, y }], gand: de ținut minte }
 // Fiecare reper e o metaforă legată de un loc din imagine (x, y: procente). Când ajungi la el, imaginea
 // se apropie de locul acela, ca o cameră de filmat, iar restul se întunecă. Unde textul nu încape tot

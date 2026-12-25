@@ -1,22 +1,22 @@
 // =========================================================
 // IMAGINILE ALBUMULUI, pagina profesorului (Jocuri → „imaginile albumului”).
 //
-// Sus, imaginile, în ordinea în care le primesc elevii: se adaugă, se numesc, se mută, se scot din
-// joc. Liniile de pe poze sunt tăieturile adevărate. Câte piese are una se mai schimbă numai cât
-// n-a primit nimeni vreuna din ea: altfel piesele strânse n-ar mai avea loc (baza refuză și ea).
-// Jos, ce a strâns fiecare elev.
+// Sus, imaginile: se adaugă, se numesc, li se scriu poveștile (una de gimnaziu, una de liceu), se scot
+// din joc. Elevii le primesc la întâmplare, fiecare în ordinea lui (0172). Liniile de pe poze sunt
+// tăieturile adevărate. Câte piese are una se mai schimbă numai cât n-a primit nimeni vreuna din ea:
+// altfel piesele strânse n-ar mai avea loc (baza refuză și ea). Jos, ce a strâns fiecare elev.
 //
 // Imaginile stau într-un loc privat. La adăugare, browserul le taie în piese (album-taie.js): elevul
 // primește numai bucățile câștigate, iar imaginea întreagă, când le are pe toate.
 // Alegerile (filtrul, sortarea, coloanele, câți pe pagină) se țin minte în browser.
 // Stilurile: puzzle-imagini.css, peste flash-intrebari.css.
 // =========================================================
-import { tabelulPuzzle, aduImaginea, adaugaPuzzle, schimbaPuzzle, stergePuzzle, stergeBucatile } from "../../shared/scripts/puzzle-repo.js";
+import { tabelulPuzzle, aduPoza, adaugaPuzzle, schimbaPuzzle, stergePuzzle, stergeBucatile } from "../../shared/scripts/puzzle-repo.js";
 import { iaLocal, punLocal } from "../../shared/scripts/session.js";
 import { showToast } from "../../shared/scripts/toast.js";
 import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { countNoun, plural, timeAgo } from "../../shared/scripts/format.js";
-import { esc } from "./joc-comun.js";
+import { esc, candSeVad } from "./joc-comun.js";
 import { scriePovestea } from "./puzzle-poveste.js";
 import { taie, drum } from "./puzzle-piese.js";
 import { taieImaginea, taieCeARamas } from "./album-taie.js";
@@ -31,7 +31,7 @@ const STARI = [
   { key: "active", nume: "În album", cine: (i) => i.activ },
   { key: "oprite", nume: "Scoase", cine: (i) => !i.activ },
   { key: "incepute", nume: "Începute de elevi", cine: (i) => i.lucreaza + i.terminat > 0 },
-  { key: "fara", nume: "Fără poveste", cine: (i) => !i.poveste },
+  { key: "fara", nume: "Fără o poveste", cine: (i) => !i.poveste || !i.povesteLiceu },
 ];
 const CARE = [
   { key: "toti", nume: "Toți", cine: () => true },
@@ -65,7 +65,7 @@ export async function initPuzzleImagini(mountEl) {
         <span class="pi-acte"><a class="btn btn--ghost btn--sm" href="#album">Vezi albumul elevului</a>
           <label class="btn btn--primary btn--sm">+ Adaugă imagini<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-pi="fisiere" /></label></span>
       </div>
-      <p class="pi-spune">După fiecare rundă fără nicio greșeală, la oricare joc, elevul primește una, două ori trei piese, după cât de grea a fost runda. Ele se așază singure în album. Imaginea, titlul și povestea ei se văd abia când sunt toate, apoi vine următoarea, în ordinea de aici. Când adaugi imagini, titlul și ordinea se iau din numele fișierelor: „03 Omul din lună.jpg”.</p>
+      <p class="pi-spune">După fiecare rundă fără nicio greșeală, la oricare joc, elevul primește una, două ori trei piese, după cât de grea a fost runda. Ele se așază singure în album. Imaginea, titlul și povestea ei se văd abia când sunt toate, apoi vine alta, la întâmplare: fiecare elev are ordinea lui. Povestea e pe nivelul lui: după clasa din profil, iar dacă n-a scris-o, după FlashGame-ul pe care îl joacă mai des. Când adaugi imagini, titlul se ia din numele fișierelor: „03 Omul din lună.jpg”.</p>
       <div class="pi-corp"><p class="fi-gol">Se aduc imaginile…</p></div>
     </div>`;
   await reia();
@@ -129,7 +129,7 @@ function deseneaza() {
 }
 
 function cartonas(i) {
-  const loc = D.imagini.indexOf(i), data = i.lucreaza + i.terminat > 0;
+  const data = i.lucreaza + i.terminat > 0;
   const g = grile(i.raport), aLui = g.find((x) => x.coloane === i.coloane && x.randuri === i.randuri);
   const optiuni = (aLui ? g : [{ coloane: i.coloane, randuri: i.randuri, n: i.cate }, ...g]).toSorted((a, b) => a.n - b.n);
   const t = taie({ coloane: i.coloane, randuri: i.randuri, raport: i.raport, samanta: i.id });
@@ -137,26 +137,23 @@ function cartonas(i) {
   return `<li class="pi-card${i.activ ? "" : " is-scos"}" data-id="${i.id}">
       <div class="pi-poza" style="--r:${i.raport.toFixed(4)}"><img alt="" data-fisier="${esc(i.fisier)}" />
         <svg viewBox="0 0 1000 ${(i.raport * 1000).toFixed(1)}" preserveAspectRatio="none" aria-hidden="true">${t.muchii.map((m) => `<path d="${drum(m)}"/>`).join("")}</svg>
-        <b>${loc + 1}</b></div>
+        <b>${D.imagini.indexOf(i) + 1}</b></div>
       <textarea class="pi-titlu" data-pi="titlu" rows="2" maxlength="80" aria-label="Titlul; elevul îl află la sfârșit" title="Elevul află titlul abia când are toate piesele">${esc(i.titlu)}</textarea>
       <select data-pi="grila" aria-label="Câte piese"${data ? ` disabled title="S-au dat deja piese din ea: grila nu se mai schimbă"` : ""}>${optiuni.map((x) =>
         `<option value="${x.coloane}x${x.randuri}"${x.coloane === i.coloane && x.randuri === i.randuri ? " selected" : ""}>${countNoun(x.n, "piesă", "piese")} (${x.coloane} × ${x.randuri})</option>`).join("")}</select>
-      <button type="button" class="btn-mini pi-poveste" data-pi="poveste" title="Ce se vede și ce înseamnă pentru un elev">${i.poveste ? "Povestea ei" : "+ Scrie povestea ei"}</button>
+      <button type="button" class="btn-mini pi-poveste" data-pi="poveste" title="Ce se vede și ce înseamnă, pentru gimnaziu și pentru liceu">${i.poveste && i.povesteLiceu ? "Poveștile ei" : i.poveste ? "+ Povestea de liceu" : i.povesteLiceu ? "+ Povestea de gimnaziu" : "+ Scrie poveștile ei"}</button>
       <p class="pi-elevi-n">${i.taiata ? elevi || "Încă neîncepută" : "Se taie în piese…"}</p>
       <div class="pi-butoane">
-        <button type="button" class="btn-mini" data-pi="muta" data-v="-1" aria-label="Mai devreme" title="Mai devreme"${loc ? "" : " disabled"}>‹</button>
-        <button type="button" class="btn-mini" data-pi="muta" data-v="1" aria-label="Mai târziu" title="Mai târziu"${loc < D.imagini.length - 1 ? "" : " disabled"}>›</button>
         <button type="button" class="fi-comuta${i.activ ? " on" : ""}" role="switch" aria-checked="${i.activ}" data-pi="comuta" title="${i.activ ? "Apasă ca s-o scoți din album. Cine a început-o o poate termina." : "Nu se mai dă nimănui. Apasă ca s-o pui la loc."}">${i.activ ? "în album" : "scoasă"}</button>
         ${data ? "" : `<button type="button" class="btn-mini pi-sterge" data-pi="sterge" aria-label="Șterge imaginea" title="Șterge imaginea">🗑️</button>`}
       </div></li>`;
 }
 
-/* Pozele sunt private: se aduc pe rând, după ce s-a desenat pagina. */
-async function aduPozele() {
-  for (const img of root.querySelectorAll(".pi-poza img:not([src])")) {
-    const poza = await aduImaginea(img.dataset.fisier);
-    if (poza) img.src = poza.url;
-  }
+/* Pozele sunt private: se aduc după ce s-a desenat pagina, fiecare când ajungi la ea. */
+let gataCuPozele = null;
+function aduPozele() {
+  gataCuPozele?.();
+  gataCuPozele = candSeVad(root.querySelectorAll(".pi-poza img:not([src])"), async (img) => { const url = await aduPoza(img.dataset.fisier); if (url) img.src = url; });
 }
 
 function deseneazaElevii() {
@@ -212,11 +209,12 @@ async function pregateste(fisier) {
   return { blob: await new Promise((gata) => c.toBlob(gata, "image/jpeg", 0.9)), latime: c.width, inaltime: c.height };
 }
 
-/* „03 omul-din-lună.jpg” → „Omul din lună”: numărul din față e numai pentru ordine. Un nume fără
+/* „03 omul-din-lună.jpg” → „Omul din lună”: numărul din față e numai pentru ordinea de pe pagină. Un nume fără
    cuvinte nu spune nimic. */
 const FARA_TITLU = "Fără titlu";
 function titluDinNume(nume) {
-  const t = nume.normalize("NFC").replace(/\.\w+$/, "").replace(/[-_]+/g, " ").replace(/^\s*\d+[.)]?\s+(?=\p{L})/u, "").trim();
+  const brut = nume.normalize("NFC").replace(/\.\w+$/, "").replace(/^\s*\d+(?:[.)]\s*|[\s_-]+)(?=\p{L})/u, "").trim();
+  const t = brut.replace(/\s/.test(brut) ? /_+/g : /[-_]+/g, " "); // „s-a” își păstrează cratima
   return /\p{L}{3}/u.test(t) ? (t[0].toUpperCase() + t.slice(1)).slice(0, 80) : FARA_TITLU;
 }
 
@@ -270,27 +268,15 @@ async function schimba(i, campuri, spune) {
   else deseneazaElevii();
 }
 
-/* Schimbă locul cu vecina. Ordinea se rescrie curat dacă două au ajuns pe același număr. */
-async function muta(i, pas) {
-  const l = D.imagini, a = l.indexOf(i), b = a + pas;
-  if (!l[b]) return;
-  [l[a], l[b]] = [l[b], l[a]];
-  const deScris = l.map((x, k) => [x, (k + 1) * 10]).filter(([x, o]) => x.ordine !== o);
-  deseneaza();
-  root.querySelector(`[data-id="${i.id}"] [data-pi="muta"][data-v="${pas}"]`)?.focus();
-  const bune = await Promise.all(deScris.map(([x, o]) => schimbaPuzzle(x.id, { ordine: o }).then((da) => { if (da) x.ordine = o; return da; })));
-  if (bune.includes(false)) { showToast("N-am putut salva ordinea. Mai încearcă o dată.", { kind: "error" }); reia(); }
-}
-
 async function poveste(i) {
-  const poza = await aduImaginea(i.fisier);
-  if (!poza) return showToast("N-am putut aduce imaginea. Mai încearcă o dată.", { kind: "error" });
-  scriePovestea({ im: i, url: poza.url, salveaza: async (noua) => {
-    if (!(await schimbaPuzzle(i.id, { poveste: noua }))) return false;
-    i.poveste = noua;
+  const url = await aduPoza(i.fisier);
+  if (!url) return showToast("N-am putut aduce imaginea. Mai încearcă o dată.", { kind: "error" });
+  scriePovestea({ im: i, url, salveaza: async ({ gimnaziu, liceu }) => {
+    if (!(await schimbaPuzzle(i.id, { poveste: gimnaziu, poveste_liceu: liceu }))) return false;
+    i.poveste = gimnaziu; i.povesteLiceu = liceu;
     deseneaza();
     root.querySelector(`[data-id="${i.id}"] [data-pi="poveste"]`)?.focus({ preventScroll: true });
-    showToast("Povestea, salvată", { kind: "success" });
+    showToast("Salvat", { kind: "success" });
     return true;
   } });
 }
@@ -322,7 +308,6 @@ function leagaEvenimente() {
         return alege({ sort: acum === v ? (jos ? v : `-${v}`) : c.prima === -1 ? `-${v}` : v }, deseneazaElevii);
       }
       case "poveste": return i && void poveste(i);
-      case "muta": return i && void muta(i, Number(v));
       case "comuta": return i && void schimba(i, { activ: !i.activ }, i.activ ? "Scoasă din album. Cine a început-o o poate termina." : "E din nou în album");
       case "sterge": return i && void sterge(i);
       default: return;
