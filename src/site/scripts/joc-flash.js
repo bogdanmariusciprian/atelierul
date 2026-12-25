@@ -66,7 +66,8 @@ import { intoarceAiciDupaConectare } from "../../shared/scripts/auth.js";
 import { showToast } from "../../shared/scripts/toast.js";
 import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { plural, countNoun } from "../../shared/scripts/format.js";
-import { esc, calm, inRunda, aduSus, arataJos, scrieAltundeva, amesteca, confetti, urcaCifra, cereSemnalarea, arataAlbumul, ALBUM, RASPLATA } from "./joc-comun.js";
+import { inRunda, incape, incapeIar, treptele } from "./joc-incape.js";
+import { esc, calm, aduSus, arataJos, scrieAltundeva, amesteca, confetti, urcaCifra, cereSemnalarea, arataAlbumul, ALBUM, RASPLATA } from "./joc-comun.js";
 import { efect, fanfara, muzica, intensitate, butoaneSunet, pregatesteSunetul, deblocheazaSunetul, subApa } from "./joc-sunet.js";
 import { butonSetari, ecran } from "./joc-ecran.js";
 import { poza, vibreaza } from "./joc-simt.js";
@@ -577,6 +578,20 @@ function puneMascota() {
   if (loc && J.ecran === "start") { mascota.stare("salut"); mascota.spune(primaOara ? "Salut!" : "Facem scântei?"); primaOara = false; }
 }
 
+const TREPTE_LOC = treptele({ q: [0.86, 0.68] });
+/* La dispunerile din „Setări”, unde jocul are înălțimea ecranului: textul iese din foaie (la „Tablă” și la
+   „Proiector” foaia nu crește), ori foaia iese de sub marginea jocului. */
+const foaiaIese = (joc) => {
+  const foaie = joc.querySelector(".fls-card"), ultimul = foaie.querySelector(".fls-jos"); // nu ultimul copil: la verdict, peste foaie stă o clipă stratul efectului
+  if (ultimul.offsetTop + ultimul.offsetHeight > foaie.clientHeight - parseFloat(getComputedStyle(foaie).paddingBottom) + 1) return true;
+  let jos = foaie.offsetHeight; // nu getBoundingClientRect: foaia nouă vine printr-o animație care o micșorează
+  for (let e = foaie; e && e !== joc; e = e.offsetParent) jos += e.offsetTop;
+  return jos > joc.offsetHeight + 1;
+};
+/* Runda încape pe ecran, cu tot cu explicație (joc-incape.js). Strângerea scenei se ține minte după orice răspuns:
+   întrebările au lungimi diferite, dar foaia începe mereu din același loc. */
+const incapeRunda = (fel) => incape(root.querySelector(".fls-joc"), { fel, trepte: TREPTE_LOC, iese: foaiaIese, tine: ["intrebare", "bun", "gresit"] });
+
 function deseneaza() {
   root.className = "fls-wrap";
   inRunda(J.ecran === "joc");
@@ -590,6 +605,7 @@ function deseneaza() {
     root.innerHTML = `<div class="fls fls-joc">${baraHtml()}<div class="fls-masa">${baterieHtml()}
       <div>${J.ceas ? `<div class="fls-ceas" aria-hidden="true"><i></i><b>${secunde(J.runda[J.loc])}<small>s</small></b></div>` : ""}
         <div class="fls-asaza"><div class="fls-mascota"></div>${cardHtml(J.runda[J.loc], true)}</div></div></div></div>`;
+    incapeRunda("intrebare");
     if (J.runda[J.loc].tip === "intrus" && !J.runda[J.loc].raspuns) plutesc(root.querySelector(".fls-variante"), J.runda[J.loc].id); // baloanele
     puneMascota();
     mascota.poateDormi(!J.ceas);
@@ -876,6 +892,9 @@ function arataVerdictul(q) {
   const aleasa = !q.raspuns.bun && poza(joc.querySelector(".fls-opt.opt-picked")); // cum arăta înainte: din ea se fac cioburile
   joc.querySelector(".fls-card").outerHTML = cardHtml(q);
   joc.querySelector(".fls-card").style.minHeight = `${inalta}px`;
+  const singur = q.raspuns.bun && !calm();
+  if (singur) joc.querySelector('[data-fls="stai"]').hidden = false;
+  incapeRunda(q.raspuns.bun ? "bun" : "gresit"); // înaintea efectelor: ele măsoară unde stau variantele
   const pocnit = q.tip === "intrus" && pocneste(joc.querySelector(".fls-card")); // balonul intrusului se sparge
   joc.querySelector(".fls-ceas")?.classList.add("is-oprit");
   const buton = joc.querySelector('[data-fls="urmatoarea"]');
@@ -883,11 +902,10 @@ function arataVerdictul(q) {
   const sir = sirul(), strigat = strigate?.alegeStrigatul(q.special ? (q.raspuns.bun ? "special" : "special-gresit") : q.raspuns.bun ? "bun" : q.raspuns.expirat ? "expirat" : "gresit", sir, greselile());
   if (strigat) fanfara(strigat, q.raspuns.bun);
   const asteapta = Math.max(SINGUR, strigat ? strigate.catTine(strigat) + 450 : 0);
-  if (q.raspuns.bun && !calm()) {
+  if (singur) {
     curentMic(sir);
     buton.style.setProperty("--cat", `${asteapta}ms`);
     buton.classList.add("se-umple");
-    joc.querySelector('[data-fls="stai"]').hidden = false;
     // Cu fila în spate nu începe o întrebare nouă, cu tot cu ceasul ei: așteaptă să te întorci.
     J.singur = setTimeout(() => (document.hidden ? stai() : maiDeparte()), asteapta);
   }
@@ -1003,6 +1021,7 @@ function primaIncercare(q, i, scris, trimis) {
   const camp = card.querySelector(".fls-camp");
   if (camp) camp.value = "";
   card.querySelector(".fls-jos").innerHTML = `<p class="fls-scutit"><b>Scutul te-a apărat!</b> ${q.tip === "completare" ? `Nu e „${esc(scris.trim())}”.` : q.tip === "intrus" ? "Aceasta se potrivea." : "Nu e aceasta."} Mai ai o încercare.</p>`;
+  incapeIar(); // rândul despre scut
   scutul(root, b || card, "flash");
   card.classList.remove("tgame-shake");
   void card.offsetWidth;
@@ -1047,6 +1066,7 @@ function stai() {
   const b = root.querySelector('[data-fls="urmatoarea"]');
   b.classList.remove("se-umple");
   b.focus({ preventScroll: true });
+  incapeIar(); // în locul butonului a venit „Semnalează o greșeală”
 }
 
 // ---------- ecranul de la sfârșit ----------
@@ -1179,6 +1199,7 @@ function intreabaCeNuEBine(id) {
     gata: () => {
       J.semnalate.add(id);
       root.querySelectorAll(`[data-fls="semnaleaza"][data-id="${id}"]`).forEach((b) => { b.outerHTML = semnalareHtml(q); });
+      incapeIar();
     },
   });
 }

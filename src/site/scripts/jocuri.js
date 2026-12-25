@@ -80,7 +80,7 @@ document.addEventListener("joc-ecran", masoaraAntetul);
 async function imbracaLumea(cheie) {
   const { stiluri, lume, font } = JOCURI[cheie];
   puneLitera(font);
-  await Promise.all(["jocuri.css", "joc-ecran.css", "joc-camera.css", ...stiluri].map(puneStilul));
+  await Promise.all(["jocuri.css", "joc-ecran.css", "joc-incape.css", "joc-camera.css", ...stiluri].map(puneStilul));
   puneLumea(lume);
   pornesteEcranul();
 }
@@ -128,7 +128,7 @@ export async function arataJocurile(root, cat, unde, { profesor = false } = {}) 
   // se pune în câmp).
   if (unde === "camera" || unde.startsWith("camera=")) {
     drumul(cat, ["flashgame", JOCURI.flashgame.nume], ["", "Cu colegii"]);
-    const [camera] = await Promise.all([import("./joc-camera.js"), ...["jocuri.css", "joc-ecran.css", "joc-camera.css"].map(puneStilul)]);
+    const [camera] = await Promise.all([import("./joc-camera.js"), ...["jocuri.css", "joc-ecran.css", "joc-incape.css", "joc-camera.css"].map(puneStilul)]);
     if (acesta !== bilet) return;
     if (deschis?.cheie !== "camera") { pleacaDinJoc(); puneLumea("hol"); }
     deschis = { cheie: "camera", joc: { pleaca: camera.plecDinCamera } };
@@ -150,7 +150,7 @@ export async function arataJocurile(root, cat, unde, { profesor = false } = {}) 
   drumul(cat, [cheie, JOCURI[cheie].nume]);
   const { aduce, stiluri, lume, font } = JOCURI[cheie];
   puneLitera(font);
-  const [joc] = await Promise.all([aduce(), ...["jocuri.css", "joc-ecran.css", ...stiluri].map(puneStilul)]);
+  const [joc] = await Promise.all([aduce(), ...["jocuri.css", "joc-ecran.css", "joc-incape.css", ...stiluri].map(puneStilul)]);
   if (acesta !== bilet) return;
   puneLumea(lume);
   // Același joc, desenat din nou (s-a aflat cine e conectat): runda începută rămâne.

@@ -36,7 +36,8 @@ import { intoarceAiciDupaConectare } from "../../shared/scripts/auth.js";
 import { showToast } from "../../shared/scripts/toast.js";
 import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { countNoun } from "../../shared/scripts/format.js";
-import { esc, calm, inRunda, aduSus, scrieAltundeva, cereSemnalarea, puneLitera } from "./joc-comun.js";
+import { inRunda, incape, incapeIar, elibereaza, treptele } from "./joc-incape.js";
+import { esc, calm, aduSus, scrieAltundeva, cereSemnalarea, puneLitera } from "./joc-comun.js";
 import { butoaneSunet, deblocheazaSunetul } from "./joc-sunet.js";
 import { butonSetari, ecran } from "./joc-ecran.js";
 import { vibreaza } from "./joc-simt.js";
@@ -211,7 +212,7 @@ function leaga(root) {
     document.addEventListener("keydown", peTasta);
     document.addEventListener("visibilitychange", laVedere);
     window.matchMedia?.(SCUND)?.addEventListener?.("change", laRotire);
-    const dinNou = () => { clearTimeout(K.redim); K.redim = setTimeout(() => { potrivesteTreptele(); potrivesteLaturile(); strangeTabla(); }, 160); };
+    const dinNou = () => { clearTimeout(K.redim); K.redim = setTimeout(() => { potrivesteTreptele(); potrivesteLaturile(); strangeTabla(); incapeIar(); }, 160); };
     addEventListener("resize", dinNou);
     document.addEventListener("joc-ecran", dinNou); // altă dispunere din „Setări”: alte mărimi
   }
@@ -652,9 +653,10 @@ function deseneaza() {
   cam.classList.toggle("cam--telefon", !tabla);
   cam.classList.toggle("cam--sef", eSef(st));
   cam.dataset.faza = faza;
-  // Tabla e scena: antetul site-ului se retrage în toate fazele; telefonul îl ascunde numai în rundă (ori
-  // mereu, când e culcat: altfel antetul ar lua jumătate din ecran).
-  inRunda(tabla || FAZE_RUNDA.includes(faza) || scund());
+  // Tabla e scena: ecranul e al ei în toate fazele. Pe telefon, numai în rundă; când e culcat, în sala de așteptare și
+  // la podium se retrage doar antetul (altfel ar lua jumătate din ecran).
+  const plin = tabla || FAZE_RUNDA.includes(faza);
+  inRunda(plin || scund(), plin);
   const v = tabla ? vedereaTablei(st, faza) : vedereaTelefonului(st, faza);
   const nou = v.cheie !== K.cheie;
   if (nou) {
@@ -671,6 +673,7 @@ function deseneaza() {
   if (faza === "podium" && !tabla) aflaJudecatele(st);
   potrivesteLaturile();
   if (tabla) strangeTabla();
+  strangeTelefonul(st, faza, tabla, nou);
   if (nou) dupaScena(st, faza, tabla, altaFaza); // după părți: scena are deja înălțimea ei când se aduce sus
   if (!tabla && (faza === "intrebare" || faza === "timp")) { // vestea răspunsului meu, pe aceeași carte
     const carte = scena.querySelector(".cam-card");
@@ -782,15 +785,16 @@ function potrivesteLaturile() {
   if (!cam || K.ecran !== "camera") return;
   const pagina = document.documentElement, { left, right } = cam.getBoundingClientRect();
   const m = (cam.closest("main") || pagina).getBoundingClientRect(); // ce iese din <main> se taie: la „Telefon” și „Tabletă”, el e mai îngust decât ecranul
-  const lat = Math.min(left - Math.max(0, m.left), Math.min(pagina.clientWidth, m.right) - right) >= 15.6 * (parseFloat(getComputedStyle(pagina).fontSize) || 16);
+  const lat = Math.min(left - Math.max(0, m.left), Math.min(pagina.clientWidth, m.right) - right) >= 15.6 * (parseFloat(getComputedStyle(pagina).fontSize) || 16) / (Number(cam.style.getPropertyValue("--lit")) || 1); // litera paginii, ca și cum nu s-ar fi strâns
   cam.classList.toggle("are-laturi", lat);
   const masa = cam.querySelector(".cam-masa"), foi = lat && masa ? [...masa.querySelectorAll(".cam-latura")].map((x) => x.offsetHeight) : [];
-  if (masa) masa.style.minHeight = foi.length ? `${Math.max(...foi) + 8}px` : "";
+  if (masa) masa.style.minHeight = foi.length ? `${(Math.max(...foi) + 8) / (parseFloat(getComputedStyle(pagina).fontSize) || 16)}rem` : ""; // în rem: se strânge odată cu pagina (joc-incape.js)
 }
 
 /* Tabla e scena: totul pe un ecran, fără derulare. O întrebare lungă ar împinge butoanele gazdei sub ecran; atunci
    literele întrebării (enunț, variante, explicație) se strâng pas cu pas, prin --cam-strans, până încape scena,
-   dar nu sub 0,7 (de acolo, mai bine derulare decât litere prea mici pentru ultimul rând din clasă). */
+   cel mult la jumătate: nimic nu se caută derulând, nici pe un laptop scund. Sub 0,7 (greu de citit din ultima bancă)
+   se ajunge numai la întrebările cele mai lungi. */
 function strangeTabla() {
   const cam = K.root?.querySelector(".cam--tabla");
   if (!cam || K.ecran !== "camera") return;
@@ -803,7 +807,7 @@ function strangeTabla() {
   // cu numele sub variante („cine ce a răspuns”) se strâng întâi spațiile, ca numele să rămână citețe din bancă
   if (cam.querySelector(".cam-variante.are-nume") && cam.offsetHeight > loc + 1) cam.classList.add("is-plina");
   let k = 1, h = cam.offsetHeight;
-  while (h > loc + 1 && k > 0.701) {
+  while (h > loc + 1 && k > 0.501) {
     const k2 = Math.round((k - 0.05) * 100) / 100;
     cam.style.setProperty("--cam-strans", String(k2));
     const h2 = cam.offsetHeight;
@@ -821,13 +825,23 @@ function strangeTabla() {
   }
 }
 
+/* Telefonul, în rundă: tot pe un ecran, fără derulare, cu tot cu explicație și cu numele colegilor (joc-incape.js). */
+const TREPTE_LOC = treptele({ q: [0.88, 0.72] });
+function strangeTelefonul(st, faza, tabla, nou = true) {
+  const cam = K.root?.querySelector(".cam--telefon");
+  if (tabla || !cam || !FAZE_RUNDA.includes(faza)) return elibereaza();
+  if (!nou) return incapeIar(); // a venit un nume, o veste: numai dacă nu mai încape
+  const fel = faza !== "rezultate" ? "intrebare" : st.pas?.rezultat?.bun ? "bun" : "gresit";
+  incape(cam, { fel, trepte: TREPTE_LOC, mereu: true, tine: ["intrebare", "bun", "gresit"] });
+}
+
 /* Telefonul s-a întors: antetul site-ului se retrage (culcat) ori revine (drept), în sala de așteptare și la
    podium; în rundă stă retras oricum. */
 function laRotire() {
   const st = K.st;
   if (K.ecran !== "camera" || !st || st.tabla || FAZE_RUNDA.includes(fazaLocala(st))) return;
   const culcat = scund(), cam = K.root?.querySelector(".cam");
-  inRunda(culcat);
+  inRunda(culcat, false);
   if (culcat && cam) aduSus(cam);
   else window.scrollTo({ top: 0, behavior: "instant" });
 }
@@ -902,8 +916,9 @@ function potriveste() {
   // rândul de sub întrebare, pe telefon: vestea răspunsului meu (spusă și cititorului de ecran), ori îndemnul
   const stare = r.querySelector('[data-c="stare"]');
   if (stare) {
-    const veste = vesteaRaspunsului(st);
+    const veste = vesteaRaspunsului(st), scris = stare.textContent;
     scrie(stare, veste || K.randator?.indemn?.(st.pas) || "");
+    if (stare.textContent !== scris) incapeIar(); // vestea poate ține două rânduri
     if (veste) anunta(`${st.runda}:${st.loc}:${veste}`, veste);
   }
   vesteaColegilor(st);
@@ -945,11 +960,13 @@ function vesteaColegilor(st) {
   if (!/^(intrebare|timp)$/.test(K.fazaDesenata)) return;
   const din = Math.max(Number(st.activi) || 0, st.au_raspuns.length);
   const rand = K.root.querySelector('[data-c="colegi"]'), semn = `${acum.join()}/${din}`;
+  const ascuns = rand?.hidden;
   if (rand) rand.hidden = !cuColegii(st); // primul coleg poate intra în mijlocul întrebării
   if (rand && rand.dataset.semn !== semn) {
     rand.dataset.semn = semn;
     puneIn(rand, () => raspunseraHtml(st, acum.map((nr) => oameni.get(nr)).reverse(), din, noi));
   }
+  if (rand && rand.hidden !== ascuns) incapeIar(); // rândul apărut ia și el din ecran
   const altii = noi.filter((nr) => nr !== st.eu?.nr).map((nr) => oameni.get(nr));
   if (altii.length) spuneVestea(st, altii, din);
 }
@@ -1398,9 +1415,9 @@ function vedereaTelefonului(st, faza) {
         ${R.deasupra?.(st, faza, trimisulMeu(st)) || ""}
         <div class="cam-masa ${R.MASA || ""}">${R.pasHtml(st.pas, { tabla: false, faza, om: omHtml, eu: st.eu?.nr })}</div>
         ${urmeazaHtml(true)}
-        <p class="cam-locul" data-parte="locul"></p>
+        <div class="cam-coada"><p class="cam-locul" data-parte="locul"></p>
         ${st.pas?.rezultat && !st.pas.rezultat.anulata ? `<p class="cam-semnal">${K.semnalate.has(cheieSemnal)
-          ? `<span class="tgame-report">⚑ semnalată</span>` : `<button type="button" class="tgame-report" data-cam="semnaleaza">⚑ Semnalează o greșeală</button>`}</p>` : ""}
+          ? `<span class="tgame-report">⚑ semnalată</span>` : `<button type="button" class="tgame-report" data-cam="semnaleaza">⚑ Semnalează o greșeală</button>`}</p>` : ""}</div>
         <div data-parte="butoane"></div>`,
       parti: { ...parti, locul: () => loculMeu(st), pauza: () => butonulPauzei(K.st), butoane: () => butoaneleGazdei(K.st, faza) },
     };

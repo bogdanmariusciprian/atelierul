@@ -8,8 +8,8 @@
    (după --semne, cât de lungă e), ca să rămână la vedere toate variantele.
 
    EXPLICAȚIA vine cu verdictul și la „De reținut”: o casetă cu marginea liliachie (cea a regulii e
-   neon), textul aliniat la ambele margini, cu rândurile profesorului păstrate. Verdictul care o are nu
-   se mai lipește de marginea de jos a ecranului.
+   neon), textul aliniat la ambele margini, cu rândurile profesorului păstrate. Una lungă
+   se scrie mai mărunt, cât să încapă pe ecran cu tot cu joc (joc-incape.js).
 
    Peste tot, rândurile profesorului rămân (pre-line), iar cuvintele legate cu cratimă nu se rup la
    cratimă (.vrb-cratima, joc-verb-note.js).
@@ -54,10 +54,6 @@
 .vrb .vrb-prof__exp { white-space: pre-line; color: var(--color-text); }
 .vrb .vrb-prof__cer + .vrb-prof__exp { margin-top: 0.3rem; }
 .vrb-recap .vrb-prof { margin-top: 0.15rem; font-size: 0.95rem; }
-/* Verdictul bun se lipește de marginea de jos (joc-verb.css); cu o explicație lungă ar urca peste tot jocul, pe
-   telefon. Cu explicație stă la locul lui, ca cel greșit, iar pagina coboară până la el (joc-verb.js). Pe ecranele
-   late și pe tabletă nu se lipește oricum (joc-ecran.css). */
-.vrb-joc .vrb-verdict.is-lipit:has(.vrb-prof__exp) { position: static; }
 /* Pe ecranele late și pe tabletă, verdictul prea lung se derulează în el însuși (joc-ecran.css); cu o notă
    lungă chiar poate trece de margine. Atunci:
    • pe lat începe de sus, nu din mijloc: centrat, capul lui („Așa e!”) ar ieși deasupra, unde nu se mai ajunge;

@@ -290,7 +290,7 @@ body.tcat-page.tgame-active[data-lume="flash"][data-moment="special"]:not(.tg-mo
 .fls-fel--intrus { background: var(--o4); }
 .fls-revenit { padding: 0 0.6rem; border: 2px solid var(--tus); border-radius: 9px; color: var(--tus); background: #ffe873; }
 .fls-nr { margin-left: auto; font-variant-numeric: tabular-nums; }
-.fls-q { margin-bottom: 1.2rem; font-size: 1.28rem; font-weight: 700; line-height: 1.6; text-align: justify; }
+.fls-q { margin-bottom: 1.2rem; font-size: calc(1.28rem * var(--qs, 1)); font-weight: 700; line-height: 1.6; text-align: justify; }
 .fls-q u { text-decoration-color: #ff3d7f; text-decoration-thickness: 4px; text-underline-offset: 4px; text-decoration-skip-ink: none; }
 /* Un text citat (liceu, 0160): în enunț stă pe rândul lui, deasupra întrebării, cu o bară în stânga; în
    variante și în recapitulare e doar cursiv. */
@@ -340,7 +340,7 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
 
 /* Câmpul stă chiar în propoziție. */
 .fls-camp {
-  font: inherit; font-weight: 800; text-align: center; color: var(--tus); background: #ffe3ee;
+  font: inherit; font-size: max(16px, 1em); /* sub 16 px, iPhone-ul mărește singur pagina */ font-weight: 800; text-align: center; color: var(--tus); background: #ffe3ee;
   width: 15ch; min-width: 9ch; max-width: calc(100% - 1.4rem - 6px); box-sizing: content-box;
   padding: 0.05rem 0.7rem; border: 3px solid var(--tus); border-radius: 12px;
 }
@@ -551,7 +551,7 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
   .fls-mers .fls-inainte { flex: 1 0 auto; }
   .fls-mers .tgame-btn { padding-inline: 1rem; white-space: nowrap; }
   .fls-mers:has(.fls-stai:not([hidden])) .tgame-report { display: none; } /* apare după „Stai puțin” */
-  .fls-q { font-size: 1.12rem; text-align: left; } /* coloană îngustă, literă mare: s-ar face goluri */
+  .fls-q { font-size: calc(1.12rem * var(--qs, 1)); text-align: left; } /* coloană îngustă, literă mare: s-ar face goluri */
   .fls-q .fls-pasaj { text-align: left; }
   .fls-final { flex-direction: column; text-align: center; gap: 2rem; margin-top: 1.6rem; }
   .fls-final__acte { justify-content: center; }

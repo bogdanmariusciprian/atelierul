@@ -409,7 +409,7 @@ button.joc-put.is-are[disabled] { opacity: 0.5; }
 .joc-dlg h2 { margin: 0 0 0.4rem; font-size: 1.1rem; }
 .joc-dlg p { margin: 0 0 0.8rem; font-size: 0.9rem; color: var(--color-text-muted); }
 .joc-dlg textarea {
-  width: 100%; font: inherit; line-height: 1.6; padding: 0.6rem 0.75rem; border-radius: 10px; resize: vertical;
+  width: 100%; font: inherit; font-size: max(16px, 1rem); /* sub 16 px, iPhone-ul mărește singur pagina */ line-height: 1.6; padding: 0.6rem 0.75rem; border-radius: 10px; resize: vertical;
   border: 1.5px solid var(--color-border); background: var(--color-bg); color: var(--color-text);
 }
 .joc-dlg menu { display: flex; justify-content: flex-end; gap: 0.6rem; margin: 0.9rem 0 0; padding: 0; }

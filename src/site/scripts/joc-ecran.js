@@ -125,6 +125,17 @@ function rescrie(W, H) {
 // ---------- aplicarea ----------
 
 const html = document.documentElement;
+/* Litera de pe <html>, de care țin toate „rem”-urile: mărită după dispunere (k) și, dacă runda tot nu încape pe
+   ecran, micșorată (joc-incape.js). */
+let mic = 1;
+function puneMarimea() {
+  if (acum.cheie !== "auto") html.style.setProperty("font-size", `${Math.round(16 * acum.k * mic * 100) / 100}px`);
+  else if (mic !== 1) html.style.setProperty("font-size", `calc(var(--font-size-base) * ${mic})`);
+  else html.style.removeProperty("font-size");
+}
+/** Micșorează tot ce e pe ecran, de `m` ori (1 = la loc). */
+export function micsoreaza(m) { if (m !== mic) { mic = m; puneMarimea(); } }
+
 const scena = () => ({ W: html.clientWidth || innerWidth, H: html.clientHeight || innerHeight });
 
 function aplica() {
@@ -133,22 +144,26 @@ function aplica() {
   if (e.cheie === "auto") {
     acum = { cheie: "auto", k: 1, w: 0, h: 0 };
     delete html.dataset.ecran; delete html.dataset.ecranLat; delete html.dataset.ecranDeget; delete html.dataset.ecranSta;
-    html.style.removeProperty("font-size");
-    html.style.removeProperty("--ecran-w"); html.style.removeProperty("--ecran-h");
+    puneMarimea();
+    for (const x of ["--ecran-w", "--ecran-h", "--ecran-px"]) html.style.removeProperty(x);
     rescrie();
   } else {
     const { W, H } = scena();
     // Tableta se întoarce: ținută drept, ecranul de referință e și el drept.
     const [rw, rh] = e.intoarce && H > W ? [e.h, e.w] : [e.w, e.h];
-    const k = Math.round(Math.min(e.cat[1], Math.max(e.cat[0], Math.min(W / rw, H / rh))) * 100) / 100;
+    // Telefonul ținut drept umple toată lățimea, oricât de lat se dă drept (în browser, cu „Site pentru computer”
+    // pornit, un telefon spune că are 980 ori chiar 1960 de pixeli): altfel rămâneau dungi albe în stânga și în dreapta.
+    const plin = e.cheie === "telefon" && H > W * 1.45 ? Math.max(e.cat[0], W / rw) : Math.min(e.cat[1], Math.max(e.cat[0], Math.min(W / rw, H / rh)));
+    const k = Math.round(plin * 100) / 100;
     const w = Math.round(Math.min(rw, W / k)), h = Math.round(Math.min(rh, H / k));
     acum = { cheie: e.cheie, k, w, h };
     html.dataset.ecran = e.cheie;
     if (e.lat) html.dataset.ecranLat = ""; else delete html.dataset.ecranLat;
     if (e.deget) html.dataset.ecranDeget = ""; else delete html.dataset.ecranDeget;
     if (e.intoarce && H > W) html.dataset.ecranSta = ""; else delete html.dataset.ecranSta;
-    html.style.setProperty("font-size", `${16 * k}px`);
+    puneMarimea();
     html.style.setProperty("--ecran-w", `${w / 16}rem`); html.style.setProperty("--ecran-h", `${h / 16}rem`);
+    html.style.setProperty("--ecran-px", `${Math.ceil(w * acum.k)}px`); // lățimea adevărată: nu se îngustează când se micșorează litera
     rescrie(w, h);
   }
   if (inainte.cheie !== acum.cheie || inainte.k !== acum.k || inainte.w !== acum.w || inainte.h !== acum.h) {

@@ -129,9 +129,6 @@ html:is([data-ecran-lat], [data-ecran="tableta"]:not([data-ecran-sta])) .vrb-joc
 html:is([data-ecran-lat], [data-ecran="tableta"]:not([data-ecran-sta])) .vrb-joc .vrb-verdict .vrb-rand { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 0.4rem; }
 html:is([data-ecran-lat], [data-ecran="tableta"]:not([data-ecran-sta])) .vrb-joc .vrb-verdict .vrb-rand--nepers { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 html:is([data-ecran-lat], [data-ecran="tableta"]:not([data-ecran-sta])) .vrb-joc .vrb-verdict .vrb-rand li { padding: 0.35rem 0.7rem; }
-/* Cât ține runda, drumul paginii („Acasă › Teste…”) nu mai stă deasupra scenei. */
-html:is([data-ecran-lat], [data-ecran="tableta"]) body.joc-in-runda .page-crumbs { display: none; }
-html:is([data-ecran-lat], [data-ecran="tableta"]) .vrb-joc .vrb-verdict.is-lipit { position: static; }
 html:is([data-ecran-lat], [data-ecran="tableta"]) .vrb-joc .vrb-verdict:not(:has(.tgame-verdict)) { display: grid; place-items: center; border-radius: 26px; background: rgb(20 4 47 / 0.45); box-shadow: inset 0 0 0 1.5px var(--color-border); }
 html:is([data-ecran-lat], [data-ecran="tableta"]) .vrb-joc .vrb-indemn { margin: 0; font-size: 1.15rem; }
 /* 16:9: astronautul nu trece de partea cealaltă (joc-verb.js), stă în stânga. */
@@ -204,6 +201,7 @@ html[data-ecran="proiector"] .vrb-joc .vrb-verdict:has(.tgame-verdict) { backgro
 html[data-ecran="laptop"] .vrb-joc .vrb-scena { min-height: 0; --msc: min(12rem, 42cqh); --loc: calc(var(--msc) * 0.8); }
 html[data-ecran="laptop"] .vrb-joc .vrb-verb { font-size: clamp(2rem, min(15cqh, 9cqi, (100cqi - 2 * var(--loc)) / (var(--lung, 12) * 0.58)), 5.6rem); }
 html[data-ecran="laptop"] .vrb-joc .vrb-opt { min-height: clamp(4.6rem, 15cqh, 6.6rem); }
+html[data-ecran="laptop"] .vrb-joc .vrb-variante { padding-inline: 0.7rem; } /* porțile, întoarse spre drum, nu trec de marginea ecranului */
 
 /* Tableta: porțile câte două pe rând, mari, pentru deget; astronautul lângă verb. */
 html[data-ecran="tableta"] .vrb-joc .vrb-scena { min-height: 0; --msc: min(10rem, 34cqh); --loc: calc(var(--msc) * 0.8); }
@@ -215,12 +213,14 @@ html[data-ecran="tableta"] .vrb-joc .vrb-opt { min-height: clamp(4.4rem, 12cqh, 
 html[data-ecran="tableta"] .vrb-taste { display: none; }
 
 /* ---------- FlashGame ---------- */
-html:is([data-ecran-lat], [data-ecran="tableta"]) .fls-joc { display: flex; flex-direction: column; height: calc(100dvh - 1.2rem); }
+html:is([data-ecran-lat], [data-ecran="tableta"]) .fls-joc { display: flex; flex-direction: column; height: calc(100dvh - 1.2rem - 8px); } /* fără marginile și chenarul foii */
 html:is([data-ecran-lat], [data-ecran="tableta"]) .fls-joc .fls-bara { flex: none; margin-bottom: 1.1rem; scroll-margin-top: 0.6rem; }
 html:is([data-ecran-lat], [data-ecran="tableta"]) .fls-joc .fls-masa { flex: 1 1 0; min-height: 0; }
 html:is([data-ecran-lat], [data-ecran="tableta"]) .fls-joc .fls-masa > div:not(.fls-baterie) { display: flex; flex-direction: column; min-height: 0; }
 html:is([data-ecran-lat], [data-ecran="tableta"]) .fls-joc .fls-asaza { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; margin-bottom: 0.7rem; }
 html:is([data-ecran-lat], [data-ecran="tableta"]) .fls-joc .fls-card { flex: 1 1 auto; }
+html:is([data-ecran-lat], [data-ecran="tableta"]) .fls-joc .fls-jos { flex: 1 0 auto; } /* cel puțin cât explicația: așa se vede când nu mai încape (joc-incape.js) */
+html:is([data-ecran="tabla"], [data-ecran="proiector"]) .fls-joc .fls-masa { margin-top: 0; } /* fulgerul stă în dreapta: deasupra foii nu-i trebuie loc */
 
 /* Tabla smart: foaia la mijloc, bateria în stânga, fulgerul în picioare, mare, în dreapta. */
 html[data-ecran="tabla"] .fls-joc { --erou: min(14rem, 19vw); }
@@ -230,9 +230,9 @@ html[data-ecran="tabla"] .fls-joc .fls-asaza .fls-card { flex: 1 1 0; min-width:
 html[data-ecran="tabla"] .fls-joc .fls-asaza .fls-mascota { position: relative; inset: auto; order: 2; flex: none; width: var(--erou); height: auto; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
 html[data-ecran="tabla"] .fls-joc .fls-asaza .msc { --dupa: 0; --msc: var(--erou); position: relative; right: auto; bottom: 0; }
 html[data-ecran="tabla"] .fls-joc .fls-asaza .msc-balon { right: 62%; }
-html[data-ecran="tabla"] .fls-joc .fls-q { font-size: 1.75rem; line-height: 1.45; }
+html[data-ecran="tabla"] .fls-joc .fls-q { font-size: calc(1.75rem * var(--qs, 1)); line-height: 1.45; }
 html[data-ecran="tabla"] .fls-joc .fls-variante { gap: 1.1rem 1.2rem; }
-html[data-ecran="tabla"] .fls-joc .fls-opt { min-height: 5.6rem; font-size: 1.4rem; padding: 0.7rem 1.1rem; }
+html[data-ecran="tabla"] .fls-joc .fls-opt { min-height: calc(5.6rem * var(--qs, 1)); font-size: calc(1.4rem * var(--qs, 1)); padding: 0.7rem 1.1rem; }
 html[data-ecran="tabla"] .fls-joc .fls-opt .tgame-opt__k { width: 2.6rem; height: 2.6rem; font-size: 1.5rem; }
 html[data-ecran="tabla"] .fls-joc .fls-meta { font-size: 1.05rem; }
 html[data-ecran="tabla"] .fls-joc .fls-jos { min-height: 7rem; font-size: 1.15rem; }
@@ -256,9 +256,9 @@ html[data-ecran="proiector"] .fls-joc .fls-asaza .fls-card { flex: 1 1 0; min-wi
 html[data-ecran="proiector"] .fls-joc .fls-asaza .fls-mascota { position: relative; inset: auto; order: 2; flex: none; width: var(--erou); height: auto; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
 html[data-ecran="proiector"] .fls-joc .fls-asaza .msc { --dupa: 0; --msc: var(--erou); position: relative; right: auto; bottom: 0; }
 html[data-ecran="proiector"] .fls-joc .fls-asaza .msc-balon { right: 62%; }
-html[data-ecran="proiector"] .fls-joc .fls-q { font-size: 2rem; line-height: 1.4; }
+html[data-ecran="proiector"] .fls-joc .fls-q { font-size: calc(2rem * var(--qs, 1)); line-height: 1.4; }
 html[data-ecran="proiector"] .fls-joc .fls-variante { gap: 1.1rem 1.3rem; }
-html[data-ecran="proiector"] .fls-joc .fls-opt { min-height: 5.2rem; font-size: 1.55rem; padding: 0.6rem 1.1rem; border-width: 4px; box-shadow: 5px 5px 0 var(--tus); }
+html[data-ecran="proiector"] .fls-joc .fls-opt { min-height: calc(5.2rem * var(--qs, 1)); font-size: calc(1.55rem * var(--qs, 1)); padding: 0.6rem 1.1rem; border-width: 4px; box-shadow: 5px 5px 0 var(--tus); }
 html[data-ecran="proiector"] .fls-joc .fls-opt .tgame-opt__k { width: 2.8rem; height: 2.8rem; font-size: 1.65rem; border-width: 4px; }
 html[data-ecran="proiector"] .fls-joc .fls-meta { font-size: 1.1rem; color: var(--tus); }
 html[data-ecran="proiector"] .fls-joc :is(.fls-fel, .fls-special) { font-size: 1.85rem; border-width: 5px; }
@@ -272,7 +272,7 @@ html[data-ecran="laptop"] .fls-joc .fls-asaza .fls-mascota { --msc: min(11.4rem,
 html[data-ecran="laptop"] .fls-joc .fls-asaza .msc { --msc: min(11.4rem, 30vh); }
 
 /* Tableta: variante mari, pentru deget. */
-html[data-ecran="tableta"] .fls-joc .fls-opt { min-height: 5rem; font-size: 1.12rem; }
+html[data-ecran="tableta"] .fls-joc .fls-opt { min-height: calc(5rem * var(--qs, 1)); font-size: calc(1.12rem * var(--qs, 1)); }
 /* Ținută drept, bateria stă culcată deasupra foii: cât îi trebuie, iar foaia ia restul. */
 @media (max-width: 860px) { html[data-ecran="tableta"] .fls-joc .fls-masa { grid-template-rows: auto minmax(0, 1fr); } }
-html[data-ecran="tableta"] .fls-joc .fls-q { font-size: 1.4rem; }
+html[data-ecran="tableta"] .fls-joc .fls-q { font-size: calc(1.4rem * var(--qs, 1)); }

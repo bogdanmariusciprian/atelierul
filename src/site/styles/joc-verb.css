@@ -688,10 +688,8 @@
 /* ---------------------------------------------------------
    Verdictul. Locul lui e ținut liber de la început, ca pagina să nu sară.
    --------------------------------------------------------- */
-.vrb-verdict { min-height: 12.5rem; margin-top: 1rem; scroll-margin-bottom: 0.8rem; }
+.vrb-verdict { min-height: 12.5rem; margin-top: 1rem; }
 .vrb-verdict:has(.tgame-verdict) { padding: 1rem 1.3rem 1.1rem; border-radius: 26px; background: #2a0d63; box-shadow: inset 0 0 0 1.5px var(--color-border); }
-/* Peste porți, dacă altfel ar cădea sub marginea ecranului. */
-.vrb-verdict.is-lipit { position: sticky; bottom: 0.4rem; z-index: 3; min-height: 0; }
 .vrb-verdict > p { margin: 0 0 0.5rem; line-height: 1.65; text-align: justify; hyphens: auto; }
 .vrb-verdict .tgame-verdict { font-size: 1.16rem; text-align: left; }
 .vrb-verdict .tgame-verdict b { font: italic 900 1.4em/1 var(--litera); color: var(--vrb-aur); }
@@ -922,8 +920,7 @@ details.vrb-lista > ul { margin-top: 0.8rem; grid-template-columns: repeat(auto-
   .vrb-variante.is-gata .is-stinsa { display: none; }
   .vrb-verdict:has(.tgame-verdict) { padding: 0.8rem 0.9rem 0.9rem; border-radius: 22px; }
   .vrb-verdict .tgame-verdict em { display: none; }
-  .vrb-joc .vrb-verdict.is-lipit .vrb-mers { flex-wrap: nowrap; }
-  .vrb-verdict.is-lipit .vrb-mers:has(.vrb-stai:not([hidden])) .tgame-report { display: none; } /* apare după „Stai puțin” */
+  .vrb-mers:has(.vrb-stai:not([hidden])) .tgame-report { display: none; } /* apare după „Stai puțin” */
   .vrb-mers .tgame-btn { padding-inline: 1.1rem; }
   /* Două rânduri: ieșirea, numele, sunetul și viețile; apoi șirul și punctele. */
   .vrb-bord { display: grid; grid-template-columns: auto 1fr auto auto; gap: 0.45rem 0.7rem; padding: 0.5rem var(--lat) 0.45rem; }
@@ -988,10 +985,6 @@ details.vrb-lista > ul { margin-top: 0.8rem; grid-template-columns: repeat(auto-
   .vrb-joc .vrb-scena:has(.vrb-axa) .vrb-scena__in { grid-template-rows: calc(var(--msc) * 1.04) 1fr 1.8rem 1.9rem; }
   .vrb-joc .vrb-variante { gap: 0.4rem !important; }
   .vrb-joc .vrb-opt { min-height: 3.1rem; padding-block: 0.25rem; }
-  /* După răspuns, mai puțin gol sub porți: când pagina coboară la explicație, etichetele rămân pe ecran. */
-  .vrb-joc .vrb-lume:has(.is-gata) { padding-bottom: 0.5rem; }
-  .vrb-joc .vrb-verdict:has(.tgame-verdict) { margin-top: 0.5rem; }
-  .vrb-verdict { scroll-margin-bottom: 0.3rem; }
 }
 @media (max-width: 380px) {
   .vrb-ops--teme .vrb-op > span { padding-inline: 0.6rem; font-size: 0.84rem; }
@@ -1019,8 +1012,6 @@ details.vrb-lista > ul { margin-top: 0.8rem; grid-template-columns: repeat(auto-
 body.is-admin .vrb-cap { --sus: calc(7.9rem + 90px); } /* uneltele au mereu aceeași mărime, în pixeli */
 @media (min-width: 721px) and (min-height: 901px) { html:not([data-ecran]) body.is-admin .vrb-cap { --sus: calc(19rem + 110px); } }
 body.is-admin .vrb-plecare { bottom: 5rem; }
-body.is-admin .vrb-verdict { scroll-margin-bottom: 4.8rem; }
-body.is-admin .vrb-verdict.is-lipit { bottom: 4.8rem; }
 /* Telefonul ținut culcat: scena se scurtează, ca variantele să rămână pe ecran. */
 @media (max-height: 480px) {
   .vrb-lume { padding-bottom: 0.6rem; }

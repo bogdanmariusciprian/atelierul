@@ -1,0 +1,271 @@
+/* =========================================================
+   TOTUL PE UN ECRAN (joc-incape.js): cât ține runda, pagina are exact înălțimea ecranului, iar jocul, cu tot cu
+   explicație, încape în ea fără derulare.
+
+   Când nu încape în mărimea lui, scriptul pune pe joc .is-mic, .is-strans și numerele:
+     --ex   literele explicației, față de ale lor (0,88 … 0,4)                    .is-mic
+     --st   0…1: cât de strânsă e scena (golurile, mascota, verbul, foaia)        .is-strans
+     --qs   literele întrebării, la FlashGame                                     .is-strans
+     --lit  litera întregii pagini, cât s-a micșorat (o pune joc-ecran.js pe <html>; aici, pentru lățimi)
+   .is-plin: scena e strânsă de tot; .is-ingesuit: s-a micșorat mult și litera paginii (la „Cu colegii”).
+   Dispunerile late și tableta din „Setări” (joc-ecran.css) își strâng scena singure, după loc: la ele e numai .is-mic.
+   ========================================================= */
+
+/* ---------- pagina: numai jocul ---------- */
+/* Antetul e deja ascuns (jocuri.css), dar își ținea locul; la fel, drumul paginii și subsolul. */
+body.joc-pe-ecran { min-height: 100vh; min-height: 100dvh; }
+body.joc-pe-ecran > :is(#header, .xp-spacer) { height: 0 !important; min-height: 0; overflow: hidden; }
+body.joc-pe-ecran :is(#footer, .page-crumbs) { display: none; }
+body.joc-pe-ecran.tcat-page.tgame-active:not(.tg-mode) main.container {
+  box-sizing: border-box; min-height: 100vh; min-height: 100dvh; max-width: none; margin-block: 0; border-radius: 0; padding-block: 0.7rem;
+}
+body.joc-pe-ecran :is(.vrb-joc, .fls-joc, .cam) { margin-block: 0; }
+@media (max-width: 720px) {
+  body.joc-pe-ecran.tcat-page.tgame-active:not(.tg-mode) main.container { padding: 0.45rem 0.5rem; padding-bottom: max(0.45rem, env(safe-area-inset-bottom)); }
+}
+@media (max-height: 480px) {
+  body.joc-pe-ecran.tcat-page.tgame-active:not(.tg-mode) main.container { padding-block: 0.35rem; }
+}
+html:is([data-ecran="telefon"], [data-ecran="culcat"], [data-ecran="tableta"]) body.joc-pe-ecran.tcat-page.tgame-active:not(.tg-mode) main.container { max-width: var(--ecran-px); margin-inline: auto; }
+/* Tabla își ține singură scena pe un ecran (joc-camera.css). */
+body.joc-pe-ecran.tcat-page.tgame-active:not(.tg-mode):has(.cam--tabla) main.container { padding-block: 0.6rem; }
+/* Butoanele plutitoare ale site-ului și biletul unui mesaj nou ar sta peste răspunsuri și peste „Următorul”: revin la
+   sfârșitul rundei. */
+body.joc-pe-ecran :is(.fab-dock, .admin-quick, .liceu-fab, .msj-semn) { display: none; }
+
+/* ---------- explicația: literele ei, cât e nevoie ---------- */
+.is-mic :is(.vrb-verdict, .fls-jos, .cam-jos) > :not(.vrb-mers, .fls-mers) { zoom: var(--ex, 1); }
+
+/* =========================================================
+   VerbGame. --m0, --m1: astronautul, de la cât e la cât se strânge; --h0, --h1: la fel, înălțimea scenei.
+   ========================================================= */
+.vrb-joc.is-strans { --m0: 13rem; --m1: 7rem; --h0: 23rem; --h1: 13.5rem; }
+@media (max-height: 820px) { .vrb-joc.is-strans { --m0: 11rem; --h0: 19rem; } }
+@media (max-width: 1000px) { .vrb-joc.is-strans { --m0: 9rem; } }
+@media (max-height: 720px) { .vrb-joc.is-strans { --h0: 16.6rem; } }
+.vrb-joc.is-strans .vrb-scena { --msc: calc(var(--m0) - var(--st) * (var(--m0) - var(--m1))); min-height: calc(var(--h0) - var(--st) * (var(--h0) - var(--h1))); }
+.vrb-joc.is-strans .vrb-lume { padding-bottom: calc(0.9rem - var(--st) * 0.45rem); }
+.vrb-joc.is-strans .vrb-drum { height: calc(1.7rem - var(--st) * 0.3rem); }
+.vrb-joc.is-strans .vrb-bord { padding-block: calc(0.5rem - var(--st) * 0.2rem); }
+/* verdictul */
+.vrb-joc.is-strans .vrb-verdict { min-height: 0; margin-top: calc(1rem - var(--st) * 0.6rem); }
+.vrb-joc.is-strans .vrb-verdict:has(.tgame-verdict) { padding: calc(0.9rem - var(--st) * 0.4rem) 0.9rem; border-radius: 20px; }
+.vrb-joc.is-strans .vrb-verdict > p { line-height: calc(1.65 - var(--st) * 0.2); }
+.vrb-joc.is-strans .vrb-verdict > .vrb-indemn { margin: 0; }
+.vrb-joc.is-strans .vrb-mers { flex-wrap: nowrap; margin-top: calc(0.9rem - var(--st) * 0.45rem); }
+.vrb-joc.is-strans .vrb-mers .tgame-btn { padding-block: calc(0.7rem - var(--st) * 0.22rem); white-space: nowrap; }
+
+/* Pe ecranele late: butoanele stau în dreapta textului, unul sub altul, iar formele timpului, pe un singur rând
+   (ca la dispunerile din „Setări”). */
+@media (min-width: 681px), (max-height: 480px) and (orientation: landscape) {
+  .vrb-joc.is-strans .vrb-verdict:has(.tgame-verdict) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.4rem; align-content: center; }
+  .vrb-joc.is-strans .vrb-verdict > * { grid-column: 1; }
+  .vrb-joc.is-strans .vrb-verdict > p { margin-bottom: 0.3rem; }
+  .vrb-joc.is-strans .vrb-verdict > .vrb-mers { grid-column: 2; grid-row: 1 / span 9; align-self: end; flex-direction: column; align-items: stretch; gap: 0.5rem; margin: 0; }
+  .vrb-joc.is-strans .vrb-mers .tgame-report { order: 3; margin: 0; align-self: center; }
+  .vrb-joc.is-strans .vrb-mers:has(.vrb-stai:not([hidden])) .tgame-report { display: none; } /* vine în locul lui „Stai puțin” */
+  .vrb-joc.is-strans .vrb-rand { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 0.4rem; }
+  .vrb-joc.is-strans .vrb-rand--nepers { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .vrb-joc.is-strans .vrb-rand li { padding: 0.35rem 0.7rem; }
+  .vrb-joc.is-strans .vrb-variante { margin-top: calc(1.5rem - var(--st) * 0.3rem); }
+  .vrb-joc.is-strans .vrb-opt { min-height: calc(5.6rem - var(--st) * 1.2rem); padding-block: calc(1.2rem - var(--st) * 0.2rem) calc(0.6rem - var(--st) * 0.2rem); }
+}
+/* Eticheta răspunsului atârnă sub poartă: scena nu o taie. */
+@media (min-width: 681px) and (min-height: 481px) { .vrb-joc.is-strans .vrb-variante.is-gata { margin-bottom: 0.5rem; } }
+/* Telefonul ținut drept. */
+@media (max-width: 680px) and (min-height: 481px), (max-width: 680px) and (orientation: portrait) {
+  .vrb-joc.is-strans .vrb-scena { --loc: 0rem; }
+  .vrb-joc.is-strans { --m0: 6rem; --m1: 2.7rem; --h0: 21.5rem; --h1: 8rem; --r2: 2.05rem; --r3: 2.15rem; }
+  .vrb-joc.is-strans .vrb-scena.vrb-scena .vrb-scena__in { grid-template-rows: calc(var(--msc) * 1.02) 1fr calc(var(--r2) + var(--r3) + 0.3rem - var(--st) * 1.15rem); gap: calc(0.3rem - var(--st) * 0.3rem); padding-top: calc(0.3rem - var(--st) * 0.3rem); }
+  .vrb-joc.is-strans .vrb-scena.vrb-scena:has(.vrb-axa) .vrb-scena__in { grid-template-rows: calc(var(--msc) * 1.02) 1fr calc(var(--r2) - var(--st) * 0.3rem) calc(var(--r3) - var(--st) * 0.55rem); }
+  .vrb-joc.is-strans .vrb-verb { font-size: calc(2rem - var(--st) * 0.35rem); }
+  .vrb-joc.is-strans .vrb-scena.vrb-scena .vrb-scena__in:has(> .vrb-ceri) { grid-template-rows: calc(var(--msc) * 1.02) 1fr minmax(calc(var(--r2) + var(--r3) + 0.3rem - var(--st) * 1.15rem), auto); } /* cerința lungă a profesorului își ia locul */
+  .vrb-joc.is-strans :is(.vrb-cerinta, .vrb-sens) { font-size: calc(0.92rem - var(--st) * 0.12rem); padding-block: calc(0.16rem - var(--st) * 0.12rem); }
+  .vrb-joc.is-strans .vrb-bord { row-gap: calc(0.45rem - var(--st) * 0.25rem); }
+  .vrb-joc.is-strans .vrb-bord .joc-sunet { min-height: 2.1rem; height: 2.1rem; }
+  .vrb-joc.is-strans .vrb-variante { gap: 0.4rem !important; margin-top: calc(0.8rem - var(--st) * 0.4rem); }
+  .vrb-joc.is-strans .vrb-variante.is-gata { gap: 0.95rem !important; margin-top: 0.95rem; }
+  .vrb-joc.is-strans .vrb-opt__spus { top: -1.1rem; } /* poarta e mai scundă: eticheta urcă, ca să nu atingă numele timpului */
+  .vrb-joc.is-strans .vrb-opt { min-height: calc(3.3rem - var(--st) * 0.8rem); padding-block: calc(0.3rem - var(--st) * 0.2rem); line-height: calc(1.3 - var(--st) * 0.12); }
+  .vrb-joc.is-strans .vrb-opt kbd { width: calc(1.9rem - var(--st) * 0.3rem); height: calc(1.9rem - var(--st) * 0.3rem); }
+  .vrb-joc.is-strans .vrb-rand { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 0.4rem; }
+  .vrb-joc.is-strans .vrb-rand li { padding: 0.3rem 0.5rem; }
+  .vrb-joc.is-strans .vrb-mers:has(.vrb-stai:not([hidden])) .tgame-report { display: none; } /* vine în locul lui „Stai puțin” */
+}
+@media (max-width: 680px) and (max-height: 700px) { .vrb-joc.is-strans { --m0: 4.8rem; --h0: 17.6rem; --r2: 1.95rem; --r3: 1.95rem; } }
+/* Telefonul ținut culcat. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .vrb-joc.is-strans { --m0: 6.4rem; --m1: 5rem; --h0: 11.4rem; --h1: 8.6rem; }
+  .vrb-joc.is-strans .vrb-drum { height: 1.1rem; }
+  .vrb-joc.is-strans .vrb-bord { padding-block: 0.15rem; }
+  .vrb-joc.is-strans .vrb-verb { font-size: calc(2rem - var(--st) * 0.4rem); }
+  .vrb-joc.is-strans .vrb-scena.vrb-scena .vrb-scena__in { grid-template-rows: auto 1fr auto; gap: 0; padding-top: 0; }
+  .vrb-joc.is-strans .vrb-scena.vrb-scena:has(.vrb-axa) .vrb-scena__in { grid-template-rows: auto 1fr auto auto; }
+  .vrb-joc.is-strans .vrb-variante { margin-top: 0.4rem; }
+  .vrb-joc.is-strans .vrb-variante.is-gata { margin-bottom: 0.95rem; }
+  .vrb-joc.is-strans .vrb-opt__spus { bottom: -1.2rem; }
+  .vrb-joc.is-strans .vrb-opt { min-height: calc(2.6rem - var(--st) * 0.4rem); padding-block: 0.1rem; }
+  .vrb-joc.is-strans .vrb-verdict { margin-top: 0.4rem; }
+}
+/* Telefonul mic, ținut culcat: bordul stă pe un singur rând, iar porțile, câte două. */
+@media (max-width: 680px) and (max-height: 480px) and (orientation: landscape) {
+  .vrb-joc.is-strans .vrb-bord { display: flex; flex-wrap: nowrap; gap: 0.55rem; }
+  .vrb-joc.is-strans .vrb-bord .joc-sunete { margin-right: auto; }
+  .vrb-joc.is-strans .vrb-variante { --col: 2 !important; gap: 0.35rem 0.6rem !important; }
+  .vrb-joc.is-strans .vrb-variante.is-gata { margin: 1rem 0 0; }
+  .vrb-joc.is-strans .vrb-opt__spus { top: -1.1rem; bottom: auto; }
+}
+
+/* =========================================================
+   FlashGame. --m0, --m1: mascota care se uită peste foaie, de la cât e la cât se strânge; --l0, --l1: la fel, locul
+   lăsat pentru ea deasupra foii; --jos: umbra foii, sub ea.
+   ========================================================= */
+body.joc-pe-ecran .fls-joc { position: relative; } /* de aici se măsoară foaia (joc-flash.js) */
+/* Cuvântul din propoziție, la completare: cu rânduri dese, chenarul lui nu trece peste rândul de sus. */
+:is(.fls-joc, .cam--telefon).is-mic .fls-q .fls-cuvant { padding-block: 0; border-width: 2px; line-height: 1.1; }
+.fls-joc.is-mic .fls-q.fls-q:has(.fls-cuvant, .fls-camp), .cam.fls.cam--telefon.is-strans .cam-q.cam-q:has(.fls-cuvant, .fls-camp) { line-height: 1.55; }
+/* La orice dispunere: foaia nu mai ține loc liber sub variante, iar rândurile sunt mai dese. */
+.fls-joc.is-mic .fls-card { min-height: 0 !important; }
+.fls-joc.is-mic .fls-jos.fls-jos { min-height: 0; margin-top: 0.7rem; }
+.fls-joc.is-mic .fls-explicatie { line-height: 1.5; }
+.fls-joc.is-mic .fls-q { margin-bottom: 0.9rem; line-height: 1.42; }
+.fls-joc.is-mic .fls-q .fls-pasaj { margin-bottom: 0.4rem; }
+.fls .fls-joc.is-mic .fls-opt, .fls.fls-joc.is-mic .fls-opt { padding-block: 0.4rem; line-height: 1.4; }
+.fls-joc.is-mic .fls-mers { padding-top: 0.5rem; }
+
+.fls-joc.is-strans { --m0: 9rem; --m1: 3.4rem; --l0: 1.1rem; --l1: 1.1rem; }
+.fls-joc.is-strans .fls-bara { margin-bottom: calc(1.2rem - var(--st) * 0.6rem); }
+.fls-joc.is-strans .fls-asaza { margin-top: calc(var(--l0) - var(--st) * (var(--l0) - var(--l1))); margin-right: 5px; }
+.fls-joc.is-strans .fls-card { padding: calc(1.7rem - var(--st) * 0.6rem) calc(1.5rem - var(--st) * 0.4rem) calc(1.1rem - var(--st) * 0.5rem); margin-bottom: 6px; box-shadow: 6px 6px 0 var(--tus); }
+.fls-joc.is-strans .fls-meta { margin-bottom: calc(0.8rem - var(--st) * 0.45rem); font-size: calc(0.88rem - var(--st) * 0.08rem); }
+.fls-joc.is-strans .fls-q { margin-bottom: calc(0.9rem - var(--st) * 0.4rem); }
+.fls-joc.is-strans .fls-variante { gap: calc(0.8rem - var(--st) * 0.35rem) 0.8rem; }
+/* Etichetele („răspunsul corect”) stau deasupra variantei, nu peste textul ei: între rânduri și sub întrebare au loc. */
+.fls-joc.is-strans .fls-variante.is-aratata { row-gap: 1.05rem; }
+.fls-joc.is-strans .fls-q:has(~ .fls-variante.is-aratata) { margin-bottom: 1.1rem; }
+.fls-joc.is-strans .fls-variante.is-aratata > .fls-opt .fls-opt__spune { top: auto; bottom: calc(100% - 0.3rem); padding-inline: 0.5rem; border-width: 2px; font-size: 0.86rem; line-height: 1.3; }
+.fls-joc.is-strans .fls-fel { top: -1.4rem; border-width: 3px; font-size: 1.2rem; }
+.fls-joc.is-strans .fls-special { top: -1.35rem; font-size: 1.15rem; }
+.fls.fls-joc.is-strans .fls-opt { min-height: calc((3.2rem - var(--st) * 0.8rem) * var(--qs)); padding: calc(0.45rem - var(--st) * 0.25rem) 0.7rem; align-items: center; font-size: calc(1rem * var(--qs)); line-height: calc(1.45 - var(--st) * 0.13); }
+.fls.fls-joc.is-strans .fls-opt .tgame-opt__k { width: calc(2rem - var(--st) * 0.45rem); height: calc(2rem - var(--st) * 0.45rem); font-size: calc(1.15rem - var(--st) * 0.15rem); border-width: 2.5px; }
+.fls-joc.is-strans .fls-jos.fls-jos { margin-top: calc(0.8rem - var(--st) * 0.45rem); }
+.fls-joc.is-strans .fls-mers { flex-wrap: nowrap; padding-top: calc(0.7rem - var(--st) * 0.35rem); }
+.fls-joc.is-strans .fls-mers .tgame-btn { padding-block: calc(0.6rem - var(--st) * 0.25rem); white-space: nowrap; }
+.fls-joc.is-strans .fls-mers .tgame-report { font-size: 0.8rem; text-align: left; }
+.fls-joc.is-strans .fls-taste .tgame-btn { padding-block: calc(0.6rem - var(--st) * 0.25rem); }
+/* Pe ecranele late, butoanele stau în dreapta explicației. */
+@media (min-width: 681px), (max-height: 480px) and (orientation: landscape) {
+  .fls-joc.is-strans .fls-jos:has(.fls-mers) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.4rem; align-content: start; }
+  .fls-joc.is-strans .fls-jos > * { grid-column: 1; }
+  .fls-joc.is-strans .fls-jos > .fls-mers { grid-column: 2; grid-row: 1 / span 9; align-self: end; flex-direction: column; align-items: stretch; gap: 0.4rem; padding: 0; }
+  .fls-joc.is-strans .fls-mers .tgame-report { order: 3; margin: 0; align-self: center; }
+  .fls-joc.is-strans .fls-mers:has(.fls-stai:not([hidden])) .tgame-report { display: none; }
+}
+@media (min-width: 861px) and (max-width: 1319px) {
+  .fls-joc.is-strans .fls-masa { margin-top: calc(3.5rem - var(--st) * 2.6rem); }
+}
+@media (max-width: 1319px) {
+  .fls-joc.is-strans .fls-asaza .msc { --msc: calc(var(--m0) - var(--st) * (var(--m0) - var(--m1))); }
+}
+@media (max-width: 860px) {
+  .fls-joc.is-strans { --m0: 7.6rem; --l0: 3.4rem; --l1: 1.5rem; }
+  .fls-joc.is-strans .fls-masa { gap: 0.2rem; }
+  .fls-joc.is-strans .fls-baterie { padding: calc(5px - var(--st) * 2px); }
+  .fls-joc.is-strans .fls-baterie i { min-height: calc(1.25rem - var(--st) * 0.35rem); }
+  .fls-joc.is-strans .fls-baterie :is(i.stea, .stea svg) { height: calc(1.35rem - var(--st) * 0.3rem); }
+  .fls-joc.is-strans .fls-ceas { margin-top: calc(1.3rem - var(--st) * 0.35rem); }
+}
+@media (max-width: 680px) {
+  .fls-joc.is-strans { --m0: 6.8rem; --m1: 2.9rem; --l0: 3rem; --l1: 1.3rem; }
+  .fls-joc.is-strans .fls-bara { row-gap: 0.35rem; margin-bottom: calc(1rem - var(--st) * 0.6rem); }
+  .fls-joc.is-strans .fls-card { padding: calc(1.7rem - var(--st) * 0.6rem) calc(1.05rem - var(--st) * 0.3rem) calc(1.1rem - var(--st) * 0.6rem); box-shadow: 5px 5px 0 var(--tus); }
+}
+/* Telefonul mic, ținut culcat: bara pe un singur rând, variantele câte două. */
+@media (max-width: 680px) and (max-height: 480px) and (orientation: landscape) {
+  .fls-joc.is-strans .fls-bara { flex-wrap: nowrap; margin-bottom: 0.35rem; }
+  .fls-joc.is-strans .fls-bara .joc-puteri { order: 0; flex: none; }
+  .fls-joc.is-strans .fls-variante { grid-template-columns: 1fr 1fr; }
+}
+
+/* =========================================================
+   „Cu colegii”, telefonul (joc-camera.js, strangeTelefonul). Tabla își strânge singură scena (strangeTabla).
+   ========================================================= */
+.cam.fls.cam--telefon.is-strans { max-width: calc(46rem / var(--lit, 1)); } /* coloana nu se îngustează odată cu litera paginii */
+.cam--telefon.is-mic .cam-card { min-height: 0 !important; }
+.cam--telefon.is-mic .cam-explicatie { line-height: 1.45; }
+.cam--telefon.is-mic .cam-jos p { margin-bottom: 0.25rem; }
+.cam--telefon.is-mic .cam-jos .cam-impartite { margin-top: 0; }
+/* Sus: codul, numele meu și uneltele, apoi „3 / 12”, ceasul și punctele. */
+.cam--telefon.is-strans .cam-cap { margin-bottom: calc(0.7rem - var(--st) * 0.4rem) !important; }
+.cam.fls.cam--telefon.is-strans .joc-sunet { width: calc(3rem - var(--st) * 0.6rem); min-height: calc(3rem - var(--st) * 0.6rem); }
+.cam.fls.cam--telefon.is-strans .cam-bord { margin-bottom: calc(0.7rem - var(--st) * 0.3rem); }
+.cam.fls.cam--telefon.is-strans .cam-ceas { width: calc(3.2rem - var(--st) * 0.8rem); height: calc(3.2rem - var(--st) * 0.8rem); }
+.cam.fls.cam--telefon.is-strans .cam-ceas b { font-size: calc(1.4rem - var(--st) * 0.3rem); }
+.cam.fls.cam--telefon.is-strans .cam-baterie { padding: calc(5px - var(--st) * 2px); }
+.cam.fls.cam--telefon.is-strans .cam-baterie i { min-height: calc(1rem - var(--st) * 0.3rem); font-size: 0.6rem; line-height: 1; }
+.cam.fls.cam--telefon.is-strans .cam-baterie :is(i.stea, .stea svg) { height: 1rem; }
+.cam.fls.cam--telefon.is-strans .cam-fitil { margin-top: calc(0.8rem - var(--st) * 0.3rem); }
+.cam.fls.cam--telefon.is-plin .cam-fitil { display: none; } /* timpul se vede în cerc */
+/* Cartea. */
+.cam.fls.cam--telefon.is-strans .cam-masa { margin-top: calc(2.8rem - var(--st) * 1.3rem); }
+.cam.fls.cam--telefon.is-strans .cam-masa .msc { --msc: calc(6.4rem - var(--st) * 3.4rem); }
+.cam.fls.cam--telefon.is-strans .cam-card { padding: calc(1.7rem - var(--st) * 0.7rem) calc(1.05rem - var(--st) * 0.3rem) calc(1rem - var(--st) * 0.5rem); }
+.cam.fls.cam--telefon.is-strans .cam-card:not(.is-speciala, .tgame-shake) { box-shadow: 5px 5px 0 var(--tus); }
+.cam.fls.cam--telefon.is-strans .cam-card .fls-fel { top: -1.4rem; border-width: 3px; font-size: 1.2rem; }
+.cam--telefon.is-strans .cam-meta { margin-bottom: calc(0.7rem - var(--st) * 0.4rem); font-size: calc(0.88rem - var(--st) * 0.08rem); }
+.cam.fls.cam--telefon.is-strans .cam-insigna { margin-bottom: calc(0.7rem - var(--st) * 0.35rem); padding-block: 0.05rem; font-size: calc(1.2rem - var(--st) * 0.2rem); }
+.cam.fls.cam--telefon.is-strans .cam-q { margin-bottom: calc(0.9rem - var(--st) * 0.35rem); font-size: calc(1.12rem * var(--qs)); line-height: 1.4; }
+.cam.fls.cam--telefon.is-strans .cam-q:has(~ .fls-variante.is-aratata) { margin-bottom: 1.1rem; }
+.cam.fls.cam--telefon.is-strans .cam-q .fls-pasaj { margin-bottom: 0.4rem; }
+.cam--telefon.is-strans .cam-variante { gap: calc(0.7rem - var(--st) * 0.25rem) 0.8rem; }
+.cam--telefon.is-strans .cam-variante.is-aratata { row-gap: 1.05rem; }
+.cam.fls.cam--telefon.is-strans .cam-opt { min-height: calc((3.2rem - var(--st) * 0.8rem) * var(--qs)); padding: calc(0.45rem - var(--st) * 0.25rem) 0.7rem; align-items: center; row-gap: 0.2rem; font-size: calc(1.05rem * var(--qs)); line-height: calc(1.45 - var(--st) * 0.13); }
+.cam.fls.cam--telefon.is-strans .cam-opt .tgame-opt__k { width: calc(2rem - var(--st) * 0.45rem); height: calc(2rem - var(--st) * 0.45rem); font-size: calc(1.15rem - var(--st) * 0.15rem); border-width: 2.5px; }
+.cam.fls.cam--telefon.is-strans .cam-variante.is-aratata > .cam-opt .fls-opt__spune { top: auto; bottom: calc(100% - 0.3rem); padding-inline: 0.5rem; border-width: 2px; font-size: 0.86rem; line-height: 1.3; }
+.cam--telefon.is-strans .cam-ales { font-size: calc(0.88rem - var(--st) * 0.12rem); line-height: 1.4; border-width: 1.5px; }
+.cam--telefon.is-strans .cam-cine { gap: 0.2rem 0.3rem; }
+/* Rezultatul. Cu totul strâns, ce se vede deja pe variante (răspunsul corect, cine ce a ales) nu se mai scrie o dată; cine
+   n-a răspuns nu e sub nicio variantă, deci rămâne scris. La completare, unde nu sunt variante, rămân toți. */
+.cam--telefon.is-strans .cam-jos { margin-top: calc(0.8rem - var(--st) * 0.4rem); }
+.cam.fls.cam--telefon.is-strans .cam-jos .tgame-verdict { font-size: 1.45rem; line-height: 1.15; }
+.cam--telefon.is-plin .cam-variante.is-aratata ~ .cam-jos .cam-corect { display: none; }
+.cam--telefon.is-plin:not(.are-laturi) .cam-variante.is-aratata ~ .cam-jos :is(.cam-grupuri:not(:has(.is-fara)), .cam-grup:not(.is-fara)) { display: none; }
+.cam--telefon.is-plin:not(.are-laturi) .cam-variante.is-aratata ~ .cam-jos .cam-grupuri { zoom: 1; }
+.cam--telefon.is-plin:not(.are-laturi) .cam-variante.is-aratata ~ .cam-jos .cam-grup.is-fara { display: flex; align-items: center; flex-wrap: wrap; gap: 0 0.6rem; padding-block: 0.1rem; } /* pe un rând, cu literele numelor întregi */
+.cam--telefon.is-strans:not(.are-laturi) .cam-grupuri { gap: 0.4rem; margin: 0.4rem 0; }
+.cam.fls.cam--telefon.is-strans .cam-grup { padding: 0.15rem 0.5rem 0.3rem; border-width: 2px; }
+.cam.fls.cam--telefon.is-strans .cam-grup__t { min-height: 1.5rem; }
+.cam--telefon.is-strans .cam-grup__t svg { width: 1.4rem; height: 1.4rem; }
+.cam.fls.cam--telefon.is-strans .cam-grup__t b { font-size: 1.05rem; }
+.cam.fls.cam--telefon.is-strans .cam-grup p.cam-grup__nume { margin-top: 0.15rem; }
+/* Sub carte: vestea răspunsului și cine a răspuns; la rezultat, cât mai e, locul meu și semnalarea pe același rând. */
+.cam--telefon.is-strans .cam-stare { margin-block: calc(0.7rem - var(--st) * 0.3rem) 0; line-height: 1.3; }
+.cam--telefon.is-strans:not(.are-laturi) .cam-raspunsera { height: calc(2.2rem - var(--st) * 0.4rem); margin-top: 0.15rem; }
+.cam--telefon.is-strans .cam-urmeaza-loc { position: static; margin-top: calc(1rem - var(--st) * 0.4rem); }
+.cam.fls.cam--telefon.is-strans .cam-urmeaza { min-height: calc(3.2rem - var(--st) * 0.9rem); padding-block: 0.1rem; font-size: calc(1.3rem - var(--st) * 0.2rem); border-width: 3px; box-shadow: 4px 4px 0 var(--tus); }
+.cam--telefon.is-strans .cam-urmeaza b, .cam--telefon.is-strans .cam-urmeaza.is-gata b { font-size: calc(1.8rem - var(--st) * 0.4rem); }
+.cam--telefon.is-strans .cam-coada { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; min-height: 1.9rem; margin-top: calc(0.8rem - var(--st) * 0.4rem); }
+.cam.fls.cam--telefon.is-strans .cam-locul { min-width: 0; margin: 0; text-align: left; text-align-last: left; font-size: 1.15rem; line-height: 1.2; }
+.cam--telefon.is-strans .cam-semnal { flex: none; margin: 0 0 0 auto; }
+.cam.fls.cam--telefon.is-strans .cam-semnal .tgame-report { min-height: 1.9rem; padding: 0; font-size: 0.8rem; }
+.cam--telefon.is-strans .cam-gazda { gap: 0.4rem 0.6rem; margin-top: calc(0.9rem - var(--st) * 0.5rem); }
+.cam.fls.cam--telefon.is-strans .cam-gazda .tgame-btn { min-height: calc(2.8rem - var(--st) * 0.6rem); padding: 0.2rem 0.9rem; font-size: 0.9rem; }
+/* Foarte puțin loc (o clasă întreagă, pe un telefon mic): numele de sub o variantă stau pe un rând, iar cele care nu
+   mai încap se pierd în margine; toate se văd pe tablă. */
+.cam--telefon.is-strans .cam-variante > * { min-width: 0; } /* un șir lung de nume nu lățește varianta */
+.cam--telefon.is-ingesuit .cam-opt .cam-cine { flex-wrap: nowrap; overflow: hidden; mask-image: linear-gradient(to right, #000 88%, transparent); }
+.cam--telefon.is-ingesuit .cam-opt .cam-ales { flex: none; }
+/* Telefonul culcat: capul și bordul pe un singur rând, iar sub carte, tot unul. */
+@media (max-height: 520px) and (min-width: 520px) {
+  .cam.fls.cam--telefon.is-strans { max-width: calc(62rem / var(--lit, 1)); }
+  .cam.fls.cam--telefon.is-plin .cam-cap__cod { font-size: 0; } /* numai codul, fără „Camera” */
+  .cam.fls.cam--telefon.is-plin .cam-cap__eu { flex: 0 1 auto; max-width: 8rem; }
+  .cam.fls.cam--telefon.is-plin .cam-cap__unelte { margin-left: auto; }
+  .cam.fls.cam--telefon.is-plin .cam-bord { height: 2.4rem; margin-top: -2.7rem; padding: 0 9rem 0 16rem; }
+  .cam.fls.cam--telefon.is-plin .cam-baterie { position: absolute; visibility: hidden; margin: -2rem 0 0 16rem; } /* „3 / 12” o spune; scânteile zboară tot spre ea */
+  .cam.fls.cam--telefon.is-plin .cam-masa { margin-top: 1.4rem; }
+  .cam.fls.cam--telefon.is-plin .cam-urmeaza-loc { margin-top: 0.5rem; }
+  .cam.fls.cam--telefon.is-plin .cam-coada { margin-top: -2.1rem; pointer-events: none; } /* pe rândul numărătorii: „Pauză” rămâne de apăsat */
+  .cam.fls.cam--telefon.is-plin .cam-semnal { pointer-events: auto; }
+  .cam--telefon.is-strans .cam-variante[data-cate="4"] { grid-template-columns: 1fr 1fr; }
+}

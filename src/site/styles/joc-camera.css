@@ -682,7 +682,7 @@ body:has(.cam) .confirm-modal__card { min-width: 0; }
   /* Scena e cât ecranul: capul sus, butoanele jos, iar numele iau ce rămâne între ele (cu derulare, în listă).
      Cu foaia „Schimbă setările” deschisă, pagina se derulează, ca de obicei; pe un ecran foarte scund, scena nu
      scade sub 34rem. */
-  .cam--tabla[data-faza="asteapta"]:not(:has(.cam-schimb)) { height: max(calc(100dvh - 1.2rem), 34rem); }
+  .cam--tabla[data-faza="asteapta"]:not(:has(.cam-schimb)) { height: max(calc(100dvh - 1.2rem - 8px), 34rem); }
   .cam--tabla[data-faza="asteapta"]:not(:has(.cam-schimb)) .cam-sala { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); }
   .cam--tabla[data-faza="asteapta"]:not(:has(.cam-schimb)) .cam-cap { margin-bottom: 1cqi; }
   .cam--tabla[data-faza="asteapta"]:not(:has(.cam-schimb)) .cam-gazda { margin-top: 1.2cqi; }
@@ -690,8 +690,8 @@ body:has(.cam) .confirm-modal__card { min-width: 0; }
 
 /* Scena ține tot ecranul, în toate fazele (în așteptare și la podium, fundalul lumii până jos).
    O întrebare lungă (enunț pe trei rânduri, variante pe două) ar împinge butoanele gazdei sub ecran: joc-camera.js
-   (strangeTabla) coboară atunci --cam-strans de la 1 (cel mult până la 0,7), iar literele întrebării se strâng cu el. */
-.cam--tabla { display: flex; flex-direction: column; min-height: calc(100dvh - 1.2rem); margin-top: 0; }
+   (strangeTabla) coboară atunci --cam-strans de la 1 (cel mult până la 0,5), iar literele întrebării se strâng cu el. */
+.cam--tabla { display: flex; flex-direction: column; min-height: calc(100dvh - 1.2rem - 8px); margin-top: 0; } /* ecranul, fără marginile și chenarul paginii (joc-incape.css) */
 .cam--tabla .cam-scena { display: contents; }
 .cam--tabla .cam-bord { margin-bottom: 0; }
 .cam.fls.cam--tabla .cam-bord__loc { font-size: clamp(1.4rem, 2.5cqi, 3.2rem); }
@@ -718,7 +718,7 @@ body:has(.cam) .confirm-modal__card { min-width: 0; }
 /* [[pasaj]] (liceu, 0160): pe tablă, puțin mai mic decât întrebarea de sub el, ca scena să încapă și cu cel mai lung
    citat (≈ 250 de semne); ultimul lui rând stă la stânga și când întrebarea își centrează ultimul rând (completarea). */
 .cam--tabla .cam-q .fls-pasaj { font-size: 0.8em; line-height: 1.4; margin-bottom: 0.55em; text-align-last: auto; }
-/* Rezultatul nu încape nici la 0,7 (strangeTabla): întâi se strâng spațiile dintre foi, nu literele; dacă tot nu ajunge,
+/* Rezultatul nu încape nici la 0,5 (strangeTabla): întâi se strâng spațiile dintre foi, nu literele; dacă tot nu ajunge,
    pasajul citat, deja citit, rămâne pe două rânduri. Explicația (la liceu, până la vreo 300 de semne) rămâne citeață. */
 .cam.fls.cam--tabla.is-plina[data-faza="rezultate"] .cam-card { padding: 2cqi 2.2cqi 1.2cqi; }
 .cam--tabla.is-plina[data-faza="rezultate"] .cam-masa { margin-top: 1.6cqi; }

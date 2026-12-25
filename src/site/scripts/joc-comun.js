@@ -15,20 +15,22 @@ export const calm = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce
  *  încetinitorul (joc-simt.js). */
 export const timp = { k: 1 };
 
-/** Cât ține runda, antetul site-ului se retrage (jocuri.css): ecranul e al jocului. */
-export const inRunda = (da) => document.body.classList.toggle("joc-in-runda", da);
+/* Runda încape toată pe ecran (joc-incape.js): pagina n-are unde să se miște și nici nu trebuie. */
+const incapeTot = () => document.body.classList.contains("joc-incape");
 
-/** Bordul jocului, în capul ecranului: altfel antetul ar acoperi viețile ori bateria, iar pe
- *  telefon n-ar încăpea variantele. */
+/** Bordul jocului, în capul ecranului, când runda nu încape toată (un browser vechi): altfel antetul ar acoperi
+ *  viețile ori bateria, iar pe telefon n-ar încăpea variantele. */
 export function aduSus(bord) {
+  if (incapeTot()) return;
   const y = bord.getBoundingClientRect().top;
   if (y < 0 || y > 60) bord.scrollIntoView({ block: "start", behavior: "instant" });
   else window.scrollTo({ top: window.scrollY, behavior: "instant" }); // oprește coborârea lină spre verdict, dacă încă ține
 }
 
 /** Verdictul, la vedere: pe telefon poate cădea sub marginea ecranului. Întoarce cu cât urcă pagina: cu tot cu locul lăsat
- *  sub el (scroll-margin), dar cel mult până la capătul ei. */
+ *  sub el (scroll-margin), dar cel mult până la capătul ei. Când runda încape toată, nu se mișcă nimic. */
 export function arataJos(el) {
+  if (incapeTot()) return 0;
   const { top, bottom } = el.getBoundingClientRect(), { scrollMarginTop: sus, scrollMarginBottom: jos } = getComputedStyle(el);
   const pagina = document.documentElement, ramas = pagina.scrollHeight - pagina.clientHeight - window.scrollY;
   el.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });

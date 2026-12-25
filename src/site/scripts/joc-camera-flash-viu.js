@@ -227,7 +227,7 @@ function rezultatulMeu({ st }) {
   if (!r || !card || !st.eu?.joaca) return;
   if (r.anulata || V.vazuta !== cheia(st) || V.serbata === cheia(st)) return void m?.stare("atent");
   V.serbata = cheia(st);
-  if (V.inalta) card.style.minHeight = `${V.inalta}px`; // foaia nu sare când se schimbă ce e sub întrebare
+  if (V.inalta && !document.body.classList.contains("joc-incape")) card.style.minHeight = `${V.inalta}px`; // foaia nu sare când se schimbă ce e sub întrebare
   const bun = r.bun === true, expirat = r.bun == null, sir = sirul(st.loc), greseli = greselile(st.loc);
   const pocnit = q.tip === "intrus" && pocneste(card); // balonul intrusului se sparge
   const strigat = V.strigate?.alegeStrigatul(q.special ? (bun ? "special" : "special-gresit") : bun ? "bun" : expirat ? "expirat" : "gresit", sir, greseli);

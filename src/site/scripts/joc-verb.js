@@ -54,7 +54,7 @@ import { intoarceAiciDupaConectare } from "../../shared/scripts/auth.js";
 import { showToast } from "../../shared/scripts/toast.js";
 import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { countNoun } from "../../shared/scripts/format.js";
-import { esc, calm, inRunda, aduSus, scrieAltundeva, plusPuncte, confetti, cereSemnalarea, arataAlbumul, ALBUM, RASPLATA } from "./joc-comun.js";
+import { esc, calm, aduSus, arataJos, scrieAltundeva, plusPuncte, confetti, cereSemnalarea, arataAlbumul, ALBUM, RASPLATA } from "./joc-comun.js";
 import { contorHtml, rotesteContorul } from "./joc-contor.js";
 import { lumeaTimpului, luminaLumii } from "./joc-orizont.js";
 import { faScena } from "./joc-scena.js";
@@ -68,6 +68,7 @@ import { faMascota } from "./joc-mascota.js";
 import { spune as spuneBalon, taci as taciBalonul } from "./joc-verb-baloane.js";
 import { alegeCer, intampla, stingeCerul } from "./joc-verb-cer.js";
 import { leagaPortile, potrivestePortile } from "./joc-verb-porti.js";
+import { inRunda, incape, incapeIar, treptele } from "./joc-incape.js";
 import { puteriHtml, arataPuterile, vinePuterea, stinge, scutul, ingheata, dezgheata, NUME as NUME_PUTERI } from "./joc-puteri.js";
 // Notele profesorului (0159), aduse fără ca jocul să depindă de ele: dacă modulul lipsește ori nu vine, jocul merge fără note.
 const { cerintaHtml, explicatieHtml } = await import("./joc-verb-note.js").catch(() => ({ cerintaHtml: () => "", explicatieHtml: () => "" }));
@@ -932,6 +933,11 @@ function spargePoarta(cutie, model) {
 
 const ANTICIPARE = 130; // ms: cât se strânge verbul vechi înainte de salt (cât --salt-dupa din joc-verb.css)
 
+const TREPTE_LOC = treptele();
+/* Runda încape pe ecran, cu tot cu explicație (joc-incape.js); la dispunerile din „Setări”, verdictul lung s-ar derula în el. */
+const verdictulIese = (joc) => { const v = joc.querySelector(".vrb-verdict"); return v.scrollHeight > v.clientHeight + 1; };
+const incapeRunda = (fel) => incape(root.querySelector(".vrb-joc"), { fel, trepte: TREPTE_LOC, iese: verdictulIese });
+
 /* Un aparat care nu ține pasul: treapta desenului (joc-calitate.js) a coborât la 1 ori la 0, fiindcă pierdea cadre,
    ori a pornit de la 1, la un aparat cu memorie puțină. Treapta se ține minte pe aparat, deci data viitoare se știe de
    la primul verb. Pe el, verbul nou vine direct, ca primul din rundă: fără copia celui vechi și urmele ei de lumină,
@@ -958,6 +964,7 @@ function arataVerbul() {
   verdict.className = "vrb-verdict";
   verdict.innerHTML = `<p class="vrb-indemn">${q.aur ? "Apasă pe forma potrivită." : "Apasă pe numele potrivit."}
     <span class="vrb-taste">Ori tastele 1–${q.variante.length}.</span></p>`;
+  incapeRunda("intrebare");
   // Abia acum, cu porțile și îndemnul în locul verdictului: pe tablă, la videoproiector, pe laptop și pe tabletă, litera
   // verbului ține de înălțimea lumii (cqh), care crește când pleacă verdictul; măsurate mai devreme, cutiile ar fi mici.
   if (!usor) seIngroasa(loc);
@@ -1136,7 +1143,7 @@ function verdictHtml(q) {
   const r = q.raspuns, gata = eUltimul(), urmeaza = !gata && J.runda[J.loc + 1].aur ? `<p class="vrb-urmeaza">${STEA} Urmează verbul de aur!</p>` : "";
   const inainte = `<button type="button" class="tgame-btn tgame-btn--primary vrb-inainte" data-vrb="urmatorul">${gata ? "Vezi punctele" : "Următorul verb"} →</button>`;
   if (r.bun) {
-    const ce = q.aur ? `„${esc(r.forma)}”` : esc(numele(r.cod)); // lipit jos, verdictul poate acoperi varianta bună
+    const ce = q.aur ? `„${esc(r.forma)}”` : esc(numele(r.cod)); // pe telefonul strâns, poarta bună poate fi departe de verdict
     return `<p class="tgame-verdict ok">${BRAVO[(q.id + J.loc) % BRAVO.length]} <b>+${r.castigat}</b>${r.viteza ? ` <span class="vrb-timp" title="Pentru timpul rămas">+${r.viteza} viteză</span>` : ""} <em>${ce}</em>${inmultitor(r.sir ?? J.sir) > 1 ? ` <span>${J.sir} la rând, puncte ×${inmultitor(J.sir)}</span>` : ""}${r.viata ? ` <span class="vrb-viata">+1 viață</span>` : ""}${r.putere ? ` <span class="vrb-putere">Ai câștigat: ${NUME_PUTERI[r.putere]}</span>` : ""}</p>
       ${explicatiaHtml(q)}${urmeaza}
       <div class="vrb-mers">${semnalareHtml(q)}<button type="button" class="tgame-btn vrb-stai" data-vrb="stai" hidden>Stai puțin</button>${inainte}</div>`;
@@ -1163,9 +1170,12 @@ function arataVerdictul(q) {
   potrivestePortile(cutie); // abia acum: vârtejul porții bune se învârte de-a binelea, al celorlalte se oprește
   const verdict = joc.querySelector(".vrb-verdict");
   verdict.innerHTML = verdictHtml(q);
-  // Cel bun se lipește de marginea de jos, dacă nu încape: pagina nu se mișcă la fiecare verb.
-  verdict.classList.toggle("is-lipit", r.bun);
+  // După un răspuns bun se merge singur mai departe; „Stai puțin” oprește, ca să poți citi. Cu o explicație a
+  // profesorului (0159) nu: se citește întâi, apoi se trece mai departe de mână.
+  const singurMaiDeparte = r.bun && !calm() && !r.explicatie;
+  if (singurMaiDeparte) verdict.querySelector('[data-vrb="stai"]').hidden = false;
   joc.querySelector(".vrb-ceas")?.classList.add("is-oprit");
+  incapeRunda(r.bun ? "bun" : "gresit"); // înaintea efectelor: ele măsoară unde stau porțile
 
   // După răspuns, lumea timpului: înainte la viitor, înapoi la trecut.
   cer?.raspuns({ g, x: inmultitor(J.sir), sir: J.sir, bun: r.bun });
@@ -1227,17 +1237,12 @@ function arataVerdictul(q) {
 
   const buton = joc.querySelector('[data-vrb="urmatorul"]');
   buton.focus({ preventScroll: true });
-  // Cel greșit e mai lung și se citește pe îndelete: pagina coboară până la el. La fel cel cu explicația profesorului
-  // (0159), care nici nu se lipește de marginea de jos (joc-verb-note.css): ar acoperi tot jocul pe telefon.
-  if (!r.bun || r.explicatie) verdict.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
-  // După un răspuns bun se merge singur mai departe; „Stai puțin” oprește, ca să poți citi. Cu o explicație a
-  // profesorului (0159) nu: se citește întâi, apoi se trece mai departe de mână.
-  if (r.bun && !calm() && !r.explicatie) {
+  arataJos(verdict); // numai unde runda nu încape toată pe ecran (un browser vechi)
+  if (singurMaiDeparte) {
     // când vorba vine mai târziu (după zborul de partea cealaltă ori după o putere câștigată), se așteaptă și ea
     const singur = r.urcat || r.putere ? Math.max(SINGUR, 4100) : SINGUR;
     buton.style.setProperty("--cat", `${singur}ms`);
     buton.classList.add("se-umple");
-    joc.querySelector('[data-vrb="stai"]').hidden = false;
     // Cu fila în spate nu începe un verb nou, cu tot cu ceasul lui: așteaptă să te întorci.
     J.singur = setTimeout(() => (document.hidden ? stai() : maiDeparte()), singur);
   }
@@ -1365,6 +1370,7 @@ function stai() {
   const b = root.querySelector('[data-vrb="urmatorul"]');
   b.classList.remove("se-umple");
   b.focus({ preventScroll: true });
+  incapeIar(); // în locul butonului a venit „Semnalează o greșeală”
 }
 
 /* „×2!” vine de la orizont, când punctele încep să se înmulțească. */
@@ -1516,6 +1522,7 @@ function intreabaCeNuEBine(id) {
     gata: () => {
       J.semnalate.add(id);
       root.querySelectorAll(`[data-vrb="semnaleaza"][data-id="${id}"]`).forEach((b) => { b.outerHTML = semnalareHtml(q); });
+      incapeIar();
     },
   });
 }
