@@ -17,7 +17,9 @@ export const TEST_CATEGORIES = [
     title: "Clasa a 12-a", desc: "Bacalaureat: proba de limba și literatura română." },
   { slug: "admitere-politie", icon: "🛡️", color: "#1d4ed8", live: false,
     title: "Admitere Poliție", desc: "Subiecte de limba română pentru admiterea la Academia de Poliție." },
-  { slug: "admitere-drept", icon: "⚖️", color: "#b45309", live: true,
+  /* `pdfAici`: un clic pe un subiect îl deschide pe site, într-o fereastră cât ecranul
+     (pdf-fereastra.js), cu buton de descărcare. Fără el, clicul îl descarcă. */
+  { slug: "admitere-drept", icon: "⚖️", color: "#b45309", live: true, pdfAici: true,
     title: "Admitere Drept", desc: "Itemi de limba română de la admiterea la Facultatea de Drept (2002–2026)." },
   /* `coloane: "varianta"` spune cum e citit numele fișierului: aici primul
      cuvânt e VARIANTA (V1/V2), iar restul e sesiunea, deci un rând = o sesiune,

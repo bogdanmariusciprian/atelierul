@@ -21,7 +21,7 @@ import { initTestGame } from "./tests-game-drept.js";
 import { initTestGameCampina } from "./tests-game-campina.js";
 import { initTestAdminGrid } from "./tests-admin-grid.js";
 import { isAdmin } from "../../shared/scripts/session.js";
-import { fetchTestDownloads, fetchDriveFolderUrl } from "../../shared/scripts/test-repo.js";
+import { fetchTestDownloads, fetchDriveFolderUrl, driveFileId } from "../../shared/scripts/test-repo.js";
 import { initFloatingPlay } from "./tests-float.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
@@ -48,6 +48,7 @@ export function initTestCategory(mountEl, slug) {
     const a = isAdmin();
     if (a !== adminMode) { adminMode = a; route(); }
   });
+  if (cat.pdfAici) root.addEventListener("click", deschideAici);
   route();
   // The files live on the teacher's Drive; the list of them lives in the DB.
   // Fetched after the first paint so the page never waits on it — and both at
@@ -58,6 +59,21 @@ export function initTestCategory(mountEl, slug) {
       folderUrl = url;
       if (!wantsPractice() && !jocDinHash()) renderIntro();
     });
+}
+
+/* CLICUL PE UN SUBIECT îl deschide pe site (categoriile cu `pdfAici`). Fereastra se aduce abia la
+   primul clic. Ctrl+clic, clicul din mijloc și fișierele care nu sunt PDF din Drive merg ca înainte;
+   la fel și dacă fereastra n-a putut veni: atunci fișierul se descarcă. */
+async function deschideAici(e) {
+  const a = e.target.closest("a.tdl__file, a.tdl__barem");
+  if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  const f = downloads.find((d) => d.href === a.getAttribute("href")), id = driveFileId(f?.url);
+  if (!id || (f.kind || "PDF").toUpperCase() !== "PDF") return;
+  e.preventDefault();
+  try {
+    const { deschidePdf } = await import("./pdf-fereastra.js");
+    await deschidePdf({ titlu: f.label, id, descarca: f.href });
+  } catch (x) { console.warn("deschideAici:", x?.message); location.href = f.href; }
 }
 
 // Leaving the admin grid: drop its full-screen look AND unlock the page scroll
@@ -452,7 +468,7 @@ function downloadList() {
         ? `<a class="tdl__file" href="${esc(f.href)}" target="_blank" rel="noopener noreferrer"
                  title="Descarcă: ${esc(tip)}">${esc(scris)}</a>${solved}${legatBarem}${eticheta}`
         : `<a class="tdl__file" href="${esc(f.href)}" target="_blank" rel="noopener noreferrer"
-                 title="Descarcă: ${esc(tip)}">${esc(scris)}</a>${eticheta}${solved}${legatBarem}`;
+                 title="${cat.pdfAici ? "Deschide" : "Descarcă"}: ${esc(tip)}">${esc(scris)}</a>${eticheta}${solved}${legatBarem}`;
       const at = columnar ? kinds.indexOf(sessionKind(curat)) : -1;
       if (at < 0) {                       // fără coloane: se umple stânga-dreapta
         let r = randuri.find((x) => x.some((c) => !c)) || null;
@@ -515,7 +531,9 @@ function downloadList() {
     ? `<colgroup><col class="tdl__c-an" />${kinds.map(() => "<col />").join("")}</colgroup>`
     : "";
   return `<table class="tdl${cat.coloane === "varianta" ? " tdl--varianta" : ""}">${stalpi}${cap}<tbody>${rows}</tbody></table>
-    <p class="tcat__hint">Fișierele se descarcă direct. În funcție de setările browserului, unele se pot deschide într-o filă nouă.</p>`;
+    <p class="tcat__hint">${cat.pdfAici
+      ? "Un clic deschide subiectul aici. Din fereastra lui îl poți și descărca."
+      : "Fișierele se descarcă direct. În funcție de setările browserului, unele se pot deschide într-o filă nouă."}</p>`;
 }
 
 // „Exersează" printed onto a sphere, the way it would be printed on a real
