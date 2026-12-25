@@ -32,13 +32,12 @@ import {
 import {
   adminFetchTestItem, adminFetchBonusQuestions, saveBonusQuestion, deleteBonusQuestion,
   pendingExplanations, approveExplanation, rejectExplanation,
-  adminFetchTestDownloads, setTestDownloadSolved, directDownloadUrl,
+  adminFetchTestDownloads, setTestDownloadSolved,
   listDriveFolder, driveFileId, fetchAppSettings, saveAppSetting,
   addTestDownloads, updateTestDownloads, deleteTestDownloads, guessFromFileName,
 } from "../../shared/scripts/test-repo.js";
-import { sanitizeRich } from "../../shared/scripts/rich-text.js";
 // Shared with the Teste pages: one source for the category colours.
-import { TEST_CATEGORIES, TEST_CAT_BY_SLUG } from "../../site/scripts/test-categories.js";
+import { TEST_CAT_BY_SLUG } from "../../site/scripts/test-categories.js";
 import {
   wordOfToday, GROUP_ICONS, groupIcon, groupColor, BADGES,
 } from "../../shared/scripts/discover-data.js";
@@ -56,7 +55,7 @@ import {
    apăsare, ceea ce ar fi șters ce scria omul în clipa aceea. Hubul le lasă un
    loc gol și le așază acolo după desen. Vezi `lesson-writer.js`. */
 import { mountLessonWriter, lessonWriterSlot } from "./lesson-writer.js";
-import { mountLessonQueue, lessonQueueSlot } from "./lesson-queue.js";
+import { mountLessonQueue, lessonQueueSlot, citesteLectia } from "./lesson-queue.js";
 import { mountChallengeQueue, challengeQueueSlot } from "./challenge-queue.js";
 import {
   // aliased: a LOCAL function createGroup() (the composer handler) already
@@ -66,7 +65,7 @@ import {
 } from "../../shared/scripts/groups-repo.js";
 import {
   fetchTodayChallenge, fetchMyChallengeSolve, solveChallenge, fetchChallengeAnswer,
-  listChallenges, createChallenge, updateChallenge, deleteChallenge,
+  listChallenges, createChallenge, updateChallenge, deleteChallenge, slotNow,
 } from "../../shared/scripts/challenges-repo.js";
 import {
   POST_TYPES, postType,
@@ -97,15 +96,22 @@ import { mascotSvg } from "../../shared/scripts/mascot.js";
 import { MAX_LEVEL, xpSkin, levelInfo, setPreview, xpBarMarkup, applyBar } from "../../shared/scripts/xp-bar.js";
 import { userMeta, badgeHtml } from "../../shared/scripts/badges.js";
 import { lessonHrefBySlug, lessonBySlug, LESSONS } from "../../shared/scripts/lessons-index.js";
-import { countNoun, plural } from "../../shared/scripts/format.js";
+import { countNoun, plural, localDayStr } from "../../shared/scripts/format.js";
 
 import { fetchDashboard } from "../../shared/scripts/dashboard-repo.js";
-import { dashboardHtml } from "./admin-dashboard.js";
-import { conturiHtml, stareInitiala as conturiInitiale, tineMinte as tineMinteConturi, notezTrecerea,
+import { statisticiHtml, serieValida, durata } from "./admin-dashboard.js";
+import { conturiHtml, stareInitiala as conturiInitiale, tineMinte as tineMinteConturi, notezTrecerea, vazutScurt,
          schimbaSortarea, comutaColoana, filtruValid, PE_PAGINA, PRAGURI } from "./admin-conturi.js";
+import { tablouHtml, potriveste, lasaCeIncape, decizieRand, felulTabloului, tineFelul, FELURI, I as iconita } from "./admin-tablou.js";
+import { adunaHotararile, hotarateHtml } from "./admin-hotarat.js";
+import { lectiiHtml, parteLectiei, testeHtml, examenHtml, aduDinDrive, provocariHtml, programul, faraLoc, primulLocLiber, ORELE, fileProvocari,
+         bonusHtml, setariHtml, notiteHtml, fisaHtml } from "./admin-unelte.js";
+import { listTodos, addTodo, setTodoDone, removeTodo, cheiaPaginii } from "../../shared/scripts/todo-repo.js";
+import { liceuDeschisStiut, aduLiceuDeschis, puneLiceuDeschis } from "../../shared/scripts/liceu-gate.js";
+import { tutoringPupils, setPupilPermission } from "../../shared/scripts/pupils-repo.js";
 import { punctajeSlot, mountPunctaje } from "./punctaje-jocuri.js";
 import { raspundeSemnalarii } from "../../shared/scripts/runda-repo.js";
-import { adminNavHtml, citesteRuta, scrieRuta, PARTI_LECTIE } from "./admin-nav.js";
+import { citesteRuta, scrieRuta, PARTI_LECTIE } from "./admin-nav.js";
 import { boardPanelHtml, randuriDinLista, socoteala, cuDe } from "./admin-board.js";
 import { materialulLectiei, felulMaterialului, areTabla } from "../../shared/scripts/board-material.js";
 import { listAll as bankListAll, addRows as bankAddRows, deleteItem as bankDeleteItem,
@@ -179,16 +185,16 @@ const ALL_SECTIONS = [...NAV_GROUPS.flatMap((g) => g.items.map((i) => i.id)), "a
 /* Ce NU vede profesorul în bara din stânga. Două feluri de intrări:
    1. Cele ale JOCULUI, în care el nu intră: peretele lui, punctele, insignele,
       provocarea zilei (el o programează, n-o rezolvă), lecțiile lui terminate.
-   2. Cele care s-au MUTAT în arborele de administrare și acum s-ar repeta:
-      „Exerciții" (le aprobă la lecția lor) și „Membri" (îi vede la Conturi,
-      unde are și e-mailul, și data înscrierii).
+   2. Cele care au locul lor în tablou și aici s-ar repeta: „Exerciții" (le
+      aprobă la „De hotărât”) și „Membri" (îi vede la Conturi, unde are și
+      e-mailul, și data înscrierii).
    Elevii le văd pe toate mai departe: lista de față e numai a profesorului. */
 const ADMIN_HIDDEN_SECTIONS = new Set([
   "pagina-mea", "puncte", "insigne", "provocare", "lectii", "exercitii", "membri",
-  /* Punctajele tuturor sunt la el în panou, la Useri → Jocuri. */
+  /* Punctajele tuturor sunt la el în tablou, la Jocuri. */
   "jocuri",
-  /* Profesorul nu propune lecții, le publică: pentru el e „Lecții propuse", în
-     panoul de administrare. */
+  /* Profesorul nu propune lecții, le publică: pentru el sunt la „De hotărât”,
+     în tablou. */
   "scrie-lectie",
 ]);
 // Every lesson in the "morfologie" domain — the "all of morphology" badge is
@@ -213,7 +219,7 @@ const GUEST_ALLOWED_ACTIONS = new Set([
 const GUEST_USER = { id: -999, name: "Vizitator", initials: "?", color: "#94a3b8" };
 const SECTION_LABELS = {
   ...Object.fromEntries(NAV_GROUPS.flatMap((g) => g.items.map((i) => [i.id, i.label]))),
-  admin: "Panou admin",
+  admin: "Tablou",
 };
 
 const ACTION_ICONS = {
@@ -315,13 +321,26 @@ export function renderCommunity(basePath = "") {
     groupWarn: null, // under the group post composer
     profileWarn: null, // in the profile edit form
     // Admin dashboard.
-    adminTab: "overview", // vezi INTRARI din admin-nav.js
-    // Cele două intrări care cresc: lecțiile și examenele. `adminPart` e partea
-    // deschisă a unei lecții („lectie" | „exercitii" | „tabla").
-    adminLesson: null,
+    adminTab: "acasa", // vezi INTRARI din admin-nav.js
+    adminLesson: null, // lecția deschisă, cu partea ei („tabla" | „exercitii")
     adminPart: null,
-    adminExam: null,
-    adminFold: {},   // ce noduri sunt desfăcute în bară: „dom:fonetica" → true
+    adminExam: null,   // examenul deschis la Teste
+    adminPupil: null,  // elevul din fișă (uuid)
+    adminGata: false,  // au venit datele tabloului? până atunci scrie „Se încarcă…”, nu „Nimic de hotărât”
+    tabFel: felulTabloului() || "mozaic", // înfățișarea: „mozaic" | „usi"
+    tabFelAles: false, // a umblat acum la comutator? atunci nu i-o mai schimbă ce e ținut pe server
+    tabInapoi: null,   // unde duce „Înapoi pe site"
+    hotAleasa: null,   // hotărârea deschisă („fel:id")
+    hotCiorne: new Map(), // cheia hotărârii → { nota, text }, cât nu s-au salvat
+    exCiorne: new Map(), // id-ul exercițiului → îndreptarea care nu s-a salvat
+    hotAscunse: new Set(), // cele abia hotărâte, cât mai merge „Anulează”
+    hotIstoric: false,
+    drepturiMed: new Map(), // uuid → { explicatii, etichetare }, la cei de la meditații
+    todos: { note: [], motiv: null, gata: false },
+    liceu: liceuDeschisStiut(),
+    dashSerie: "sessions", // ce arată graficul din Statistici
+    chForm: null,      // provocarea care se scrie acum
+    chSapt: 0,         // săptămâna din program: 0 = asta, 1 = următoarea
     bankCounts: {},  // slug de lecție → câte intrări are în bancă
     // Panoul „Tablă": tot ce e nesalvat stă AICI, nu în pagină, fiindcă panoul
     // se redesenează întreg la fiecare bifă.
@@ -330,7 +349,6 @@ export function renderCommunity(basePath = "") {
           // Filtrele tabelului băncii de acum (cel de sub „Importă").
           q: "", fFel: null, fEt: "", fNiv: "", sort: { key: "nou", dir: "desc" } },
     dash: null,           // dashboard aggregates (server-side), null until loaded
-    dashSort: "-joined",  // members table: field, „-" prefix = descending
     // Tabelul din Conturi (admin-conturi.js): sortarea, filtrul, câți pe pagină,
     // coloanele și pragul de inactivitate. Se citesc din browser la prima
     // deschidere a filei, când contul e sigur cunoscut.
@@ -343,11 +361,9 @@ export function renderCommunity(basePath = "") {
     downloads: [],      // downloadable tests (files on the teacher's Drive)
     settings: {},       // private settings: Drive key + folder per category
     driveFiles: {},     // slug → { loading, error, files } after a „Încarcă"
-    driveUI: {},        // slug → { folder, files } — what's unfolded right now
     profanityTerms: [], // admin-managed custom filtered words
     heldContent: [], // posts/comments held by the profanity filter (admin review)
     gateOff: false, // pre-launch gate kill-switch (app_flags.gate_off)
-    chEditId: null, // the custom challenge being edited ("new" = fresh form)
     chWarn: null,
     lightbox: null, // { postId, i } — the enlarged post image
     prevNav: null, // one-step "←" snapshot (section/group/profile)
@@ -375,8 +391,7 @@ export function renderCommunity(basePath = "") {
     if (n) b.insertAdjacentHTML("beforeend", `<span class="cx-side__badge" title="Mesaje necitite">${n}</span>`);
   });
   // Deep links into the admin panel: #admin/moderare, #admin/lectii/<slug>/tabla…
-  // Citirea și scrierea adresei stau în admin-nav.js, lângă bara care le
-  // folosește; aici rămâne doar legătura cu starea.
+  // Citirea și scrierea adresei stau în admin-nav.js; aici rămâne legătura cu starea.
   function applyAdminHash() {
     const ruta = citesteRuta(location.hash);
     if (!ruta) return false;
@@ -385,12 +400,11 @@ export function renderCommunity(basePath = "") {
       return true;
     }
     state.section = "admin";
-    // Fără resetarea asta, ultima filă vizitată rămânea lipită, iar „Panou
-    // admin" și „Moderare" păreau aceeași destinație.
     state.adminTab = ruta.tab;
     state.adminLesson = ruta.lectie;
     state.adminPart = ruta.parte;
     state.adminExam = ruta.examen;
+    state.adminPupil = ruta.elev;
     return true;
   }
 
@@ -799,12 +813,11 @@ export function renderCommunity(basePath = "") {
 
   // ---------- Sidebar ----------
   function sidebar() {
-    // Admin gets an extra group, visible only in the admin role. Badges:
-    // "Activitatea mea" shows unread notifications; "Panou admin" shows
-    // how many things await the teacher (proposals + moderation).
+    // Profesorul are, sus, un buton spre tabloul lui, cu câte lucruri îl așteaptă.
+    // "Activitatea mea" shows unread notifications.
     // GUESTS get a slim, read-only navigation + a join card.
     const guest = !isLoggedIn();
-    const attention = isAdmin() ? state.proposed.filter((e) => e.status === "pending").length + state.contentReports.length + state.heldContent.length : 0;
+    const attention = isAdmin() ? hotararile().length : 0;
     const unread = guest ? 0 : unreadActivityCount();
     const friendReqs = guest || isAdmin() ? 0 : MY_PROFILE.friendReqIncoming.length;
     const groupNews = guest ? 0 : state.groups.filter(groupHasNews).length;
@@ -818,9 +831,10 @@ export function renderCommunity(basePath = "") {
             : id === "mesaje" && !guest && unreadMsgCount()
               ? `<span class="cx-side__badge" title="Mesaje necitite">${unreadMsgCount()}</span>`
               : id === "admin" && attention
-                ? `<span class="cx-side__badge" title="Necesită atenție">${attention}</span>`
+                ? `<span class="cx-side__badge" title="De hotărât">${attention}</span>`
                 : "";
     const navGroups = [
+      ...(isAdmin() ? [{ title: "Administrare", items: [{ id: "admin", label: "Tablou" }] }] : []),
       ...NAV_GROUPS.map((g) => ({
         ...g,
         // The teacher's sidebar hides the member-only, gamified sections;
@@ -879,47 +893,11 @@ export function renderCommunity(basePath = "") {
            </div>
          </div>`;
 
-    /* ARBORELE DE ADMINISTRARE STĂ TOT AICI, nu într-o a doua bară lângă
-       conținut. Două bare una lângă alta însemnau două locuri de căutat și un
-       drum în doi pași („Panou admin", apoi unealta). Acum e o singură coloană
-       de navigare, iar zona de lucru rămâne singură pe toată lățimea.
-
-       Grupurile lui (USERI, PROFESOR, WEBSITE) intră ca frați ai celor de sus,
-       nu îndesate sub un titlu „Administrare": un titlu deasupra altor titluri
-       n-ar fi adăugat niciun înțeles, doar o retragere în plus. */
-    const arbore = isAdmin() ? adminNavHtml(
-      { tab: state.section === "admin" ? state.adminTab : null,
-        lectie: state.adminLesson, parte: state.adminPart,
-        examen: state.adminExam, deschise: state.adminFold },
-      numereleBarei()
-    ) : "";
-
     return `
-      <aside class="cx-side${isAdmin() ? " cx-side--admin" : ""}">
+      <aside class="cx-side">
         ${meBox}
         <nav class="cx-side__nav">${groups}</nav>
-        ${arbore ? `<div class="cx-side__linie" role="presentation"></div>${arbore}` : ""}
       </aside>`;
-  }
-
-  /* Numerele din dreapta intrărilor de administrare. Stau într-o funcție a lor
-     fiindcă le cer două locuri: bara și, la nevoie, orice altceva care ar vrea
-     să spună „ai trei lucruri de făcut". */
-  function numereleBarei() {
-    const modCount = state.contentReports.length + state.heldContent.length
-      + state.proposed.filter((e) => e.status === "pending").length;
-    const propuneriPeLectie = {};
-    for (const e of state.proposed) {
-      if (e.status !== "pending" || !e.lessonSlug) continue;
-      propuneriPeLectie[e.lessonSlug] = (propuneriPeLectie[e.lessonSlug] || 0) + 1;
-    }
-    const fisePeExamen = {};
-    for (const d of state.downloads) fisePeExamen[d.exam] = (fisePeExamen[d.exam] || 0) + 1;
-    return {
-      moderare: modCount, utilizatori: state.adminUsers.length,
-      lectiiPropuse: state.lessonQueue.length,
-      propuneriPeLectie, materialPeLectie: state.bankCounts, fisePeExamen,
-    };
   }
 
   // ---------- Post composer (forum + wall). Choosing the "Grup" type turns
@@ -2478,14 +2456,6 @@ export function renderCommunity(basePath = "") {
       <div class="cx-feed">${posts}</div>`;
   }
 
-  // ---------- Section: admin dashboard (admin role only) ----------
-  /* DOUĂ DREPTURI, DOUĂ BUTOANE, pe același rând (Conturi, coloana „Drepturi”).
-     „Meditații" îl trece pe elev în planificator; „Lecții" îi dă voie să scrie
-     lecții, pe care profesorul le citește și le publică (migrarea 0089). Sunt
-     drepturi de sine stătătoare: un elev poate scrie lecții fără să vină la
-     meditații, iar unul de la meditații nu capătă dreptul de la sine.
-     Tabelul întreg se face în admin-conturi.js. */
-
   // Admin proposal history as a sortable, filterable table. Reused in the
   // "Exerciții" tab AND wrapped in a box for the admin panel (DRY).
   function proposalHistoryTable(doarLectia = null) {
@@ -2555,555 +2525,493 @@ export function renderCommunity(basePath = "") {
   function proposalHistory(doarLectia = null) {
     const cate = state.proposed
       .filter((e) => e.status !== "pending" && (!doarLectia || e.lessonSlug === doarLectia)).length;
+    if (!cate) return "";
     return `<div class="cx-box">
-        <div class="cx-admin__head"><h3>Istoric propuneri · ${cate}</h3></div>
-        <p class="cx-muted">Propunerile de exerciții pe care le-ai aprobat sau respins. Cele aprobate apar în lista de exerciții de la lecția lor.</p>
+        <div class="cx-admin__head"><h3>Hotărâte până acum · ${cate}</h3></div>
         ${proposalHistoryTable(doarLectia)}
       </div>`;
   }
 
-  function moderationBox() {
-    // REAL reports (posts/comments/test items/exercises) — persisted in Supabase.
-    const RTYPE = { post: "postare", comment: "comentariu", test_item: "item de test", exercise: "exercițiu", message: "mesaj" };
-    const OPTL = ["A", "B", "C", "D"];
-    const reportCard = (r) => {
-      const who = `<span class="cx-muted">semnalat de ${escapeHtml(r.reporterName)} · ${relTime(Math.max(0, Date.now() - r.createdAt))}</span>`;
-      // Anything that isn't a flagged item keeps the old compact row.
-      if (r.targetType !== "test_item") {
-        // Din jocuri: legătura deschide tabelul profesorului chiar la întrebarea ori verbul acela.
-        const joc = r.meta.flash ? { nume: "întrebare din FlashGame", spre: `?intrebare=${Number(r.meta.flash)}#flashgame-intrebari`, deschide: "deschide întrebarea" }
-          : r.meta.verb ? { nume: "verb din VerbGame", spre: `?verb=${Number(r.meta.verb)}#verbgame-verbe`, deschide: "deschide verbul și scrie explicația" } : null;
-        // La o greșeală din jocuri, elevul primește răspuns (0169), ca la itemii de test, dar fără puncte: ale lui sunt numai cele din rundă.
-        return `<div class="cx-moditem">
-            <div class="cx-moditem__body">
-              <p class="cx-moditem__text"><b>${joc ? joc.nume : RTYPE[r.targetType] || escapeHtml(r.targetType)}</b>${r.reason ? ` — „${escapeHtml(r.reason)}”` : ""}</p>
-              <p class="cx-moditem__meta">${who}${joc ? `${r.meta.raspuns ? ` <span class="cx-muted">· răspunsese „${escapeHtml(r.meta.raspuns)}”</span>` : ""} · <a href="${basePath}teste/clasa-${r.meta.clasa === 12 ? 12 : 8}/${joc.spre}">${joc.deschide} ↗</a>` : ""}</p>
-              ${!joc ? "" : `${r.reporterId ? `<input class="cx-input cx-repnote" data-rid="${r.id}" maxlength="500" aria-label="Notă pentru elev" placeholder="notă pentru elev (opțională)…" />`
-                : `<p class="cx-muted cx-repnote__none">Semnalare de la un vizitator — n-are cont, deci nu poate primi răspuns.</p>`}
-              <div class="cx-repacts">
-                <button type="button" class="btn-mini btn-mini--ok" data-action="report-joc" data-ok="1" data-id="${r.id}">✓ Întemeiată${r.reporterId ? " · anunță" : ""}</button>
-                <button type="button" class="btn-mini btn-mini--no" data-action="report-joc" data-id="${r.id}">✕ Neîntemeiată${r.reporterId ? " · anunță" : ""}</button>
-              </div>`}
-            </div>
-            ${joc ? "" : `<span class="cx-moditem__act"><button type="button" class="btn-mini btn-mini--ok" data-action="report-resolve" data-id="${r.id}">✓ Rezolvă</button></span>`}
-          </div>`;
-      }
-      const it = state.reportItems[r.targetId];
-      if (!it) {
-        return `<div class="cx-moditem"><div class="cx-moditem__body">
-            <p class="cx-moditem__text">Item semnalat — nu s-a putut încărca.</p>
-            <p class="cx-moditem__meta">${who}</p></div>
-            <span class="cx-moditem__act"><button type="button" class="btn-mini btn-mini--ok" data-action="report-resolve" data-id="${r.id}">✓ Rezolvă</button></span>
-          </div>`;
-      }
-      // The answer that counts today (2026 grammar wins where it differs).
-      const key = it.correct2026 || it.correct;
-      const chosen = r.meta?.chosen || null;
-      const opts = OPTL.filter((k) => it.options?.[k]).map((k) => `
-        <li class="cx-repopt${key === k ? " is-key" : ""}${chosen === k ? " is-pick" : ""}">
-          <b>${k}</b><span>${sanitizeRich(it.options[k])}</span>
-          ${key === k ? `<em class="cx-reptag cx-reptag--key">corect</em>` : ""}
-          ${chosen === k ? `<em class="cx-reptag cx-reptag--pick">bifat de elev</em>` : ""}
-        </li>`).join("");
-      return `<div class="cx-repcard">
-          <a class="cx-repcard__go" href="${basePath}teste/${encodeURIComponent(it.exam || "admitere-drept")}/?item=${encodeURIComponent(it.id)}" title="Deschide itemul în grila de itemi">
-            <span class="cx-repcard__meta">${it.year ?? ""}${it.session ? ` · ${escapeHtml(it.session)}` : ""}${it.itemNo != null ? ` · itemul ${it.itemNo}` : ""} · deschide în grilă ↗</span>
-            <p class="cx-repcard__q">${sanitizeRich(it.question)}</p>
-            <ul class="cx-repopts">${opts}</ul>
-          </a>
-          <div class="cx-repcard__say">
-            <span class="cx-repcard__lab">Ce spune elevul</span>
-            <p>„${escapeHtml(r.reason || "")}”</p>
-            <p class="cx-moditem__meta">${who}${chosen ? "" : ` · <span class="cx-muted">n-a apucat să răspundă</span>`}</p>
-          </div>
-          ${r.reporterId
-            ? `<input class="cx-input cx-repnote" data-rid="${r.id}" maxlength="300" placeholder="notă pentru elev (opțională)…" />`
-            : `<p class="cx-muted cx-repnote__none">Semnalare de la un vizitator — n-are cont, deci nu poate primi răspuns.</p>`}
-          <div class="cx-repacts">
-            <button type="button" class="btn-mini btn-mini--ok" data-action="report-founded" data-id="${r.id}">✓ Întemeiată${r.reporterId ? " · anunță + puncte" : ""}</button>
-            <button type="button" class="btn-mini btn-mini--no" data-action="report-unfounded" data-id="${r.id}">✕ Neîntemeiată${r.reporterId ? " · trimite nota" : ""}</button>
-          </div>
-        </div>`;
-    };
-    const realReports = state.contentReports.length
-      ? `<div class="cx-box">
-          <div class="cx-admin__head"><h3>⚑ Rapoarte semnalate · ${state.contentReports.length}</h3></div>
-          <div class="cx-modlist">${state.contentReports.map(reportCard).join("")}</div>
-        </div>`
-      : "";
+  /* =========================================================
+     TABLOUL PROFESORULUI (#admin)
+     Desenul: admin-tablou.js. „De hotărât”: admin-hotarat.js. Conturi:
+     admin-conturi.js. Statistici: admin-dashboard.js. Celelalte unelte:
+     admin-unelte.js. Aici rămân datele și ce se întâmplă la apăsare.
+     ========================================================= */
 
-    const profBox = `<div class="cx-box">
-        <div class="cx-admin__head"><h3>Cuvinte filtrate · ${state.profanityTerms.length}</h3></div>
-        <p class="cx-muted">Termeni pe care filtrul îi reține (postări/comentarii). Se aplică și pe server.</p>
-        <div class="cx-prof-add">
-          <input class="cx-input" id="cx-prof-term" placeholder="cuvânt de interzis…" maxlength="40" />
-          <button type="button" class="btn btn--primary btn--sm" data-action="prof-add">Adaugă</button>
-        </div>
-        <div class="cx-prof-list">${state.profanityTerms.map((t) => `<span class="cx-prof-chip">${escapeHtml(t.term)}<button type="button" class="cx-prof-x" data-action="prof-del" data-id="${t.id}" title="Șterge">×</button></span>`).join("") || `<span class="cx-muted">Niciun termen custom încă.</span>`}</div>
-      </div>`;
+  /** Tot ce așteaptă un răspuns de la profesor, fără cele abia hotărâte (vezi `hotaraste`). */
+  const hotararile = () => adunaHotararile({
+    semnalari: state.contentReports, itemi: state.reportItems, oprite: state.heldContent,
+    exercitii: state.proposed, explicatii: state.explanationQueue, lectii: state.lessonQueue,
+  }, state.hotAscunse);
 
-    const heldBox = state.heldContent.length
-      ? `<div class="cx-box">
-          <div class="cx-admin__head"><h3>🛡️ Reținute de filtru · ${state.heldContent.length}</h3></div>
-          <div class="cx-modlist">${state.heldContent.map((h) => `
-            <div class="cx-moditem">
-              <div class="cx-moditem__body">
-                <p class="cx-moditem__text">${h.kind === "comment" ? "💬" : "📝"} „${escapeHtml((h.body || "").slice(0, 200))}${(h.body || "").length > 200 ? "…" : ""}”</p>
-                <p class="cx-moditem__meta"><span class="cx-muted">${escapeHtml(h.authorName)} · ${relTime(Math.max(0, Date.now() - h.createdAt))}</span></p>
-              </div>
-              <span class="cx-moditem__act">
-                <button type="button" class="btn-mini btn-mini--ok" data-action="held-approve" data-kind="${h.kind}" data-id="${h.id}">✓ Publică</button>
-                <button type="button" class="btn-mini btn-mini--no" data-action="held-reject" data-kind="${h.kind}" data-id="${h.id}">✕ Ascunde</button>
-              </span>
-            </div>`).join("")}</div>
-        </div>`
-      : "";
-
-    const nothing = (!state.contentReports.length && !state.heldContent.length)
-      ? `<p class="cx-muted">Nimic de moderat acum. 🎉</p>`
-      : "";
-    return `${realReports}${heldBox}${nothing}${profBox}`;
-  }
-
-  // Pending exercise proposals, decidable right here (same handlers as the
-  // Exerciții section — one flow, two entry points).
-  /* `doarLectia` filtrează la o singură lecție. Fila „Moderare" o cheamă fără
-     nimic și primește tot, ca înainte; panoul unei lecții îi dă slugul ei. */
-  function adminPendingBox(doarLectia = null) {
-    const pending = state.proposed
-      .filter((e) => e.status === "pending" && (!doarLectia || e.lessonSlug === doarLectia))
-      .sort((a, b) => (b.votes || 0) - (a.votes || 0));
-    if (!pending.length) return "";
-    const rows = pending
-      .map(
-        (e) => `<div class="cx-moditem cx-moditem--exercise">
-          <span class="cx-moditem__ic">🧩</span>
-          <div class="cx-moditem__body">
-            <p class="cx-moditem__head"><b>Propunere de exercițiu</b> <span class="cx-muted">· ${userNameLink(e.authorId, e.name)} · ▲ ${e.votes} voturi</span></p>
-            <div class="exprev-wrap exprev-wrap--compact">
-              ${exercisePreviewHtml(e, { showAnswer: true })}
-            </div>
-            <p class="cx-moditem__meta">${lessonLink(e)}</p>
-          </div>
-          <span class="cx-moditem__act">
-            <button type="button" class="btn-mini" data-action="ex-admin-edit" data-id="${e.id}" title="Verifică și ajustează înainte de aprobare">✎ Editează</button>
-            <button type="button" class="btn-mini btn-mini--ok" data-action="admin-approve-ex" data-id="${e.id}">✓ Aprobă</button>
-            <button type="button" class="btn-mini btn-mini--no" data-action="admin-reject-ex" data-id="${e.id}">✕ Respinge</button>
-          </span>
-        </div>`
-      )
-      .join("");
-    return `<div class="cx-box">
-        <div class="cx-admin__head"><h3>Exerciții în așteptare · ${pending.length}</h3></div>
-        <div class="cx-modlist">${rows}</div>
-      </div>`;
-  }
-
-  // The dashboard. Everything above the gate comes from server-side aggregates
-  // (see dashboard-repo.js); the two boxes below it are controls, and stay.
-  function adminTabOverview() {
-    const crud = [
-      { label: "Postări", section: "forum", hint: "editezi/ștergi pe fiecare postare, din feed" },
-      { label: "Grupuri", section: "grupuri", hint: "editezi/ștergi în pagina fiecărui grup" },
-      { label: "Exerciții", section: "exercitii", hint: "aprobi/respingi și din fila Moderare" },
-    ]
-      .map(
-        (c) => `<div class="cx-crudrow">
-          <b>${c.label}</b>
-          <span class="cx-crudrow__hint cx-muted">${c.hint}</span>
-          <button type="button" class="btn-mini" data-action="go" data-id="${c.section}">Gestionează →</button>
-        </div>`
-      )
-      .join("");
-
-    return `
-      ${dashboardHtml(state.dash, state.dashSort)}
-      <div class="cx-box">
-        <div class="cx-admin__head"><h3>Poartă pre-lansare</h3></div>
-        <p class="cx-muted">Când e <b>oprită</b>, tot site-ul e public. Când e <b>pornită</b>, doar conturile permise intră; restul văd „în curând".</p>
-        <button type="button" class="cx-gatebtn${state.gateOff ? " is-off" : " is-on"}" data-action="gate-toggle">
-          ${state.gateOff ? "Site public (poarta oprită) — pornește poarta" : "Poarta pornită (doar echipa) — oprește poarta"}
-        </button>
-      </div>
-      <div class="cx-box">
-        <div class="cx-admin__head"><h3>Unde gestionezi conținutul</h3></div>
-        <p class="cx-muted">Controalele de editare/ștergere sunt inline, exact unde trăiește conținutul.</p>
-        <div class="cx-crud">${crud}</div>
-      </div>`;
-  }
-
-  function adminTabUsers() {
-    if (!state.conturi) state.conturi = conturiInitiale();
-    const ui = state.conturi;
-    // „De la ultima ta trecere pe aici": se notează abia după ce a venit lista.
-    if (state.adminUsers.length) notezTrecerea(ui);
-    /* Cifrele de activitate vin din Statistici (admin_dashboard_members), care
-       se aduc după restul panoului. Până vin, coloanele lor arată „—". */
+  /** Elevii cu cont, cu tot ce se știe despre fiecare. Cifrele de activitate vin
+      din Statistici, care se aduc separat: până vin, sunt `null`. */
+  function membrii() {
     const activ = new Map((state.dash?.members || []).map((m) => [m.id, m]));
-    // Doar membrii (admin_list_users): profesorul nu e un cont de membru.
-    const membri = state.adminUsers.map((u) => {
-      const uuid = uuidForSurrogate(u.id);
-      const a = activ.get(uuid);
+    return state.adminUsers.map((u) => {
+      const uuid = uuidForSurrogate(u.id), a = activ.get(uuid);
+      const meditatii = state.eventAccessUuids.has(uuid), can = state.drepturiMed.get(uuid);
       return {
-        id: u.id, nume: u.name, email: u.email, puncte: u.points || 0,
-        inscris: u.joinedAt, vazut: u.lastSeen,
-        meditatii: state.eventAccessUuids.has(uuid),
-        lectii: state.lessonAuthorUuids.has(uuid),
+        id: u.id, uuid, nume: u.name, email: u.email, puncte: u.points || 0,
+        inscris: u.joinedAt, vazut: u.lastSeen, clasa: a?.grade || "", localitate: a?.locality || "",
+        meditatii, lectii: state.lessonAuthorUuids.has(uuid),
+        explicatii: meditatii && !!can?.explicatii, etichetare: meditatii && !!can?.etichetare,
         zile: a ? a.activeDays : null, vizite: a ? a.sessions : null,
-        timp: a ? a.minutesTotal : null, terminate: a ? a.lessons : null,
-        postari: a ? a.posts : null,
-        avatarHtml: avatarLink(u.id), numeHtml: userNameLink(u.id, u.name), href: profileHref(u.id),
+        timp: a ? a.minutesTotal : null, medie: a ? a.minutesAvg : null,
+        terminate: a ? a.lessons : null, postari: a ? a.posts : null,
+        avatar: userAvatar(u.id), href: profileHref(u.id),
       };
     });
-    return conturiHtml(membri, ui, { areActivitate: !!state.dash });
   }
+  const pentruFisa = (m) => ({
+    ...m, vazut: vazutScurt(m.vazut), nivel: levelInfo(m.puncte).level,
+    timp: m.medie == null ? "" : `cam ${durata(m.medie)} fiecare`, avatarMare: userAvatar(m.id, "cx-av--lg"),
+  });
 
-  function adminTabModeration() {
-    return `<div class="cx-box">
-        <div class="cx-admin__head"><h3>Ce ai de hotărât</h3></div>
-        <p class="cx-muted">Raportările, ce a reținut filtrul și propunerile de exerciții, la un loc.</p>
-        ${legaturiPanou([{ href: "#forum", eticheta: "Deschide forumul", icon: "💬" }])}
-      </div>
-      ${moderationBox()}${adminPendingBox()}${proposalHistory()}`;
-  }
-
-  // ---- Admin: schedule the daily challenges ----
-  function challengeForm(ch = {}) {
-    const opts = ch.options || [];
-    const opt = (i) => `
-      <label class="exf__opt">
-        <input type="radio" name="chf-correct" value="${i}" ${i === (ch.correct ?? 0) ? "checked" : ""} title="Răspunsul corect" />
-        <input class="cx-input" id="chf-opt-${i}" value="${escapeHtml(opts[i] || "")}" placeholder="Varianta ${i + 1}${i < 2 ? "" : " (opțional)"}" />
-      </label>`;
-    return `<div class="cx-excompose">
-        <label class="cx-label">Întrebarea</label>
-        <textarea class="cx-input" id="chf-prompt" rows="2">${escapeHtml(ch.prompt || "")}</textarea>
-        <label class="cx-label">Variantele <span class="cx-muted">(bifează răspunsul corect)</span></label>
-        ${opt(0)}${opt(1)}${opt(2)}${opt(3)}
-        <label class="cx-label">Explicația <span class="cx-muted">(apare după răspuns)</span></label>
-        <textarea class="cx-input" id="chf-explanation" rows="2">${escapeHtml(ch.explanation || "")}</textarea>
-        <div class="cx-eventform__row">
-          <div>
-            <label class="cx-label">Programată pe ziua <span class="cx-muted">(gol = intră în rotația zilnică)</span></label>
-            <input class="cx-input" id="chf-date" type="date" value="${ch.date || ""}" />
-          </div>
-          <div>
-            <label class="cx-label">Recompensă (puncte)</label>
-            <input class="cx-input" id="chf-reward" type="number" min="5" max="50" value="${ch.reward ?? 15}" />
-          </div>
-        </div>
-        <div class="cx-excompose__actions">
-          <button type="button" class="btn btn--primary btn--sm" data-action="ch-save" data-chid="${ch.id || ""}">${ch.id ? "Salvează" : "Adaugă provocarea"}</button>
-          <button type="button" class="btn-mini btn-mini--ghost" data-action="ch-cancel">Renunță</button>
-        </div>
-        ${state.chWarn ? `<p class="cx-warn" role="alert">⚠️ ${escapeHtml(state.chWarn)}</p>` : ""}
-      </div>`;
-  }
-
-  function adminTabChallenges() {
-    const list = state.adminChallenges || []; // REAL challenges (Supabase)
-    const todayId = state.challenge ? state.challenge.id : null;
-    const todayISO = new Date().toISOString().slice(0, 10);
-    // The next 7 days at a glance — plan with your eyes open.
-    const week = Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(Date.now() + i * 864e5);
-      const iso = d.toISOString().slice(0, 10);
-      const pinned = list.find((c) => c.date === iso);
-      return `<span class="cx-week__day${pinned ? " on" : ""}" title="${pinned ? escapeHtml(pinned.prompt) : "neprogramată"}">
-          <b>${d.toLocaleDateString("ro-RO", { weekday: "short" })}</b>
-          <span>${d.getDate()}</span>
-          <em>${pinned ? "⚡ fixată" : "— liberă"}</em>
-        </span>`;
-    }).join("");
-    const rows = list.length
-      ? list
-          .map((c) => {
-            const isToday = c.id === todayId;
-            const expired = c.date && c.date < todayISO;
-            const when = c.date
-              ? `📅 ${new Date(c.date + "T12:00").toLocaleDateString("ro-RO")}${c.slot != null ? `, de la ${["6:00", "14:00", "19:00"][c.slot]}` : ""}${expired ? ` <span class="cx-tag cx-tag--no">expirată</span>` : ""}`
-              : "fără dată";
-            return `<div class="cx-moditem${isToday ? " cx-moditem--exercise" : ""}">
-                <span class="cx-moditem__ic">${isToday ? "⭐" : "⚡"}</span>
-                <div class="cx-moditem__body">
-                  <p class="cx-moditem__head"><b>${when}</b>${isToday ? ` <span class="cx-tag cx-tag--ok">azi</span>` : ""} <span class="cx-muted">· +${c.reward} pct</span></p>
-                  <p class="cx-moditem__text">„${escapeHtml(c.prompt)}”</p>
-                  <p class="cx-moditem__meta"><span class="cx-muted">${(c.options || []).map((o, i) => (i === c.correct ? `✔ ${escapeHtml(o)}` : escapeHtml(o))).join(" · ")}</span></p>
-                </div>
-                <span class="cx-moditem__act">
-                  <button type="button" class="btn-mini" data-action="ch-edit" data-chid="${c.id}">✎ Editează</button>
-                  <button type="button" class="btn-mini btn-mini--no" data-action="ch-del" data-chid="${c.id}">🗑</button>
-                </span>
-              </div>`;
-          })
-          .join("")
-      : `<p class="cx-muted">Nicio provocare programată încă. Adaugă una și fix-o pe o zi.</p>`;
-
-    const editing = state.chEditId !== null;
-    const form = editing
-      ? challengeForm(state.chEditId === "new" ? {} : list.find((c) => c.id === state.chEditId) || {})
-      : `<button type="button" class="cx-propose" data-action="ch-new">+ Programează o provocare nouă</button>`;
-
-    return `
-      <div class="cx-box">
-        <div class="cx-admin__head"><h3>Provocarea zilei · planificare</h3></div>
-        <p class="cx-muted">Fixează o provocare pe o zi — atunci elevii o primesc și câștigă puncte rezolvând-o corect (o singură dată, verificat de server). Salvate în Supabase.</p>
-        <div class="cx-week">${week}</div>
-        ${form}
-        <div class="cx-modlist">${rows}</div>
-      </div>`;
-  }
-
-  // Short, easy questions that fly across the screen in the game's classic
-  // mode. The accepted answers never reach a pupil's browser (the column is
-  // revoked); they come back here through a definer RPC.
-  function adminTabBonus() {
-    const rows = state.bonusQs.map((q) => `
-      <div class="cx-bonusrow" data-id="${q.id}">
-        <input class="cx-input" data-f="prompt" value="${escapeHtml(q.prompt)}" placeholder="întrebarea…" maxlength="140" />
-        <input class="cx-input" data-f="answers" value="${escapeHtml((q.answers || []).join(", "))}" placeholder="răspunsuri acceptate, separate prin virgulă" maxlength="200" />
-        <label class="cx-bonusrow__on"><input type="checkbox" data-f="active"${q.active ? " checked" : ""} /> activă</label>
-        <button type="button" class="btn-mini btn-mini--ok" data-action="bonus-save" data-id="${q.id}">Salvează</button>
-        <button type="button" class="btn-mini btn-mini--no" data-action="bonus-del" data-id="${q.id}">Șterge</button>
-      </div>`).join("");
-    return `<div class="cx-box">
-        <div class="cx-admin__head"><h3>✦ Întrebări bonus · ${state.bonusQs.length}</h3></div>
-        <p class="cx-muted">Întrebări scurte și ușoare. În modul clasic trec în zbor pe ecran; elevul le prinde, răspunde și câștigă un ajutor. Poți trece mai multe variante acceptate, separate prin virgulă — comparația ignoră diacriticele, majusculele și semnele de punctuație.</p>
-        <div class="cx-bonusrow cx-bonusrow--new">
-          <input class="cx-input" id="cx-bonus-prompt" placeholder="întrebarea nouă…" maxlength="140" />
-          <input class="cx-input" id="cx-bonus-answers" placeholder="răspunsuri acceptate, separate prin virgulă" maxlength="200" />
-          <button type="button" class="btn btn--primary btn--sm" data-action="bonus-add">Adaugă</button>
-        </div>
-        ${rows || `<p class="cx-muted">Încă nicio întrebare bonus.</p>`}
-      </div>`;
-  }
-
-  // Files stay on the teacher's Drive; only the link lives here. Paste the
-  // share link exactly as Drive gives it — the site turns it into a direct
-  // download by itself, so there's no URL surgery to learn.
-  /* `doarExamenul` restrânge panoul la un singur examen. Fără el iese lista
-     întreagă, ca înainte. Blocurile sunt aceleași, cu aceleași `data-action`:
-     mutarea în bara laterală n-a atins niciun buton, doar ce se desenează. */
-  function adminTabDownloads(doarExamenul = null) {
-    const key = state.settings.drive_api_key || "";
-    const cats = doarExamenul
-      ? TEST_CATEGORIES.filter((c) => c.slug === doarExamenul) : TEST_CATEGORIES;
-    // One block per category: its Drive folder, a Load button, whatever that
-    // load found, and the files already published.
-    const blocks = cats.map((c) => {
-      const folder = state.settings[`drive_folder_${c.slug}`] || "";
-      const st = state.driveFiles[c.slug] || {};
-      const mine = state.downloads.filter((d) => d.exam === c.slug);
-      const summary = st.added === undefined ? "" : `
-        <p class="cx-dlsync">
-          ${st.blocked
-            ? `<b class="cx-dlsync__warn">Folderul pare gol — n-am șters nimic.</b> Verifică linkul folderului.`
-            : `${st.added ? `<b>${st.added}</b> adăugate` : "nimic nou"}${st.updated ? ` · <b>${st.updated}</b> actualizate` : ""}${st.kept ? ` · ${st.kept} erau deja` : ""}${st.removed ? ` · <b>${st.removed}</b> eliminate (șterse din Drive)` : ""}`}
-        </p>`;
-      // Day to day this panel has exactly one job: press Sincronizează. The
-      // folder link is set once a year and the file rows are for the rare
-      // correction, so both start folded away — one button each brings them
-      // back. Folding beats removing: nothing is lost, only quiet.
-      const ui = state.driveUI[c.slug] || {};
-      return `<div class="cx-box cx-drivecat">
-          <div class="cx-admin__head">
-            <h3><span aria-hidden="true">${c.icon}</span> ${escapeHtml(c.title)} · ${mine.length}</h3>
-            <div class="cx-drivecat__acts">
-              <button type="button" class="btn-mini" data-action="drive-toggle-folder" data-slug="${c.slug}"
-                      aria-expanded="${ui.folder ? "true" : "false"}">
-                ${ui.folder ? "Ascunde folderul" : "Schimbă folderul"}
-              </button>
-              <button type="button" class="btn btn--primary btn--sm" data-action="drive-load" data-slug="${c.slug}"${folder && key ? "" : " disabled"}>
-                ${st.loading ? "Se sincronizează…" : "Sincronizează din Drive"}
-              </button>
-            </div>
-          </div>
-          ${ui.folder ? `<div class="cx-driverow">
-            <input class="cx-input" data-f="folder" data-slug="${c.slug}" value="${escapeHtml(folder)}"
-                   placeholder="lipește aici linkul folderului din Drive" />
-            <button type="button" class="btn-mini btn-mini--ok" data-action="drive-save-folder" data-slug="${c.slug}">Salvează folderul</button>
-          </div>` : ""}
-          ${st.error ? `<p class="cx-muted cx-driveerr">⚠ ${escapeHtml(st.error)}</p>` : ""}
-          ${summary}
-          ${mine.length ? `<button type="button" class="cx-drivecat__more" data-action="drive-toggle-files" data-slug="${c.slug}"
-                    aria-expanded="${ui.files ? "true" : "false"}">
-              ${ui.files ? "▾ Ascunde fișierele" : `▸ Vezi și editează fișierele (${mine.length})`}
-            </button>` : `<p class="cx-muted">Niciun fișier publicat la această categorie.</p>`}
-          ${ui.files ? mine.map(dlRow).join("") : ""}
-        </div>`;
-    }).join("");
-
-    // Grila de itemi trăiește în pagina examenului, nu aici. E o unealtă de o
-    // mie de rânduri, cu editare pe celulă; a o muta ar fi însemnat s-o rescriu
-    // pentru un câștig de nimic. Din panou pleacă o legătură spre ea.
-    const cat = doarExamenul ? TEST_CAT_BY_SLUG[doarExamenul] : null;
-
-    /* EXPLICAȚIILE PROPUSE DE ELEVI (migrarea 0087). Se judecă aici, nu în
-       grila de itemi: în grilă lucrezi pe coloane, la o sută de itemi deodată,
-       pe când aici ai de citit un text și de luat o hotărâre, câte una.
-
-       Fiecare propunere vine cu itemul ei întreg, ca s-o poți cântări fără să
-       pleci: enunțul, cele patru variante cu litera corectă însemnată, apoi
-       textul elevului într-un câmp pe care-l poți rescrie. Ce aprobi e ce se
-       publică, nu neapărat ce a scris el.
-
-       Nu scrie cine a propus pe explicația publicată - așa a ales Marius - dar
-       AICI scrie, fiindcă tu trebuie să știi cu cine lucrezi. */
-    const explanations = state.explanationQueue.filter((pr) => !cat || pr.item.exam === cat.slug);
-    const explanationCard = (pr) => {
-      const it = pr.item;
-      const opts = ["A", "B", "C", "D"].filter((k) => it.options?.[k]).map((k) => `
-        <li class="cx-repopt${it.correct === k ? " is-key" : ""}">
-          <b>${k}</b><span>${sanitizeRich(it.options[k])}</span>
-          ${it.correct === k ? `<em class="cx-reptag cx-reptag--key">corect</em>` : ""}
-        </li>`).join("");
-      return `<div class="cx-repcard">
-          <div class="cx-repcard__go" style="cursor:default">
-            <span class="cx-repcard__meta">${it.year ?? ""}${it.session ? ` · ${escapeHtml(it.session)}` : ""}${it.itemNo != null ? ` · itemul ${it.itemNo}` : ""}</span>
-            <p class="cx-repcard__q">${sanitizeRich(it.question)}</p>
-            <ul class="cx-repopts">${opts}</ul>
-          </div>
-          <div class="cx-repcard__say">
-            <span class="cx-repcard__lab">Explicația propusă de ${escapeHtml(pr.pupil)}</span>
-            <textarea class="cx-input cx-explan__text" data-prop="${pr.id}" rows="4"
-              maxlength="2000">${escapeHtml(pr.text)}</textarea>
-            <p class="cx-muted">O poți rescrie înainte s-o aprobi. Publicată, se vede la toți, după ce răspund la item.</p>
-          </div>
-          <div class="cx-repacts">
-            <button type="button" class="btn-mini btn-mini--ok" data-action="explan-approve" data-id="${pr.id}">✓ Aprobă și publică</button>
-            <button type="button" class="btn-mini btn-mini--no" data-action="explan-reject" data-id="${pr.id}">✕ Nu de data asta</button>
-          </div>
-        </div>`;
+  /** Provocarea de acum și locurile goale din cele șapte zile de pe placă. */
+  /** O întrebare nouă, începută la alt loc, se mută la cel ales acum cu tot ce ai scris
+   *  în ea; dacă te uiți între timp la una pusă deja, te așteaptă la următorul „+”. */
+  function tineInceputa() {
+    const f = state.chForm, din = (s) => mount.querySelector(s)?.value || "";
+    if (!f || f.id || f.pleaca) return;
+    state.chCiorna = {
+      prompt: din("#chf-prompt"), explanation: din("#chf-explanation"), options: [0, 1, 2, 3].map((i) => din(`#chf-opt-${i}`)),
+      correct: Number(din('input[name="chf-correct"]:checked')), reward: Number(din("#chf-reward")) || 15,
     };
-    const explanationsBlock = `<div class="cx-box">
-        <div class="cx-admin__head"><h3>✍️ Explicații propuse de elevi · ${explanations.length}</h3></div>
-        ${explanations.length
-          ? explanations.map(explanationCard).join("")
-          : `<p class="cx-muted">Nicio propunere în așteptare. Elevii de la meditații pot scrie explicații
-              doar la itemii care n-au încă una, și numai cât îi ții porniți din butonul
-              „EleviMED îmi transmit explicații Câmpina" din colțul de jos.</p>`}
-      </div>`;
-
-    const spreGrila = !cat ? "" : `<div class="cx-box">
-        <div class="cx-admin__head"><h3>Itemii examenului</h3></div>
-        <p class="cx-muted">Banca de itemi se editează în pagina examenului, în grila ei, unde ai
-          toate coloanele deodată: enunț, variante, răspuns, an, stare. Butonul de sus te duce
-          acolo.</p>
-      </div>`;
-
-    return `${cat ? `<div class="cx-box">
-        <div class="cx-admin__head"><h3><span aria-hidden="true">${cat.icon}</span> ${escapeHtml(cat.title)}</h3></div>
-        <p class="cx-muted">${escapeHtml(cat.desc)}</p>
-        ${legaturiPanou([
-          { href: `${basePath}teste/${cat.slug}/`, eticheta: "Deschide examenul", icon: cat.icon },
-        ])}
-      </div>` : ""}
-      ${spreGrila}
-      ${explanationsBlock}
-      <div class="cx-box">
-        <div class="cx-admin__head"><h3>🔑 Legătura cu Drive</h3></div>
-        <p class="cx-muted">Cheia se citește DOAR din contul tău de profesor — elevii n-o primesc niciodată. Folderele trebuie partajate în Drive ca „oricine are linkul".</p>
-        <div class="cx-driverow">
-          <input class="cx-input" id="cx-drive-key" value="${escapeHtml(key)}" placeholder="cheia din Google Cloud Console" />
-          <button type="button" class="btn-mini btn-mini--ok" data-action="drive-save-key">Salvează cheia</button>
-        </div>
-      </div>
-      ${blocks}`;
   }
 
-  // One published file — just its name, exactly as it reads in Drive, and a
-  // click that copies the download link.
-  //
-  // Everything else that used to live here (year, label, kind, url, „activ",
-  // Salvează, Șterge) is gone on purpose: Drive is the source of truth now, so
-  // editing those fields promised the teacher a change that the next sync
-  // would silently undo. A file leaves the site by leaving the folder.
-  function dlRow(d) {
-    const fileName = `${d.label || "fișier"}.${String(d.kind || "PDF").toLowerCase()}`;
-    // Two separate buttons, not one inside the other: nesting them would be
-    // invalid HTML and the inner click would fight the outer one.
-    return `
-      <div class="cx-dlfile">
-        <button type="button" class="cx-dlfile__copy" data-action="dl-copy"
-                data-url="${escapeHtml(directDownloadUrl(d.url))}"
-                title="Click pentru a copia linkul de descărcare">
-          <span class="cx-dlfile__ic" aria-hidden="true"></span>
-          <span class="cx-dlfile__name">${escapeHtml(fileName)}</span>
-          <span class="cx-dlfile__hint" aria-hidden="true">copiază linkul</span>
-        </button>
-        <button type="button" class="cx-dlsolved${d.solved ? " is-on" : ""}"
-                data-action="dl-solved" data-id="${d.id}" data-on="${d.solved ? "1" : "0"}"
-                aria-pressed="${d.solved ? "true" : "false"}"
-                title="${d.solved
-                  ? "Sesiunea e marcată ca rezolvată integral. Click pentru a scoate semnul."
-                  : "Marchează: sesiunea e introdusă integral în bancă, cu explicații."}">
-          ${d.solved ? "✓ rezolvat integral" : "○ nerezolvat"}
-        </button>
-      </div>`;
-  }
-
-  function adminTabGamification() {
-    return `
-      <div class="cx-box">
-        <div class="cx-admin__head"><h3>Simulează nivelul (test)</h3></div>
-        ${legaturiPanou([{ href: "#clasament", eticheta: "Vezi clasamentul", icon: "🏆" }])}
-        <p class="cx-muted">Mișcă sliderele ca să vezi bara reală de sus: nivelul (skinul + valurile la 20 + rama de pagină) și prestige-ul (stelele care apar după ce completezi bara 20). Nu-ți modifică punctele.</p>
-        <div class="cx-simlevel">
-          <label class="cx-simlbl">Nivel</label>
-          <input type="range" id="cx-simlevel" min="1" max="${MAX_LEVEL}" value="${state.simLevel || 1}" />
-          <b id="cx-simlevel-out">${state.simLevel || 1}</b>
-        </div>
-        <div class="cx-simlevel">
-          <label class="cx-simlbl">Prestige ⭐</label>
-          <input type="range" id="cx-simprestige" min="0" max="6" value="${state.simPrestige || 0}" />
-          <b id="cx-simprestige-out">${state.simPrestige || 0}</b>
-        </div>
-        <div class="xp xp--preview" id="cx-simpreview">${xpBarMarkup(false)}</div>
-        <p class="cx-muted">↑ previzualizarea de aici se mișcă odată cu sliderele; bara reală de sus se schimbă și ea.</p>
-        <button type="button" class="btn-mini" data-action="sim-reset">Revino la starea reală</button>
-      </div>
-      <div class="cx-box">
-        <details class="cx-details">
-          <summary><h3>Bare pe niveluri · previzualizare (1–${MAX_LEVEL})</h3></summary>
-          <p class="cx-muted">Cum arată bara la fiecare nivel — de la simplu la fancy. Se acumulează: emblemă, segmente, stele, steaguri, reflexie, gradient, ramă. Efectele rulează live.</p>
-          <div class="xp-prev-list">${barPreviews()}</div>
-        </details>
-      </div>`;
-  }
-
-  /* Zona de lucru a panoului. Navigarea NU mai e aici: s-a mutat în bara din
-     stânga, lângă restul hubului, deci ce urmează primește toată lățimea. */
-  function sectionAdmin() {
-    if (!isAdmin()) return sectionForum();
-    const BODY = {
-      overview: adminTabOverview,
-      users: adminTabUsers,
-      games: () => punctajeSlot(),
-      moderation: adminTabModeration,
-      challenges: adminTabChallenges,
-      gamification: adminTabGamification,
-      bonus: adminTabBonus,
-      lessons: adminTabLessons,
-      /* Numai locul gol: coada se așază după desen, ca ecranul elevului. */
-      lessonQueue: lessonQueueSlot,
-      challengeQueue: challengeQueueSlot,
-      tests: adminTabTests,
+  function provocarilePePlaca() {
+    const [zi, tura] = slotNow(), zile = programul(state.adminChallenges || [], zi);
+    const c = zile[0].locuri[tura];
+    return {
+      acum: c ? { prompt: c.prompt, ora: ORELE[c.slot ?? tura] } : null, zile,
+      libere: zile.reduce((s, z, i) => s + z.locuri.filter((l, k) => !l && (i > 0 || k >= tura)).length, 0),
     };
-    /* Titlul spune unde ești ACUM, nu „Panou de administrare": panoul e locul
-       de unde ai pornit, iar unealta deschisă e ce te interesează. */
-    const unde = NUME_PANOU[state.adminTab] || "Panou de administrare";
-    return `
-      ${sectionHead(unde, "Vizibil doar pentru tine.")}
-      <div class="cx-admbody">${(BODY[state.adminTab] || adminTabOverview)()}</div>`;
   }
 
-  const NUME_PANOU = {
-    overview: "Statistici", users: "Conturi", games: "Jocuri", moderation: "Moderare",
-    challenges: "Provocarea zilei", gamification: "Puncte și insigne",
-    bonus: "Întrebări bonus", lessons: "Lecții", lessonQueue: "Lecții propuse",
-    challengeQueue: "Provocări propuse",
-    tests: "Teste",
+  /** Spre lucrul administrat (lecția, tabla, examenul): în filă nouă, ca tabloul să rămână deschis. */
+  const legatura = (href, text) => `<a class="tab-lk" href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(text)}${iconita("afara")}</a>`;
+  const inapoiLa = (tab, text) => `<button type="button" class="tab-lk" data-action="admin-go" data-tab="${tab}">${iconita("stanga")}${text}</button>`;
+
+  /** Uneltele: fiecare spune cum se cheamă ecranul ei și ce are înăuntru. */
+  const UNELTELE = {
+    moderation() {
+      const lista = hotararile();
+      const aleasa = lista.find((x) => x.cheie === state.hotAleasa) || lista[0];
+      if (aleasa && state.adminGata) state.hotAleasa = aleasa.cheie; // cât vin datele, prima din listă încă se schimbă
+      const istoric = state.proposed.some((e) => e.status !== "pending");
+      const cont = aleasa && (aleasa.uuid || (aleasa.surogat != null ? uuidForSurrogate(aleasa.surogat) : null));
+      return {
+        titlu: state.hotIstoric ? "Exercițiile hotărâte" : "De hotărât",
+        dreapta: istoric || state.hotIstoric ? `<button type="button" class="tab-lk" data-action="hot-istoric">${state.hotIstoric ? "Înapoi la De hotărât" : "Exercițiile hotărâte până acum"}</button>` : "",
+        corp: state.hotIstoric ? proposalHistoryTable() : hotarateHtml(lista, aleasa, {
+          baza: basePath, seEditeaza: !!aleasa && aleasa.cheie === `exercitiu:${state.exEditId}`, avertisment: state.exEditWarn,
+          ciorna: aleasa && state.hotCiorne.get(aleasa.cheie), exCiorna: state.exCiorne.get(state.exEditId),
+          fisa: cont && state.adminUsers.some((u) => uuidForSurrogate(u.id) === cont) ? cont : null,
+        }),
+      };
+    },
+    /* Numai locul gol: coada se așază după desen, ca ecranul elevului. */
+    lessonQueue: () => ({ titlu: "Lecții propuse", dreapta: inapoiLa("moderation", "De hotărât"), corp: lessonQueueSlot() }),
+    todos: () => ({ titlu: "De făcut", corp: notiteHtml(state.todos) }),
+    lessons() {
+      const lectie = state.adminLesson ? lessonBySlug(state.adminLesson) : null;
+      const propuneri = {};
+      for (const e of state.proposed) if (e.status === "pending" && e.lessonSlug) propuneri[e.lessonSlug] = (propuneri[e.lessonSlug] || 0) + 1;
+      if (!lectie) return { titlu: "Lecții", sub: "Cuvintele din bancă ajung în temele de la Tablă.", corp: lectiiHtml({ material: state.bankCounts, propuneri }) };
+      const deHotarat = hotararile().filter((x) => x.cheie.startsWith("exercitiu:") && x.sursa.lessonSlug === lectie.slug);
+      return {
+        sus: inapoiLa("lessons", "Lecții"), titlu: lectie.title,
+        dreapta: parteLectiei(lectie, PARTI_LECTIE, state.adminPart, propuneri[lectie.slug])
+          + legaturileLectiei(lectie).filter((l) => l?.href).map((l) => legatura(l.href, l.eticheta)).join(""),
+        corp: state.adminPart === "exercitii"
+          ? `${deHotarat.length ? `<div class="tab-drs">${deHotarat.map(decizieRand).join("")}</div>` : `<p class="tab-mut">Nicio propunere de hotărât la lecția asta.</p>`}${proposalHistory(lectie.slug)}`
+          : boardPanelHtml(lectie, state.bk),
+      };
+    },
+    tests() {
+      const cat = state.adminExam ? TEST_CAT_BY_SLUG[state.adminExam] : null, d = { fisiere: state.downloads, cfg: state.settings, stari: state.driveFiles, baza: basePath };
+      if (!cat) return { titlu: "Teste", sub: "Subiectele din Drive, pe examene.", corp: testeHtml(d) };
+      return {
+        sus: inapoiLa("tests", "Teste"), titlu: cat.title, sub: "Apasă pe numele unui fișier ca să-i copiezi legătura.",
+        dreapta: aduDinDrive(cat.slug, state.settings, state.driveFiles[cat.slug]) + legatura(`${basePath}teste/${cat.slug}/`, "Pagina examenului"),
+        corp: examenHtml(cat, d),
+      };
+    },
+    challenges() {
+      const [zi, tura] = slotNow(), deLa = new Date(`${zi}T12:00:00`);
+      deLa.setDate(deLa.getDate() + state.chSapt * 7);
+      const lista = state.adminChallenges || [];
+      return {
+        titlu: "Provocări", sub: "Trei pe zi: de la 6:00, de la 14:00 și de la 19:00.", dreapta: fileProvocari("challenges"),
+        corp: provocariHtml({ zile: programul(lista, localDayStr(deLa)), acum: [zi, tura], deschis: state.chForm, avertisment: state.chWarn, faraData: lista.filter((c) => !c.date), faraLoc: faraLoc(lista, zi), inceput: state.chSapt !== 0 }),
+      };
+    },
+    challengeQueue: () => ({ titlu: "Provocări", dreapta: fileProvocari("challengeQueue"), corp: challengeQueueSlot() }),
+    bonus: () => ({ titlu: "Întrebări bonus", sub: "Trec prin ecran la grila de Drept, în modul clasic.", corp: bonusHtml(state.bonusQs) }),
+    users() {
+      if (!state.conturi) state.conturi = conturiInitiale();
+      // „De la ultima ta trecere pe aici": se notează abia după ce a venit lista.
+      if (state.adminUsers.length) notezTrecerea(state.conturi);
+      return { titlu: "Conturi", corp: conturiHtml(membrii(), state.conturi, { areActivitate: !!state.dash }) };
+    },
+    pupil() {
+      const m = membrii().find((x) => x.uuid === state.adminPupil), sus = inapoiLa("users", "Conturi");
+      if (!m) return { sus, titlu: "Fișa elevului", corp: `<p class="tab-mut">Contul acesta nu mai există.</p>` };
+      const ale = hotararile().filter((x) => (x.uuid || (x.surogat != null ? uuidForSurrogate(x.surogat) : null)) === m.uuid);
+      return { sus, titlu: "Fișa elevului", corp: fisaHtml(pentruFisa(m), { hotarari: ale, runde: punctajeSlot(m.uuid), baza: basePath }) };
+    },
+    games: () => ({ titlu: "Jocuri", sub: "Rundele elevilor, la FlashGame și VerbGame.", corp: punctajeSlot() }),
+    overview() {
+      const dupa = new Map(membrii().map((m) => [m.uuid, m]));
+      return { titlu: "Statistici", sub: "Numai cifre. Mesajele elevilor nu se citesc.", corp: statisticiHtml(state.dash, state.dashSerie, (uuid) => dupa.get(uuid)) };
+    },
+    site: () => ({ titlu: "Setările site-ului", corp: setariHtml({ sitePublic: state.gateOff, liceu: state.liceu, cuvinte: state.profanityTerms, cfg: state.settings, baza: basePath, nivel: state.simLevel || 1, prestigiu: state.simPrestige || 0, bara: xpBarMarkup(false), simulat: state.simLevel != null }) }),
+    gamification: () => ({ sus: inapoiLa("site", "Setările site-ului"), titlu: "Bara cu puncte, pe niveluri", corp: `<div class="xp-prev-list">${barPreviews()}</div>` }),
   };
+  /* Ce se poate arăta înainte să vină datele: ecranele care și le aduc singure. */
+  const FARA_DATE = new Set(["todos", "games", "gamification", "challengeQueue", "overview"]);
+
+  /** De unde a venit profesorul, ca „Înapoi pe site” să-l ducă acolo. */
+  function inapoiDinTablou() {
+    if (state.tabInapoi) return state.tabInapoi;
+    try {
+      const r = new URL(document.referrer);
+      if (r.origin === location.origin && !/\/(comunitate\/(login\/)?)?$/.test(r.pathname)) return r.href;
+    } catch { /* fără pagină de dinainte */ }
+    return basePath || "/";
+  }
+
+  function dateleTabloului() {
+    const acasa = state.adminTab === "acasa", unealta = UNELTELE[state.adminTab];
+    const gata = state.adminGata || FARA_DATE.has(state.adminTab);
+    const d = {
+      baza: basePath, fel: state.tabFel, tab: acasa || unealta ? state.adminTab : "acasa", gata: state.adminGata,
+      decizii: hotararile(), necitite: unreadMsgCount(), deFacut: state.todos.gata ? state.todos.note.filter((t) => !t.done).length : null,
+      dash: state.dash, sitePublic: state.gateOff, liceu: state.liceu, inapoi: inapoiDinTablou(),
+    };
+    if (acasa || !unealta) {
+      return {
+        ...d, provocari: provocarilePePlaca(), nrElevi: state.adminUsers.length, nrBonus: state.bonusQs.length, nrFisiere: state.downloads.length,
+        nrLectii: LESSONS.filter((l) => l.ready).length,
+        recenti: membrii().filter((m) => m.vazut).sort((a, b) => b.vazut - a.vazut).slice(0, 6).map(pentruFisa),
+      };
+    }
+    // Un singur ecran stricat nu trebuie să ia cu el tot tabloul: rămân filele și drumul înapoi.
+    let u;
+    try { u = unealta(); } catch (e) {
+      console.error("[tablou]", state.adminTab, e);
+      u = { titlu: "Ecranul acesta nu s-a putut deschide.", corp: `<p class="tab-mut">Reîncarcă pagina și mai încearcă o dată.</p>` };
+    }
+    return { ...d, ...u, corp: gata ? u.corp : `<p class="tab-asteapta">Se încarcă…</p>` };
+  }
+
+  /* CE ERA SUB MÂNA PROFESORULUI RĂMÂNE UNDE ERA.
+     Tabloul se redesenează întreg la orice schimbare, inclusiv când vin date de
+     pe server în timp ce el scrie. De aceea, înainte de redesenare se țin minte
+     sulul, câmpul în care e cursorul și ce s-a scris fără să se fi salvat; apoi
+     se pun la loc. Scrisul se pune la loc numai pe același ecran, la același
+     lucru deschis: altfel ai găsi răspunsul de la un elev sub altul. */
+  const tablou = { vedere: null, unealta: null, masor: false, hotaratLa: -1e9, tine: null, acelasi: false, rand: null };
+  const vederea = () => [state.adminTab, state.adminLesson, state.adminPart, state.adminExam, state.adminPupil, state.hotIstoric,
+    state.adminTab === "moderation" ? state.hotAleasa : "", state.exEditId, state.chForm && `${state.chForm.id}|${state.chForm.date}|${state.chForm.slot}`].join("~");
+  const CAMPURI = "input[id]:not([type=range]), input[data-tine], textarea[id], select[id], input[type=radio][name]";
+  const numeCamp = (el) => (el.type === "radio" ? `r:${el.name}:${el.value}` : el.id ? `i:${el.id}` : `t:${el.dataset.tine}`);
+  const alTablei = (el) => el.id === "cx-admin-usearch" || /^(bk|hot-)/.test(el.id); // își țin textul în stare
+  const semnul = (el) => (el.id ? `#${CSS.escape(el.id)}` : el.dataset.action || el.dataset.tine || el.dataset.f
+    ? el.tagName.toLowerCase() + Object.entries(el.dataset).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (l) => `-${l.toLowerCase()}`)}="${CSS.escape(v)}"]`).join("") : null);
+
+  /* Ce se derulează: corpul uneltei și, la banca de cuvinte, tabelul dinăuntrul lui. */
+  const derulatele = (radacina) => [...radacina.querySelectorAll("[data-sul], .cxbk__sul")].map((s, i) => [s.dataset.sul || `sul${i}`, s]);
+  function tineLocul(radacina) {
+    const t = { sul: new Map(), scris: new Map(), deschise: new Set(), focus: null };
+    if (!radacina) return t;
+    for (const [cheie, s] of derulatele(radacina)) t.sul.set(cheie, [s.scrollTop, s.scrollLeft]);
+    for (const el of radacina.querySelectorAll(CAMPURI)) {
+      if (alTablei(el)) continue;
+      const schimbat = el.type === "radio" ? el.checked && !el.defaultChecked
+        : el.tagName === "SELECT" ? el.selectedOptions[0] !== ([...el.options].find((o) => o.defaultSelected) || el.options[0]) : el.value !== el.defaultValue;
+      if (schimbat) t.scris.set(numeCamp(el), el.value);
+    }
+    for (const d of radacina.querySelectorAll("details[data-tinedeschis][open]")) t.deschise.add(d.dataset.tinedeschis);
+    const a = document.activeElement;
+    if (a && radacina.contains(a) && semnul(a)) t.focus = { semn: semnul(a), de: a.selectionStart ?? null, pana: a.selectionEnd ?? null };
+    return t;
+  }
+  /** Lista de la „De hotărât” rămâne unde era și când deschizi alta din ea. */
+  const goleste = (...ale) => { for (const s of ale) { const el = mount.querySelector(s); if (el) el.value = ""; } };
+  function puneSulul(radacina, t, acelasi) {
+    for (const [cheie, s] of derulatele(radacina)) {
+      const era = t.sul.get(cheie);
+      if (era && (acelasi || (cheie === "hot-lista" && tablou.unealta === state.adminTab))) [s.scrollTop, s.scrollLeft] = era;
+    }
+  }
+  function puneLaLoc(radacina, t, acelasi) {
+    puneSulul(radacina, t, acelasi);
+    for (const d of radacina.querySelectorAll("details[data-tinedeschis]")) if (t.deschise.has(d.dataset.tinedeschis)) d.open = true;
+    if (acelasi) {
+      for (const el of radacina.querySelectorAll(CAMPURI)) {
+        if (alTablei(el) || !t.scris.has(numeCamp(el))) continue;
+        if (el.type === "radio") el.checked = true; else el.value = t.scris.get(numeCamp(el));
+      }
+    }
+    const el = t.focus && radacina.querySelector(t.focus.semn);
+    if (!el) return false;
+    el.focus({ preventScroll: true });
+    if (t.focus.de != null && el.setSelectionRange) { try { el.setSelectionRange(t.focus.de, t.focus.pana); } catch { /* câmp fără cursor */ } }
+    return true;
+  }
+
+  /* Lecțiile propuse, provocările propuse și jocurile își țin singure nodul: hubul
+     doar îl mută în locul nou. Mutarea ia cursorul din câmp; aici se pune înapoi. */
+  function tineCursorul() {
+    const el = document.activeElement;
+    if (!el || el === document.body || !mount.contains(el)) return null;
+    const s = el.isContentEditable ? getSelection() : null, r = s?.rangeCount ? s.getRangeAt(0) : null;
+    return { el, de: el.selectionStart ?? null, pana: el.selectionEnd ?? null, ales: r && [r.startContainer, r.startOffset, r.endContainer, r.endOffset] };
+  }
+  function puneCursorul(t) {
+    if (!t?.el.isConnected || document.activeElement === t.el) return;
+    t.el.focus({ preventScroll: true });
+    try {
+      if (t.ales) getSelection().setBaseAndExtent(...t.ales);
+      else if (t.de != null) t.el.setSelectionRange(t.de, t.pana);
+    } catch { /* câmp fără cursor */ }
+  }
+
+  /** Redesenarea pornită din fundal (date sosite, o hotărâre scrisă târziu). În afara
+   *  tabloului, câmpurile nu-și țin minte scrisul, deci nu se calcă peste ce scrii. */
+  function redeseneaza() {
+    const scrie = state.section !== "admin" && [...mount.querySelectorAll("textarea, input:not([type=checkbox], [type=radio], [type=range]), [contenteditable]")]
+      .some((el) => el === document.activeElement || (el.defaultValue !== undefined && el.value !== el.defaultValue));
+    if (!scrie) render();
+  }
+
+  function deseneazaTabloul() {
+    const vechi = mount.querySelector("#tablou"), vedere = vederea(), alta = tablou.unealta !== state.adminTab || tablou.fel !== state.tabFel;
+    const tine = tineLocul(vechi), acelasi = vedere === tablou.vedere;
+    mount.innerHTML = tablouHtml(dateleTabloului());
+    const t = mount.querySelector("#tablou");
+    potriveste(t);
+    t.classList.toggle("intra", alta && !!vechi);
+    const areFocus = puneLaLoc(t, tine, acelasi);
+    lasaCeIncape(t);
+    /* Ecran nou: cititorul de ecran și tastatura pornesc de la numele lui, nu
+       de la un buton care nu mai există. */
+    if (vechi && !areFocus && (!acelasi || document.activeElement === document.body)) t.querySelector("h1[tabindex]")?.focus({ preventScroll: true });
+    if (!acelasi && state.adminTab === "moderation") t.querySelector(".tab-ha.on")?.scrollIntoView({ block: "nearest" });
+    Object.assign(tablou, { vedere: vederea(), unealta: state.adminTab, fel: state.tabFel, tine, acelasi });
+    masoaraRandurile(t);
+  }
+  /* Conturi, „câți încap”: se numără rândurile care au loc, după ce tabelul e pe
+     ecran. Se socotește cu CEL MAI ÎNALT rând văzut la mărimea și coloanele de acum:
+     dacă fiecare pagină și-ar face socoteala ei, dând pagina ai sări peste elevi. */
+  function masoaraRandurile(t) {
+    const w = t.querySelector(".ct-wrap[data-randuri]"), randuri = [...(w?.querySelectorAll("tbody .ct-r") || [])], s = state.conturi;
+    // Sub 1000 px tabelul crește cu rândurile lui, deci n-are ce măsura: rămâne la câte erau.
+    if (innerWidth < 1000 || !randuri.length || tablou.masor) return;
+    const h = (el) => el.getBoundingClientRect().height, cheie = [innerWidth, innerHeight, state.tabFel, s.ascunse].join("|");
+    const inalt = Math.max(...randuri.map(h), tablou.rand?.cheie === cheie ? tablou.rand.inalt : 0);
+    tablou.rand = { cheie, inalt };
+    const n = Math.max(3, Math.floor((h(w) - h(w.querySelector("thead"))) / inalt));
+    if (n === s.incap) return;
+    s.pagina = Math.floor(((s.pagina - 1) * (s.incap || 8)) / n) + 1; // primul elev de pe pagină rămâne pe ecran
+    s.incap = n;
+    tablou.masor = true;
+    try { deseneazaTabloul(); } finally { tablou.masor = false; }
+  }
+  let peMarime = 0;
+  window.addEventListener("resize", () => {
+    if (!mount.querySelector("#tablou")) return;
+    cancelAnimationFrame(peMarime);
+    peMarime = requestAnimationFrame(render);
+  });
+
+  /* RĂGAZUL PENTRU „ANULEAZĂ”.
+     O hotărâre pleacă la elev (îi vine un răspuns, puncte, o notificare), deci nu
+     se mai poate lua înapoi după ce a fost scrisă. De aceea se scrie abia după
+     câteva secunde: cât se vede vestea cu „Anulează”, în bază nu s-a schimbat
+     nimic. Dacă pleci de pe pagină mai repede, se scrie atunci, nu se pierde
+     (vezi `keepalive` din supabase-client.js). Trecutul pe altă filă nu e plecare:
+     ceasul merge mai departe, iar „Anulează” rămâne bun.
+     Dacă scrisul nu reușește, hotărârea se întoarce în listă, cu tot cu ce ai scris. */
+  const RAGAZ = 6600;
+  const amanate = new Map(); // cheie → { scrie }
+
+  async function scrieHotararea(x, da, { nota, text }) {
+    const s = x.sursa, fel = x.cheie.split(":")[0];
+    if (fel === "semnalare") {
+      const bine = x.joc ? await raspundeSemnalarii(s.id, da, nota) : s.targetType === "test_item" ? await resolveTestReport(s.id, da, nota) : await resolveReport(s.id);
+      if (bine) state.contentReports = state.contentReports.filter((r) => r.id !== s.id);
+      return bine;
+    }
+    if (fel === "filtru") {
+      const bine = await moderateContent(s.kind, s.id, da ? "visible" : "blocked");
+      if (bine) {
+        state.heldContent = state.heldContent.filter((h) => h !== s && !(h.id === s.id && h.kind === s.kind));
+        if (da) aduPostarile().then(redeseneaza).catch(() => {}); // să fie deja în forum când te întorci acolo
+      }
+      return bine;
+    }
+    if (fel === "exercitiu") {
+      // Serverul aprobă și dă punctele autorului (approve_exercise), nu clientul.
+      const r = await (da ? approveExercise(s.id) : rejectExercise(s.id));
+      if (r == null) return false;
+      logAdmin(`${da ? "✓ ai aprobat" : "✕ ai respins"} exercițiul lui ${s.name}`);
+      await aduExercitiile();
+      return true;
+    }
+    if (fel === "explicatie") {
+      const r = await (da ? approveExplanation(s.id, text) : rejectExplanation(s.id));
+      if (r?.error) return r.error;
+      state.explanationQueue = state.explanationQueue.filter((p) => p.id !== s.id);
+      return true;
+    }
+    return false;
+  }
+
+  const VESTI = {
+    semnalare: (x, da) => (!x.nu ? "Rezolvat." : !x.poateNota ? (da ? "Notat: era o greșeală." : "Notat: nu era o greșeală.") : da ? (x.joc ? "Elevul află că are dreptate." : "Elevul află că are dreptate și primește puncte.") : "Elevul află că e bine așa cum este."),
+    filtru: (x, da) => (da ? "Publicat pe forum." : "Rămâne ascuns."),
+    exercitiu: (x, da) => (da ? "Exercițiul intră în lecție." : "Exercițiul a fost respins."),
+    explicatie: (x, da) => (da ? "Explicația apare la item." : "Explicația a fost respinsă."),
+  };
+
+  function hotaraste(cheie, da) {
+    const lista = hotararile(), loc = lista.findIndex((x) => x.cheie === cheie), x = lista[loc];
+    if (!x || amanate.has(cheie)) return;
+    const ciorna = state.hotCiorne.get(cheie) || {}, nota = (ciorna.nota || "").trim(), text = (ciorna.text ?? x.sursa.text ?? "").trim();
+    if (cheie.startsWith("explicatie:") && da && !text) return showToast("Explicația e goală.", { kind: "error" });
+    state.hotAscunse.add(cheie);
+    tablou.hotaratLa = performance.now();
+    // Rămâi în același loc din listă: se deschide cea care i-a luat locul.
+    if (state.hotAleasa === cheie) state.hotAleasa = (lista[loc + 1] || lista[loc - 1])?.cheie || null;
+    const scrie = async () => {
+      if (!amanate.delete(cheie)) return;
+      clearTimeout(ceas);
+      const r = await scrieHotararea(x, da, { nota, text }).catch((e) => { console.warn("hotărâre:", e?.message || e); return false; });
+      state.hotAscunse.delete(cheie);
+      if (r !== true) {
+        showToast(typeof r === "string" ? `Nu s-a salvat: ${r}` : "Nu s-a salvat. Verifică internetul și mai încearcă o dată.", { kind: "error", duration: 6000 });
+      } else state.hotCiorne.delete(cheie);
+      redeseneaza();
+    };
+    const ceas = setTimeout(scrie, RAGAZ);
+    amanate.set(cheie, { scrie });
+    showToast(VESTI[cheie.split(":")[0]](x, da), { kind: "success", duration: RAGAZ - 600, action: { label: "Anulează", onClick() {
+      if (!amanate.delete(cheie)) return showToast("S-a scris deja, nu se mai poate anula.", { kind: "error", duration: 5000 });
+      clearTimeout(ceas);
+      tablou.hotaratLa = -1e9; // te-ai răzgândit: poți apăsa mai departe fără să aștepți
+      state.hotAscunse.delete(cheie);
+      if (!state.exEditId) state.hotAleasa = cheie; // cât îndrepți un exercițiu, rămâi la el
+      redeseneaza();
+    } } });
+    render();
+  }
+  const scrieTotAcum = () => Promise.allSettled([...amanate.values()].map((a) => a.scrie()));
+  window.addEventListener("pagehide", scrieTotAcum);
+
+  /* DREPTURILE UNUI ELEV. Întrerupătorul se mută pe loc, ca apăsarea să se simtă,
+     dar scrierea e așteptată, iar un refuz îl mută înapoi și spune de ce: un
+     drept care pare dat și nu e lasă elevul pe dinafară fără să știi. */
+  async function schimbaDreptul(uuid, drept) {
+    const m = membrii().find((x) => x.uuid === uuid);
+    if (!m) return showToast("Nu am găsit contul. Reîncarcă pagina.");
+    const da = !m[drept];
+    if (drept === "meditatii" && !da) {
+      const sigur = await confirmDialog("Orele viitoare se anulează, iar Meditațiile nu se mai deschid din contul acesta. Orele trecute rămân.", { title: `${m.nume} nu mai vine la meditații?`, okLabel: "Da, scoate", cancelLabel: "Renunță", danger: true });
+      if (!sigur) return;
+    }
+    const pune = (val) => {
+      if (drept === "meditatii") state.eventAccessUuids[val ? "add" : "delete"](uuid);
+      else if (drept === "lectii") state.lessonAuthorUuids[val ? "add" : "delete"](uuid);
+      else state.drepturiMed.set(uuid, { ...state.drepturiMed.get(uuid), [drept]: val });
+      render();
+    };
+    pune(da);
+    let r;
+    if (drept === "meditatii") r = await (da ? grantEventAccess(uuid) : revokeEventAccess(uuid));
+    else if (drept === "lectii") r = await setLessonAccess(uuid, da);
+    else r = { ok: await setPupilPermission(uuid, drept, da) };
+    if (!r.ok) {
+      pune(!da);
+      return showToast(r.message || "Nu s-a salvat. Mai încearcă o dată.", { kind: "error" });
+    }
+    if (drept === "meditatii") {
+      if (!da) {
+        const c = await cancelFutureSlotsFor(uuid);
+        return showToast(`${m.nume} nu mai vine la meditații.${c.cancelled ? ` ${countNoun(c.cancelled, "oră viitoare anulată", "ore viitoare anulate")}.` : ""}`);
+      }
+      // Rândul din planificator e nou: explicațiile și etichetele lui pornesc de la ce scrie acolo.
+      await aduDrepturileMeditatiilor();
+      render();
+    }
+    const VORBE = { meditatii: "vine la meditații", lectii: "poate scrie lecții", explicatii: "îți poate trimite explicații", etichetare: "poate pune etichete la Tablă" };
+    showToast(da ? `${m.nume} ${VORBE[drept]}.` : `${m.nume}: dreptul a fost scos.`, { kind: da ? "success" : "info" });
+  }
+  async function aduDrepturileMeditatiilor() {
+    try { state.drepturiMed = new Map((await tutoringPupils()).map((p) => [p.userId, p.can])); } catch (e) { console.warn("drepturile de la meditații:", e.message); }
+  }
+
+  /** Formularele pornite într-o unealtă nu te urmează în alta. */
+  function inchideCeEDeschis() {
+    state.exEditId = state.exEditWarn = state.chForm = state.chWarn = null;
+    state.hotIstoric = false;
+    state.chSapt = 0;
+  }
+  /** Ce are nevoie de datele ei abia când o deschizi. */
+  function intraInUnealta() {
+    if (!isAdmin() || state.section !== "admin") return;
+    if (state.adminTab === "lessons" && state.adminLesson && state.adminPart === "tabla") deschideTabla();
+  }
+  async function aduNotitele() {
+    const { note, motiv } = await listTodos();
+    state.todos = { note, motiv, gata: true };
+  }
+
+  /* TOATE DATELE TABLOULUI, DEODATĂ.
+     Înainte se cereau una după alta, după tot forumul: tabloul stătea gol câteva
+     secunde. Acum pleacă toate odată și fiecare cade singură: dacă una nu vine
+     (o migrare neaplicată, de pildă), restul tabloului merge. */
+  async function aduAdministrarea() {
+    const ia = (p, pune) => p.then(pune).catch((e) => console.warn("tablou:", e?.message || e));
+    fetchDashboard(30).then((d) => { state.dash = d; if (state.section === "admin") render(); }).catch((e) => console.warn("statistici:", e?.message || e));
+    aduNotitele().then(() => { if (state.section === "admin") render(); });
+    await Promise.all([
+      ia(adminFetchUsers(), (v) => { state.adminUsers = v; }), // și îi înregistrează, ca să le poți scrie
+      ia(fetchContentReports().then(async (v) => {
+        // Itemii semnalați se arată ÎNTREGI (enunț, variante, răspuns), ca să hotărăști fără să pleci de aici.
+        const itemi = {};
+        await Promise.all([...new Set(v.filter((r) => r.targetType === "test_item").map((r) => r.targetId))]
+          .map(async (id) => { const it = await adminFetchTestItem(id); if (it) itemi[id] = it; }));
+        state.reportItems = itemi;
+        return v;
+      }), (v) => { state.contentReports = v; }),
+      ia(fetchHeldContent(), (v) => { state.heldContent = v; }),
+      ia(aduExercitiile(), () => {}),
+      ia(adminFetchBonusQuestions(), (v) => { state.bonusQs = v; }),
+      ia(pendingExplanations(), (v) => { state.explanationQueue = v; }),
+      ia(adminFetchTestDownloads(), (v) => { state.downloads = v; }),
+      ia(listChallenges(), (v) => { state.adminChallenges = v; }),
+      ia(fetchAppSettings(), (v) => {
+        state.settings = v;
+        // Înfățișarea aleasă pe celălalt calculator, dacă aici n-ai umblat la comutator.
+        if (!state.tabFelAles && FELURI[v.admin_tablou]) { state.tabFel = v.admin_tablou; tineFelul(v.admin_tablou); }
+      }),
+      ia(getGateOff(), (v) => { state.gateOff = v; }),
+      ia(aduLiceuDeschis(), (v) => { state.liceu = v; }),
+      ia(fetchEventAccessUsers(), (v) => { state.eventAccessUuids = v; }),
+      ia(fetchLessonAuthors(), (v) => { state.lessonAuthorUuids = v; }),
+      ia(pendingLessons(), (v) => { state.lessonQueue = v; }),
+      ia(fetchProfanityTerms(), (v) => { state.profanityTerms = v; }),
+      ia(bankCountByLesson(), (v) => { state.bankCounts = v; }),
+      aduDrepturileMeditatiilor(),
+    ]);
+    state.adminGata = true;
+    intraInUnealta();
+    redeseneaza();
+  }
 
   /* Rândul de jos al tabelului: socoteala, butonul „bifează tot" și importul.
      Se rescrie de mână, fără redesenarea panoului, ca sulul și bifa de sub deget
@@ -3156,65 +3064,6 @@ export function renderCommunity(basePath = "") {
       };
     }
     incarcaBanca(slug).then(() => { state.bk.incarc = false; render(); });
-  }
-
-  /* ---------- Profesor → Lecții ----------
-     Fără lecție aleasă: lista, ca să se vadă dintr-o privire unde e material și
-     unde te așteaptă propuneri. Cu lecție aleasă: una din cele trei părți. */
-  function adminTabLessons() {
-    const lectie = state.adminLesson ? lessonBySlug(state.adminLesson) : null;
-    if (!lectie) return lessonsIndexBox();
-
-    const parte = state.adminPart || "lectie";
-    const cap = `<div class="cx-box cx-lesshead">
-        <div class="cx-admin__head"><h3>${escapeHtml(lectie.title)}</h3></div>
-        <p class="cx-muted">${escapeHtml(lectie.summary || "")}</p>
-        ${legaturiPanou(legaturileLectiei(lectie))}
-        <div class="cx-tabs cx-tabs--sub">${PARTI_LECTIE.map((p) =>
-          `<button class="cx-tabbtn${parte === p.slug ? " on" : ""}" data-action="admin-go"
-            data-tab="lessons" data-lectie="${lectie.slug}" data-parte="${p.slug}">
-            <span class="cx-tabbtn__ic" aria-hidden="true">${p.icon}</span>${p.nume}</button>`
-        ).join("")}</div>
-      </div>`;
-
-    if (parte === "exercitii") {
-      return cap + (adminPendingBox(lectie.slug) || `<div class="cx-box">
-        <p class="cx-muted">Nicio propunere în așteptare la lecția asta.</p></div>`)
-        + proposalHistory(lectie.slug);
-    }
-    if (parte === "tabla") return cap + boardPanelHtml(lectie, state.bk);
-    return cap + `<div class="cx-box">
-        <div class="cx-admin__head"><h3>Textul lecției</h3></div>
-        <p class="cx-muted">Textul lecțiilor stă în paginile lor, nu în bază: îl editezi în cod,
-          nu de aici. Butoanele de sus te duc la lecție și la tabla ei.</p>
-      </div>`;
-  }
-
-  function lessonsIndexBox() {
-    const randuri = LESSONS.filter((l) => l.ready).map((l) => {
-      const material = state.bankCounts[l.slug] || 0;
-      const propuneri = state.proposed.filter((e) => e.status === "pending" && e.lessonSlug === l.slug).length;
-      return `<div class="cx-crudrow">
-          <b>${escapeHtml(l.title)}</b>
-          <span class="cx-crudrow__hint cx-muted">${material ? cuDe(material, "intrare în bancă", "intrări în bancă") : "fără material"}${propuneri ? ` · ${propuneri} de aprobat` : ""}</span>
-          <button type="button" class="btn-mini" data-action="admin-go" data-tab="lessons"
-            data-lectie="${l.slug}" data-parte="tabla">Tablă →</button>
-        </div>`;
-    }).join("");
-    return `<div class="cx-box">
-        <div class="cx-admin__head"><h3>Lecțiile tale</h3></div>
-        <p class="cx-muted">Fiecare lecție are trei părți: textul ei, exercițiile (cu propunerile
-          elevilor) și tabla, adică materialul din care se face tema.</p>
-        <div class="cx-crud">${randuri}</div>
-      </div>`;
-  }
-
-  /* ---------- Profesor → Teste ----------
-     Un examen se gospodărește dintr-un singur panou: fișele din Drive și
-     legătura spre grila de itemi, care trăiește în pagina examenului. */
-  function adminTabTests() {
-    if (!state.adminExam) return adminTabDownloads();
-    return adminTabDownloads(state.adminExam);
   }
 
   // 20 mini XP-bar skins so the admin can see every level at a glance.
@@ -3272,27 +3121,6 @@ export function renderCommunity(basePath = "") {
     return `${sectionHead("Insigne", `Ai câștigat ${earnedCount} din ${BADGES.length}. Continuă și le deblochezi pe toate!`)}<div class="cx-badges-grid">${cards}</div>`;
   }
 
-  /* DE LA UNEALTĂ LA LUCRUL PE CARE ÎL ADMINISTREAZĂ, DINTR-UN CLICK.
-     Panourile de administrare vorbesc DESPRE ceva ce elevul vede altundeva:
-     banca de material hrănește tabla, moderarea curăță forumul, punctele se
-     citesc în clasament. Fără o legătură la vedere, ca să verifici ce tocmai ai
-     schimbat trebuia să ții minte adresa și s-o cauți de mână.
-
-     Legăturile spre pagini din AFARA hubului se deschid în filă nouă: te întorci
-     la panou fără să pierzi ce aveai deschis. Cele din hub (forum, clasament)
-     rămân în aceeași filă, fiindcă sunt tot aici. */
-  function legaturiPanou(lista) {
-    const bune = lista.filter((l) => l && l.href);
-    if (!bune.length) return "";
-    return `<div class="cx-legaturi">${bune.map((l) => {
-      const afara = !l.href.startsWith("#");
-      return `<a class="cx-legatura" href="${escapeHtml(l.href)}"${
-        afara ? ' target="_blank" rel="noopener"' : ""}>
-        <span aria-hidden="true">${l.icon || "↗"}</span>${escapeHtml(l.eticheta)}
-      </a>`;
-    }).join("")}</div>`;
-  }
-
   /** Adresa unei lecții și, dacă are, a tablei ei. */
   function legaturileLectiei(lectie) {
     const href = lectie.href ? `${basePath}${lectie.href}` : "";
@@ -3329,7 +3157,6 @@ export function renderCommunity(basePath = "") {
       + punctajeSlot(CURRENT_USER.authId, true),
     puncte: sectionPoints,
     profil: sectionProfile,
-    admin: sectionAdmin,
   };
 
   // ---------- Wayfinding ----------
@@ -3344,6 +3171,7 @@ export function renderCommunity(basePath = "") {
       adminLesson: state.adminLesson,
       adminPart: state.adminPart,
       adminExam: state.adminExam,
+      adminPupil: state.adminPupil,
     };
   }
 
@@ -3387,6 +3215,7 @@ export function renderCommunity(basePath = "") {
     state.challengeAnswer = await revealAnswerIfAllowed();
     render();
   }
+  const rutaTabloului = () => scrieRuta({ tab: state.adminTab, lectie: state.adminLesson, parte: state.adminPart, examen: state.adminExam, elev: state.adminPupil });
 
   // The answer is fetched ONLY when you may see it: the teacher always, a pupil
   // only after they've used their one attempt (enforced by get_challenge_answer).
@@ -3415,21 +3244,30 @@ export function renderCommunity(basePath = "") {
   }
 
   // Reload proposed exercises after propose/vote/approve/reject/delete.
-  async function reloadExercises() {
-    const exPending = await fetchPendingExercises();
-    const exHistory = isAdmin() ? await fetchExerciseHistory() : [];
-    state.proposed = [...exPending, ...exHistory];
+  async function aduExercitiile() {
+    // pending (everyone) + decided history (admin only)
+    const [asteapta, hotarate] = await Promise.all([fetchPendingExercises(), isAdmin() ? fetchExerciseHistory() : []]);
+    state.proposed = [...asteapta, ...hotarate];
     for (const e of state.proposed) e.lessonTitle = lessonBySlug(e.lessonSlug)?.title || e.lessonSlug;
+  }
+  async function reloadExercises() {
+    await aduExercitiile();
     state.myApprovedEx = await fetchMyApprovedExerciseCount();
     render();
   }
 
+  async function aduPostarile() {
+    const forumPosts = await fetchFeed({ surface: "forum" });
+    const wallPosts = await fetchFeed({ surface: "wall" });
+    state.posts = [...forumPosts, ...wallPosts].filter((p) => !state.blockedIds.has(p.authorId));
+  }
+
   // Load the REAL forum feed once (on first paint), then re-render.
   async function loadFeed() {
+    // Tabloul profesorului nu așteaptă forumul: datele lui pleacă de la început.
+    if (isAdmin()) aduAdministrarea();
     try {
-      const forumPosts = await fetchFeed({ surface: "forum" });
-      const wallPosts = await fetchFeed({ surface: "wall" });
-      state.posts = [...forumPosts, ...wallPosts];
+      await aduPostarile();
       state.members = await fetchMembers(); // real leaderboard directory (points desc)
       state.profanityTerms = await fetchProfanityTerms(); // admin's custom filtered words
       setCustomProfanity(state.profanityTerms); // feed them into the client filter
@@ -3446,12 +3284,7 @@ export function renderCommunity(basePath = "") {
       state.challenge = await fetchTodayChallenge();
       state.challengeSolve = state.challenge ? await fetchMyChallengeSolve(state.challenge.id) : null;
       state.challengeAnswer = await revealAnswerIfAllowed(); // only if allowed
-      if (isAdmin()) state.adminChallenges = await listChallenges();
-      // Real proposed exercises: pending (everyone) + decided history (admin only).
-      const exPending = await fetchPendingExercises();
-      const exHistory = isAdmin() ? await fetchExerciseHistory() : [];
-      state.proposed = [...exPending, ...exHistory];
-      for (const e of state.proposed) e.lessonTitle = lessonBySlug(e.lessonSlug)?.title || e.lessonSlug;
+      if (!isAdmin()) await aduExercitiile(); // ale profesorului vin cu tabloul
       state.myApprovedEx = await fetchMyApprovedExerciseCount();
       // "Activitatea mea": OFERITE derived from what I really did + real counts
       // for the badges. (PRIMITE comes from the shared notification cache.)
@@ -3469,40 +3302,6 @@ export function renderCommunity(basePath = "") {
         g.posts = await fetchGroupPosts(g.id);
         g.color = groupColor(g.iconId);
       }));
-      if (isAdmin()) {
-        state.adminUsers = await adminFetchUsers(); // real members (+ e-mail); also bridges them so they're messageable
-        state.contentReports = await fetchContentReports(); // real reports queue (posts/comments/teste/exerciții)
-        state.heldContent = await fetchHeldContent();       // filter-held posts/comments awaiting review
-        // Flagged test items are shown IN FULL (question, options, key), so the
-        // teacher can judge without leaving the moderation tab.
-        state.reportItems = {};
-        await Promise.all([...new Set(state.contentReports
-          .filter((r) => r.targetType === "test_item").map((r) => r.targetId))]
-          .map(async (id) => { const it = await adminFetchTestItem(id); if (it) state.reportItems[id] = it; }));
-        state.bonusQs = await adminFetchBonusQuestions(); // with their answers (definer RPC)
-        // Explicațiile propuse de elevi vin ÎMPREUNĂ cu itemul lor (RPC definer):
-        // ca să judeci o explicație îți trebuie enunțul și litera corectă, iar
-        // pe aceea clientul n-o poate citi singur.
-        state.explanationQueue = await pendingExplanations();
-        state.downloads = await adminFetchTestDownloads(); // all categories
-        state.settings = await fetchAppSettings();         // Drive key + folders
-        state.gateOff = await getGateOff();         // pre-launch gate state for the toggle
-        state.eventAccessUuids = await fetchEventAccessUsers();
-        /* Dreptul de a scrie lecții și coada lor (0089). Amândouă cad singure
-           pe o bază fără migrare, fără să oprească restul panoului. */
-        state.lessonAuthorUuids = await fetchLessonAuthors();
-        state.lessonQueue = await pendingLessons();
-        // Numerele de material din bara laterală. O singură cerere pentru toate
-        // lecțiile, nu una pe lecție: bara le arată pe toate deodată.
-        state.bankCounts = await bankCountByLesson();
-        // Intrat direct pe „#admin/lectii/<lectie>/tabla": banca lecției trebuie
-        // adusă acum, altfel panoul s-ar deschide gol până la primul click.
-        if (state.adminTab === "lessons" && state.adminPart === "tabla") deschideTabla();
-        // The dashboard's aggregates. Fetched last and not awaited alongside the
-        // rest: the panel must open even if the migration behind it isn't applied
-        // yet, in which case `dash` stays null and the tab says so.
-        fetchDashboard(30).then((d) => { state.dash = d; if (state.section === "admin") render(); });
-      }
       state.saved = new Set(state.posts.filter((p) => p.savedByMe).map((p) => p.id));
       const fr = await fetchMyFriends(); // real friend graph
       MY_PROFILE.friendIds = fr.friendIds;
@@ -3553,6 +3352,12 @@ export function renderCommunity(basePath = "") {
   }
 
   function render() {
+    const inTablou = state.section === "admin" && isAdmin();
+    // Notițele se scriu și din butonul TO-DO, pe celelalte ecrane: la intrarea în tablou se aduc din nou.
+    if (inTablou && state.todos.gata && !document.body.classList.contains("is-tablou")) {
+      aduNotitele().then(() => { if (state.section === "admin") render(); });
+    }
+    document.body.classList.toggle("is-tablou", inTablou);
     if (!state._feedLoaded) {
       state._feedLoaded = true;
       loadFeed();
@@ -3579,44 +3384,24 @@ export function renderCommunity(basePath = "") {
         return fallback;
       }
     };
-    /* Panoul de administrare capătă toată lățimea ecranului, restul hubului nu.
-       Motivul e că sunt două feluri de pagină: una de CITIT, unde rândul lung
-       obosește ochiul și de-aia textul stă strâns la 1120px, și una de LUCRAT,
-       cu tabele și coloane, unde îngustimea nu ajută pe nimeni.
-       Semnul se pune pe `body`, nu pe hub, fiindcă lățimea o ține containerul
-       din pagină, care e deasupra noastră. Fără `transform` și fără margini
-       negative anume: un `transform` pe un părinte rupe `position: fixed` la
-       toți copiii, iar în hub sunt câteva (butonul de mesaje, panoul plutitor
-       de admin, lightboxul). */
-    document.body.classList.toggle("is-admin-larg", state.section === "admin" && isAdmin());
-
-    const sectionHtml = guard(
-      () => (SECTION_RENDER[state.section] || sectionForum)(),
-      `section "${state.section}"`,
-      `<div class="cx-emptybox"><h2>Această secțiune n-a putut fi afișată.</h2>
-       <p class="cx-muted">Reîncarcă pagina; dacă problema persistă, anunță profesorul.</p></div>`
-    );
-
-    /* SULUL TABELULUI DE MATERIAL SE ȚINE MINTE peste redesenare.
-       Panoul se reface întreg la orice schimbare, iar `innerHTML` naște un
-       container NOU, cu sulul la zero. La o sută de rânduri, o bifă te arunca
-       înapoi în capul listei și pierdeai locul unde erai. Ținem minte cât era
-       derulat și îl punem la loc pe cel nou. */
-    const sulInainte = mount.querySelector(".cxbk__sul")?.scrollTop || 0;
-
-    mount.innerHTML = `
-      <div class="cx-shell">
-        ${guard(sidebar, "sidebar", `<aside class="cx-side"><a class="cx-side__join" href="${basePath}">← Înapoi la site</a></aside>`)}
-        <div class="cx-main">
-          ${guard(crumbs, "crumbs")}
-          ${sectionHtml}
+    const cursor = inTablou ? tineCursorul() : null;
+    if (inTablou) deseneazaTabloul();
+    else {
+      const sectionHtml = guard(
+        () => (SECTION_RENDER[state.section] || sectionForum)(),
+        `section "${state.section}"`,
+        `<div class="cx-emptybox"><h2>Această secțiune n-a putut fi afișată.</h2>
+         <p class="cx-muted">Reîncarcă pagina; dacă problema persistă, anunță profesorul.</p></div>`
+      );
+      mount.innerHTML = `
+        <div class="cx-shell">
+          ${guard(sidebar, "sidebar", `<aside class="cx-side"><a class="cx-side__join" href="${basePath}">← Înapoi la site</a></aside>`)}
+          <div class="cx-main">
+            ${guard(crumbs, "crumbs")}
+            ${sectionHtml}
+          </div>
         </div>
-      </div>
-      ${guard(lightboxHtml, "lightbox")}`;
-
-    if (sulInainte) {
-      const sulAcum = mount.querySelector(".cxbk__sul");
-      if (sulAcum) sulAcum.scrollTop = sulInainte;
+        ${guard(lightboxHtml, "lightbox")}`;
     }
 
     /* CELE DOUĂ ECRANE DE LECȚII PROPUSE se așază ACUM, după ce desenul a intrat
@@ -3626,25 +3411,37 @@ export function renderCommunity(basePath = "") {
     mountLessonQueue(mount.querySelector("#cx-lesson-queue"), {
       lista: state.lessonQueue,
       /* Doar ținem minte noua listă; NU redesenăm hubul de aici. Coada își
-         desenează singură lista, iar numărul din bara din stânga se potrivește
-         la următoarea redesenare. O redesenare chemată din mijlocul așezării
-         componentei ar fi fost un drum pe care nu-l pot proba acum. */
+         desenează singură lista, iar numărul de la „De hotărât” se potrivește la
+         următoarea redesenare. */
       onSchimbare: (lista) => { state.lessonQueue = lista; },
     });
     /* Provocările propuse: tot un ecran care își face singur cuprinsul. */
-    mountChallengeQueue(mount.querySelector("#cx-challenge-queue"));
+    mountChallengeQueue(mount.querySelector("#cx-challenge-queue"), {
+      /* Ce ai acceptat ori scos și-a schimbat locul din program: „Programul” și placa le arată de acum. */
+      onSchimbare: async () => {
+        state.adminChallenges = await listChallenges();
+        if (state.section === "admin" && state.adminTab !== "challengeQueue") render();
+      },
+    });
     /* Punctajele la jocuri: ale mele, ale unui elev ori ale tuturor. */
     const locPunctaje = mount.querySelector("#cx-punctaje");
     if (locPunctaje) {
       const conturi = new Map(state.adminUsers.map((u) => [uuidForSurrogate(u.id), u]));
       mountPunctaje(locPunctaje, (uuid) => {
         const u = conturi.get(uuid);
-        return u ? { nume: u.name, html: `<span class="cx-adminrow__u">${avatarLink(u.id)}${userNameLink(u.id, u.name)}</span>` } : null;
+        return u ? { nume: u.name, html: `<a class="tab-el" href="#admin/elev/${uuid}">${userAvatar(u.id)}<span><b>${escapeHtml(u.name)}</b></span></a>` } : null;
       });
     }
 
+    // Componentele și-au pus abia acum cuprinsul: sulul și cursorul lor se întorc la loc.
+    if (inTablou) {
+      const t = mount.querySelector("#tablou");
+      if (t && tablou.acelasi) puneSulul(t, tablou.tine, true);
+      puneCursorul(cursor);
+    }
+
     // The gamification simulator's local preview mirrors the current sim.
-    if (state.section === "admin" && state.adminTab === "gamification") {
+    if (inTablou && state.adminTab === "site") {
       const local = mount.querySelector("#cx-simpreview");
       if (local) applyBar(local, state.simLevel || 1, 62, state.simPrestige || 0);
     }
@@ -3751,6 +3548,9 @@ export function renderCommunity(basePath = "") {
 
   // ---------- Events ----------
   mount.addEventListener("click", (e) => {
+    /* După o hotărâre, sub maus ajung butoanele următoarei: al doilea clic al unui
+       dublu-clic ar hotărî-o și pe ea, necitită. Clicurile de imediat după nu se iau în seamă. */
+    if (performance.now() - tablou.hotaratLa < 500 && e.target.closest("[data-action]")) return e.preventDefault();
     // Lista „Coloane" din Conturi se închide la un clic în altă parte, ca orice meniu.
     for (const d of mount.querySelectorAll("details.ct-coloane[open]")) {
       if (!d.contains(e.target)) d.open = false;
@@ -3801,7 +3601,15 @@ export function renderCommunity(basePath = "") {
     // Real links (profiles, lessons) navigate on their own — don't let a
     // clickable ancestor row (e.g. an activity row) hijack the click.
     const anchor = e.target.closest("a[href]");
-    if (anchor && !anchor.dataset.action) return;
+    if (anchor && !anchor.dataset.action) {
+      // Pleci de pe pagină cu o hotărâre încă în răgaz: întâi se scrie, apoi pleci.
+      const peLoc = e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && anchor.target !== "_blank";
+      if (amanate.size && peLoc && !anchor.getAttribute("href").startsWith("#")) {
+        e.preventDefault();
+        scrieTotAcum().then(() => { location.href = anchor.href; });
+      }
+      return;
+    }
 
     const btn = e.target.closest("[data-action]");
     if (!btn) return;
@@ -3827,11 +3635,11 @@ export function renderCommunity(basePath = "") {
         if (btn.dataset.id === "mesaje") { deschideChat({ de: "semn", deschizator: btn }); return; }
         remember();
         state.section = btn.dataset.id;
-        // "Panou admin" from the sidebar always starts at Prezentare —
-        // same rule as the #admin deep link (least surprise).
+        // „Tablou” din bară pornește mereu de la toate uneltele, ca legătura #admin.
         if (state.section === "admin") {
-          state.adminTab = "overview";
-          state.adminLesson = state.adminPart = state.adminExam = null;
+          state.adminTab = "acasa";
+          state.adminLesson = state.adminPart = state.adminExam = state.adminPupil = null;
+          if (state.prevNav?.section !== "admin") state.tabInapoi = `#${state.prevNav.section}`;
         }
         state.openComments.clear();
         state.openGroup = null;
@@ -3858,8 +3666,9 @@ export function renderCommunity(basePath = "") {
         state.adminLesson = p.adminLesson ?? null;
         state.adminPart = p.adminPart ?? null;
         state.adminExam = p.adminExam ?? null;
+        state.adminPupil = p.adminPupil ?? null;
         state.editingProfile = false;
-        history.replaceState(null, "", `#${p.section}`);
+        history.replaceState(null, "", p.section === "admin" ? rutaTabloului() : `#${p.section}`);
         return render();
       }
 
@@ -4425,98 +4234,105 @@ export function renderCommunity(basePath = "") {
       }
 
       // ---- admin ----
-      case "grant-events": {
-        if (!isAdmin()) return;
-        const uid = Number(btn.dataset.uid);
-        const uuid = uuidForSurrogate(uid);
-        if (!uuid) { showToast("Nu am găsit contul acestui membru. Reîncarcă pagina."); return; }
-        // The toggle flips optimistically so the click feels instant — but the
-        // write is AWAITED, and a failure flips it back and says so. The old
-        // fire-and-forget version could show „✓" over an insert that never
-        // happened, which is how a pupil goes missing from the planner while
-        // looking marked here.
-        const had = state.eventAccessUuids.has(uuid);
-        const who = userById(uid)?.name || "membrul";
-        if (had) state.eventAccessUuids.delete(uuid); else state.eventAccessUuids.add(uuid);
-        render();
-        (had ? revokeEventAccess(uuid) : grantEventAccess(uuid)).then(async (r) => {
-          if (r.ok) {
-            if (had) {
-              // Un-marking sweeps the pupil's FUTURE hours out of the planner
-              // too — Marius's rule: „dacă anulez marcarea, anulăm toate
-              // orele viitoare". The past stays, it happened.
-              const c = await cancelFutureSlotsFor(uuid);
-              showToast(`${who} nu mai are acces la meditații${c.cancelled
-                ? ` · ${c.cancelled} ${c.cancelled === 1 ? "oră viitoare anulată" : "ore viitoare anulate"}` : ""}.`);
-            } else {
-              showToast(`✓ ${who} are acum acces la meditații.`, { kind: "success" });
-            }
-            return;
-          }
-          if (had) state.eventAccessUuids.add(uuid); else state.eventAccessUuids.delete(uuid);
-          showToast(r.message);
-          render();
-        });
+      case "drept":
+        if (isAdmin()) schimbaDreptul(btn.dataset.elev, btn.dataset.drept);
         return;
-      }
-      /* DREPTUL DE A SCRIE LECȚII (0089). Aceeași purtare ca la marcarea de la
-         meditații, și din același motiv: butonul se aprinde pe loc, ca apăsarea
-         să se simtă, dar scrierea e AȘTEPTATĂ, iar un refuz îl stinge la loc și
-         spune de ce. Un buton aprins peste o scriere care n-a avut loc e felul
-         în care un elev rămâne fără dreptul pe care crezi că i l-ai dat. */
-      case "grant-lessons": {
-        if (!isAdmin()) return;
-        const uid = Number(btn.dataset.uid);
-        const uuid = uuidForSurrogate(uid);
-        if (!uuid) { showToast("Nu am găsit contul acestui membru. Reîncarcă pagina."); return; }
-        const avea = state.lessonAuthorUuids.has(uuid);
-        const cine = userById(uid)?.name || "membrul";
-        if (avea) state.lessonAuthorUuids.delete(uuid); else state.lessonAuthorUuids.add(uuid);
-        render();
-        setLessonAccess(uuid, !avea).then((r) => {
-          if (r.ok) {
-            showToast(avea
-              ? `${cine} nu mai poate scrie lecții.`
-              : `✓ ${cine} poate scrie lecții. Ți le trimite spre publicare.`,
-              { kind: avea ? "info" : "success" });
-            return;
-          }
-          if (avea) state.lessonAuthorUuids.add(uuid); else state.lessonAuthorUuids.delete(uuid);
-          showToast(r.message);
-          render();
-        });
-        return;
-      }
       case "sim-reset":
         state.simLevel = null;
         state.simPrestige = 0;
         setPreview(null, 0);
         return render();
-      /* Un singur buton de navigare pentru toată bara: intrări simple, lecții
-         cu partea lor, examene. Adresa se scrie tot aici, ca legătura să poată
-         fi copiată și dată mai departe. */
+      /* Toate drumurile din tablou: unelte, lecții cu partea lor, examene, fișa
+         unui elev. Fiecare are adresa ei, iar „Înapoi” al browserului te duce la
+         ecranul dinainte. */
       case "admin-go": {
         if (!isAdmin()) return;
         state.section = "admin";
-        state.adminTab = btn.dataset.tab || "overview";
-        state.adminLesson = btn.dataset.lectie || null;
+        state.adminTab = btn.dataset.tab || "acasa";
         state.adminExam = btn.dataset.examen || null;
-        // Click pe numele unei lecții deja deschise = strânge-o la loc.
-        state.adminPart = btn.dataset.parte || null;
-        if (state.adminLesson && !state.adminPart) state.adminLesson = null;
-        history.replaceState(null, "", scrieRuta({
-          tab: state.adminTab, lectie: state.adminLesson,
-          parte: state.adminPart, examen: state.adminExam,
-        }));
-        if (state.adminTab === "lessons" && state.adminPart === "tabla") deschideTabla();
+        state.adminPupil = btn.dataset.elev || null;
+        state.adminLesson = btn.dataset.lectie || null;
+        state.adminPart = state.adminLesson ? btn.dataset.parte || "tabla" : null;
+        inchideCeEDeschis();
+        history.pushState(null, "", rutaTabloului());
+        intraInUnealta();
         return render();
       }
-      case "admin-fold": {
+      case "tab-fel":
+        if (!isAdmin() || !FELURI[btn.dataset.fel] || btn.dataset.fel === state.tabFel) return;
+        state.tabFel = btn.dataset.fel;
+        state.tabFelAles = true;
+        tineFelul(state.tabFel);
+        saveAppSetting("admin_tablou", state.tabFel); // ca să fie la fel și pe celălalt calculator
+        return render();
+
+      // ---- tabloul: De hotărât ----
+      case "hot-da":
+      case "hot-nu":
+        if (isAdmin()) hotaraste(btn.dataset.cheie, action === "hot-da");
+        return;
+      case "hot-vezi":
         if (!isAdmin()) return;
-        const cheie = btn.dataset.fold;
-        state.adminFold = { ...state.adminFold, [cheie]: !state.adminFold[cheie] };
+        if (state.adminTab !== "moderation") {
+          inchideCeEDeschis();
+          state.adminTab = "moderation";
+          state.adminLesson = state.adminPart = state.adminExam = state.adminPupil = null;
+          history.pushState(null, "", rutaTabloului());
+        }
+        state.hotAleasa = btn.dataset.cheie;
+        state.exEditId = state.exEditWarn = null;
+        return render();
+      case "hot-istoric":
+        state.hotIstoric = !state.hotIstoric;
+        return render();
+      case "hot-lectie": {
+        const l = state.lessonQueue.find((x) => String(x.id) === btn.dataset.id);
+        if (!isAdmin() || !l) return;
+        citesteLectia(l);
+        state.adminTab = "lessonQueue";
+        history.pushState(null, "", rutaTabloului());
         return render();
       }
+
+      // ---- tabloul: De făcut ----
+      case "todo-adauga": {
+        const camp = mount.querySelector("#todo-nou"), text = (camp?.value || "").trim();
+        if (!isAdmin() || !text) return camp?.focus();
+        camp.value = ""; // se golește pe loc: poți scrie următoarea, iar un al doilea Enter n-o mai pune de două ori
+        addTodo(text, cheiaPaginii(new URL(`${basePath}comunitate/`, location.href)), "Comunitate").then(({ rand, motiv }) => {
+          if (!rand) {
+            const c = mount.querySelector("#todo-nou");
+            if (c && !c.value) c.value = text;
+            return showToast(`Nu s-a salvat: ${motiv}.`, { kind: "error" });
+          }
+          state.todos.note = [rand, ...state.todos.note];
+          window.dispatchEvent(new CustomEvent("atelier:todo"));
+          render();
+        });
+        return;
+      }
+      case "todo-bifa": {
+        const t = state.todos.note.find((x) => x.id === rawId);
+        if (!isAdmin() || !t) return;
+        t.done = !t.done;
+        render();
+        setTodoDone(t.id, t.done).then((motiv) => {
+          if (!motiv) return window.dispatchEvent(new CustomEvent("atelier:todo"));
+          t.done = !t.done;
+          showToast(`Nu s-a salvat: ${motiv}.`, { kind: "error" });
+          render();
+        });
+        return;
+      }
+      case "todo-sterge":
+        if (!isAdmin()) return;
+        removeTodo(rawId).then((motiv) => {
+          if (motiv) return showToast(`Nu s-a șters: ${motiv}.`, { kind: "error" });
+          state.todos.note = state.todos.note.filter((t) => t.id !== rawId);
+          window.dispatchEvent(new CustomEvent("atelier:todo"));
+          render();
+        });
+        return;
 
       /* ---- Panoul „Tablă": tabelul de dinainte de import ---- */
       case "bk-adauga": {
@@ -4619,15 +4435,25 @@ export function renderCommunity(basePath = "") {
         return;
       case "gate-toggle": {
         if (!isAdmin()) return;
-        const next = !state.gateOff;
-        setGateOff(next).then((ok) => {
-          if (!ok) { showToast("Nu am putut schimba poarta.", { kind: "error" }); return; }
+        const next = !state.gateOff; // „poarta oprită" = site-ul e public
+        // Închiderea îi scoate pe toți elevii de pe site: se întreabă întâi.
+        (next ? Promise.resolve(true) : confirmDialog("Elevii vor vedea „în curând” până îl deschizi la loc. Intri numai tu și conturile lăsate de tine.", { title: "Închizi site-ul?", okLabel: "Da, îl închid", cancelLabel: "Renunță", danger: true })).then(async (sigur) => {
+          if (!sigur) return;
+          if (!(await setGateOff(next))) return showToast("Nu s-a schimbat. Mai încearcă o dată.", { kind: "error" });
           state.gateOff = next;
-          showToast(next ? "Poarta oprită — site public." : "Poarta pornită — doar echipa intră.", { kind: "success" });
+          showToast(next ? "Site-ul e public." : "Site-ul e închis. Intră numai conturile lăsate de tine.", { kind: "success" });
           render();
         });
         return;
       }
+      case "liceu-toggle":
+        if (!isAdmin()) return;
+        puneLiceuDeschis(!state.liceu).then(({ da, mers }) => {
+          state.liceu = da;
+          showToast(!mers ? "Nu s-a schimbat. Mai încearcă o dată." : da ? "Partea de liceu e afișată." : "Partea de liceu e ascunsă. O vezi numai tu.", { kind: mers ? "success" : "error" });
+          render();
+        });
+        return;
       // ---- admin: tabelul din Conturi (admin-conturi.js) ----
       case "ct-sort":
         if (!isAdmin() || !state.conturi) return;
@@ -4653,25 +4479,41 @@ export function renderCommunity(basePath = "") {
         return render();
 
       // ---- admin: scheduled daily challenges ----
-      case "ch-new":
+      case "ch-new": {
         if (!isAdmin()) return;
-        state.chEditId = "new";
+        tineInceputa();
+        state.chForm = { ...state.chCiorna, id: "", date: btn.dataset.date || "", slot: btn.dataset.slot ? Number(btn.dataset.slot) : null };
         state.chWarn = null;
+        state.pendingFocus = "#chf-prompt";
         return render();
+      }
       case "ch-edit":
         if (!isAdmin()) return;
-        state.chEditId = btn.dataset.chid;
+        tineInceputa();
+        state.chForm = { ...(state.adminChallenges || []).find((c) => c.id === btn.dataset.chid) };
+        if (!state.chForm.date) Object.assign(state.chForm, primulLocLiber(state.adminChallenges, slotNow()));
         state.chWarn = null;
         return render();
       case "ch-cancel":
-        state.chEditId = null;
-        state.chWarn = null;
+        state.chCiorna = null;
+        state.chForm = state.chWarn = null;
         return render();
+      case "ch-sapt": {
+        const pas = Number(btn.dataset.pas);
+        state.chSapt = pas ? state.chSapt + pas : 0;
+        return render();
+      }
       case "ch-del": {
         if (!isAdmin()) return;
-        deleteChallenge(btn.dataset.chid).then(reloadChallenges); // REAL delete
-        showToast("🗑 Provocare ștearsă");
-        return render();
+        const chid = btn.dataset.chid;
+        confirmDialog("Se șterge definitiv, împreună cu răspunsurile date de elevi la ea.", { title: "Ștergi provocarea?", okLabel: "Șterge", cancelLabel: "Renunță", danger: true }).then(async (sigur) => {
+          if (!sigur) return;
+          if (!(await deleteChallenge(chid))) return showToast("Nu s-a șters. Mai încearcă o dată.", { kind: "error" });
+          state.chForm = state.chWarn = null;
+          showToast("Provocarea a fost ștearsă.");
+          reloadChallenges();
+        });
+        return;
       }
       case "ch-save": {
         if (!isAdmin()) return;
@@ -4680,121 +4522,62 @@ export function renderCommunity(basePath = "") {
         const options = [0, 1, 2, 3].map((i) => val(`#chf-opt-${i}`)).filter(Boolean);
         const picked = Number(mount.querySelector('input[name="chf-correct"]:checked')?.value ?? 0);
         const correctText = val(`#chf-opt-${picked}`);
-        if (!prompt || options.length < 2 || !correctText) {
-          state.chWarn = "Completează întrebarea și cel puțin 2 variante, cu răspunsul corect bifat.";
-          return render();
-        }
+        const chid = btn.dataset.chid; // "" for a new one, uuid for an edit
         const fields = {
           date: val("#chf-date") || null,
+          slot: val("#chf-slot") === "" ? null : Number(val("#chf-slot")),
           prompt,
           options,
           correct: options.indexOf(correctText),
           explanation: val("#chf-explanation"),
           reward: Math.max(5, Math.min(50, Number(val("#chf-reward")) || 15)),
         };
-        const chid = btn.dataset.chid; // "" for a new one, uuid for an edit
-        // REAL: insert or update in Supabase, then refresh the list + today.
-        (chid ? updateChallenge(chid, fields) : createChallenge(fields)).then(reloadChallenges);
-        state.chEditId = null;
-        state.chWarn = null;
-        showToast("⚡ Provocare salvată", { kind: "success" });
-        return render();
+        const ocupat = fields.date && fields.slot != null
+          && (state.adminChallenges || []).some((c) => c.id !== chid && c.date === fields.date && c.slot === fields.slot);
+        const aleZilei = (state.adminChallenges || []).filter((c) => c.id !== chid && fields.date && c.date === fields.date);
+        const ziPlina = fields.slot == null && (aleZilei.some((c) => c.slot == null) || aleZilei.length >= 3);
+        state.chWarn = !prompt || options.length < 2 || !correctText ? "Scrie întrebarea și cel puțin două variante, cu răspunsul corect bifat."
+          : ocupat ? "La ora aceea e pusă deja o întrebare. Alege alt loc."
+            : ziPlina ? "Ziua aceea are deja întrebări, iar una pusă pe toată ziua nu s-ar vedea. Alege o oră liberă ori altă zi." : null;
+        if (state.chWarn) return render(); // ce ai scris rămâne în câmpuri
+        btn.disabled = true;
+        const scrisa = state.chForm; // cât se salvează, poate începi deja alta: a ei nu se închide
+        scrisa.pleaca = true;
+        if (!chid) state.chCiorna = null;
+        (chid ? updateChallenge(chid, fields) : createChallenge(fields)).then((bine) => {
+          if (!bine) { btn.disabled = scrisa.pleaca = false; return showToast("Nu s-a salvat. Verifică internetul și mai încearcă o dată.", { kind: "error" }); }
+          if (state.chForm === scrisa) state.chForm = null;
+          showToast("Provocarea e pusă în program.", { kind: "success" });
+          reloadChallenges();
+        });
+        return;
       }
 
-      // ---- moderation queue (real: reports + filter-held content) ----
-      case "report-resolve": {
-        const rid = btn.dataset.id;
-        resolveReport(rid);
-        state.contentReports = state.contentReports.filter((r) => r.id !== rid);
-        return render();
-      }
-      // Closing a flagged item also answers the pupil: founded → notification
-      // (+ points), unfounded → the teacher's note in their inbox. The server
-      // decides both, so neither can be triggered from the client alone.
-      case "report-founded":
-      case "report-unfounded": {
-        const rid = btn.dataset.id;
-        const founded = btn.dataset.action === "report-founded";
-        const note = mount.querySelector(`.cx-repnote[data-rid="${rid}"]`)?.value || "";
-        resolveTestReport(rid, founded, note);
-        state.contentReports = state.contentReports.filter((r) => r.id !== rid);
-        showToast(founded
-          ? "✓ Întemeiată — elevul a fost anunțat și premiat."
-          : "Respinsă — explicația a plecat în mesageria elevului.");
-        return render();
-      }
-      // O greșeală semnalată în jocuri: elevul află ce s-a hotărât (0169). Cardul pleacă numai după ce a ajuns la bază.
-      case "report-joc": {
-        const rid = btn.dataset.id, founded = "ok" in btn.dataset, camp = mount.querySelector(`.cx-repnote[data-rid="${rid}"]`);
-        btn.disabled = true;
-        raspundeSemnalarii(rid, founded, camp?.value.trim() || "").then((ok) => {
-          if (!ok) {
-            btn.disabled = false;
-            return showToast("Nu s-a trimis. Verifică internetul și mai încearcă o dată.", { kind: "error" });
-          }
-          state.contentReports = state.contentReports.filter((r) => r.id !== rid);
-          showToast(!camp ? "Rezolvată." : founded ? "✓ Întemeiată: elevul a fost anunțat." : "Elevul a fost anunțat că e bine așa cum este.");
-          render();
-        });
-        return;
-      }
-      /* APROBAREA E O SINGURĂ MIȘCARE, făcută pe server: scrie explicația în
-         bancă ȘI închide propunerea. Aici doar trimitem textul din câmp, ca să
-         plece varianta ta, nu cea a elevului, dacă ai îndreptat-o.
-
-         Serverul poate spune „nu": itemul a căpătat între timp o explicație
-         (regula ta: doar golurile se completează) ori propunerea a fost deja
-         hotărâtă din altă filă. Atunci NU scoatem cardul din listă și spunem de
-         ce; altfel ai crede că s-a publicat ceva ce n-a intrat nicăieri. */
-      case "explan-approve": {
-        const id = btn.dataset.id;
-        const text = (mount.querySelector(`.cx-explan__text[data-prop="${id}"]`)?.value || "").trim();
-        btn.disabled = true;
-        approveExplanation(id, text).then((r) => {
-          if (r && r.error) { btn.disabled = false; showToast(`N-am publicat: ${r.error}`); return; }
-          state.pendingExplanations = state.explanationQueue.filter((pr) => pr.id !== id);
-          showToast("✓ Publicată. O văd toți, după ce răspund la item.");
-          render();
-        });
-        return;
-      }
-      case "explan-reject": {
-        const id = btn.dataset.id;
-        btn.disabled = true;
-        rejectExplanation(id).then(() => {
-          state.pendingExplanations = state.explanationQueue.filter((pr) => pr.id !== id);
-          showToast("Respinsă. Itemul rămâne fără explicație.");
-          render();
-        });
-        return;
-      }
       case "drive-save-key": {
         const v = (mount.querySelector("#cx-drive-key")?.value || "").trim();
         saveAppSetting("drive_api_key", v).then((ok) => {
+          if (!ok) return showToast("Cheia nu s-a salvat. Mai încearcă o dată.", { kind: "error" });
           state.settings.drive_api_key = v;
-          showToast(ok ? "Cheie salvată." : "N-am putut salva cheia.");
+          showToast("Cheia a fost salvată.", { kind: "success" });
           render();
         });
         return;
       }
-      case "dash-sort":
-        state.dashSort = btn.dataset.id;
-        return render();
-      case "drive-toggle-folder":
-      case "drive-toggle-files": {
-        const slug = btn.dataset.slug;
-        const which = action === "drive-toggle-folder" ? "folder" : "files";
-        const ui = state.driveUI[slug] || (state.driveUI[slug] = {});
-        ui[which] = !ui[which];
-        render();
+      case "cheia-arata": {
+        const ascunsa = mount.querySelector("#cx-drive-key")?.classList.toggle("tab-ascunsa");
+        btn.textContent = ascunsa ? "Arată" : "Ascunde";
         return;
       }
+      case "dash-serie":
+        if (serieValida(btn.dataset.serie)) state.dashSerie = btn.dataset.serie;
+        return render();
       case "drive-save-folder": {
         const slug = btn.dataset.slug;
         const v = (mount.querySelector(`[data-f="folder"][data-slug="${slug}"]`)?.value || "").trim();
         saveAppSetting(`drive_folder_${slug}`, v).then((ok) => {
+          if (!ok) return showToast("Folderul nu s-a salvat. Mai încearcă o dată.", { kind: "error" });
           state.settings[`drive_folder_${slug}`] = v;
-          showToast(ok ? "Folder salvat." : "N-am putut salva folderul.");
+          showToast("Folderul a fost salvat.", { kind: "success" });
           render();
         });
         return;
@@ -4905,29 +4688,52 @@ export function renderCommunity(basePath = "") {
           .split(",").map((s) => s.trim()).filter(Boolean);
         if (!p || !a.length) { showToast("Scrie întrebarea și cel puțin un răspuns."); return; }
         saveBonusQuestion({ prompt: p, answers: a, active: true }).then(async (ok) => {
-          if (!ok) return showToast("N-am putut salva întrebarea.");
+          if (!ok) return showToast("Întrebarea nu s-a salvat. Mai încearcă o dată.", { kind: "error" });
           state.bonusQs = await adminFetchBonusQuestions();
+          goleste("#cx-bonus-prompt", "#cx-bonus-answers");
+          state.pendingFocus = "#cx-bonus-prompt";
           render();
         });
         return;
       }
       case "bonus-save": {
-        const row = btn.closest(".cx-bonusrow");
+        const row = btn.closest(".tab-bonus");
         if (!row) return;
         const prompt = row.querySelector('[data-f="prompt"]')?.value.trim() || "";
         const answers = (row.querySelector('[data-f="answers"]')?.value || "")
           .split(",").map((s) => s.trim()).filter(Boolean);
-        const active = !!row.querySelector('[data-f="active"]')?.checked;
         if (!prompt || !answers.length) { showToast("Întrebarea și răspunsurile nu pot fi goale."); return; }
-        saveBonusQuestion({ id: btn.dataset.id, prompt, answers, active })
-          .then((ok) => showToast(ok ? "Salvat." : "N-am putut salva."));
+        const q = state.bonusQs.find((x) => x.id === btn.dataset.id);
+        saveBonusQuestion({ id: btn.dataset.id, prompt, answers, active: q ? q.active : true }).then((ok) => {
+          if (!ok) return showToast("Nu s-a salvat. Mai încearcă o dată.", { kind: "error" });
+          if (q) Object.assign(q, { prompt, answers });
+          showToast("Salvat.", { kind: "success" });
+          render();
+        });
+        return;
+      }
+      case "bonus-activ": {
+        const q = state.bonusQs.find((x) => x.id === btn.dataset.id);
+        if (!q) return;
+        q.active = !q.active;
+        render();
+        saveBonusQuestion(q).then((ok) => {
+          if (ok) return;
+          q.active = !q.active;
+          showToast("Nu s-a salvat. Mai încearcă o dată.", { kind: "error" });
+          render();
+        });
         return;
       }
       case "bonus-del": {
         const bid = btn.dataset.id;
-        deleteBonusQuestion(bid);
-        state.bonusQs = state.bonusQs.filter((q) => q.id !== bid);
-        return render();
+        confirmDialog("Întrebarea nu mai apare în joc și nu se poate aduce înapoi.", { title: "Ștergi întrebarea?", okLabel: "Șterge", cancelLabel: "Renunță", danger: true }).then(async (sigur) => {
+          if (!sigur) return;
+          await deleteBonusQuestion(bid);
+          state.bonusQs = await adminFetchBonusQuestions();
+          render();
+        });
+        return;
       }
       case "prof-add": {
         const inp = mount.querySelector("#cx-prof-term");
@@ -4937,27 +4743,18 @@ export function renderCommunity(basePath = "") {
             if (!row) return;
             state.profanityTerms = [...state.profanityTerms, row].sort((a, b) => a.term.localeCompare(b.term));
             setCustomProfanity(state.profanityTerms);
+            goleste("#cx-prof-term");
+            state.pendingFocus = "#cx-prof-term";
             render();
           });
         }
-        return render();
+        return;
       }
       case "prof-del": {
         const pid = btn.dataset.id;
         removeProfanityTerm(pid);
         state.profanityTerms = state.profanityTerms.filter((t) => t.id !== pid);
         setCustomProfanity(state.profanityTerms);
-        return render();
-      }
-      case "held-approve": {
-        moderateContent(btn.dataset.kind, btn.dataset.id, "visible");
-        state.heldContent = state.heldContent.filter((h) => !(h.id === btn.dataset.id && h.kind === btn.dataset.kind));
-        state._feedLoaded = false; // reload so the published item shows in the feed
-        return render();
-      }
-      case "held-reject": {
-        moderateContent(btn.dataset.kind, btn.dataset.id, "blocked");
-        state.heldContent = state.heldContent.filter((h) => !(h.id === btn.dataset.id && h.kind === btn.dataset.kind));
         return render();
       }
       case "block": {
@@ -5031,14 +4828,9 @@ export function renderCommunity(basePath = "") {
         state.exEditId = rawId;
         state.exEditWarn = null;
         state.exComposer.open = false; // one exf-* form at a time
-        // From the Moderare tab, jump to Exerciții where the editor lives.
-        if (state.section === "admin") {
-          state.section = "exercitii";
-          state.exTab = "pending";
-          history.replaceState(null, "", "#exercitii");
-        }
         return render();
       case "ex-admin-cancel":
+        state.exCiorne.delete(state.exEditId);
         state.exEditId = null;
         state.exEditWarn = null;
         return render();
@@ -5056,13 +4848,20 @@ export function renderCommunity(basePath = "") {
           state.exEditWarn = form.error;
           return render();
         }
+        const vechi = { prompt: ex.prompt, data: ex.data };
         ex.prompt = prompt; // stored RAW; escaped at render (no double-escape)
         ex.data = form.data;
         ex.editedByAdmin = true;
-        updateExercise(rawId, { prompt, data: form.data }); // persist (admin, real)
         state.exEditId = null;
         state.exEditWarn = null;
-        showToast("✎ Propunere actualizată — o poți aproba acum", { kind: "success" });
+        updateExercise(rawId, { prompt, data: form.data }).then((bine) => { // persist (admin, real)
+          if (bine !== false) { state.exCiorne.delete(rawId); return showToast("Exercițiul e îndreptat. Îl poți aproba acum.", { kind: "success" }); }
+          Object.assign(ex, vechi);
+          state.exCiorne.set(rawId, { prompt, data: form.data }); // ce ai îndreptat rămâne în formular
+          if (state.hotAleasa === `exercitiu:${rawId}`) state.exEditId = rawId;
+          showToast("Nu s-a salvat. Mai încearcă o dată.", { kind: "error" });
+          render();
+        });
         return render();
       }
       case "ex-kind":
@@ -5353,7 +5152,8 @@ export function renderCommunity(basePath = "") {
     const el = e.target;
     const ce = el.dataset ? el.dataset.action : null;
     if (ce && ce.startsWith("ct-")) return schimbareInConturi(el, ce);
-    if (!ce || !ce.startsWith("bk-")) return;
+    // „bk-": tabelul de dinainte de import. „bkb-": cuvintele aflate deja în bancă.
+    if (!ce || !/^bkb?-/.test(ce)) return;
     if (!isAdmin()) return;
 
     /* O bifă pusă pe un rând NU redesenează panoul.
@@ -5434,11 +5234,20 @@ export function renderCommunity(basePath = "") {
     }
   });
 
+  // Formularele din tablou: Enter apasă butonul lor (cu `data-action`), pagina nu se trimite.
+  mount.addEventListener("submit", (e) => { if (e.target.closest("#tablou")) e.preventDefault(); });
+
   mount.addEventListener("input", (e) => {
     /* Lista lipită se ține în stare, dar FĂRĂ redesenare: panoul se reface
        întreg la orice schimbare, iar o redesenare la fiecare literă ar arunca
        cursorul afară din câmp. Aici doar ținem minte. */
     if (e.target.id === "bkText") { state.bk.text = e.target.value; return; }
+    // Nota și explicația rescrisă țin de hotărârea lor: rămân și dacă te uiți la alta, anulezi ori nu se salvează.
+    if (e.target.id === "hot-nota" || e.target.id === "hot-text") {
+      const c = e.target.dataset.cheie;
+      state.hotCiorne.set(c, { ...state.hotCiorne.get(c), [e.target.id.slice(4)]: e.target.value });
+      return;
+    }
     if (e.target.id === "bkQ") {
       state.bk.q = e.target.value;
       return rerenderKeepingFocus("bkQ");
@@ -5510,7 +5319,12 @@ export function renderCommunity(basePath = "") {
       if (sid) { goToPost(sid); return; }
       return render();
     }
-    if (applyAdminHash()) return render();
+    if (applyAdminHash()) {
+      if (state.prevNav?.section && state.prevNav.section !== "admin") state.tabInapoi = `#${state.prevNav.section}`;
+      inchideCeEDeschis();
+      intraInUnealta();
+      return render();
+    }
     const h = location.hash.slice(1);
     state.viewUser = null;
     if (ALL_SECTIONS.includes(h)) state.section = h;

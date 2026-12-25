@@ -13,7 +13,7 @@ import { CURRENT_USER } from "./session.js";
 /* Locul de ACUM în program, după ora României (ca `challenge_slot_now` din 0120):
    trei provocări pe zi, de la 6, de la 14 și de la 19; între 0 și 6 ține cea de
    la 19 din ziua dinainte. → [ "AAAA-LL-ZZ", 0 | 1 | 2 ] */
-function slotNow() {
+export function slotNow() {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
     timeZone: "Europe/Bucharest", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23",
   }).formatToParts(new Date()).map((x) => [x.type, x.value]));
@@ -117,9 +117,10 @@ export async function listChallenges() {
   return (data || []).map(mapRow);
 }
 
-function toRow({ prompt, options, correct, explanation, date, reward }) {
+function toRow({ prompt, options, correct, explanation, date, slot, reward }) {
   return {
     active_date: date || null,
+    slot: date && slot != null ? slot : null, // fără zi, ora n-are niciun înțeles
     prompt,
     data: { options: options || [], explanation: explanation || "" },
     correct: String(correct ?? 0),
@@ -140,12 +141,15 @@ export async function createChallenge(fields) {
   return data;
 }
 
+/** Întoarce `true` dacă s-a salvat (două întrebări nu încap în aceeași zi la aceeași oră). */
 export async function updateChallenge(id, fields) {
   const { error } = await supabase.from("learn_challenges").update(toRow(fields)).eq("id", id);
   if (error) console.warn("updateChallenge:", error.message);
+  return !error;
 }
 
 export async function deleteChallenge(id) {
   const { error } = await supabase.from("learn_challenges").delete().eq("id", id);
   if (error) console.warn("deleteChallenge:", error.message);
+  return !error;
 }

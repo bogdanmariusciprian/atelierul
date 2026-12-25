@@ -691,8 +691,10 @@ export async function resolveTestReport(id, founded, note) {
 
 /** Admin: mark a report resolved. */
 export async function resolveReport(id) {
-  if (!id) return;
-  await supabase.from("forum_reports").update({ status: "resolved" }).eq("id", id);
+  if (!id) return false;
+  const { error } = await supabase.from("forum_reports").update({ status: "resolved" }).eq("id", id);
+  if (error) console.warn("resolveReport:", error.message);
+  return !error;
 }
 
 // ---- Custom profanity terms (admin-managed; also used by the server trigger) ----
@@ -734,12 +736,15 @@ export async function fetchHeldContent() {
 }
 
 /** Admin: set moderation status — 'visible' (publish) or 'blocked' (hide). RLS
- *  posts_update/comments_update already allow the admin. */
+ *  posts_update/comments_update already allow the admin. Tabelele se cheamă
+ *  `forum_…` din 0062; sub numele vechi, hotărârea nu ajungea nicăieri.
+ *  Întoarce `true` numai dacă rândul chiar s-a schimbat. */
 export async function moderateContent(kind, id, status) {
-  if (!id) return;
-  const table = kind === "comment" ? "comments" : "posts";
-  const { error } = await supabase.from(table).update({ moderation_status: status }).eq("id", id);
+  if (!id) return false;
+  const table = kind === "comment" ? "forum_comments" : "forum_posts";
+  const { data, error } = await supabase.from(table).update({ moderation_status: status }).eq("id", id).select("id");
   if (error) console.warn("moderateContent:", error.message);
+  return !error && !!data?.length;
 }
 
 // ---- Blocks (mute a member: hide their content; manage only your own) ----

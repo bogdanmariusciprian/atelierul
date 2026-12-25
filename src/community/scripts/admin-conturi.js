@@ -3,10 +3,11 @@
 //
 // Ce alegi tu (se ține minte în browser, pentru contul tău):
 //   • sortarea: clic pe capul oricărei coloane, iar al doilea clic o întoarce;
-//   • câți membri vezi pe pagină: 10, 25, 50, 100 ori toți;
+//   • câți membri vezi pe pagină: câți încap pe ecran, 10, 25, 50, 100 ori toți;
 //   • pe cine vezi: toți, noi, activi, inactivi, cu meditații, cu lecții;
 //   • coloanele, din „Coloane”: pe lângă cele de bază, și zilele active,
 //     vizitele, timpul pe site, lecțiile terminate și postările (din Statistici);
+//   • drepturile fiecăruia: patru întrerupătoare, aceleași ca în fișa lui;
 //   • după cât timp fără nicio intrare e cineva „inactiv”: 4 luni, dacă nu alegi.
 //
 // Ce se face singur:
@@ -26,6 +27,8 @@
 import { plural } from "../../shared/scripts/format.js";
 import { levelInfo } from "../../shared/scripts/xp-bar.js";
 import { iaLocal, punLocal } from "../../shared/scripts/session.js";
+import { I } from "./admin-tablou.js";
+import { DREPTURI, dreptul } from "./admin-unelte.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -38,9 +41,11 @@ const ZI = 86400000;
 const ZILE_NOU = 30;   // „nou”: înscris în ultimele 30 de zile
 const ZILE_ACTIV = 7;  // „activ”: a intrat pe site în ultima săptămână
 export const PRAGURI = [1, 2, 3, 4, 6, 9, 12];   // luni fără nicio intrare → inactiv
-export const PE_PAGINA = [10, 25, 50, 100, 0];   // 0 = toți
+export const PE_PAGINA = [-1, 10, 25, 50, 100, 0];   // -1 = câți încap pe ecran, 0 = toți
 
-const CHEIE = "admin-conturi";
+/* „2”: din 25 dec. 2026 tabelul are alte coloane și se potrivește pe un ecran,
+   deci alegerile de dinainte nu se mai potrivesc cu el. */
+const CHEIE = "admin-conturi-2";
 const CHEIE_TRECERE = "admin-conturi-trecere";
 
 /* Coloanele, în ordinea din tabel.
@@ -50,17 +55,18 @@ const CHEIE_TRECERE = "admin-conturi-trecere";
    când ții mausul pe capul coloanei. nota: ce scrie sub ea în „Coloane”. */
 const COLOANE = [
   { key: "nume", cap: "Membru", fixa: true, prima: 1 },
-  { key: "email", cap: "E-mail", subNume: true, nota: "sub nume" },
-  { key: "inscris", cap: "Înscris", prima: -1 },
+  { key: "email", cap: "E-mail", subNume: true, ascunsa: true, nota: "sub nume" },
+  { key: "inscris", cap: "Înscris", prima: -1, ascunsa: true },
   { key: "vazut", cap: "Ultima vizită", prima: -1, desc: "ultima dată când a avut site-ul deschis", nota: "ultima dată când a avut site-ul deschis" },
   { key: "puncte", cap: "Puncte", prima: -1 },
   { key: "zile", cap: "Zile active", prima: -1, ascunsa: true, desc: "zile în care a fost pe site ori a scris ceva", nota: "zile în care a fost pe site ori a scris ceva" },
   { key: "vizite", cap: "Vizite", prima: -1, ascunsa: true, desc: "vizite în ultimele 90 de zile", nota: "în ultimele 90 de zile" },
   { key: "timp", cap: "Timp pe site", prima: -1, ascunsa: true, desc: "în ultimele 90 de zile", nota: "în ultimele 90 de zile" },
+  { key: "medie", cap: "Cât stă", prima: -1, ascunsa: true, desc: "cât ține o vizită, în medie", nota: "cât ține o vizită, în medie" },
   { key: "terminate", cap: "Lecții terminate", prima: -1, ascunsa: true },
   { key: "postari", cap: "Postări", prima: -1, ascunsa: true, desc: "postări pe forum", nota: "pe forum" },
-  { key: "drepturi", cap: "Drepturi", prima: -1, desc: "sortate: întâi cei cu meditații, apoi cei cu lecții" },
-  { key: "actiuni", cap: "Acțiuni" },
+  ...DREPTURI.map((d) => ({ key: d.k, cap: d.nume, prima: -1, drept: d, desc: d.numaiMed ? `${d.lung} (numai cei de la meditații)` : d.lung })),
+  { key: "actiuni", cap: "Mesaj" },
 ];
 
 /** „o lună”, „4 luni”, „un an”: pragul, spus cum se vorbește. */
@@ -83,7 +89,7 @@ const FILTRE = [
 const IMPLICIT = {
   sort: "-puncte",
   filtru: "toti",
-  pePagina: 25,
+  pePagina: -1,
   pragLuni: 4,
   ascunse: COLOANE.filter((c) => c.ascunsa).map((c) => c.key),
 };
@@ -219,9 +225,10 @@ const VALOARE = {
   zile: (m) => m.zile ?? -1,
   vizite: (m) => m.vizite ?? -1,
   timp: (m) => m.timp ?? -1,
+  medie: (m) => m.medie ?? -1,
   terminate: (m) => m.terminate ?? -1,
   postari: (m) => m.postari ?? -1,
-  drepturi: (m) => (m.meditatii ? 2 : 0) + (m.lectii ? 1 : 0),
+  ...Object.fromEntries(DREPTURI.map((d) => [d.k, (m) => (m[d.k] ? 1 : 0)])),
 };
 
 const dupaNume = (a, b) => (a.nume || "").localeCompare(b.nume || "", "ro", { sensitivity: "base" });
@@ -242,7 +249,7 @@ const insiruire = (xs) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(
 // ---------- bucățile tabelului ----------
 
 function capColoana(c, s) {
-  const cls = `ct-c-${c.key}`;
+  const cls = `ct-c-${c.key}${c.drept ? " ct-c-drept" : ""}`;
   const titlu = c.desc ? ` title="${esc(c.desc)}"` : "";
   if (!c.prima) return `<th scope="col" class="${cls}"${titlu}>${esc(c.cap)}</th>`;
   const key = s.sort.replace(/^-/, "");
@@ -260,7 +267,7 @@ function alegereaColoanelor(s, areActivitate) {
       <span>${esc(c.cap)}${nota ? `<small>${esc(nota)}</small>` : ""}</span></label>`;
   }).join("");
   return `<details class="ct-coloane">
-      <summary class="btn-mini">Coloane</summary>
+      <summary class="tab-b mic">Coloane</summary>
       <div class="ct-coloane__lista" role="group" aria-label="Coloanele tabelului">${bife}</div>
     </details>`;
 }
@@ -270,9 +277,9 @@ function noiDeLaTrecere(membri, s, acum) {
   if (!t) return "";
   const noi = membri.filter((m) => m.inscris > t).sort((a, b) => b.inscris - a.inscris);
   if (!noi.length) return "";
-  const nume = noi.slice(0, 6).map((m) => m.numeHtml);
-  if (noi.length > 6) nume.push(`încă ${noi.length - 6}`);
-  return `<p class="ct-noi">🆕 De la ultima ta trecere pe aici (${esc(dataScurta(t, acum))}, ${esc(ora(t))}) ${noi.length === 1 ? "s-a înscris" : "s-au înscris"} ${insiruire(nume)}.</p>`;
+  const nume = noi.slice(0, 4).map((m) => `<button type="button" class="tab-lk" data-action="admin-go" data-tab="pupil" data-elev="${esc(m.uuid)}">${esc(m.nume)}</button>`);
+  if (noi.length > 4) nume.push(`încă ${noi.length - 4}`);
+  return `<p class="ct-noi">De la ultima ta trecere pe aici (${esc(dataScurta(t, acum))}, ${esc(ora(t))}) ${noi.length === 1 ? "s-a înscris" : "s-au înscris"} ${insiruire(nume)}.</p>`;
 }
 
 /* Înscrierea: doar data. Cât de demult e se vede ținând mausul deasupra. */
@@ -281,10 +288,17 @@ function celulaInscris(m, acum) {
   return `<span title="${esc(`${dataLunga(m.inscris)} (${deCand(m.inscris, acum)})`)}">${esc(dataScurta(m.inscris, acum))}</span>`;
 }
 
+/** „azi, 13:40”, „ieri, 9:05”, „acum 5 zile”, pe scurt, pentru fișă și plăci. */
+export function vazutScurt(ms, acum = Date.now()) {
+  if (!ms) return "niciodată";
+  const zile = zileIntre(ms, acum);
+  return zile <= 0 ? `azi, ${ora(ms)}` : zile === 1 ? `ieri, ${ora(ms)}` : deCand(ms, acum);
+}
+
 function celulaVazut(m, acum) {
   if (!m.vazut) return "niciodată";
   const zile = zileIntre(m.vazut, acum);
-  const sus = zile <= 0 ? `azi, ${ora(m.vazut)}` : zile === 1 ? `ieri, ${ora(m.vazut)}` : deCand(m.vazut, acum);
+  const sus = vazutScurt(m.vazut, acum);
   return `<span title="${esc(dataLunga(m.vazut))}">${esc(sus)}</span>${zile > 1 ? `<small>${esc(dataScurta(m.vazut, acum))}</small>` : ""}`;
 }
 
@@ -292,38 +306,33 @@ const cifra = (n) => (n == null ? "—" : nf(n));
 
 function rand(m, st, acum) {
   const li = levelInfo(m.puncte || 0);
-  const cls = ["ct-r", st.inactiv ? "ct-r--inactiv" : ""].filter(Boolean).join(" ");
-  const nou = st.nou ? `<i class="ct-nou" title="înscris ${esc(deCand(m.inscris, acum))}">nou</i>` : "";
+  const cls = `ct-r${st.inactiv ? " ct-r--inactiv" : ""}`;
+  const nou = st.nou ? `<i class="ct-nou" title="s-a înscris ${esc(deCand(m.inscris, acum))}">nou</i>` : "";
+  const sub = [m.clasa, m.localitate].filter(Boolean).join(" · ");
   return `<tr class="${cls}">
-    <th scope="row" class="ct-c-nume"><span class="cx-adminrow__u">${m.avatarHtml}<span class="ct-numele"><span>${m.numeHtml}${nou}</span>${m.email ? `<small class="ct-email" title="${esc(m.email)}">${esc(m.email)}</small>` : ""}</span></span></th>
+    <th scope="row" class="ct-c-nume"><button type="button" class="tab-el" data-action="admin-go" data-tab="pupil" data-elev="${esc(m.uuid)}">${m.avatar}<span><b>${esc(m.nume)}${nou}</b><small>${esc(sub) || "&nbsp;"}</small>${m.email ? `<small class="ct-email" title="${esc(m.email)}">${esc(m.email)}</small>` : ""}</span></button></th>
     <td class="ct-c-inscris">${celulaInscris(m, acum)}</td>
     <td class="ct-c-vazut">${celulaVazut(m, acum)}</td>
-    <td class="ct-c-puncte"><span class="ct-puncte">${nf(m.puncte)} <span class="cx-levelchip">Nv ${li.level}${li.prestige ? ` ⭐${li.prestige}` : ""}</span></span></td>
+    <td class="ct-c-puncte" title="nivelul ${li.level}${li.prestige ? `, cu ${li.prestige} ⭐` : ""}">${nf(m.puncte)}</td>
     <td class="ct-c-zile">${cifra(m.zile)}</td>
     <td class="ct-c-vizite">${cifra(m.vizite)}</td>
     <td class="ct-c-timp">${m.timp == null ? "—" : esc(durata(m.timp))}</td>
+    <td class="ct-c-medie">${m.medie == null ? "—" : esc(durata(m.medie))}</td>
     <td class="ct-c-terminate">${cifra(m.terminate)}</td>
     <td class="ct-c-postari">${cifra(m.postari)}</td>
-    <td class="ct-c-drepturi"><span class="cx-adminrow__grants">
-      <button type="button" class="cx-toggle${m.meditatii ? " on" : ""}" data-action="grant-events" data-uid="${m.id}"
-        title="${m.meditatii ? "Are acces la planificatorul de meditații. Apăsat din nou, i-l închide și îi anulează orele viitoare." : "Deschide-i planificatorul de meditații"}">${m.meditatii ? "Meditații ✓" : "+ Meditații"}</button>
-      <button type="button" class="cx-toggle${m.lectii ? " on" : ""}" data-action="grant-lessons" data-uid="${m.id}"
-        title="${m.lectii ? "Poate scrie lecții; le publici tu, din coada de propuneri. Apasă ca să-i iei dreptul." : "Îi dai voie să scrie lecții, pe care le publici tu"}">${m.lectii ? "Lecții ✓" : "+ Lecții"}</button>
-    </span></td>
-    <td class="ct-c-actiuni"><span class="cx-crudbtns">
-      <a class="btn-mini" href="${esc(m.href)}">Profil</a>
-      <button type="button" class="btn-mini ct-mesaj" data-action="msg-to" data-uid="${m.id}" title="Scrie-i un mesaj" aria-label="Scrie-i un mesaj lui ${esc(m.nume)}">✉️</button>
-    </span></td>
+    ${DREPTURI.map((d) => `<td class="ct-c-${d.k} ct-c-drept">${dreptul(d, m, true)}</td>`).join("")}
+    <td class="ct-c-actiuni"><button type="button" class="tab-ico" data-action="msg-to" data-uid="${m.id}" title="Scrie-i un mesaj" aria-label="Mesaj către ${esc(m.nume)}">${I("mesaj")}</button></td>
   </tr>`;
 }
 
 // ---------- tabelul ----------
 
 /** `membri`: rândurile pregătite în community.js:
- *    { id, nume, email, puncte, inscris, vazut, meditatii, lectii,
- *      zile, vizite, timp, terminate, postari (null = încă nu se știe),
- *      avatarHtml, numeHtml, href }
- *  `s`: starea tabelului (stareInitiala). `areActivitate`: au venit cifrele din Statistici. */
+ *    { id, uuid, nume, clasa, localitate, email, puncte, inscris, vazut,
+ *      meditatii, lectii, explicatii, etichetare (drepturile),
+ *      zile, vizite, timp, medie, terminate, postari (null = încă nu se știe),
+ *      avatar (HTML) }
+ *  `s`: starea tabelului (stareInitiala); `s.incap` = câte rânduri încap, măsurat după desen. `areActivitate`: au venit cifrele din Statistici. */
 export function conturiHtml(membri, s, { areActivitate = false, acum = Date.now() } = {}) {
   const stari = new Map(membri.map((m) => [m.id, stareMembru(m, s, acum)]));
   const filtru = FILTRE.find((f) => f.key === s.filtru) || FILTRE[0];
@@ -333,7 +342,7 @@ export function conturiHtml(membri, s, { areActivitate = false, acum = Date.now(
   if (q) lista = lista.filter((m) => fara(m.nume).includes(q) || fara(m.email).includes(q));
   lista = sorteaza(lista, s.sort);
 
-  const pe = s.pePagina || Math.max(1, lista.length);
+  const pe = s.pePagina === -1 ? s.incap || 8 : s.pePagina || Math.max(1, lista.length);
   const pagini = Math.max(1, Math.ceil(lista.length / pe));
   s.pagina = Math.min(Math.max(1, s.pagina), pagini);
   const start = (s.pagina - 1) * pe;
@@ -343,53 +352,38 @@ export function conturiHtml(membri, s, { areActivitate = false, acum = Date.now(
     const n = membri.filter((m) => f.cine(m, stari.get(m.id))).length;
     const on = f.key === filtru.key;
     const desc = f.desc ? f.desc(s) : "";
-    return `<button type="button" class="cx-fchip${on ? " on" : ""}" data-action="ct-filtru" data-key="${f.key}" aria-pressed="${on}"${desc ? ` title="${esc(desc)}"` : ""}>${esc(f.eticheta)}<b class="ct-n">${n}</b></button>`;
+    return `<button type="button" class="tab-f${on ? " on" : ""}" data-action="ct-filtru" data-key="${f.key}" aria-pressed="${on}"${desc ? ` title="${esc(desc)}"` : ""}>${esc(f.eticheta)} <b>${n}</b></button>`;
   }).join("");
 
   const pePagina = `<label class="ct-pp">Pe pagină
-      <select class="cx-input ct-select" data-action="ct-pepagina">${PE_PAGINA.map((n) =>
-        `<option value="${n}"${n === s.pePagina ? " selected" : ""}>${n || "toți"}</option>`).join("")}</select>
+      <select class="ct-select" data-action="ct-pepagina">${PE_PAGINA.map((n) =>
+        `<option value="${n}"${n === s.pePagina ? " selected" : ""}>${n === -1 ? "câți încap" : n || "toți"}</option>`).join("")}</select>
     </label>`;
 
   const coloane = COLOANE.filter((c) => !c.subNume);
   const gol = `<tr><td class="ct-gol" colspan="${coloane.length}">Niciun membru nu se potrivește.
-      <button type="button" class="btn-mini" data-action="ct-toti">Arată-i pe toți</button></td></tr>`;
+      <button type="button" class="tab-lk" data-action="ct-toti">Arată-i pe toți</button></td></tr>`;
 
-  const prag = `<select class="cx-input ct-select" data-action="ct-prag" aria-label="După cât timp fără nicio intrare e cineva inactiv">${PRAGURI.map((n) =>
+  const prag = `<select class="ct-select" data-action="ct-prag" aria-label="După cât timp fără nicio intrare e cineva inactiv">${PRAGURI.map((n) =>
       `<option value="${n}"${n === s.pragLuni ? " selected" : ""}>${cateLuni(n)}</option>`).join("")}</select>`;
 
   const interval = lista.length
     ? `${nf(start + 1)}–${nf(start + felie.length)} din ${nf(lista.length)}`
     : "0 din 0";
-  const pager = pagini > 1
-    ? `<span class="cx-pager">
-         <button type="button" class="btn-mini" data-action="ct-pagina" data-dir="-1" aria-label="Pagina de dinainte" ${s.pagina === 1 ? "disabled" : ""}>‹</button>
-         <span>pagina ${s.pagina} din ${pagini}</span>
-         <button type="button" class="btn-mini" data-action="ct-pagina" data-dir="1" aria-label="Pagina următoare" ${s.pagina === pagini ? "disabled" : ""}>›</button>
-       </span>`
-    : "";
+  const pager = `<span class="ct-pager"><span>${interval}</span>
+      <button type="button" class="tab-ico" data-action="ct-pagina" data-dir="-1" aria-label="Pagina dinainte"${s.pagina === 1 ? " disabled" : ""}>${I("stanga")}</button>
+      <button type="button" class="tab-ico" data-action="ct-pagina" data-dir="1" aria-label="Pagina următoare"${s.pagina === pagini ? " disabled" : ""}>${I("dreapta")}</button></span>`;
 
-  const titlu = lista.length === membri.length
-    ? `Utilizatori · ${nf(membri.length)}`
-    : `Utilizatori · ${nf(lista.length)} din ${nf(membri.length)}`;
-
-  return `<div class="cx-box ct">
-      <div class="cx-admin__head"><h3>${titlu}</h3>${alegereaColoanelor(s, areActivitate)}</div>
+  return `<div class="ct">
+      <div class="ct-sus"><label class="tab-ct">${I("cauta")}<input id="cx-admin-usearch" type="search" placeholder="Caută un elev…" aria-label="Caută un elev după nume ori e-mail" value="${esc(s.q)}" autocomplete="off" /></label>
+        <div class="tab-fl" role="group" aria-label="Pe cine arată tabelul">${filtre}</div>${alegereaColoanelor(s, areActivitate)}</div>
       ${noiDeLaTrecere(membri, s, acum)}
-      <div class="ct-filtre" role="group" aria-label="Pe cine arată tabelul">${filtre}</div>
-      <div class="cx-userbar">
-        <input class="cx-input cx-userbar__search" id="cx-admin-usearch" type="search" placeholder="Caută după nume ori e-mail…" aria-label="Caută un membru după nume ori e-mail" value="${esc(s.q)}" />
-        ${pePagina}
-      </div>
-      <div class="ct-wrap" data-fara="${esc(s.ascunse.join(" "))}">
+      <div class="ct-wrap tab-sul" data-sul="conturi" data-fara="${esc(s.ascunse.join(" "))}"${s.pePagina === -1 ? " data-randuri" : ""}>
         <table class="ct-tab">
           <thead><tr>${coloane.map((c) => capColoana(c, s)).join("")}</tr></thead>
           <tbody>${felie.length ? felie.map((m) => rand(m, stari.get(m.id), acum)).join("") : gol}</tbody>
         </table>
       </div>
-      <div class="ct-jos">
-        <span class="ct-legenda"><i class="ct-mostra" aria-hidden="true"></i>Cu gri: cine n-a mai intrat pe site de ${prag} ori mai mult.</span>
-        <span class="ct-jos__dr"><span>${interval}</span>${pager}</span>
-      </div>
+      <div class="ct-jos"><span>Cu gri: cine n-a mai intrat pe site de ${prag} ori mai mult.</span><span class="tab-sp"></span>${pePagina}${pager}</div>
     </div>`;
 }

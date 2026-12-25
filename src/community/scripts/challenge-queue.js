@@ -37,6 +37,7 @@ const stare = {
   lucrez: false,        // un import în curs
 };
 let radacina = null;
+let anunta = null; // află hubul că s-a schimbat ceva în program
 
 /* ---------- ora României: locul de acum, ca în bază (challenge_slot_now) ---------- */
 function locAcum() {
@@ -172,6 +173,7 @@ async function actiune(el, act, i) {
     if (!r) { el.classList.remove("cq-lucru"); return showToast("Nu s-a putut pune în coadă.", { kind: "error" }); }
     Object.assign(p, { status: "acceptat", challengeId: r.challenge_id, date: r.date, slot: r.slot });
     showToast(`În coadă: ${cand(p)}`, { kind: "success" });
+    anunta?.();
     return stare.fila === "acceptat" ? desen() : pleaca(el, "da");
   }
   if (act === "respins" || act === "nou") {
@@ -180,6 +182,7 @@ async function actiune(el, act, i) {
     const ok = await setProposalStatus(p.id, act);
     if (!ok) { el.classList.remove("cq-lucru"); return showToast("Nu s-a putut salva.", { kind: "error" }); }
     p.status = act;
+    if (dinCoada) anunta?.();
     // cele de după ea au urcat un loc: aduc din nou locurile
     if (dinCoada) { pleaca(el, act === "nou" ? "lucru" : "nu"); return aduce(); }
     return pleaca(el, act === "nou" ? "lucru" : "nu");
@@ -240,6 +243,7 @@ async function incarca(fisier) {
   } finally {
     stare.lucrez = false;
     await aduce();
+    anunta?.();
   }
 }
 
@@ -287,9 +291,12 @@ function tasta(e) {
 }
 
 /** Hubul cheamă asta după fiecare desen al lui; `loc` e locul gol lăsat de el. */
-export function mountChallengeQueue(loc) {
+export function mountChallengeQueue(loc, { onSchimbare = null } = {}) {
   if (!loc) return;
+  anunta = onSchimbare;
   if (radacina === loc) return;
+  // Ecranul rămâne ACELAȘI nod: o redesenare a hubului îl mută, nu-l reface, ca să nu piardă îndreptarea începută.
+  if (radacina) return loc.replaceWith(radacina);
   radacina = loc;
   loc.addEventListener("click", clic);
   loc.addEventListener("change", schimbare);

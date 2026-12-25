@@ -43,6 +43,8 @@ const stare = {
 
 let editor = null;
 let radacina = null;
+let desenata = null;           // lecția care se vede acum în `radacina`
+const incepute = new Map();    // lecțiile lăsate la mijloc: id → ce s-a îndreptat în ele
 let anuntaSchimbarea = null;   // ca numărul din bara de administrare să se potrivească
 
 const domeniuLabel = (slug) =>
@@ -157,6 +159,7 @@ function deschisaHtml() {
 
 function deseneaza() {
   if (!radacina) return;
+  desenata = stare.deschisa;
   /* Fără titlu propriu: panoul de administrare pune deja unul deasupra („Lecții
      propuse"), iar două titluri unul sub altul n-ar spune nimic în plus. */
   radacina.innerHTML = `
@@ -213,6 +216,13 @@ async function scoate(id) {
   await incarcaPeSit();
 }
 
+/** După ce s-a trimis lecția `d`. Dacă între timp ai deschis alta, ecranul ei nu se
+ *  redesenează (ai pierde cursorul și ce ai scris): i se trezesc doar butoanele. */
+function dupaScriere(d) {
+  if (!stare.deschisa || stare.deschisa === d) return deseneaza();
+  for (const b of radacina.querySelectorAll("[data-act='publica'], [data-act='respinge']")) b.disabled = false;
+}
+
 async function publica() {
   aduna();
   const d = stare.deschisa;
@@ -228,11 +238,12 @@ async function publica() {
   const r = await publishLesson(d.id, { title: titlu, pages: file });
   stare.lucrez = false;
 
-  if (!r.ok) { showToast(r.message, { kind: "error" }); deseneaza(); return; }
+  if (!r.ok) { showToast(r.message, { kind: "error" }); dupaScriere(d); return; }
   showToast(`„${r.title}” e pe site.`, { kind: "success" });
-  stare.deschisa = null;
+  incepute.delete(d.id);
+  if (stare.deschisa === d) stare.deschisa = null;
   await incarca();
-  deseneaza();
+  dupaScriere(d);
 }
 
 async function respinge() {
@@ -257,11 +268,12 @@ async function respinge() {
   const r = await rejectLesson(d.id, nota);
   stare.lucrez = false;
 
-  if (!r.ok) { showToast(r.message, { kind: "error" }); deseneaza(); return; }
+  if (!r.ok) { showToast(r.message, { kind: "error" }); dupaScriere(d); return; }
   showToast("Lecția s-a întors la elev.", { kind: "success" });
-  stare.deschisa = null;
+  incepute.delete(d.id);
+  if (stare.deschisa === d) stare.deschisa = null;
   await incarca();
-  deseneaza();
+  dupaScriere(d);
 }
 
 async function inchide() {
@@ -270,6 +282,7 @@ async function inchide() {
     title: "Închizi lecția?", okLabel: "Închid",
   });
   if (!da) return;
+  incepute.delete(stare.deschisa?.id);
   stare.deschisa = null;
   deseneaza();
 }
@@ -290,17 +303,32 @@ function apasa(e) {
   if (act === "citeste") {
     const l = stare.lista.find((x) => String(x.id) === b.dataset.id);
     if (!l) return;
-    stare.deschisa = {
-      id: l.id, title: l.title || "", domain: l.domain,
-      authorName: l.authorName || "elev", nota: "",
-      pages: l.pages.length ? l.pages : [{ name: "Lecția", body: "" }],
-    };
+    citesteLectia(l);
     deseneaza();
     return;
   }
   if (act === "inchide") { inchide(); return; }
   if (act === "publica") { publica(); return; }
   if (act === "respinge") { respinge(); }
+}
+
+function deschide(l) {
+  stare.deschisa = {
+    id: l.id, title: l.title || "", domain: l.domain,
+    authorName: l.authorName || "elev", nota: "",
+    pages: l.pages.length ? l.pages : [{ name: "Lecția", body: "" }],
+  };
+}
+
+/** Deschide lecția aleasă la „De hotărât”; ecranul o arată la următoarea așezare.
+ *  Îndreptările nepublicate rămân, și la ea, și la cea lăsată la mijloc. */
+export function citesteLectia(l) {
+  if (stare.deschisa?.id === l.id) return;
+  if (stare.deschisa) {
+    if (desenata === stare.deschisa) aduna(); // câmpurile de pe ecran sunt chiar ale ei
+    incepute.set(stare.deschisa.id, stare.deschisa);
+  }
+  if (incepute.has(l.id)) stare.deschisa = incepute.get(l.id); else deschide(l);
 }
 
 /**
@@ -314,19 +342,24 @@ export function mountLessonQueue(loc, { lista = null, onSchimbare = null } = {})
   if (!loc) return;
   anuntaSchimbarea = onSchimbare;
   if (radacina === loc) return;
-  radacina = loc;
-  radacina.addEventListener("mousedown", apasa);
+  /* Ecranul rămâne ACELAȘI nod: o redesenare a hubului îl mută, nu-l reface. Altfel
+     titlul îndreptat și vorba către elev s-ar șterge de sub mână de fiecare dată
+     când vine ceva de pe server. */
+  const mutat = !!radacina;
+  if (mutat) loc.replaceWith(radacina);
+  else { radacina = loc; radacina.addEventListener("mousedown", apasa); }
+  const altaLista = Array.isArray(lista) && !stare.deschisa && lista !== stare.lista;
 
   /* Lista panoului e cea bună CÂT TIMP nu citim o lecție anume: panoul o aduce
      odată cu tot restul, la pornire, și o aduce încă o dată dacă a venit ceva
      nou. Cât e una deschisă, n-o atingem: profesorul e cu mâna pe ea.
      (Fără regula asta, componenta ar fi rămas cu lista goală de la prima
      așezare, dinainte ca panoul să apuce să citească baza.) */
-  if (Array.isArray(lista) && !stare.deschisa) {
+  if (Array.isArray(lista) && (!stare.deschisa || !stare.incarcat)) {
     stare.lista = lista;
     stare.incarcat = true;
   }
-  deseneaza();
+  if (!mutat || altaLista || desenata !== stare.deschisa) deseneaza();
   if (!stare.incarcat) incarca().then(deseneaza);
 }
 

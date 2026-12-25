@@ -196,6 +196,7 @@ export async function updateExercise(id, fields) {
   if (fields.kind) patch.kind = fields.kind;
   const { error } = await supabase.from("learn_exercises").update(patch).eq("id", id);
   if (error) console.warn("updateExercise:", error.message);
+  return !error;
 }
 
 /** Pupil: submit an answer — the SERVER decides correctness + awards points.

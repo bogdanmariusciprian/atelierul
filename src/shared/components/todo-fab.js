@@ -287,6 +287,12 @@ export async function initTodo(basePath = "") {
   toate = dinMemorie();
   deseneaza();
 
+  await adu();
+  // Notițele se schimbă și din tabloul profesorului; de acolo vine vestea.
+  window.addEventListener("atelier:todo", adu);
+}
+
+async function adu() {
   const { note, motiv: rau } = await listTodos();
   if (!rau) { toate = note; inMemorie(note); }
   motiv = rau || "";
