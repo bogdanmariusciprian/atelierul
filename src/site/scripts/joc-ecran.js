@@ -132,6 +132,8 @@ function puneMarimea() {
   if (acum.cheie !== "auto") html.style.setProperty("font-size", `${Math.round(16 * acum.k * mic * 100) / 100}px`);
   else if (mic !== 1) html.style.setProperty("font-size", `calc(var(--font-size-base) * ${mic})`);
   else html.style.removeProperty("font-size");
+  // ferestrele mici de peste joc își țin litera întreagă (joc-incape.css)
+  if (mic !== 1) html.style.setProperty("--litera-mic", String(mic)); else html.style.removeProperty("--litera-mic");
 }
 /** Micșorează tot ce e pe ecran, de `m` ori (1 = la loc). */
 export function micsoreaza(m) { if (m !== mic) { mic = m; puneMarimea(); } }

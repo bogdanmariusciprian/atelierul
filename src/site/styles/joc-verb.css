@@ -841,7 +841,7 @@ details.vrb-lista > ul { margin-top: 0.8rem; grid-template-columns: repeat(auto-
   .vrb-bord .joc-sunet { width: 2.3rem; padding: 0; justify-content: center; }
 }
 @media (max-width: 860px) {
-  .vrb-cumf__in { grid-template-columns: 1fr; }
+  .vrb-cumf__in { grid-template-columns: minmax(0, 1fr); }
   .vrb-joc .vrb-variante[data-cate="4"] { --col: 2; row-gap: 1.5rem; }
   .vrb-joc [data-cate="4"] .vrb-opt:nth-child(odd) { --sus: 8deg; }
   .vrb-joc [data-cate="4"] .vrb-opt:nth-child(even) { --sus: -8deg; }
@@ -992,6 +992,8 @@ details.vrb-lista > ul { margin-top: 0.8rem; grid-template-columns: repeat(auto-
 }
 @media (max-width: 680px) and (max-height: 600px) { .vrb-start .vrb-sub { display: none; } }
 @media (max-width: 350px) {
+  .vrb-cum { grid-template-columns: minmax(0, 1fr); }
+  .vrb-cum .joc-drum { margin-left: -2.2rem; } /* drumul piesei, pe un rând: altfel ieșea din fereastră */
   .vrb-unelte .tgame-btn { padding-inline: 0.7rem; font-size: 0.92rem; }
   .vrb-unelte .joc-sunet { width: 2.35rem; min-height: 2.35rem; }
   .vrb-ops--niveluri { gap: 0.3rem; }

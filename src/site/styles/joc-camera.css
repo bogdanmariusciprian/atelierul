@@ -563,10 +563,7 @@ body.joc-in-runda .cam :is(.cam-recap-loc, .cam-schimb) { scroll-margin-top: 0.8
    pe mai multe rânduri, la ambele margini (ultimul rând la mijloc), ca textele camerei. */
 body:has(.cam--telefon) .confirm-modal__actions .btn { min-height: 3rem; }
 body:has(.cam) .confirm-modal__text { text-align: justify; text-align-last: center; hyphens: auto; }
-/* Pe un telefon îngust (320 px), cartea (cu butoanele ei de cel puțin 120 px) ar ieși din ecran prin dreapta: se
-   strânge la lățimea ecranului, cu marginile dinăuntru mai mici, ca butoanele să încapă alături. */
 body:has(.cam) .confirm-modal__card { min-width: 0; }
-@media (max-width: 360px) { body:has(.cam) .confirm-modal__card { padding-inline: 1.25rem; } }
 .cam-butoane--jos { margin-top: 1.4rem; }
 .cam.fls .cam-final { text-align: center; }
 /* Cercul cu răspunsurile corecte, cu mascota lângă el; mai mic decât la jocul de unul singur: dedesubt vine podiumul. */
@@ -844,11 +841,8 @@ html[data-ecran-deget] .cam--tabla .cam-oameni { padding-block: 0.85rem; }
 html[data-ecran-deget] .cam--tabla :is(.cam-mic-btn, .joc-sunet, .cam-schimb :is(.cam-pastila, .cam-text, .cam-bifa, .tgame-btn)) { min-height: max(4rem, 64px); }
 html[data-ecran-deget] body:has(.cam--tabla) .confirm-modal__actions .btn { min-height: max(4rem, 64px); padding-inline: 1.6rem; }
 /* Ferestrele de confirmare („Închizi camera?”, „Scoți din cameră?”, „Oprești runda acum?”), cu o dispunere din „Setări”
-   (tabla, videoproiectorul, laptopul): joc-ecran.js mărește literele paginii (rem), deci și cartea crește cu ele (25rem
-   sunt cei 400 px ai ei, la ecranul de referință), iar fiecare buton își ține textul pe un rând; dacă două nu încap
+   (tabla, videoproiectorul, laptopul): cartea crește cu literele paginii (auth.css), iar fiecare buton își ține textul pe un rând; dacă două nu încap
    alături, al doilea trece dedesubt. Pe tabla de atins, unde butoanele sunt mai mari, cartea e puțin mai lată. */
-html[data-ecran] body:has(.cam) .confirm-modal__card { width: min(25rem, 100%); border-radius: 1rem; }
-html[data-ecran] body:has(.cam) .confirm-modal__actions { flex-wrap: wrap; }
 html[data-ecran] body:has(.cam) .confirm-modal__actions .btn { flex: 0 0 auto; white-space: nowrap; }
 html[data-ecran-deget] body:has(.cam--tabla) .confirm-modal__card { width: min(28rem, 100%); }
 /* „Fă o cameră” pe tabla smart: pastilele, lista, bifa și butoanele, tot de 64 px. */

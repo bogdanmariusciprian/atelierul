@@ -20,6 +20,9 @@ body.joc-pe-ecran.tcat-page.tgame-active:not(.tg-mode) main.container {
   box-sizing: border-box; min-height: 100vh; min-height: 100dvh; max-width: none; margin-block: 0; border-radius: 0; padding-block: 0.7rem;
 }
 body.joc-pe-ecran :is(.vrb-joc, .fls-joc, .cam) { margin-block: 0; }
+/* Pe un ecran foarte mic, jocul își micșorează litera paginii; ferestrele de peste el („Ieși din joc?”, „Semnalează
+   o greșeală”, mesajele) au loc destul și rămân în mărimea lor. */
+:is(.confirm-modal__card, .joc-dlg, .toast) { zoom: calc(1 / var(--litera-mic, 1)); }
 @media (max-width: 720px) {
   body.joc-pe-ecran.tcat-page.tgame-active:not(.tg-mode) main.container { padding: 0.45rem 0.5rem; padding-bottom: max(0.45rem, env(safe-area-inset-bottom)); }
 }
