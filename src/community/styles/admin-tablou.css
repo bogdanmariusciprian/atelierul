@@ -2,36 +2,56 @@
    Tabloul profesorului (#admin): „Mozaic” și „Trei uși”.
    Perechea lui src/community/scripts/admin-tablou.js.
 
-   Totul stă sub `.tab`, care acoperă ecranul. Scrisul e mic și la fel de mare pe
-   orice laptop (13,5 px, ca un program obișnuit), cu mult loc liber între lucruri:
-   așa l-a cerut Marius. Pe un monitor mare crește doar locul liber, iar scrisul
-   cu un punct și ceva; tabloul se oprește la `--lat` pe `--inalt` și stă la mijloc.
-   Când e nevoie de mărimea ecranului, se întreabă containerul (`tab`).
+   E o pagină a site-ului: meniul sus, footerul jos, tabloul între ele, toate pe
+   aceeași coloană (`--container-max-width`, mai lată aici decât la lecții).
+   Scrisul e mic (13,5 px, ca un program obișnuit) și cu mult loc liber: așa l-a
+   cerut Marius. Un ecran mare aduce loc liber, nu litere mai mari.
+
+   CÂT E DE ÎNALT. Sub 1180 px (orice laptop), antetul se face scund, iar tabloul
+   ia tot restul ecranului; footerul vine sub el, la derulare. Pe un monitor înalt,
+   antetul e cel obișnuit și se văd toate trei deodată. `--antet` vine din
+   site-chrome.js, iar 320 px e footerul cu golul lui. Uneltele cu text lung
+   (`tab--lung`) cresc cât le trebuie și se derulează pagina, ca peste tot pe site;
+   înălțime fixă au numai tabloul întreg, „De hotărât” și Conturi.
    ========================================================= */
 
-/* Ce ține de restul site-ului nu se vede cât lucrezi aici. Chatul, veștile și
-   ferestrele de întrebare rămân deasupra, fiindcă au z-index mai mare. */
-body.is-tablou { overflow: hidden; }
-body.is-tablou :is(#header, #footer, .xp-dock, .page-crumbs, .fab-dock, .admin-quick, .admin-frame, .liceu-fab, #to-top) { display: none !important; }
-/* Semnul „ai un mesaj” urcă deasupra comutatorului, ca să nu-l acopere. */
-body.is-tablou .msj-semn { bottom: 84px; }
-/* Veștile stau în bara de jos, în golul dinaintea comutatorului: la mijlocul
-   ecranului cădeau peste butoanele de hotărâre. Din mai multe hotărâri date
-   repede se vede numai ultima, cu „Anulează”; o eroare nu se ascunde niciodată. */
-body.is-tablou .toasts { left: 56%; bottom: 8px; }
-body.is-tablou .toast { max-width: 460px; font-size: 14px; }
+body.is-tablou { --container-max-width: 1440px; }
+html:has(body.is-tablou) { scroll-padding-top: 84px; } /* ce primește focus cu Tab nu rămâne sub antet */
+body.is-tablou .site-footer { margin-top: 52px; } /* bilețelul de pe footer iese cu 25 px deasupra lui */
+/* Ce fac acestea se găsește chiar în tablou, iar aici ar sta peste rânduri. */
+body.is-tablou :is(.xp-dock, .page-crumbs, .fab-dock, .admin-quick, .admin-frame, .liceu-fab, #to-top) { display: none !important; }
+@media (min-width: 1000px) and (max-height: 1179px) {
+  body.is-tablou .site-header__inner { padding-block: calc(10px - var(--p) * 5px); }
+  /* Aici rândurile trec pe sub antet de la prima mișcare de rotiță, nu după 180 px ca pe
+     celelalte pagini: pastila e plină de la început, ca să nu se vadă scrisul prin ea. */
+  body.is-tablou .site-header__inner::before { background: var(--color-bg); opacity: min(1, var(--p) * 8); }
+  body.is-tablou .site-header__logo { width: calc(54px - var(--p, 0) * 8px); height: calc(54px - var(--p, 0) * 8px); }
+}
+/* Veștile stau în golul din rândul de sus al tabloului: jos, la mijloc, cădeau
+   peste butoanele de hotărâre. Din mai multe hotărâri date repede se vede numai
+   ultima, cu „Anulează”; o eroare nu se ascunde niciodată. Cu pagina derulată,
+   golul acela a urcat de pe ecran, iar jos e footerul: acolo trec și veștile. */
 body.is-tablou .toast--success:has(~ .toast--success) { display: none; }
+@media (min-width: 1000px) {
+  body.is-tablou.is-derulat .toasts { bottom: 8px; }
+  body.is-tablou:not(.is-derulat) .toasts { top: calc(var(--antet, 74px) + 14px); bottom: auto; left: calc(max(0px, (100vw - 1440px) / 2) + 400px); }
+  body.is-tablou .toast { max-width: 440px; font-size: 14px; }
+}
 
 .tab {
-  --bg: #f7f9f8; --card: #fff; --ink: #16241f; --mut: #4f645a; --line: #dbe7e1; --soft: #e9f4ee;
-  --acc: #088060; --pe: #fff; --hot: #b45309; --lat: 1640px; --inalt: 900px; --usa: 440px;
+  --card: #fff; --ink: #16241f; --mut: #4f645a; --line: #dbe7e1; --soft: #e9f4ee;
+  --acc: #088060; --pe: #fff; --hot: #b45309; --muchie: 0 0 0 1px #dbe7e1;
   --color-bg: #fff; --color-surface: #f1f7f4;
-  position: fixed; inset: 0; z-index: 900; overflow: hidden;
-  background: var(--bg); color: var(--ink);
+  position: relative; display: flex; flex-direction: column;
+  --loc: max(530px, calc(100vh - var(--antet, 74px) - 24px)); height: var(--loc);
+  padding-top: 8px; color: var(--ink);
   font: 13.5px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  container: tab / size;
 }
-@media (min-width: 2000px) and (min-height: 1100px) { .tab { --lat: 1960px; --inalt: 1060px; --usa: 500px; } }
+@media (min-width: 1000px) and (min-height: 1180px) { .tab { --loc: clamp(660px, calc(100vh - var(--antet, 182px) - 320px), 1000px); padding-top: 18px; font-size: 14px; } }
+/* Previzualizarea unei provocări acoperă tot ecranul, deci și antetul. */
+.tab .cq-prev { z-index: 200; }
+.tab--lung { height: auto; min-height: var(--loc); }
+.tab--lung .tab-corp { overflow: auto hidden; scrollbar-gutter: auto; }
 .tab, .tab *, .tab *::before, .tab *::after { box-sizing: border-box; min-inline-size: 0; }
 :where(.tab) :is(h1, h2, h3, p, ul, ol, dl, dd, figure, blockquote, fieldset) { margin: 0; padding: 0; border: 0; }
 :where(.tab) :is(h1, h2, h3) { font-family: inherit; line-height: 1.2; letter-spacing: -.01em; color: inherit; }
@@ -41,7 +61,6 @@ body.is-tablou .toast--success:has(~ .toast--success) { display: none; }
 :where(.tab) :is(a) { color: inherit; text-decoration: none; }
 .tab :focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; border-radius: 6px; }
 .tab [tabindex="-1"]:focus { outline: 0; }
-.tab-ascuns { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .tab-sp { flex: 1; }
 .tab-mut { color: var(--mut); }
 
@@ -65,9 +84,6 @@ body.is-tablou .toast--success:has(~ .toast--success) { display: none; }
 .tab-ico { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 9px; color: var(--mut); }
 .tab-ico:hover { background: var(--soft); }
 .tab-ico:disabled { opacity: .3; cursor: default; background: none; }
-.tab-ies { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; color: var(--mut); white-space: nowrap; }
-.tab-ies:hover { color: var(--ink); text-decoration: underline; }
-.tab-ies .tab-i { width: 1em; height: 1em; }
 
 /* întrerupătorul */
 .tab-cm { display: inline-flex; align-items: center; gap: 9px; min-height: 30px; }
@@ -101,7 +117,7 @@ body.is-tablou .toast--success:has(~ .toast--success) { display: none; }
 .tab-gol b { font-size: 1.15em; color: var(--ink); }
 .tab-gol .tab-i { width: 30px; height: 30px; color: var(--acc); }
 
-.tab-sul { overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor 28%, transparent) transparent; }
+.tab-sul { overflow: auto; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor 28%, transparent) transparent; }
 
 /* ---------- hotărârile ---------- */
 .tab-drs { display: grid; align-content: start; }
@@ -219,15 +235,15 @@ body.is-tablou .toast--success:has(~ .toast--success) { display: none; }
 .tab-cs h3:not(:first-child) { margin-top: 20px; }
 .tab-leg { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 12px; }
 
+/* ---------- rândul de sus, la amândouă ---------- */
+.tab-sus { display: flex; flex: none; align-items: center; gap: 24px; min-height: 48px; padding-bottom: 6px; }
+.tab-sigla { font-size: 1.36em; font-weight: 700; }
+.tab-sus .tab-b { min-height: 32px; background: var(--card); box-shadow: var(--muchie); }
+.tab-sus .tab-lk { color: #06664b; font-weight: 500; }
+
 /* ---------- 1. MOZAICUL ---------- */
-.tab--mozaic { --bg: #e9f1ed; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.tab--mozaic > * { width: 100%; max-width: var(--lat); }
-.tab-sus { display: flex; flex: none; align-items: center; gap: 24px; height: 60px; padding: 0 32px; }
-.tab-sigla { font-size: 1.21em; font-weight: 700; }
-.tab-sus .tab-b { min-height: 32px; background: var(--card); }
-.tab-sus .tab-lk, .tab-jos .tab-lk { color: #06664b; }
-.tab-moz { flex: 1; min-height: 0; max-height: var(--inalt); display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: 1fr 1fr auto; gap: 18px; padding: 0 32px 12px; }
-.tab-pl { position: relative; display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 20px 24px 22px; border-radius: 18px; background: var(--card); }
+.tab-moz { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: 1fr 1fr auto; gap: 18px; }
+.tab-pl { position: relative; display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 20px 24px 22px; border-radius: 18px; background: var(--card); box-shadow: var(--muchie); }
 .tab-pl > header { display: flex; flex: none; align-items: center; justify-content: space-between; min-height: 28px; margin-bottom: 8px; }
 .tab-pl h2 { font-size: 1.04em; font-weight: 600; }
 .tab-pl__t { display: inline-flex; align-items: center; gap: 6px; }
@@ -240,7 +256,7 @@ body.is-tablou .toast--success:has(~ .toast--success) { display: none; }
 .tab-mare { font-size: 1.57em; line-height: 1; letter-spacing: -.01em; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tab-asteapta { color: var(--mut); }
 
-.p-hot { grid-column: span 5; grid-row: span 2; background: #06594a; color: #fff; --mut: #bfe0d3; --line: rgb(255 255 255 / .16); --soft: rgb(255 255 255 / .13); --card: #06594a; }
+.p-hot { grid-column: span 5; grid-row: span 2; background: #06594a; color: #fff; --mut: #bfe0d3; --line: rgb(255 255 255 / .16); --soft: rgb(255 255 255 / .13); --card: #06594a; --muchie: none; }
 .p-hot:not(.p-gol):has(.tab-pl__t:hover) { box-shadow: inset 0 0 0 2px #b4e34a; }
 .p-hot .tab-mare { font-size: 1.86em; }
 .p-hot .tab-drs { flex: 1; align-content: stretch; grid-auto-rows: minmax(min-content, 68px); }
@@ -248,7 +264,7 @@ body.is-tablou .toast--success:has(~ .toast--success) { display: none; }
 /* Pe placă se văd ca butoane numai hotărârile cu „da”; restul sunt cuvinte care se apasă. */
 .p-hot .tab-b:not(.tab-b--da) { background: none; box-shadow: none; font-weight: 500; }
 .p-hot .tab-b:not(.tab-b--da):hover { background: var(--soft); filter: none; }
-.p-gol { --card: #fff; --mut: #4f645a; background: var(--card); color: var(--ink); }
+.p-gol { --card: #fff; --muchie: 0 0 0 1px #dbe7e1; --mut: #4f645a; background: var(--card); color: var(--ink); }
 .tab-gata { flex: 1; min-height: 0; display: grid; justify-items: center; align-content: center; gap: 4px; text-align: center; color: var(--mut); }
 .tab-gata img { width: auto; height: 104px; margin-bottom: 10px; }
 .tab-gata b { font-size: 1.15em; color: var(--ink); }
@@ -259,7 +275,7 @@ body.is-tablou .toast--success:has(~ .toast--success) { display: none; }
 .p-azi .tab-gr { flex: 1; min-height: 0; display: flex; align-items: flex-end; padding-top: 20px; }
 .p-azi .tab-gr__b { flex: 1; height: 100%; min-height: 34px; max-height: 100px; margin-top: 0; }
 
-.p-prov { grid-column: span 3; background: #c5ea6e; --mut: #3c4f1b; }
+.p-prov { grid-column: span 3; --muchie: none; background: #c5ea6e; --mut: #3c4f1b; }
 .tab-q { flex: 1; min-height: 0; overflow: hidden; }
 .tab-q small { display: block; margin-bottom: 2px; font-size: .92em; }
 .tab-q b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 1.04em; font-weight: 600; line-height: 1.4; }
@@ -281,16 +297,14 @@ body.is-tablou .toast--success:has(~ .toast--success) { display: none; }
 .tab-clasa .tab-i { color: var(--acc); width: 1.4em; height: 1.4em; stroke-width: 1.6; }
 
 .p-mici { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px; }
-.tab-pm { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 18px; border-radius: 14px; background: var(--card); }
+.tab-pm { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 18px; border-radius: 14px; background: var(--card); box-shadow: var(--muchie); }
 .tab-pm:hover { box-shadow: inset 0 0 0 1.5px var(--acc); }
 .tab-pm .tab-i { width: 20px; height: 20px; color: var(--acc); }
 .tab-pm span { display: grid; line-height: 1.25; }
 .tab-pm b { font-weight: 600; }
 .tab-pm small { color: var(--mut); font-size: .92em; }
 
-.tab-jos { display: flex; flex: none; align-items: center; gap: 22px; min-height: 50px; padding: 0 32px; }
-.tab--mozaic .tab-jos { padding-bottom: 8px; }
-.tab-una { flex: 1; min-height: 0; max-width: calc(var(--lat) - 64px); max-height: var(--inalt); width: calc(100% - 64px); display: flex; flex-direction: column; margin: 0 0 10px; padding: 26px 18px 14px 36px; border-radius: 18px; background: var(--card); }
+.tab-una { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 26px 18px 14px 36px; border-radius: 18px; background: var(--card); box-shadow: var(--muchie); }
 
 /* ---------- o unealtă deschisă ---------- */
 .tab-ti { display: flex; flex: none; align-items: center; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 20px; padding-right: 18px; }
@@ -300,10 +314,8 @@ body.is-tablou .toast--success:has(~ .toast--success) { display: none; }
 .tab-corp { position: relative; flex: 1; min-height: 0; padding: 2px 10px 8px 2px; }
 
 /* ---------- 2. TREI UȘI ---------- */
-.tab--usi { display: grid; grid-template-rows: minmax(0, 1fr) 52px; }
-.tab--usi > .tab-jos { gap: 28px; padding: 0 32px 0 40px; background: #fff; border-top: 1px solid #dfe7e3; }
-.tab-usi { display: grid; grid-template-columns: 1fr 1fr 1fr; min-height: 0; }
-.tab-usa { display: flex; flex-direction: column; min-height: 0; padding: clamp(28px, 7cqh, 120px) max(40px, calc((100% - var(--usa)) / 2)) 20px; }
+.tab-usi { flex: 1; display: grid; grid-template-columns: 1fr 1fr 1fr; min-height: 0; overflow: hidden; border-radius: 18px; box-shadow: var(--muchie); }
+.tab-usa { display: flex; flex-direction: column; min-height: 0; padding: clamp(22px, 4vh, 44px) 36px 14px; }
 .tab-usa > h2 { margin-bottom: 26px; font-size: 1.72em; line-height: 1.2; letter-spacing: -.015em; font-weight: 700; }
 .u-r { background: #06594a; color: #fff; --mut: #bfe0d3; --l: rgb(255 255 255 / .2); }
 .u-p { background: #fff; --l: #dfe7e3; }
@@ -328,8 +340,7 @@ body.is-tablou .toast--success:has(~ .toast--success) { display: none; }
 .tab-fasie.u-p { box-shadow: inset 1px 0 #dfe7e3, inset -1px 0 #dfe7e3; }
 
 .tab-usa.on { padding: 0; background: #fff; color: var(--ink); --mut: #4f645a; }
-.tab-usa.on > header { display: flex; flex: none; align-items: center; gap: 24px; min-height: 52px; padding: 6px var(--ml); }
-.tab-usa.on { --ml: max(36px, calc((100% - var(--lat)) / 2)); }
+.tab-usa.on > header { display: flex; flex: none; align-items: center; gap: 24px; min-height: 52px; padding: 6px 28px 6px 36px; }
 .tab-usa.on > header h2 { font-size: 1.21em; font-weight: 700; }
 .tab-usa.on > header nav { flex: 1; display: flex; flex-wrap: wrap; gap: 4px; }
 .tab-uf { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 11px; border-radius: 8px; font-weight: 500; white-space: nowrap; }
@@ -340,9 +351,9 @@ body.is-tablou .toast--success:has(~ .toast--success) { display: none; }
 .u-u.on > header { background: #cfe5f7; }
 .u-p.on > header { box-shadow: inset 0 -1.5px #dfe7e3; }
 :is(.u-u, .u-p) .tab-uf.on { background: #16241f; color: #fff; }
-.u-s.on > header { background: #e4efe9; }
+.u-s.on > header { background: #e9f1ed; }
 .tab-usa.on > header .tab-ico:hover { background: rgb(0 0 0 / .12); }
-.tab-ucorp { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 26px calc(var(--ml) - 18px) 10px var(--ml); }
+.tab-ucorp { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 26px 18px 10px 36px; }
 
 /* ---------- fiecare unealtă ---------- */
 /* Teste: fișierele unui examen */
@@ -407,12 +418,13 @@ button.tab-loc:hover { filter: brightness(.96); }
 .tab .ct > * { flex: none; }
 .tab .ct-sus { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; margin-bottom: 12px; }
 .tab .ct-coloane { margin-left: auto; }
-.tab .ct-coloane__lista { display: grid; grid-template-columns: 1fr 1fr; width: 470px; max-width: none; max-height: 66cqh; overflow: auto; z-index: 40; }
+.tab .ct-coloane__lista { display: grid; grid-template-columns: 1fr 1fr; width: 470px; max-width: none; max-height: calc(100vh - 240px); overflow: auto; overscroll-behavior: contain; z-index: 40; }
 .tab .ct-noi { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; margin: 0 0 6px; padding: 0; background: none; font-size: 1em; color: var(--mut); }
 .tab .ct-wrap { flex: 1; min-height: 0; }
 .tab .ct-wrap[data-randuri] { overflow: hidden auto; scrollbar-gutter: auto; }
 /* „Câți încap” se socotește cu rânduri la fel de înalte: textul lung se taie, nu trece pe rândul următor. */
-.tab .ct-wrap[data-randuri] :is(.tab-el > span, .tab-el b, .tab-el small) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab .ct-wrap[data-randuri] :is(.tab-el > span:last-child, .tab-el b, .tab-el small) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab .ct-wrap[data-randuri] .tab-el b { padding-block: 2px; margin-block: -2px; } /* loc pentru eticheta „nou” */
 .tab .ct-tab { font-size: 1em; }
 .tab .ct-tab thead th { position: sticky; top: 0; z-index: 3; padding: 4px 8px 8px; background: var(--card); font-size: .92em; font-weight: 500; letter-spacing: 0; text-transform: none; }
 .tab .ct-tab :is(tbody th, td) { height: 47px; padding: 3px 8px; }
@@ -427,27 +439,26 @@ button.tab-loc:hover { filter: brightness(.96); }
 .tab .ct-select { width: auto; min-height: 30px; padding: 0 8px; border: 1px solid #b9cbc2; border-radius: 8px; background: var(--card); font-size: 1em; }
 .ct-pager { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
 
-/* ---------- monitor mare: mai mult loc între lucruri, scrisul aproape la fel ---------- */
-@container tab (min-width: 2000px) and (min-height: 1100px) {
-  .tab > * { font-size: 15px; }
-  .tab-moz, .p-mici { gap: 26px; }
-  .tab-pl { padding: 28px 32px 30px; }
-  .tab-pl > header { margin-bottom: 14px; }
-  .tab-pm { min-height: 70px; padding-inline: 24px; }
-  .p-hot .tab-drs { grid-auto-rows: minmax(min-content, 78px); }
-  .p-azi .tab-gr__b { max-height: 150px; }
-  .tab-clasa { grid-template-rows: repeat(2, minmax(0, 108px)); gap: 14px; }
-  .tab-sus, .tab--mozaic .tab-jos { height: 72px; }
-  .tab-una { padding: 36px 30px 20px 48px; }
-  .tab-ha { min-height: 54px; }
-  .tab-usa > ul > li { max-height: 88px; }
+/* ---------- monitor înalt: mai mult loc între lucruri, scrisul aproape la fel ---------- */
+@media (min-width: 1000px) and (min-height: 930px) and (max-height: 1179px), (min-width: 1000px) and (min-height: 1330px) {
+  .tab-moz, .p-mici { gap: 22px; }
+  .tab-pl { padding: 24px 28px 26px; }
+  .tab-pl > header { margin-bottom: 12px; }
+  .tab-pm { min-height: 66px; }
+  .p-hot .tab-drs { grid-auto-rows: minmax(min-content, 74px); }
+  .p-azi .tab-gr__b { max-height: 190px; }
+  .tab-clasa { grid-template-rows: repeat(2, minmax(0, 104px)); gap: 6px; }
+  .tab-clasa .tab-b { padding-inline: 0; }
+  .tab-sus { min-height: 54px; }
+  .tab-una { padding: 32px 22px 18px 42px; }
+  .tab-ha { min-height: 52px; }
+  .tab-usa > ul > li { max-height: 84px; }
 }
 
 /* ---------- ecrane mai scunde (laptop de 1366 × 768) ---------- */
-@container tab (max-height: 690px) {
-  .tab-sus { height: 52px; }
+@media (min-width: 1000px) and (max-height: 799px) {
+  .tab-sus { min-height: 44px; }
   .tab-moz, .p-mici { gap: 14px; }
-  .tab-moz { padding-bottom: 6px; }
   .tab-pl { padding: 14px 20px 15px; }
   .tab-pl > header { min-height: 26px; margin-bottom: 4px; }
   .tab-pm { min-height: 50px; padding-block: 6px; }
@@ -455,8 +466,7 @@ button.tab-loc:hover { filter: brightness(.96); }
   .tab-q b { -webkit-line-clamp: 2; }
   .tab-zile { margin: 6px 0; }
   .tab-zile > span { padding: 3px 0 4px; }
-  .tab-jos { min-height: 46px; }
-  .tab-una { padding-top: 18px; }
+  .tab-una { padding-block: 18px 10px; }
   .tab-ti { margin-bottom: 12px; }
   .tab-ha { min-height: 42px; padding-block: 2px; line-height: 1.25; }
   .tab-hp { gap: 11px; }
@@ -480,17 +490,15 @@ button.tab-loc:hover { filter: brightness(.96); }
 
 /* ---------- telefon și ferestre înguste: o singură coloană ---------- */
 @media (max-width: 999px) {
-  .tab { overflow: auto; container-type: inline-size; }
-  .tab--mozaic, .tab--usi { display: block; }
+  .tab { display: block; height: auto; }
   .tab-moz, .tab-usi, .tab-usi:is(.d-r, .d-p, .d-u, .d-s), .tab-h2, .tab-doua, .tab-doua.lat2, .tab-chf { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; height: auto; }
-  .tab-moz { padding-inline: 14px; max-height: none; }
   .tab-clasa { grid-template-rows: none; }
   .tab-moz > * { grid-area: auto; }
   .p-mici, .tab-cfs, .tab-cfs.sase { grid-template-columns: 1fr 1fr; }
   .p-azi .tab-gr__b { height: 90px; flex: 1; }
-  .tab-sus, .tab-jos, .tab--usi > .tab-jos { flex-wrap: wrap; height: auto; padding: 10px 14px; }
-  .tab-una { width: auto; max-height: none; margin-inline: 8px; padding: 16px 12px; }
-  .tab-usa.on { --ml: 16px; }
+  .tab-sus { flex-wrap: wrap; gap: 8px 18px; padding: 6px 0 12px; }
+  .tab-una { padding: 16px 12px; }
+  .tab-usa.on > header { padding-inline: 16px; }
   .tab-usa { padding: 22px 18px; }
   .tab-ucorp { padding: 14px 12px; }
   .tab-fasie { flex-direction: row; padding: 12px 18px; }
@@ -501,8 +509,6 @@ button.tab-loc:hover { filter: brightness(.96); }
   .tab-fis, .tab-pag { columns: 1; }
   .tab-fisa, .tab-dr { flex-wrap: wrap; }
   .tab-prog { min-width: 720px; }
-  body.is-tablou .msj-semn { bottom: 16px; }
-  body.is-tablou .toasts { left: 50%; bottom: 1.6rem; }
 }
 
 /* ---------- mișcarea ----------

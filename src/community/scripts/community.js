@@ -329,7 +329,6 @@ export function renderCommunity(basePath = "") {
     adminGata: false,  // au venit datele tabloului? până atunci scrie „Se încarcă…”, nu „Nimic de hotărât”
     tabFel: felulTabloului() || "mozaic", // înfățișarea: „mozaic" | „usi"
     tabFelAles: false, // a umblat acum la comutator? atunci nu i-o mai schimbă ce e ținut pe server
-    tabInapoi: null,   // unde duce „Înapoi pe site"
     hotAleasa: null,   // hotărârea deschisă („fel:id")
     hotCiorne: new Map(), // cheia hotărârii → { nota, text }, cât nu s-au salvat
     exCiorne: new Map(), // id-ul exercițiului → îndreptarea care nu s-a salvat
@@ -2673,23 +2672,13 @@ export function renderCommunity(basePath = "") {
   /* Ce se poate arăta înainte să vină datele: ecranele care și le aduc singure. */
   const FARA_DATE = new Set(["todos", "games", "gamification", "challengeQueue", "overview"]);
 
-  /** De unde a venit profesorul, ca „Înapoi pe site” să-l ducă acolo. */
-  function inapoiDinTablou() {
-    if (state.tabInapoi) return state.tabInapoi;
-    try {
-      const r = new URL(document.referrer);
-      if (r.origin === location.origin && !/\/(comunitate\/(login\/)?)?$/.test(r.pathname)) return r.href;
-    } catch { /* fără pagină de dinainte */ }
-    return basePath || "/";
-  }
-
   function dateleTabloului() {
     const acasa = state.adminTab === "acasa", unealta = UNELTELE[state.adminTab];
     const gata = state.adminGata || FARA_DATE.has(state.adminTab);
     const d = {
       baza: basePath, fel: state.tabFel, tab: acasa || unealta ? state.adminTab : "acasa", gata: state.adminGata,
       decizii: hotararile(), necitite: unreadMsgCount(), deFacut: state.todos.gata ? state.todos.note.filter((t) => !t.done).length : null,
-      dash: state.dash, sitePublic: state.gateOff, liceu: state.liceu, inapoi: inapoiDinTablou(),
+      dash: state.dash, sitePublic: state.gateOff, liceu: state.liceu,
     };
     if (acasa || !unealta) {
       return {
@@ -2713,7 +2702,7 @@ export function renderCommunity(basePath = "") {
      sulul, câmpul în care e cursorul și ce s-a scris fără să se fi salvat; apoi
      se pun la loc. Scrisul se pune la loc numai pe același ecran, la același
      lucru deschis: altfel ai găsi răspunsul de la un elev sub altul. */
-  const tablou = { vedere: null, unealta: null, masor: false, hotaratLa: -1e9, tine: null, acelasi: false, rand: null };
+  const tablou = { vedere: null, unealta: null, masor: false, hotaratLa: -1e9, tine: null, acelasi: false, rand: null, ruta: null, y: 0 };
   const vederea = () => [state.adminTab, state.adminLesson, state.adminPart, state.adminExam, state.adminPupil, state.hotIstoric,
     state.adminTab === "moderation" ? state.hotAleasa : "", state.exEditId, state.chForm && `${state.chForm.id}|${state.chForm.date}|${state.chForm.slot}`].join("~");
   const CAMPURI = "input[id]:not([type=range]), input[data-tine], textarea[id], select[id], input[type=radio][name]";
@@ -2790,17 +2779,23 @@ export function renderCommunity(basePath = "") {
 
   function deseneazaTabloul() {
     const vechi = mount.querySelector("#tablou"), vedere = vederea(), alta = tablou.unealta !== state.adminTab || tablou.fel !== state.tabFel;
-    const tine = tineLocul(vechi), acelasi = vedere === tablou.vedere;
+    const tine = tineLocul(vechi), acelasi = vedere === tablou.vedere, ruta = rutaTabloului();
+    /* Altă unealtă, altă lecție ori alt examen se văd de la început, și când ai
+       apăsat de jos, de lângă footer. Pe același ecran, pagina rămâne unde era:
+       locul îl pune înapoi render(), după ce uneltele își așază cuprinsul. */
+    const noua = alta || ruta !== tablou.ruta;
+    if (!tablou.masor) tablou.y = noua ? 0 : window.scrollY;
     mount.innerHTML = tablouHtml(dateleTabloului());
     const t = mount.querySelector("#tablou");
     t.classList.toggle("intra", alta && !!vechi);
+    if (noua && window.scrollY) window.scrollTo({ top: 0, behavior: "instant" });
     const areFocus = puneLaLoc(t, tine, acelasi);
     lasaCeIncape(t);
     /* Ecran nou: cititorul de ecran și tastatura pornesc de la numele lui, nu
        de la un buton care nu mai există. */
     if (vechi && !areFocus && (!acelasi || document.activeElement === document.body)) t.querySelector("h1[tabindex]")?.focus({ preventScroll: true });
     if (!acelasi && state.adminTab === "moderation") t.querySelector(".tab-ha.on")?.scrollIntoView({ block: "nearest" });
-    Object.assign(tablou, { vedere: vederea(), unealta: state.adminTab, fel: state.tabFel, tine, acelasi });
+    Object.assign(tablou, { vedere: vederea(), unealta: state.adminTab, fel: state.tabFel, ruta, tine, acelasi });
     masoaraRandurile(t);
   }
   /* Conturi, „câți încap”: se numără rândurile care au loc, după ce tabelul e pe
@@ -2826,6 +2821,8 @@ export function renderCommunity(basePath = "") {
     cancelAnimationFrame(peMarime);
     peMarime = requestAnimationFrame(render);
   });
+  // Cu pagina derulată, rândul de sus nu mai e pe ecran: veștile coboară jos (vezi admin-tablou.css).
+  window.addEventListener("scroll", () => document.body.classList.toggle("is-derulat", window.scrollY > 40), { passive: true });
 
   /* RĂGAZUL PENTRU „ANULEAZĂ”.
      O hotărâre pleacă la elev (îi vine un răspuns, puncte, o notificare), deci nu
@@ -3356,7 +3353,12 @@ export function renderCommunity(basePath = "") {
     if (inTablou && state.todos.gata && !document.body.classList.contains("is-tablou")) {
       aduNotitele().then(() => { if (state.section === "admin") render(); });
     }
-    document.body.classList.toggle("is-tablou", inTablou);
+    if (document.body.classList.contains("is-tablou") !== inTablou) {
+      document.body.classList.toggle("is-tablou", inTablou);
+      // Intrat ori ieșit din tablou: pagina începe de sus, nu de unde era derulată cealaltă.
+      if (window.scrollY) window.scrollTo({ top: 0, behavior: "instant" });
+      window.dispatchEvent(new Event("atelier:antet")); // pe laptop, antetul e mai scund cât lucrezi în tablou
+    }
     if (!state._feedLoaded) {
       state._feedLoaded = true;
       loadFeed();
@@ -3436,6 +3438,7 @@ export function renderCommunity(basePath = "") {
     if (inTablou) {
       const t = mount.querySelector("#tablou");
       if (t && tablou.acelasi) puneSulul(t, tablou.tine, true);
+      if (tablou.y && Math.abs(window.scrollY - tablou.y) > 1) window.scrollTo({ top: tablou.y, behavior: "instant" });
       puneCursorul(cursor);
     }
 
@@ -3638,7 +3641,6 @@ export function renderCommunity(basePath = "") {
         if (state.section === "admin") {
           state.adminTab = "acasa";
           state.adminLesson = state.adminPart = state.adminExam = state.adminPupil = null;
-          if (state.prevNav?.section !== "admin") state.tabInapoi = `#${state.prevNav.section}`;
         }
         state.openComments.clear();
         state.openGroup = null;
@@ -5319,7 +5321,6 @@ export function renderCommunity(basePath = "") {
       return render();
     }
     if (applyAdminHash()) {
-      if (state.prevNav?.section && state.prevNav.section !== "admin") state.tabInapoi = `#${state.prevNav.section}`;
       inchideCeEDeschis();
       intraInUnealta();
       return render();

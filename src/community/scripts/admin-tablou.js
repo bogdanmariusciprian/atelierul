@@ -1,14 +1,15 @@
 // =========================================================
-// Tabloul profesorului: ecranul întreg de la `#admin`.
+// Tabloul profesorului: pagina de la `#admin`.
 //
 // DOUĂ ÎNFĂȚIȘĂRI, ACELEAȘI UNELTE. „Mozaic” arată totul pe plăci, ca să vezi
 // dintr-o privire ce e nou; „Trei uși” împarte uneltele după ce ai de făcut:
-// răspund, pregătesc, urmăresc. Comutatorul stă în colțul din dreapta jos la
-// amândouă, chiar și cu o unealtă deschisă, iar alegerea se ține minte.
+// răspund, pregătesc, urmăresc. Comutatorul stă sus, în dreapta, la amândouă,
+// chiar și cu o unealtă deschisă, iar alegerea se ține minte.
 //
-// DE CE PE TOT ECRANUL. Aici se lucrează, nu se citește: antetul site-ului, bara
-// cu nivelul, butoanele plutitoare și rama roșie ar lua din înălțime fără să
-// ajute la nimic. Ele rămân pe toate celelalte pagini.
+// E O PAGINĂ A SITE-ULUI, nu un ecran separat (așa a cerut Marius): are meniul
+// sus și footerul jos, pe aceeași coloană cu ele. Lipsesc numai butoanele
+// plutitoare și rama roșie: ce fac ele se găsește chiar în tablou, iar aici ar
+// sta peste rânduri. Mărimea o hotărăsc foaia de stil și înălțimea ecranului.
 //
 // Fișierul ăsta face numai DESENUL: primește datele gata pregătite (`d`, vezi
 // `dateleTabloului` din community.js) și întoarce HTML. Uneltele vin ca text, în
@@ -188,16 +189,16 @@ export const elevul = (e, sub = e.vazut) => `<button type="button" class="tab-el
 
 function mozaic(d) {
   const acasa = d.tab === "acasa", n = (d.decizii || []).length;
-  const sus = acasa ? `<h1 class="tab-sigla" tabindex="-1">Tablou</h1>`
-    : `<button type="button" class="tab-b tab-inapoi" data-action="admin-go" data-tab="acasa">${I("stanga")}Tablou</button>`;
-  return `<header class="tab-sus">${sus}<span class="tab-sp"></span>
-      ${!acasa && n && unealtaDeschisa(d.tab) !== "hotarat" ? leaga("hotarat", d.baza, "tab-lk", `De hotărât ${nr(n)}`) : ""}
-      ${inapoiPeSite(d)}</header>
-    ${acasa ? mozaicAcasa(d) : `<main class="tab-una">${titlul(d)}<div class="tab-corp tab-sul" data-sul="${esc(d.tab)}">${d.corp}</div></main>`}
-    <footer class="tab-jos"><span class="tab-mut">Le folosești rar:</span>${leaga("setari", d.baza, "tab-lk", `Setările site-ului`)}${leaga("forum", d.baza, "tab-lk", `Forum${I("afara")}`)}<span class="tab-sp"></span>${comutator("mozaic")}</footer>`;
+  return `${randulDeSus(d, `${!acasa && n && unealtaDeschisa(d.tab) !== "hotarat" ? leaga("hotarat", d.baza, "tab-lk", `De hotărât ${nr(n)}`) : ""}
+      ${leaga("setari", d.baza, "tab-lk", `Setările site-ului`)}${leaga("forum", d.baza, "tab-lk", `Forum`)}`)}
+    ${acasa ? mozaicAcasa(d) : `<section class="tab-una">${titlul(d)}<div class="tab-corp tab-sul" data-sul="${esc(d.tab)}">${d.corp}</div></section>`}`;
 }
 
-const inapoiPeSite = (d) => `<a class="tab-ies" href="${esc(d.inapoi)}">${I("stanga")}Înapoi pe site</a>`;
+/** Rândul de deasupra tabloului, același la ambele înfățișări: unde ești (ori drumul
+ *  înapoi la tablou), lucrurile pe care le schimbi rar și comutatorul. */
+const randulDeSus = (d, legaturi) => `<header class="tab-sus">${d.tab === "acasa" ? `<h1 class="tab-sigla" tabindex="-1">Tablou</h1>`
+  : `<button type="button" class="tab-b tab-inapoi" data-action="admin-go" data-tab="acasa">${I("stanga")}Tablou</button>`}<span class="tab-sp"></span>
+      ${legaturi}${comutator(d.fel)}</header>`;
 const titlul = (d) => `<header class="tab-ti">${d.sus || ""}<h1 tabindex="-1">${esc(d.titlu)}</h1>${d.sub ? `<p>${esc(d.sub)}</p>` : ""}${d.dreapta ? `<div class="tab-ti__d">${d.dreapta}</div>` : ""}</header>`;
 
 /* ---------- 2. TREI UȘI ---------- */
@@ -217,20 +218,21 @@ function treiUsi(d) {
     leaga(k, d.baza, `tab-uf${k === acum ? " on" : ""}`, `${UNELTE[k].nume}${nr(numarul(d, k))}${pleaca(k) ? I("afara", "mic") : ""}`, k === acum ? ' aria-current="page"' : "")).join("")}</nav>
     ${inchide}</header>${corpul}</section>`;
   const inchide = `<button type="button" class="tab-ico" data-action="admin-go" data-tab="acasa" aria-label="Închide ușa" title="Închide ușa">${I("x")}</button>`;
-  const corpul = usa ? `<main class="tab-ucorp">${titlul(d)}<div class="tab-corp tab-sul" data-sul="${esc(d.tab)}">${d.corp}</div></main>` : "";
+  const corpul = usa ? `<div class="tab-ucorp">${titlul(d)}<div class="tab-corp tab-sul" data-sul="${esc(d.tab)}">${d.corp}</div></div>` : "";
 
-  return `${usa ? "" : `<h1 class="tab-ascuns" tabindex="-1">Tablou</h1>`}
-    <div class="tab-usi${usa ? ` des d-${usa}` : ""}">${USI.map((u) => (u.k === usa ? deschisa(u) : usa ? fasie(u) : inchisa(u))).join("")}
-      ${usa === "s" ? `<section class="tab-usa on u-s"><header><h2>Setări</h2><span class="tab-sp"></span>${inchide}</header>${corpul}</section>` : ""}</div>
-    <footer class="tab-jos">
-      ${d.gata ? intrerupator({ on: d.sitePublic, act: "gate-toggle", text: "Site-ul e public" }) : ""}
+  return `${randulDeSus(d, `${d.gata ? intrerupator({ on: d.sitePublic, act: "gate-toggle", text: "Site-ul e public" }) : ""}
       ${d.liceu == null ? "" : intrerupator({ on: d.liceu, act: "liceu-toggle", text: "Partea de liceu e afișată" })}
-      ${leaga("setari", d.baza, "tab-lk", "Setările site-ului")}
-      <span class="tab-sp"></span>${inapoiPeSite(d)}${comutator("usi")}</footer>`;
+      ${leaga("setari", d.baza, "tab-lk", "Setările site-ului")}`)}
+    <div class="tab-usi${usa ? ` des d-${usa}` : ""}">${USI.map((u) => (u.k === usa ? deschisa(u) : usa ? fasie(u) : inchisa(u))).join("")}
+      ${usa === "s" ? `<section class="tab-usa on u-s"><header><h2>Setări</h2><span class="tab-sp"></span>${inchide}</header>${corpul}</section>` : ""}</div>`;
 }
 
+/* Cât ecranul sunt numai tabloul, „De hotărât” (două liste alăturate) și Conturi
+   (câți elevi încap). Celelalte unelte cresc cu textul lor și se derulează pagina. */
+const CAT_ECRANUL = new Set(["acasa", "moderation", "users"]);
+
 /** Tabloul întreg. */
-export const tablouHtml = (d) => `<div class="tab tab--${d.fel}${d.tab === "acasa" ? " e-acasa" : ""}" id="tablou" data-gata="${d.gata ? 1 : 0}">${(d.fel === "usi" ? treiUsi : mozaic)(d)}</div>`;
+export const tablouHtml = (d) => `<div class="tab tab--${d.fel}${CAT_ECRANUL.has(d.tab) ? "" : " tab--lung"}" id="tablou" data-gata="${d.gata ? 1 : 0}">${(d.fel === "usi" ? treiUsi : mozaic)(d)}</div>`;
 
 /** Pe plăci se văd numai rânduri întregi: ce nu încape se scoate de tot. */
 export function lasaCeIncape(t) {

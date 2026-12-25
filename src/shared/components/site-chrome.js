@@ -775,6 +775,7 @@ function renderHeader(basePath) {
     header.style.setProperty("--p", "0");
     expandedHeight = header.offsetHeight;
     mount.style.height = `${expandedHeight}px`;
+    document.documentElement.style.setProperty("--antet", `${expandedHeight}px`); // cât ocupă sus, pentru cine se așază sub el
     header.style.setProperty("--p", prev || "0");
   };
 
@@ -787,6 +788,7 @@ function renderHeader(basePath) {
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", measure);
   window.addEventListener("load", measure);
+  window.addEventListener("atelier:antet", measure); // o pagină i-a schimbat mărimea (tabloul profesorului)
   measure();
   onScroll();
 }
