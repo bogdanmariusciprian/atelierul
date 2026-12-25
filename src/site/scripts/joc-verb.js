@@ -894,7 +894,7 @@ function varianteHtml(q, act = "alege") {
     const cuprins = q.aur
       ? `<b class="vrb-opt__forma">${pron ? `<span>${pron}</span> ` : ""}${i === bunul ? cuSemn(verb, r.cod) : esc(verb)}</b>`
       : `<b>${numeleTimpului(timpul(v)).split(/(?<=,) /).map((x) => `<span>${esc(x)}</span>`).join(" ")}</b>${cuPersoane() ? `<small>${esc(numelePersoanei(v))}</small>` : ""}`;
-    const spus = act !== "alege" || !r ? "" : i === r.i ? (i === bunul ? "corect, ai ales-o" : "ai ales") : i === bunul ? "corect" : "";
+    const spus = act !== "alege" || !r ? "" : i === r.i ? (i === bunul ? "răspunsul tău, corect" : "răspunsul tău") : i === bunul ? "răspunsul corect" : "";
     // întâi vârtejul de energie din poartă (joc-verb-porti.js, joc-verb.css): numai lumină, nu se citește
     return `<button type="button" class="${cls}" data-vrb="${act}" data-i="${i}"${r ? " disabled" : ""}><span class="vrb-opt__vartej" aria-hidden="true"></span>
         <kbd>${r && i === bunul ? "✓" : r && i === r.i ? "✗" : i + 1}</kbd><span class="vrb-opt__t">${cuprins}</span>${spus ? `<em class="vrb-opt__spus">${spus}</em>` : ""}</button>`;
