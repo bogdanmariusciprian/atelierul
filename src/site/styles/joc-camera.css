@@ -294,7 +294,7 @@ body.joc-in-runda .cam--telefon .cam-banda { left: 0.35rem; right: 0.35rem; tran
 .cam.fls .cam-opt.opt-picked { opacity: 1; outline: 4px solid var(--tus); outline-offset: 2px; }
 .cam.fls .cam-opt:disabled { cursor: default; }
 
-/* Verdele înseamnă numai „corect”. Culorile variantelor la rezultat (.is-aratata), inelul galben și eticheta „corect”
+/* Verdele înseamnă numai „corect”. Culorile variantelor la rezultat (.is-aratata), inelul galben și etichetele
    sunt cele din joc-flash.css, comune cu jocul de unul singur; aici, numai locul numelor de sub variante. */
 .cam.fls .cam-variante.is-aratata .cam-opt { flex-wrap: wrap; }
 .cam.fls .cam-variante.is-aratata .cam-opt .tgame-opt__t { flex: 1 1 0; }
@@ -722,7 +722,7 @@ body:has(.cam) .confirm-modal__card { min-width: 0; }
    pasajul citat, deja citit, rămâne pe două rânduri. Explicația (la liceu, până la vreo 300 de semne) rămâne citeață. */
 .cam.fls.cam--tabla.is-plina[data-faza="rezultate"] .cam-card { padding: 2cqi 2.2cqi 1.2cqi; }
 .cam--tabla.is-plina[data-faza="rezultate"] .cam-masa { margin-top: 1.6cqi; }
-.cam--tabla.is-plina[data-faza="rezultate"] .cam-q { margin-bottom: 0.9cqi; line-height: 1.25; }
+.cam--tabla.is-plina[data-faza="rezultate"] .cam-q { margin-bottom: max(1.3cqi, 1.05rem); line-height: 1.25; }
 .cam--tabla.is-plina[data-faza="rezultate"] .cam-variante--tabla { gap: 1.1cqi 1.4cqi; }
 .cam--tabla.is-plina[data-faza="rezultate"] .cam-v { min-height: 0; padding-block: 0.45cqi; gap: 0.3cqi; }
 .cam--tabla.is-plina[data-faza="rezultate"] .cam-jos { margin-top: 0.8cqi; }
@@ -764,6 +764,7 @@ body:has(.cam) .confirm-modal__card { min-width: 0; }
 .cam.fls.cam--tabla .are-multi .cam-ales .cam-bulina { display: none; }
 .cam--tabla .are-multi .cam-cine { gap: 0.2rem 0.25rem; }
 .cam-v .fls-opt__spune { top: auto; bottom: calc(100% - 0.45em); line-height: 1.35; font-size: clamp(0.95rem, 1.3cqi, 1.65rem); }
+.cam--tabla.is-plina .cam-v .fls-opt__spune { bottom: calc(100% - 0.25em); line-height: 1.2; } /* încape între întrebare și variantă (vezi .cam-q) */
 .cam-v__cati { display: flex; align-items: center; gap: 0.8cqi; }
 .cam-v__cati i { position: relative; flex: 1; height: clamp(0.6rem, 1cqi, 1.3rem); border-radius: 99px; overflow: hidden; background: rgb(26 16 51 / 0.12); }
 .cam-v__cati i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--tus, #1a1033); transform-origin: left; transform: scaleX(var(--p, 0)); animation: cam-bara 0.8s cubic-bezier(0.2, 0.9, 0.3, 1) both; }

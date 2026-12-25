@@ -276,7 +276,7 @@ function varianteHtml(q, { tabla, r, ales, incuiat, cine, cu }) {
         const buna = bunLa === k;
         return `<div class="cam-v${buna ? " is-buna" : r ? " is-alta" : ""}" style="--i:${k}">
             <span class="cam-v__t">${text(v)}</span>
-            ${buna ? `<span class="fls-opt__spune is-corecta">${intrus ? "intrusul" : "corect"}</span>` : ""}
+            ${buna ? `<span class="fls-opt__spune is-corecta">răspunsul corect</span>` : ""}
             ${cati ? `<span class="cam-v__cati"><i style="--p:${tot ? (cati[k] / tot).toFixed(3) : 0}"></i><b>${cati[k]}</b><span class="cam-ascuns"> ${cati[k] === 1 ? "a ales-o" : "au ales-o"}</span></span>` : ""}
             ${auAles(k)}
           </div>`;
@@ -288,9 +288,9 @@ function varianteHtml(q, { tabla, r, ales, incuiat, cine, cu }) {
       const cls = ["tgame-opt", "fls-opt", "cam-opt"];
       let eticheta = "";
       if (r) {
-        if (k === bunLa) { cls.push("opt-correct"); eticheta = intrus ? "intrusul" : k === aleasa ? "corect, ai ales-o" : "corect"; if (intrus) cls.push("is-scoasa"); }
-        else if (k === aleasa && r.anulata) { cls.push("opt-picked"); eticheta = "ai ales"; } // anulată: nici bun, nici greșit
-        else if (k === aleasa) { cls.push("opt-wrong"); eticheta = intrus ? "se potrivea" : "ai ales"; }
+        if (k === bunLa) { cls.push("opt-correct"); eticheta = k === aleasa ? "răspunsul tău, corect" : "răspunsul corect"; if (intrus) cls.push("is-scoasa"); }
+        else if (k === aleasa && r.anulata) { cls.push("opt-picked"); eticheta = "răspunsul tău"; } // anulată: nici bun, nici greșit
+        else if (k === aleasa) { cls.push("opt-wrong"); eticheta = "răspunsul tău"; }
         else cls.push("is-stinsa");
       } else if (aleasa != null) cls.push(k === aleasa ? "opt-picked" : "is-stinsa");
       else if (incuiat) cls.push("is-stinsa");
@@ -298,7 +298,7 @@ function varianteHtml(q, { tabla, r, ales, incuiat, cine, cu }) {
       return `<button type="button" class="${cls.join(" ")}" style="--i:${k}" data-cam="alege" data-k="${k}" data-i="${k}"${incuiat ? " disabled" : ""}${k === aleasa ? ` aria-pressed="true"` : ""}>
           <span class="tgame-opt__k">${k + 1}</span>
           <span class="tgame-opt__t">${text(v)}</span>
-          ${eticheta ? `<span class="fls-opt__spune${k === bunLa ? " is-corecta" : ""}">${eticheta}</span>` : ""}
+          ${eticheta ? `<span class="fls-opt__spune${k === bunLa ? " is-corecta" : r.anulata ? "" : " is-gresita"}">${eticheta}</span>` : ""}
           ${auAles(k)}
         </button>`;
     }).join("")}</div>`;

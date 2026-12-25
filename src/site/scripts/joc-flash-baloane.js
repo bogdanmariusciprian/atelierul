@@ -2,8 +2,8 @@
 // BALOANELE DE LA „INTRUSUL” (FlashGame): cele patru variante sunt baloane de bandă desenată, care plutesc și se
 // ciocnesc ușor. După verdictul serverului, balonul intrusului se sparge: se umflă o clipă, apoi pocnește (o stea de
 // tuș, linii de mișcare, câteva bucăți de cauciuc și stropi de cerneală, toate în foaie), iar în locul lui rămâne
-// varianta, turtită, de citit, cu „intrusul” pe ea. Dacă s-a ales unul care se potrivea, acela se dezumflă puțin,
-// trist, cu „se potrivea” pe el; celelalte se așază la locul lor.
+// varianta, turtită, de citit, verde și netăiată. Dacă s-a ales unul care se potrivea, acela se dezumflă puțin,
+// trist, cu „✗ răspunsul tău” pe el; celelalte se așază la locul lor.
 //
 // NIMIC NU TRĂDEAZĂ RĂSPUNSUL. Pagina nici nu-l știe până la verdict (îl spune serverul). Toate patru arată la fel și
 // se mișcă după aceleași legi, cu aceleași frecvențe și aceeași amplitudine; numai fazele diferă, trase pe locuri,

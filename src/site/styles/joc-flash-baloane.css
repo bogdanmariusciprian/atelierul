@@ -79,7 +79,7 @@ body .fls .fls-variante:has(> .is-scoasa) > .fls-opt.is-scoasa {
 body .fls .fls-variante:has(> .is-scoasa) > .fls-opt.is-scoasa::before,
 body .fls .fls-variante:has(> .is-scoasa) > .fls-opt.is-scoasa::after { content: none; }
 @keyframes flb-ramas { from { opacity: 0; scale: 0.92; } }
-/* Cel ales, care se potrivea: roșu, puțin dezumflat (fără umbră mare), cu „se potrivea” pe el. Crăpătura de la
+/* Cel ales, care se potrivea: roșu, puțin dezumflat (fără umbră mare), cu „✗ răspunsul tău” pe el. Crăpătura de la
    celelalte întrebări (::after) nu apare: acolo stă umplutura cozii. */
 body .fls .fls-variante:has(> .is-scoasa) > .fls-opt.opt-wrong { --o: #ff8fa6; box-shadow: 2px 2px 0 var(--tus); }
 body .fls .fls-variante:has(> .is-scoasa) > .fls-opt.is-stinsa { box-shadow: none; }

@@ -797,11 +797,11 @@ function variantaHtml(q) {
       const eRaspunsul = i === r.varianta, aleasa = i === r.i;
       if (eRaspunsul) {
         cls.push("opt-correct");
-        eticheta = intrus ? "intrusul" : aleasa ? "corect, ai ales-o" : "corect";
+        eticheta = aleasa ? "răspunsul tău, corect" : "răspunsul corect";
         if (intrus) cls.push("is-scoasa");
       } else if (aleasa || incercata) {
         cls.push("opt-wrong");
-        eticheta = `${aleasa ? "ai ales" : "prima încercare"}${intrus ? ", dar se potrivea" : ""}`;
+        eticheta = aleasa ? "răspunsul tău" : "prima încercare";
       } else cls.push("is-stinsa");
     } else {
       if (intrus) cls.push("fls-opt--taie");
@@ -811,7 +811,7 @@ function variantaHtml(q) {
     return `<button type="button" class="${cls.join(" ")}" style="--i:${k}" data-fls="alege" data-i="${i}"${r || stinsa || incercata ? " disabled" : ""}${stinsa ? ` aria-hidden="true" tabindex="-1"` : ""}>
         <span class="tgame-opt__k">${k + 1}</span>
         <span class="tgame-opt__t">${text(q.variante[i])}</span>
-        ${eticheta ? `<span class="fls-opt__spune${r && i === r.varianta ? " is-corecta" : ""}">${eticheta}</span>` : ""}
+        ${eticheta ? `<span class="fls-opt__spune ${i === r.varianta ? "is-corecta" : "is-gresita"}">${eticheta}</span>` : ""}
       </button>`;
   }).join("");
   return `<p class="tgame-q fls-q">${text(q.enunt)}</p>
@@ -852,7 +852,7 @@ function verdictHtml(q) {
   } else if (r.tarziu) spus = "A trecut timpul: răspunsul a ajuns prea târziu.";
   else if (r.expirat) spus = `A trecut timpul.${r.scris ? ` Nu e „${esc(r.scris)}”.` : ""}`;
   else if (q.tip === "completare") spus = `Nu e „${esc(r.scris)}”.`;
-  else spus = q.tip === "intrus" ? "Nu aceasta era intrusul." : "Nu e varianta corectă.";
+  else spus = q.tip === "intrus" ? "Ai greșit. Intrusul era altul." : "Nu e varianta corectă.";
   if (r.viteza) spus += ` <span class="fls-scantei" title="Pentru timpul rămas">${SCANTEIE}+${countNoun(r.viteza, "scânteie", "scântei")}</span>`;
   if (q.special && !r.bun) spus += ` <span class="fls-nota">Punctajul rămâne neatins.</span>`;
   if (r.scut) spus += ` <span class="fls-nota">${q.incercataScris ? `Prima încercare: „${esc(q.incercataScris)}”. ` : ""}${r.bun ? "Te-a apărat scutul, dar runda nu mai e fără greșeală." : "Nici a doua încercare."}</span>`;
