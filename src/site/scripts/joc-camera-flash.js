@@ -189,6 +189,14 @@ export function verdict(pas) {
   return ["no", p < 0 ? `Răspuns greșit: −${countNoun(-p, "punct", "puncte")}` : "Răspuns greșit."];
 }
 
+/** De unde vin punctele unui răspuns bun: 50 pentru răspuns, iar restul (cel mult 50) pentru viteză; la o întrebare
+ *  specială, de două ori pe atât. "" = nu e nimic de împărțit. (Socoteala e a bazei: _camera_puncte.) */
+export function deUndeVin(pas) {
+  const r = pas?.rezultat, p = Number(r?.puncte) || 0, baza = pas?.intrebare?.special ? 100 : 50;
+  if (!r || r.anulata || r.bun !== true || p < baza) return "";
+  return `${baza} pentru răspuns, ${p - baza} pentru viteză`;
+}
+
 /* Cine ce a răspuns: numele, cu bulina lor. `om` (din joc-camera.js) scrie numele ca text, `eu` e numărul meu. */
 const numeleLor = (lista, { om, eu }) => lista.map((j) => `<span class="cam-ales${j.nr === eu ? " is-eu" : ""}">${om(j)}</span>`).join(`<span class="cam-ascuns">, </span>`);
 /* Sub o variantă: cei care au ales-o. */
@@ -325,10 +333,11 @@ function rezultatHtml(pas, { tabla, ales, cine, cu }) {
     const raspuns = q.tip === "completare" ? "" : `<p class="cam-corect">${q.tip === "intrus" ? "Intrusul" : "Răspunsul corect"}: <b>${text(r.raspuns)}</b></p>`;
     return `<div class="cam-jos">${lor}${raspuns}${explicatie}</div>`;
   }
-  const [cls, spus] = verdict(pas);
+  const [cls, spus] = verdict(pas), impartite = deUndeVin(pas);
   const scris = q.tip === "completare" && r.bun === false && ales ? `<p class="cam-scris">Ai scris: „${esc(ales)}”.</p>` : "";
   return `<div class="cam-jos">
       <p class="tgame-verdict ${cls} cam-verdict">${esc(spus)}</p>
+      ${impartite ? `<p class="cam-impartite">${esc(impartite)}</p>` : ""}
       ${scris}
       <p class="cam-corect">${q.tip === "intrus" ? "Intrusul" : "Răspunsul corect"}: <b>${text(r.raspuns)}</b></p>
       ${grupurile(cine, cu, { bun: r.bun === true, toate: q.tip === "completare" })}

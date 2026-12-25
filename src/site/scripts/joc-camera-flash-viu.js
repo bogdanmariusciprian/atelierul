@@ -20,7 +20,7 @@
 // tabla; pe telefoane se aude numai când camera n-are tablă (doi prieteni): treizeci de telefoane cu aceeași
 // muzică, fiecare puțin decalată, ar fi numai gălăgie.
 // =========================================================
-import { calm, confetti, urcaCifra } from "./joc-comun.js";
+import { calm, confetti, urcaCifra, arataJos } from "./joc-comun.js";
 import { efect, fanfara, muzica, intensitate, pregatesteSunetul } from "./joc-sunet.js";
 import { poza, vibreaza } from "./joc-simt.js";
 import { lumina, curentMic, instrumente, chipul, greseala, lovitura, laSfarsit } from "./joc-flash-simt.js";
@@ -236,11 +236,11 @@ function rezultatulMeu({ st }) {
   if (bun) curentMic(sir);
   intensitate(instrumente(sir));
   chipul(m, { bun, special: q.special, sir, greseli, asteapta });
-  card.querySelector(".cam-jos")?.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
+  const jos = card.querySelector(".cam-jos"), urca = jos ? arataJos(jos) : 0;
   if (calm()) return;
   bucuraColegii(card);
   const masa = V.root.querySelector(".cam-masa"), tinta = card.querySelector(bun ? ".opt-correct, .fls-cuvant" : ".opt-wrong, .fls-cuvant") || card;
-  if (strigat) V.strigate.striga(strigat, { langa: tinta, masa, sir: bun ? sir : 0, pana: Math.min(STRIGAT, catMaiE(st)) });
+  if (strigat) V.strigate.striga(strigat, { langa: tinta, masa, sir: bun ? sir : 0, urca, pana: Math.min(STRIGAT, catMaiE(st)) });
   if (!bun) return greseala({ card, masa, expirat, poza: V.poza, pocnit });
   const puncte = V.root.querySelector(".cam-bord__p"), cifra = puncte?.querySelector("b"), total = Number(st.eu.puncte) || 0, plus = Number(r.puncte) || 0;
   if (cifra) cifra.textContent = total - plus; // urcă odată cu scânteile

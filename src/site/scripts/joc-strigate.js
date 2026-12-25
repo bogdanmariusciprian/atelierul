@@ -412,9 +412,28 @@ export const catTine = ({ k, rau, cat, scurt, cuvant = "", replica }) => {
 
 let deAcum = null; // scena care ține: { loc, stinge }
 
+/* Ce nu trebuie acoperit cât ține strigătul și cât de mult contează: întâi răspunsul corect, apoi explicația. */
+const DE_CITIT = [[".opt-correct, .is-buna, .fls-cuvant", 6], [".fls-explicatie, .tgame-verdict, .cam-verdict", 2], [".opt-wrong", 1.2], [".fls-q", 0.7]];
+/* Locul în care strigătul acoperă cel mai puțin din ce e de citit: cel obișnuit, dacă e liber, ori altul cât mai aproape. */
+function locLiber(x0, y0, a, b, { r, masa, urca, marg, W, H }) {
+  const boxe = DE_CITIT.flatMap(([ce, cat]) => [...(masa?.querySelectorAll(ce) || [])].map((e) => ({ q: e.getBoundingClientRect(), cat })).filter(({ q }) => q.width));
+  const ax = a + 44, ay = b * 1.5 + 48, // cu tot cu balonul, „4 la rând” și ce mai apare sub cuvânt
+    sus = b + 34, jos = H - b - 34, arie = 4 * ax * ay;
+  const cost = (x, y) => boxe.reduce((s, { q, cat }) => {
+    const l = Math.min(x + ax, q.right) - Math.max(x - ax, q.left), h = Math.min(y + ay, q.bottom - urca) - Math.max(y - ay, q.top - urca);
+    return l > 0 && h > 0 ? s + (cat * l * h) / Math.min(arie, q.width * q.height) : s;
+  }, Math.hypot((x - x0) / W, (y - y0) / H) * 0.35);
+  const ex = [x0, W / 2, la(r.right + ax, marg, W - marg), la(r.left - ax, marg, W - marg), marg, W - marg];
+  const ey = [y0, r.top - urca - ay, r.bottom - urca + ay, ...[0.12, 0.25, 0.4, 0.55, 0.7, 0.86].map((k) => H * k)].map((y) => la(y, sus, Math.max(sus, jos)));
+  let bun = [x0, y0], mic = cost(x0, y0);
+  for (const x of ex) for (const y of ey) { const c = cost(x, y); if (c < mic - 0.02) { mic = c; bun = [x, y]; } }
+  return bun;
+}
+
 /** Pune strigătul în scenă. `langa`: varianta ori cuvântul de care e vorba; `masa`: ce tresare; `sir`: ce
- *  scrie dedesubt („4 la rând”); `pana`: cel mult atâtea ms („Cu colegii”, până la întrebarea următoare). */
-export function striga(strigat, { langa, masa, sir = 0, pana = Infinity }) {
+ *  scrie dedesubt („4 la rând”); `pana`: cel mult atâtea ms („Cu colegii”, până la întrebarea următoare); `urca`:
+ *  cu câți pixeli tocmai urcă pagina (arataJos). */
+export function striga(strigat, { langa, masa, sir = 0, pana = Infinity, urca = 0 }) {
   stingeStrigatul();
   if (calm()) return;
   const { cuvant, k, scena, rau } = strigat, cat = Math.min(catTine(strigat), Math.max(900, pana)), W = innerWidth, H = innerHeight, r = langa.getBoundingClientRect();
@@ -430,9 +449,10 @@ export function striga(strigat, { langa, masa, sir = 0, pana = Infinity }) {
   m *= Math.min(1, (W * 0.8) / text.offsetWidth, (H * 0.3) / text.offsetHeight) * (ecran.latime() < 600 ? 0.9 : 1);
   text.style.fontSize = contur.style.fontSize = `${m}px`;
   const w = text.offsetWidth, h = text.offsetHeight, [a, b] = [w / 2, h / 2];
-  // Primele trepte stau lângă variantă; de la a patra, strigătul trece în mijloc.
+  // Primele trepte stau lângă variantă; de la a patra, strigătul trece în mijloc. De acolo se dă la o parte din calea răspunsului corect.
   const mijloc = k >= 4 && !rau, marg = Math.min(W / 2, a + 46);
-  const x = mijloc || W < 600 ? W / 2 + (mijloc ? 0 : intre(-0.06, 0.06) * W) : la(r.right - 40, marg, W - marg), y = mijloc ? H * 0.4 : la(r.top - 6, b + 46, H - b - 40);
+  const x0 = mijloc || W < 600 ? W / 2 + (mijloc ? 0 : intre(-0.06, 0.06) * W) : la(r.right - 40, marg, W - marg), y0 = mijloc ? H * 0.4 : la(r.top - urca - 6, b + 46, H - b - 40);
+  const [x, y] = locLiber(x0, y0, a, b, { r, masa, urca, marg, W, H });
   misca.style.cssText = `left:${x}px;top:${y}px;--h:${h}px`;
   const S = { x, y, a, b, k, cat, loc, masa, scara: la(m / 60, 0.7, 1.6 * ecran.k), slab: SLAB, misca, text, contur, ceasuri: [], zar: strigat.zar }, U = unelte(S);
 

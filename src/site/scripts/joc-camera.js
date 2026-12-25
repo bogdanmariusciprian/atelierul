@@ -621,14 +621,14 @@ function peEcran(st = K.st) {
   return { faza: tine ? "rezultate" : faza, st: { ...st, urmeaza, ...(tine ? { loc: st.trecut.loc, pas: st.trecut } : {}) } };
 }
 
-/* Ceasurile exacte: întrebarea apare la deschisa_la, se încuie la termen. */
+/* Ceasurile exacte: întrebarea apare la deschisa_la, cuvântul rămas în câmp pleacă înainte de termen, apoi se încuie. */
 function planificaMomente() {
   clearTimeout(K.moment);
   const st = K.st;
   if (!st || K.ecran !== "camera") return;
   const t = K.ceas.acum();
-  const urm = [la(st.deschisa_la), la(st.termen) + 1].filter((m) => m > t).sort((a, b) => a - b)[0];
-  if (urm) K.moment = setTimeout(() => { ticaie(); planificaMomente(); }, Math.min(urm - t + 4, 2 ** 31 - 1));
+  const urm = [la(st.deschisa_la), la(st.termen) - SCRIS_INAINTE, la(st.termen) + 1].filter((m) => m > t).sort((a, b) => a - b)[0];
+  if (urm) K.moment = setTimeout(() => { trimiteScrisul(); ticaie(); planificaMomente(); }, Math.min(urm - t + 4, 2 ** 31 - 1));
 }
 
 function ticaie() {
@@ -984,7 +984,7 @@ function vesteaRaspunsului(st) {
   const faza = fazaLocala(st);
   const tr = trimisulMeu(st);
   if (tr?.stare === "trimite") return "Se trimite…";
-  if (tr?.stare === "trimis") return "Trimis. Așteaptă rezultatul.";
+  if (tr?.stare === "trimis") return tr.laSfarsit ? "Timpul s-a terminat: cuvântul scris a plecat." : "Trimis. Așteaptă rezultatul.";
   if (faza === "timp" || tr?.stare === "tarziu") return "Timpul s-a terminat.";
   if (tr?.stare === "nu") return "Nu s-a putut trimite. Încearcă din nou.";
   return "";
@@ -1512,18 +1512,28 @@ function peMuzica(e) {
 
 // ---------- răspunsul (6.4) ----------
 
-async function raspunde(ales) {
+/* Cuvântul scris, dar netrimis, pleacă singur înainte să se termine timpul: cine l-a scris n-ar trebui să piardă întrebarea
+   fiindcă n-a mai ajuns la „Trimite”. Pleacă din vreme (SCRIS_INAINTE), ca să ajungă și pe o rețea înceată: baza îl
+   primește o secundă după termen. Dacă ceasul paginii a întârziat (filă în fundal), se mai încearcă în secunda aceea. */
+const SCRIS_INAINTE = 250;
+function trimiteScrisul(st = K.st) {
+  const camp = K.root?.querySelector(".cam-camp"), peste = K.ceas.acum() - la(st?.termen);
+  if (!camp || !camp.value.trim() || st.tabla || !(peste >= -SCRIS_INAINTE && peste < 700)) return;
+  raspunde(camp.value.trim(), { laSfarsit: true });
+}
+
+async function raspunde(ales, { laSfarsit = false } = {}) {
   const st = K.st, pas = st?.pas;
-  if (!pas || st.tabla || !st.eu?.joaca || fazaLocala(st) !== "intrebare") return;
+  if (!pas || st.tabla || !st.eu?.joaca || !(fazaLocala(st) === "intrebare" || (laSfarsit && fazaLocala(st) === "timp"))) return;
   if (K.trimis && K.trimis.loc === pas.loc && K.trimis.stare !== "nu") return; // un singur răspuns
   const loc = pas.loc, camera = K.camera;
-  K.trimis = { loc, ales: String(ales), stare: "trimite" };
+  K.trimis = { loc, ales: String(ales), stare: "trimite", laSfarsit };
   deseneaza();
   try {
     const r = await trimiteRaspunsul(camera, loc, ales, { termen: st.termen, acum: K.ceas.acum });
     if (camera !== K.camera || K.trimis?.loc !== loc) return;
     if (r?.primit) {
-      K.trimis = { loc, ales: String(r.ales ?? ales), stare: "trimis" };
+      K.trimis = { loc, ales: String(r.ales ?? ales), stare: "trimis", laSfarsit };
       if (r.toti) cere({ plin: true }); // ai fost ultimul: rezultatul vine pentru toți
       else if (!K.cere) planifica();     // după răspuns, starea se cere mai des (6.3), ca rezultatul să vină repede
     } else if (!r) K.trimis.stare = "nu";

@@ -186,7 +186,7 @@ body.tcat-page.tgame-active[data-lume]:not(.tg-mode) .page-crumbs { font-weight:
 .dmf__q u.bun { background: #bdf27d; border-color: #0a7337; }
 .dmf__ops { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; align-content: center; }
 .dmf__ops span { position: relative; display: grid; place-items: center; min-height: 2.5rem; padding: 0.2rem 0.4rem; text-align: center; font-size: clamp(0.8rem, 3.6cqi, 0.95rem); border: 2.5px solid var(--tus); border-radius: 11px; background: var(--o); box-shadow: 3px 3px 0 var(--tus); transition: opacity 0.2s ease, background 0.2s ease, transform 0.12s ease, box-shadow 0.12s ease; }
-.dmf__ops span:nth-child(1) { --o: #ff9dbd; } .dmf__ops span:nth-child(2) { --o: #8fe6fb; } .dmf__ops span:nth-child(3) { --o: #ffe873; } .dmf__ops span:nth-child(4) { --o: #cdb4ff; }
+.dmf__ops span:nth-child(1) { --o: #ffbe85; } .dmf__ops span:nth-child(2) { --o: #8fe6fb; } .dmf__ops span:nth-child(3) { --o: #ffe873; } .dmf__ops span:nth-child(4) { --o: #cdb4ff; }
 .dmf__ops.vine span { animation: dmf-op 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--i) * 70ms + 0.15s) both; }
 @keyframes dmf-op { from { opacity: 0; transform: scale(0.4); } }
 .dmf__ops span.apasat { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--tus); }
@@ -279,11 +279,40 @@ body.tcat-page.tgame-active[data-lume]:not(.tg-mode) .page-crumbs { font-weight:
 .joc-rez__nume { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.6rem; margin: 0; }
 .joc-rez__nume span { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .joc-rez__jos { margin: 0.2rem 0 0; font-size: 0.9rem; line-height: 1.5; text-align: justify; hyphens: auto; }
-.joc-rez .licar { transform-box: fill-box; transform-origin: center; animation: joc-licar 1.7s ease-in-out calc(var(--i) * -0.29s) infinite; }
+.joc-rez__vas .licar { transform-box: fill-box; transform-origin: center; animation: joc-licar 1.7s ease-in-out calc(var(--i) * -0.29s) infinite; }
 @keyframes joc-licar { 50% { opacity: 0.3; transform: scale(0.6) rotate(25deg); } }
 .joc-rez.e-plin .joc-rez__vas { animation: joc-plin 0.95s ease-out; }
 @keyframes joc-plin { 18% { transform: scale(1.14) rotate(-4deg); filter: brightness(1.8) drop-shadow(0 0 16px #fff3a1); } 40% { transform: scale(1.06) rotate(3deg); } }
-@media (prefers-reduced-motion: reduce) { .joc-rez *, .joc-rez { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .joc-rez *, .joc-rez, .joc-rez__vas .licar { animation: none !important; } }
+
+/* Drumul premiului: vasul plin → o piesă → albumul (joc-rezervor.js). Același desen, în culorile fiecărui joc. */
+.joc-drum { --lin: currentColor; --plin: #ffc21a; --hartie: transparent; display: flex; align-items: flex-end; gap: clamp(1.5rem, 6vw, 2.1rem); width: fit-content; margin: 0.9rem 0 0; padding: 0; list-style: none; }
+.joc-rez > .joc-rez__text { flex: 1 1 9rem; }
+.joc-rez > .joc-drum { flex: none; margin: 0; }
+.joc-drum[data-lume="flash"] { --lin: var(--tus, #1a1033); --hartie: #fff; }
+.joc-drum[data-lume="verb"] { --lin: #d9c2ff; --plin: #ffe27a; --hartie: rgb(20 4 47 / 0.5); }
+.joc-drum li { position: relative; display: grid; justify-items: center; gap: 0.25rem; }
+.joc-drum li + li::before { content: "→" / ""; position: absolute; right: calc(100% + 0.45rem); bottom: 2rem; font: 700 1.3rem/1 system-ui, sans-serif; color: var(--lin); }
+.joc-drum svg { width: 2.6rem; height: 2.9rem; overflow: visible; }
+.joc-drum .joc-rez__vas { --n: 1; width: 2.4rem; }
+.joc-drum span { font-size: clamp(0.74rem, 3.4vw, 0.82rem); font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.joc-drum svg:not(.joc-rez__vas) path { stroke: var(--lin); stroke-width: 2.6; stroke-linejoin: round; }
+.joc-drum .piesa, .joc-drum .loc.da { fill: var(--plin); }
+.joc-drum .rama { fill: var(--hartie); }
+.joc-drum .loc { fill: none; stroke-width: 1.4; }
+.joc-drum .loc:not(.da) { stroke-dasharray: 2.4 2; }
+.joc-drum.e-acum li:nth-child(2) svg { animation: joc-drum 0.9s cubic-bezier(0.3, 1.5, 0.5, 1) 3; }
+@keyframes joc-drum { 40% { transform: scale(1.3) rotate(12deg); } }
+@media (prefers-reduced-motion: reduce) { .joc-drum.e-acum li svg { animation: none; } }
+
+/* ---------------------------------------------------------
+   Ce ține runda în picioare (joc-tura.js): „Continui runda de adineauri?”, „nu se salvează”, „Netul merge greu…”
+   --------------------------------------------------------- */
+.joc-reia { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.55rem 0.9rem; }
+.joc-reia p { flex: 1 0 100%; margin: 0; line-height: 1.45; text-align: center; text-wrap: balance; }
+.joc-reia p b { display: block; font-size: 1.12em; }
+.joc-nesalvat { padding: 0.05rem 0.6rem; border: 2px solid currentColor; border-radius: 99px; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+.joc-net { position: fixed; left: 50%; top: max(0.6rem, env(safe-area-inset-top)); z-index: 950; margin: 0; padding: 0.35rem 1.1rem 0.4rem; translate: -50% 0; border-radius: 99px; color: #fff; background: #1a1033; box-shadow: 0 0 0 2px #fff, 0 6px 20px rgb(0 0 0 / 0.35); font-size: 0.92rem; font-weight: 700; }
 
 /* ---------------------------------------------------------
    Puterile (joc-puteri.js): câte un loc de fiecare fel, lângă punctaj, stins până o câștigi. Fiecare joc

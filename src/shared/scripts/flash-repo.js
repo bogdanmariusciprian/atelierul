@@ -15,24 +15,23 @@
 // TEXTELE STUDIATE la clasă (0152): fiecare are o prezentare de citit și întrebările lui.
 // =========================================================
 import { supabase } from "./supabase-client.js";
+import { cere, sAPierdut } from "./cerere.js";
+import { caIntrebari, verdictulFlash } from "./runda-repo.js";
 import { isLoggedIn, isAdmin } from "./session.js";
-
-const caIntrebari = (lista) => (Array.isArray(lista) ? lista : []).map((r) => ({
-  id: r.id, nr: r.nr, tip: r.tip, domeniu: r.domeniu, tema: r.tema || "",
-  enunt: r.enunt || "", variante: Array.isArray(r.variante) ? r.variante : null, special: !!r.special, text: r.text || null, opera: r.opera ?? null,
-}));
 
 /** O rundă nouă: { id, intrebari }. Zece întrebări și cel mult două speciale, fără
  *  răspunsuri; `id` e runda din cont, ori null când nu se salvează. `domeniu`: null = toate, „texte” = din
  *  textele studiate, „text:oracolul” = numai dintr-unul; `vazute`:
  *  id-urile jucate de curând, de la cea mai veche la cea mai nouă; `ceas`: secunde
- *  de întrebare. null = n-a mers. */
-export async function aduRunda(domeniu = null, vazute = [], ceas = 0) {
-  const { data, error } = await supabase.rpc("flash_porneste", { p_tema: domeniu, p_vazute: vazute, p_ceas: ceas });
+ *  de întrebare; `reiau`: greșelile care se pot întoarce, fără cont (joc-tura.js); cu cont le știe
+ *  baza (0169). O întrebare întoarsă vine cu `revenit`. Numărul unei întrebări e cifrat și nu e același
+ *  cu cont și fără cont: cu el nu se poate cere răspunsul înainte de vreme. null = n-a mers. */
+export async function aduRunda(domeniu = null, vazute = [], ceas = 0, reiau = []) {
+  const { data, error, status } = await cere("flash_runda_noua", { p_tema: domeniu, p_vazute: vazute, p_ceas: ceas, p_reiau: reiau });
   if (!error && data) return { id: data.runda || null, intrebari: caIntrebari(data.intrebari) };
   console.warn("aduRunda:", error?.message);
-  if (!isLoggedIn() || isAdmin()) return null;
-  const r = await supabase.rpc("flash_runda", { p_domeniu: domeniu, p_vazute: vazute }); // poate doar salvarea nu merge
+  if (!isLoggedIn() || isAdmin() || sAPierdut({ error, status })) return null; // fără net n-are rost altă cerere
+  const r = await cere("flash_runda", { p_domeniu: domeniu, p_vazute: vazute }, { de: 2 }); // poate doar salvarea nu merge
   return r.error ? null : { id: null, intrebari: caIntrebari(r.data) };
 }
 
@@ -44,30 +43,27 @@ export async function aduRunda(domeniu = null, vazute = [], ceas = 0) {
  *  socotit serverul; null fără cont. `final` vine după ultima întrebare: { punctaj, corecte, bonus,
  *  viteza, scutite, rezervor, record }, cu recordul de dinainte, socotit cu tot cu bonus și viteză.
  *  Cu `puteri` (0155): și { putere, scut, puteri }; iar dacă scutul a apărat prima încercare, numai
- *  { incearca, puteri, trimis }, fără să se spună răspunsul. */
-export async function verificaRaspuns(id, raspuns, runda = null, ms = 0, puteri = false) {
+ *  { incearca, puteri, trimis }, fără să se spună răspunsul.
+ *  `expirat` (0169): timpul a trecut, dar cuvântul era scris; se socotește, fără viteză. `aproape`: bun, cu o
+ *  literă greșită; `tarziu`: a venit mult după ce a trecut timpul, deci nu se ia. { incheiata: true } = runda nu
+ *  mai poate continua (a ieșit din cont ori a terminat-o în altă parte). */
+export async function verificaRaspuns(id, raspuns, runda = null, ms = 0, puteri = false, expirat = false) {
   const p = { p_id: id, p_raspuns: String(raspuns ?? "") };
   // `puteri`: pagina știe de puteri (0155). O pagină mai veche, încă în cache, nu le cere: nu primește ce n-ar ști să arate.
-  let { data, error } = runda
-    ? await supabase.rpc("flash_da", { ...p, p_runda: runda, p_cu: puteri ? { ms, puteri: true } : { ms } })
-    : await supabase.rpc("flash_raspuns", p);
-  // A ieșit din cont între timp (din altă filă): runda merge mai departe, nesalvată.
-  if (runda && error?.code === "42501") ({ data, error } = await supabase.rpc("flash_raspuns", p));
+  const { data, error } = runda
+    ? await cere("flash_da", { ...p, p_runda: runda, p_cu: { ms, ...(puteri ? { puteri: true } : {}), ...(expirat ? { expirat: true } : {}) } })
+    : await cere("flash_raspuns", p);
+  if (runda && (error?.code === "42501" || data?.error === "runda")) return { incheiata: true };
   if (error) { console.warn("verificaRaspuns:", error.message); return null; }
   if (!data || data.error) return null;
   // Scutul (0155): prima greșeală nu se spune, mai ai o încercare. Răspunsul bun nu vine încă.
   if (data.incearca) return { incearca: true, salvat: true, puteri: data.puteri || null, trimis: data.r ?? p.p_raspuns };
-  return {
-    putere: data.putere || null, scut: !!data.scut, puteri: data.puteri || null,
-    bun: !!data.bun, varianta: data.varianta ?? null,
-    raspuns: data.raspuns || "", explicatie: data.explicatie || "",
-    salvat: !!data.salvat, viteza: data.salvat ? data.z || 0 : null, trimis: data.salvat ? data.r ?? "" : p.p_raspuns, final: data.final || null,
-  };
+  return verdictulFlash(data, p.p_raspuns);
 }
 
 /** „Semnalează o greșeală”: ajunge la profesor, în Moderare. Merge și fără cont. */
 export async function semnaleazaIntrebarea(id, motiv, raspuns = null) {
-  const { error } = await supabase.rpc("flash_semnaleaza", { p_id: id, p_motiv: motiv, p_raspuns: raspuns });
+  const { error } = await cere("flash_semnaleaza", { p_id: id, p_motiv: motiv, p_raspuns: raspuns }, { de: 1 }); // o singură dată: nu se trimite de două ori
   if (error) { console.warn("semnaleazaIntrebarea:", error.message); return false; }
   return true;
 }
@@ -79,7 +75,7 @@ const prezentari = new Map(); // cele citite deja
 
 /** Textele cu întrebări, pe clase: [{ slug, titlu, autor, clasa, gen, intrebari }]. [] = n-au venit. */
 export function aduTextele() {
-  texte ||= supabase.rpc("flash_textele").then(({ data, error }) => {
+  texte ||= cere("flash_textele").then(({ data, error }) => {
     if (!error) return Array.isArray(data) ? data : [];
     console.warn("aduTextele:", error.message);
     texte = null;
@@ -91,7 +87,7 @@ export function aduTextele() {
 /** Un text, cu `prezentare`. null = n-a mers. */
 export async function aduTextul(slug) {
   if (prezentari.has(slug)) return prezentari.get(slug);
-  const { data, error } = await supabase.rpc("flash_text", { p_slug: slug });
+  const { data, error } = await cere("flash_text", { p_slug: slug });
   if (error) console.warn("aduTextul:", error.message);
   if (!data) return null;
   prezentari.set(slug, data);

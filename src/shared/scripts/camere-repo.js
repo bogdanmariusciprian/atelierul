@@ -64,13 +64,22 @@ export const recapitularea = (camera) => cheama("camera_recapitulare", { p_camer
 export const semnaleazaInCamera = (camera, loc, motiv) =>
   cheama("camera_semnaleaza", { p_camera: camera, p_loc: loc, p_motiv: motiv });
 
-/** Rundele mele cu colegii (cele mai noi întâi). null = n-a mers. */
-export async function rundeleCuColegii(cate = 30) {
-  const { data, error } = await supabase.from("camere_rezultate")
-    .select("camera, runda, joc, setari, locul, jucatori, puncte, bune, intrebari, la")
-    .order("la", { ascending: false }).limit(cate);
-  if (error) { console.warn("rundeleCuColegii:", error.message); return null; }
-  return data;
+/** Rundele cu colegii, terminate, cele mai noi întâi. `elev`: id-ul contului; fără el, ale tuturor (numai profesorul le
+ *  primește; elevul, tot numai pe ale lui). Fiecare rând e un jucător dintr-o rundă. null = n-a mers. */
+export async function rundeleCuColegii(elev = null) {
+  const toate = [];
+  for (let de = 0; ; de += 1000) { // un rând = un jucător: o clasă trece repede de cât dă baza deodată
+    let q = supabase.from("camere_rezultate").select("camera, runda, user_id, joc, setari, nume, locul, jucatori, puncte, bune, intrebari, la");
+    if (elev) q = q.eq("user_id", elev);
+    const { data, error } = await q.order("la", { ascending: false }).order("camera").order("runda").order("locul").order("user_id").range(de, de + 999);
+    if (error) { console.warn("rundeleCuColegii:", error.message); return null; }
+    toate.push(...(data || []).map((r) => ({
+      id: `${r.camera}:${r.runda}`, camera: r.camera, runda: r.runda, elev: r.user_id, nume: r.nume || "", joc: r.joc,
+      tema: r.setari?.tema || null, ceas: r.setari?.secunde ?? null, locul: r.locul, jucatori: r.jucatori,
+      puncte: r.puncte, corecte: r.bune, total: r.intrebari, cand: Date.parse(r.la),
+    })));
+    if ((data || []).length < 1000) return toate;
+  }
 }
 
 /** Soneria (faza 3: postgres_changes pe camere_semnal). Până atunci nu sună: pagina întreabă la interval. */

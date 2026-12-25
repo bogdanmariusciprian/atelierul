@@ -11,6 +11,7 @@
 // care aduce o piesă pentru album.
 // =========================================================
 import { supabase } from "./supabase-client.js";
+import { cere } from "./cerere.js";
 import { TEME_VERB } from "./verb-coduri.js";
 
 /** Din ce se poate juca la FlashGame. `key: null` = din toate. O rundă despre un singur text studiat are
@@ -51,7 +52,7 @@ export const JOCURI_SALVATE = {
  *  `recorduri` e pe teme („toate” = din toate), cu tot cu bonus și viteză; `puncte`, numai la VerbGame: cele
  *  mai multe, pe niveluri; `rezervor`: { are, din }. null = n-a mers. */
 export async function jocurileMele() {
-  const { data, error } = await supabase.rpc("jocurile_mele");
+  const { data, error } = await cere("jocurile_mele");
   if (error) { console.warn("jocurileMele:", error.message); return null; }
   return data || {};
 }
@@ -80,7 +81,7 @@ export async function aduRundele(elev = null) {
 /** Întrebările (ori verbele) unei runde terminate, cu ce s-a răspuns și cu răspunsurile
  *  corecte. `r`: runda, cum vine din aduRundele. */
 export async function revedeRunda(r) {
-  const { data, error } = await supabase.rpc(r.joc === "verbgame" ? "verb_revede" : "flash_revede", { p_runda: r.id });
+  const { data, error } = await cere(r.joc === "verbgame" ? "verb_revede" : "flash_revede", { p_runda: r.id });
   if (error) { console.warn("revedeRunda:", error.message); return null; }
   return Array.isArray(data) ? data : null;
 }

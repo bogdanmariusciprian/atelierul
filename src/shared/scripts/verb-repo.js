@@ -7,28 +7,25 @@
 // merge, se joacă mai departe pe drumul celor fără cont.
 // =========================================================
 import { supabase } from "./supabase-client.js";
+import { cere, sAPierdut } from "./cerere.js";
+import { caVerbe, caVerdict, verdictulVerb } from "./runda-repo.js";
 import { isLoggedIn, isAdmin } from "./session.js";
-
-// `cerinta`: completarea cerinței, scrisă de profesor (0159). Numai la verbele obișnuite: la cel de aur
-// forma e chiar răspunsul, iar cerința l-ar putea da (nici baza nu o trimite acolo).
-const caVerbe = (lista) => (Array.isArray(lista) ? lista : []).map((q) => ({
-  id: q.id, aur: !!q.aur, revenit: !!q.revenit, forma: q.forma || "", cod: q.cod ?? null,
-  variante: Array.isArray(q.variante) ? q.variante : [],
-  cerinta: !q.aur && typeof q.cerinta === "string" ? q.cerinta : "",
-}));
 
 /** O rundă nouă: { id, verbe }. `id` e runda din cont, ori null când nu se salvează.
  *  Un verb obișnuit are `forma`, variante-căsuțe și `cerinta` profesorului ("" = fără); verbul
- *  de aur are `cod` (căsuța descrisă) și variante-forme. `vazute`, `gresite`: ce ține minte browserul.
+ *  de aur are `cod` (căsuța descrisă) și variante-forme. `vazute`: ce ține minte browserul; `gresite`: greșelile
+ *  care se pot întoarce, fără cont (joc-tura.js); cu cont le știe baza (0169). Numărul unui verb e cifrat: cu el nu
+ *  se poate cere răspunsul înainte de vreme.
  *  null = n-a mers. */
 export async function aduRundaVerb({ tema = null, nivel, ceas = 0, vazute = [], gresite = [] }) {
   const p = { p_tema: tema, p_nivel: nivel, p_vazute: vazute, p_gresite: gresite };
   if (isLoggedIn() && !isAdmin()) {
-    const { data, error } = await supabase.rpc("verb_incepe", { ...p, p_ceas: ceas });
+    const { data, error, status } = await cere("verb_incepe", { ...p, p_ceas: ceas });
     if (!error && data) return { id: data.runda || null, verbe: caVerbe(data.verbe) };
     console.warn("aduRundaVerb (cu salvare):", error?.message);
+    if (sAPierdut({ error, status })) return null; // fără net n-are rost altă cerere
   }
-  const { data, error } = await supabase.rpc("verb_runda", p);
+  const { data, error } = await cere("verb_runda", p);
   if (error) { console.warn("aduRundaVerb:", error.message); return null; }
   return { id: null, verbe: caVerbe(data) };
 }
@@ -39,37 +36,28 @@ export async function aduRundaVerb({ tema = null, nivel, ceas = 0, vazute = [], 
  *  (notele profesorului, "" = fără), iar dacă
  *  s-a salvat și { salvat, i, puncteAcum, vitezaAcum, sir, vieti, viata, puncte, final, putere, scut,
  *  puteri }: `i` e varianta scrisă în cont, alta decât cea cerută numai dacă verdictul dintâi s-a
- *  pierdut pe drum; `putere`: ce a câștigat cu el (0155); `scut`: scutul i-a păstrat viața și șirul.
+ *  pierdut pe drum; `putere`: ce a câștigat cu el (0155); `scut`: scutul i-a păstrat viața și șirul; `tarziu`
+ *  (0169): a venit mult după ce a trecut timpul, deci nu se ia.
+ *  { incheiata: true } = runda nu mai poate continua (a ieșit din cont ori a terminat-o în altă parte).
  *  null = n-a mers (netul). */
 export async function verificaVerb({ q, i, runda = null, loc = 0, ms = 0, puteri = false }) {
   if (runda) {
     // `puteri`: pagina știe de puteri (0155); una mai veche, încă în cache, nu le cere.
-    const { data, error } = await supabase.rpc("verb_da", { p_runda: runda, p_loc: loc + 1, p_ales: i, p_cu: puteri ? { ms, puteri: true } : { ms } });
-    if (!error && data && !data.error) {
-      return { ...caVerdict(data), salvat: true, i: data.r ?? null, puncteAcum: data.p, vitezaAcum: data.z || 0, sir: data.sir,
-        vieti: data.vieti, viata: !!data.viata, puncte: data.puncte, final: data.final || null,
-        putere: data.putere || null, scut: !!data.scut, puteri: data.puteri || null };
-    }
-    // Fără net se mai încearcă o dată. Altfel (a ieșit din cont în altă filă, runda s-a
-    // încheiat în altă parte) jocul merge înainte, nesalvat.
-    if (error && error.code !== "42501") { console.warn("verificaVerb:", error.message); return null; }
+    const { data, error } = await cere("verb_da", { p_runda: runda, p_loc: loc + 1, p_ales: i, p_cu: puteri ? { ms, puteri: true } : { ms } });
+    if (!error && data && !data.error) return verdictulVerb(data);
+    if (error?.code === "42501" || data?.error) return { incheiata: true };
+    console.warn("verificaVerb:", error?.message);
+    return null;
   }
-  const { data, error } = await supabase.rpc("verb_raspuns", {
+  const { data, error } = await cere("verb_raspuns", {
     p_id: q.id, p_aur: q.aur, p_ales: i == null ? "" : String(q.variante[i]) });
   if (error || !data || data.error) { console.warn("verificaVerb:", error?.message || data?.error); return null; }
   return { ...caVerdict(data), salvat: false, i };
 }
 
-/* Notele profesorului vin abia cu verdictul (0159): `explicatie` nu pleacă niciodată odată cu întrebarea. */
-const caVerdict = (d) => ({
-  bun: !!d.bun, cod: d.cod, forma: d.forma || "", infinitiv: d.infinitiv || "", conjugare: d.conjugare || "",
-  rand: Array.isArray(d.rand) ? d.rand : [], ales: d.ales || null,
-  cerinta: typeof d.cerinta === "string" ? d.cerinta : "", explicatie: typeof d.explicatie === "string" ? d.explicatie : "",
-});
-
 /** „Semnalează o greșeală”: ajunge la profesor, în Moderare. Merge și fără cont. */
 export async function semnaleazaVerbul(id, motiv, raspuns = null) {
-  const { error } = await supabase.rpc("verb_semnaleaza", { p_id: id, p_motiv: motiv, p_raspuns: raspuns });
+  const { error } = await cere("verb_semnaleaza", { p_id: id, p_motiv: motiv, p_raspuns: raspuns }, { de: 1 }); // o singură dată: nu se trimite de două ori
   if (error) { console.warn("semnaleazaVerbul:", error.message); return false; }
   return true;
 }

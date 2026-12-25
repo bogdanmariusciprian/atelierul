@@ -8,7 +8,7 @@
 // E un fișier aparte, nu o parte din jocuri-repo.js: o pagină care ține minte fișierele vechi ale
 // jocurilor nu se încurcă în numele noi.
 // =========================================================
-import { supabase } from "./supabase-client.js";
+import { cere } from "./cerere.js";
 
 /* Cel mult câte puncte aduce un răspuns bun și în cât timp se topesc, după cronometru (0 = fără). Aceeași
    regulă e în bază (_joc_viteza, 0154): cu cont de elev, hotărăște ea. */
@@ -36,4 +36,4 @@ export function rezervorDeProba(joc, viteza, corecte, total) {
 /** Îi spune serverului că întrebarea `loc` (de la 1) tocmai a apărut pe ecran: măsoară și el timpul. Dacă nu
  *  ajunge, jocul merge înainte. */
 export const anuntaIntrebarea = (runda, loc) =>
-  supabase.rpc("joc_arat", { p_runda: runda, p_loc: loc }).then(({ error }) => { if (error) console.warn("anuntaIntrebarea:", error.message); }, () => {});
+  cere("joc_arat", { p_runda: runda, p_loc: loc }, { de: 1 }).then(({ error }) => { if (error) console.warn("anuntaIntrebarea:", error.message); });

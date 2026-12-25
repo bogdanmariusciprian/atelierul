@@ -24,13 +24,18 @@
 // apoi joacă o rundă numai despre el (J.text). La orice întrebare despre un text se poate deschide
 // prezentarea: fără cronometru, și înainte de răspuns; cu cronometru, numai după. joc-flash-text.js.
 //
-// CINE CORECTEAZĂ: serverul (flash_raspuns). Întrebările vin fără răspunsuri, deci
-// în pagină nu e nimic de găsit înainte de a răspunde.
+// CINE CORECTEAZĂ: serverul (flash_da, cu cont; flash_raspuns, fără). Întrebările vin fără răspunsuri,
+// iar numerele lor sunt cifrate (0169), deci în pagină nu e nimic de găsit înainte de a răspunde.
 //
 // CE SE ȚINE MINTE. Cu cont de elev, fiecare rundă terminată rămâne în cont, cu
 // punctajul scris de server (jocuri_runde, 0143): de acolo vin și recordurile, pe
 // orice dispozitiv. Elevul le vede la Comunitate → Jocuri, profesorul pe ale tuturor.
 // Fără cont, recordul și ultimele întrebări jucate stau numai în browser.
+//
+// CE NU SE PIERDE (0169, joc-tura.js): o rundă întreruptă se poate continua o zi, de pe ecranul de pornire
+// (J.neterminata); o întrebare greșită se întoarce, din două în două runde, până o știi de trei ori la rând; o dată
+// pe rundă, cronometrul te așteaptă un minut, cât pagina stă ascunsă; cuvântul scris și netrimis pleacă singur când
+// trece timpul. Întrebarea la care se reia runda pornește cu tot timpul ei, dar nu mai aduce scântei.
 //
 // DESENUL e de bandă desenată: fiecare răspuns bun aduce un fulger, care trece prin variantă
 // și încarcă o celulă a bateriei, cu zgomot de curent. Intrusul nimerit se rupe în două.
@@ -55,12 +60,13 @@ import { jocurileMele, TEME_FLASH, TEME_FLASH_12 } from "../../shared/scripts/jo
 import { puncteViteza, anuntaIntrebarea, rezervorDeProba, REZERVOR, INTRA_DE_LA } from "../../shared/scripts/joc-viteza.js";
 import { piesePeRunda } from "../../shared/scripts/puzzle-repo.js";
 import { puterePrag, felurile, folosestePuterea, jumatateFlash, incercareFlash, INGHETAT } from "../../shared/scripts/puteri-repo.js";
+import { rundaNeterminata, reiaRunda, caIntrebari, verdictulFlash } from "../../shared/scripts/runda-repo.js";
 import { iaLocal, punLocal, isLoggedIn, isAdmin } from "../../shared/scripts/session.js";
 import { intoarceAiciDupaConectare } from "../../shared/scripts/auth.js";
 import { showToast } from "../../shared/scripts/toast.js";
 import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { plural, countNoun } from "../../shared/scripts/format.js";
-import { esc, calm, inRunda, aduSus, scrieAltundeva, amesteca, confetti, urcaCifra, cereSemnalarea, arataAlbumul, ALBUM, RASPLATA } from "./joc-comun.js";
+import { esc, calm, inRunda, aduSus, arataJos, scrieAltundeva, amesteca, confetti, urcaCifra, cereSemnalarea, arataAlbumul, ALBUM, RASPLATA } from "./joc-comun.js";
 import { efect, fanfara, muzica, intensitate, butoaneSunet, pregatesteSunetul, deblocheazaSunetul, subApa } from "./joc-sunet.js";
 import { butonSetari, ecran } from "./joc-ecran.js";
 import { poza, vibreaza } from "./joc-simt.js";
@@ -69,7 +75,8 @@ import { eticheta } from "./joc-flash-eticheta.js";
 import { plutesc, pocneste } from "./joc-flash-baloane.js";
 import { faMascota } from "./joc-mascota.js";
 import { raftHtml, citeste, CARTE } from "./joc-flash-text.js";
-import { rezervorHtml, arataRezervorul, umpleRezervorul, curge } from "./joc-rezervor.js";
+import { rezervorHtml, arataRezervorul, umpleRezervorul, curge, drumulHtml } from "./joc-rezervor.js";
+import { tineEcranul, pauzaLaAscundere, rundaTinuta, tineRunda, uitaRunda, reiaHtml, greselileDeAici, spuneNesalvata, NESALVATA, IESIRE, pasulRundei, inapoiInRunda, pauzaAjunsa } from "./joc-tura.js";
 import { puteriHtml, arataPuterile, vinePuterea, stinge, scutul, ingheata, dezgheata, NUME as NUME_PUTERI } from "./joc-puteri.js";
 
 const fara = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -142,6 +149,9 @@ const J = {
   ingheatDe: 0, dezgheata: null, // de când stă fitilul înghețat și când se topește
   semnalate: new Set(),
   recordNou: false,
+  pauza: false,        // cronometrul a așteptat deja o dată, cât pagina era ascunsă
+  neterminata: null,   // runda întreruptă: { id (din cont) ori date (din browser), tema, ceas, raspunse, total }
+  deCe: "",            // ecranul „eroare”: "" = n-au venit întrebările; reia = nici runda întreruptă; incheiata = nu mai poate continua
 };
 
 // ---------- intrarea și ieșirea (le cheamă jocuri.js) ----------
@@ -161,17 +171,20 @@ export function initJocFlash(mountEl, cat = null) {
   J.pas = pasulDinIstorie();
   J.text = null;
   pregatesteSunetul("flash");
+  J.neterminata = null;
   deseneaza();
   aduRecordurile();
+  aduNeterminata();
   J.texte = null;
   // Raftul: la gimnaziu, textele studiate (clasele 5–8); la liceu, operele (clasele 9–12, 0164).
-  aduTextele().then((t) => { if (J.clasa !== clasa) return; J.texte = t.filter((x) => (x.clasa > 8) === (clasa === 12)); puneRaftul(); });
+  aduTextele().then((t) => { if (J.clasa !== clasa) return; J.texte = t.filter((x) => (x.clasa > 8) === (clasa === 12)); puneRaftul(); punePornirea(); });
   import("./joc-strigate.js").then((m) => { strigate = m; }).catch((e) => console.warn("strigătele:", e.message));
 }
 
 export function plecDinFlash() {
   opresteCeasul();
   opresteGheata();
+  tineEcranul(false);
   lumina(false);
   clearTimeout(J.singur);
   strigate?.stingeStrigatul();
@@ -302,7 +315,8 @@ function tineMinteVazuta(id) {
 
 // ---------- runda ----------
 
-async function pornesteRunda() {
+/* Se stinge ce mergea și se golește tabla: de aici pornește și runda nouă, și cea continuată. */
+function pregatesteRunda() {
   const bilet = ++J.bilet;
   opresteCeasul();
   opresteGheata();
@@ -310,23 +324,88 @@ async function pornesteRunda() {
   efect("pornit");
   intensitate(1);
   muzica("flash");
-  J.ecran = "incarc";
+  Object.assign(J, { ecran: "incarc", deCe: "", puteri: { j: 0, t: 0, s: 0 }, cerePutere: false, id: null, final: null, loc: 0, seVerifica: false, recordNou: false, pauza: false, duPauza: null });
   deseneaza();
-  const noua = await aduRunda(temaRundei(), iaLocal(CHEIE_VAZUTE, []) || [], J.ceas);
-  if (bilet !== J.bilet) return;
-  if (!noua?.intrebari.length) { J.ecran = "eroare"; muzica(null); return deseneaza(); }
-  J.runda = noua.intrebari.map((q) => ({ ...q, ordine: q.variante ? amesteca([0, 1, 2, 3]) : null, raspuns: null }));
-  J.puteri = { j: 0, t: 0, s: 0 };
-  J.cerePutere = false;
-  J.id = noua.id;
-  J.final = null;
-  J.loc = 0;
-  J.seVerifica = false;
-  J.recordNou = false;
+  return bilet;
+}
+function nuMerge(deCe = "") {
+  J.ecran = "eroare";
+  J.deCe = deCe;
+  muzica(null);
+  deseneaza();
+}
+function intraInRunda(bilet) {
   J.ecran = "joc";
+  J.neterminata = null;
+  pasulRundei("fls");
   deseneaza();
+  if (cuCont() && !J.id) spuneNesalvata();
   // Vocea strigătelor: abia acum, cu prima întrebare pe ecran, ca nimic să nu aștepte după ea.
   import("./joc-voce.js").then((m) => { voce = m; if (bilet === J.bilet) m.pregatesteVocile(); }).catch((e) => console.warn("vocea:", e.message));
+}
+const cuOrdine = (q) => ({ ...q, ordine: q.variante ? amesteca([0, 1, 2, 3]) : null, raspuns: null });
+
+async function pornesteRunda() {
+  const bilet = pregatesteRunda();
+  const noua = await aduRunda(temaRundei(), iaLocal(CHEIE_VAZUTE, []) || [], J.ceas, cuCont() ? [] : greseli().deReluat());
+  if (bilet !== J.bilet) return;
+  if (!noua?.intrebari.length) return nuMerge();
+  J.runda = noua.intrebari.map(cuOrdine);
+  J.id = noua.id;
+  intraInRunda(bilet);
+}
+
+// ---------- runda întreruptă ----------
+
+const cheieJoc = () => (J.clasa === 12 ? "flash12" : "flash8");
+const greseli = () => greselileDeAici(cheieJoc()); // greșelile care se întorc, fără cont
+
+async function aduNeterminata() {
+  const { clasa } = J, dinCont = cuCont() ? await rundaNeterminata("flashgame", clasa) : null;
+  if (J.clasa !== clasa || J.ecran !== "start") return;
+  const deAici = rundaTinuta(cheieJoc());
+  J.neterminata = dinCont ? { id: dinCont.runda, tema: dinCont.tema, ceas: dinCont.ceas, raspunse: dinCont.raspunse, total: dinCont.total }
+    : deAici ? { date: deAici, tema: deAici.tema, ceas: deAici.ceas, raspunse: deAici.loc, total: deAici.runda.length } : null;
+  if (J.neterminata) punePornirea();
+}
+
+/* Tot ce știa runda întreruptă se pune la loc, iar întrebarea la care a rămas pornește din nou. */
+async function continuaRunda() {
+  const n = J.neterminata;
+  if (!n) return pornesteRunda();
+  const bilet = pregatesteRunda(), r = n.id ? await reiaRunda(n.id) : n.date;
+  if (bilet !== J.bilet) return;
+  if (!r) return nuMerge("reia");
+  if (r.error) { J.neterminata = null; return nuMerge("incheiata"); }
+  J.text = r.tema?.startsWith("text:") ? r.tema.slice(5) : null;
+  if (!J.text) J.domeniu = TEME.some((d) => d.key === r.tema) ? r.tema : TEME[0].key;
+  Object.assign(J, { ceas: r.ceas, puteri: r.puteri, pauza: !!r.pauza });
+  if (n.id) {
+    J.id = r.runda;
+    J.loc = r.loc - 1; // baza numără de la 1
+    J.runda = caIntrebari(r.intrebari).map(cuOrdine);
+    for (const v of r.raspunsuri) {
+      const q = J.runda[v.loc - 1], d = verdictulFlash(v), scris = q.tip === "completare";
+      q.raspuns = { ...d, viteza: d.viteza ?? 0, i: scris || d.trimis === "" ? null : Number(d.trimis), scris: scris ? d.trimis : "", expirat: d.trimis === "" };
+      if (v.pj) q.ascunse = v.pj; // puterile folosite până atunci, pentru lista de la final
+      if (v.pt != null) q.inghetat = true;
+    }
+    const acum = J.runda[J.loc];
+    if (r.ascunse?.length) acum.ascunse = r.ascunse;
+    if (r.incercat != null) { acum.incercata = r.incercat; if (acum.tip === "completare") acum.incercataScris = r.incercat; }
+  } else {
+    J.runda = r.runda;
+    J.loc = r.loc;
+  }
+  J.runda[J.loc].reluata = true;
+  intraInRunda(bilet);
+  showToast("Continui de unde ai rămas. Întrebarea aceasta nu mai aduce scântei.", { duration: 4500 });
+}
+
+/* Butonul de pornire de pe primul ecran, ori „Continui runda de adineauri?”, dacă a rămas una. */
+function punePornirea() {
+  const loc = J.ecran === "start" && root.querySelector(".fls-pornit");
+  if (loc) loc.innerHTML = pornitHtml();
 }
 
 /** `i`: numărul variantei apăsate; `scris`: cuvântul, la completare. */
@@ -349,9 +428,10 @@ async function raspunde({ i = null, scris = "", expirat = false }) {
   card?.classList.add("is-verific");
   card?.querySelector(`[data-i="${i}"]`)?.classList.add("opt-picked");
   const bilet = J.bilet;
-  const trimis = expirat ? "" : q.tip === "completare" ? scris.trim() : String(i);
+  // Timpul a trecut cu un cuvânt scris: pleacă și el. Nu și cel încercat deja, cu scutul.
+  const trimis = q.tip === "completare" ? (expirat && scris.trim() === q.incercata ? "" : scris.trim()) : expirat ? "" : String(i);
   // Fără cont, cu scutul pregătit: întâi se întreabă numai dacă e bine, fără să se afle răspunsul.
-  if (!J.id && J.puteri.s > 0 && !q.special && trimis && q.incercata == null) {
+  if (!J.id && J.puteri.s > 0 && !q.special && trimis && !expirat && q.incercata == null) {
     const bun = await incercareFlash(q.id, trimis);
     if (bilet !== J.bilet) return;
     if (bun === false) {
@@ -360,9 +440,12 @@ async function raspunde({ i = null, scris = "", expirat = false }) {
     }
   }
   await Promise.race([J.anuntat, new Promise((gata) => setTimeout(gata, 1500))]); // întâi să afle că a apărut
-  const v = await verificaRaspuns(q.id, trimis, J.id, ms, true);
+  await pauzaAjunsa(J);
+  if (bilet !== J.bilet) return;
+  const v = await verificaRaspuns(q.id, trimis, J.id, ms, true, expirat && !!trimis);
   if (bilet !== J.bilet) return;
   J.seVerifica = false;
+  if (v?.incheiata) { J.neterminata = null; return nuMerge("incheiata"); }
   if (v?.incearca) {
     if (v.puteri) J.puteri = v.puteri;
     return primaIncercare(q, i, scris, trimis);
@@ -370,7 +453,8 @@ async function raspunde({ i = null, scris = "", expirat = false }) {
   if (!v) {
     card?.classList.remove("is-verific");
     card?.querySelector(".opt-picked")?.classList.remove("opt-picked");
-    showToast("N-am putut verifica răspunsul. Mai încearcă o dată.", { kind: "error", duration: 4000 });
+    // Dacă timpul a trecut, nu mai e nimic de apăsat pe foaie: se retrimite din mesaj.
+    showToast("N-am putut verifica răspunsul: nu merge netul.", expirat ? { kind: "error", duration: 60000, action: { label: "Mai încearcă", onClick: () => { if (bilet === J.bilet && J.runda[J.loc] === q) raspunde({ scris, expirat }); } } } : { kind: "error", duration: 5000 });
     if (J.ramas > 0) pornesteCeasul(J.ramas);
     return;
   }
@@ -381,7 +465,7 @@ async function raspunde({ i = null, scris = "", expirat = false }) {
     if (q.tip === "completare") scris = v.trimis; else i = expirat ? null : Number(v.trimis);
   }
   const scut = v.salvat ? v.scut : q.incercata != null; // a doua încercare: fără scântei
-  q.raspuns = { ...v, i, scris: scris.trim(), expirat, scut, viteza: v.viteza ?? (v.bun && !scut ? puncteViteza("flashgame", J.ceas, ms, q.special) : 0) };
+  q.raspuns = { ...v, i, scris: scris.trim(), expirat, scut, viteza: v.viteza ?? (v.bun && !scut && !expirat && !q.reluata ? puncteViteza("flashgame", J.ceas, ms, q.special) : 0) };
   if (v.salvat) { if (v.puteri) J.puteri = v.puteri; }
   else {
     // fără cont, aceeași regulă ca în bază: la 3, la 5 și la 8 la rând vine câte o putere
@@ -390,8 +474,15 @@ async function raspunde({ i = null, scris = "", expirat = false }) {
   }
   if (v.final) J.final = v.final;
   tineMinteVazuta(q.id);
+  if (!J.id) { // ce ar ține baza, ține browserul
+    if (!cuCont()) greseli().noteaza(q.id, v.bun, J.runda.filter((x) => x.raspuns).length === 1);
+    if (J.loc < J.runda.length - 1) tineRunda(cheieJoc(), { runda: J.runda, loc: J.loc + 1, puteri: J.puteri, tema: temaRundei(), ceas: J.ceas, pauza: J.pauza });
+    else uitaRunda(cheieJoc()); // ultima: nu mai e nimic de continuat
+  }
   arataVerdictul(q);
 }
+
+const eGata = () => J.loc === J.runda.length - 1 && !!J.runda[J.loc]?.raspuns; // verdictul ultimei întrebări
 
 function maiDeparte() {
   const q = J.runda[J.loc];
@@ -413,6 +504,7 @@ function maiDeparte() {
     borcan = { are: (era + plus) % din, din };
   }
   punLocal(CHEIE_RECORD, { ...dinBrowser(), [cheie]: Math.max(acum, dinBrowser()[cheie] ?? 0) });
+  uitaRunda(cheieJoc());
   J.ecran = "gata";
   deseneaza();
 }
@@ -424,6 +516,9 @@ function opresteCeasul() {
   clearTimeout(J.anunt);
   J.tic = null;
 }
+
+/* Un apel, altă filă: o dată pe rundă, fitilul așteaptă (joc-tura.js). */
+const ascundeCeasul = pauzaLaAscundere(J, { opreste: opresteCeasul, porneste: pornesteCeasul, topeste: () => topeste() });
 
 function pornesteCeasul(ms = secunde(J.runda[J.loc]) * 1000) {
   opresteCeasul();
@@ -442,14 +537,18 @@ function pornesteCeasul(ms = secunde(J.runda[J.loc]) * 1000) {
     bara.style.setProperty("--k", J.ramas / tot); // unde e scânteia fitilului
     bara.classList.toggle("is-putin", J.ramas < 8000);
     const s = Math.ceil(J.ramas / 1000);
+    bara.lastElementChild.firstChild.data = s;
     if (s < secunda && s <= 5 && s > 0) { efect("tic"); vibreaza("tic"); }
     if (J.ramas < 8000 && mascota && mascota.acum !== "panica") mascota.stare("panica");
     secunda = s;
-    if (J.ramas <= 0) raspunde({ scris: root.querySelector(".fls-camp")?.value || "", expirat: true });
+    if (J.ramas > 0) return;
+    opresteCeasul();
+    raspunde({ scris: root.querySelector(".fls-camp")?.value || "", expirat: true });
   };
-  pas();
   J.tic = setInterval(pas, 100);
+  pas();
   arataDock();
+  if (document.hidden) ascundeCeasul();
 }
 
 // ---------- ecranele ----------
@@ -481,6 +580,7 @@ function puneMascota() {
 function deseneaza() {
   root.className = "fls-wrap";
   inRunda(J.ecran === "joc");
+  tineEcranul(J.ecran === "joc" && !!J.ceas);
   lumina(J.ecran === "joc" && J.runda[J.loc].special);
   if (J.ecran === "start") { root.innerHTML = startHtml(); arataAlbumul(root); puneRaftul(); puneMascota(); }
   else if (J.ecran === "incarc") root.innerHTML = `<div class="fls fls-stare" role="status"><span class="fls-fulger">${FULGER}</span><p>Se amestecă întrebările…</p></div>`;
@@ -488,7 +588,7 @@ function deseneaza() {
   else if (J.ecran === "joc") {
     const { special } = J.runda[J.loc];
     root.innerHTML = `<div class="fls fls-joc">${baraHtml()}<div class="fls-masa">${baterieHtml()}
-      <div>${J.ceas ? `<div class="fls-ceas" aria-hidden="true"><i></i></div>` : ""}
+      <div>${J.ceas ? `<div class="fls-ceas" aria-hidden="true"><i></i><b>${secunde(J.runda[J.loc])}<small>s</small></b></div>` : ""}
         <div class="fls-asaza"><div class="fls-mascota"></div>${cardHtml(J.runda[J.loc], true)}</div></div></div></div>`;
     if (J.runda[J.loc].tip === "intrus" && !J.runda[J.loc].raspuns) plutesc(root.querySelector(".fls-variante"), J.runda[J.loc].id); // baloanele
     puneMascota();
@@ -535,8 +635,15 @@ const pastile = (lista, ce, ales, val, unde = "fls") => lista.map((x) => `
     <button type="button" class="tgame-chip${val(x) === ales ? " on" : ""}" aria-pressed="${val(x) === ales}"
       data-${unde}="${ce}" data-v="${val(x) ?? ""}">${esc(x.nume)}</button>`).join("");
 
-/* Ce rundă pornește acum: „Toate temele, fără cronometru.” */
-const alegereaDeAcum = () => `${J.domeniu === TEME[0].key ? "Toate temele" : TEME.find((d) => d.key === J.domeniu).nume}, ${J.ceas ? `${J.ceas} de secunde la întrebare` : "fără cronometru"}.`;
+/* Ce rundă e: „Toate temele, fără cronometru”. */
+const cumE = (tema, ceas) => {
+  const desprE = tema?.startsWith("text:") && (J.texte?.find((t) => t.slug === tema.slice(5))?.titlu || "un text studiat");
+  return `${desprE ? `Despre „${desprE}”` : tema === TEME[0].key ? "Toate temele" : TEME.find((d) => d.key === tema)?.nume || "Toate temele"}, ${ceas ? `${ceas} de secunde la întrebare` : "fără cronometru"}`;
+};
+/* Pe primul ecran: pornirea, ori runda de adineauri. */
+const pornitHtml = () => { const n = J.neterminata; return n ? reiaHtml("data-fls", `${cumE(n.tema, n.ceas)}: ai răspuns la ${n.raspunse} din ${n.total}.`)
+  : `<button type="button" class="tgame-btn tgame-btn--primary tgame-btn--lg" data-fls="porneste">Începe runda</button>
+    <p class="fls-acum">${esc(cumE(J.domeniu, J.ceas))}.</p>`; };
 
 /* Camera în care era pe aparatul acesta (joc-camera.js o ține minte): butonul îl duce înapoi în ea. */
 function cameraTinuta() {
@@ -555,8 +662,7 @@ function joacaHtml() {
     <div class="fls-moduri">
       <section class="fls-panou fls-singur" aria-labelledby="fls-singur">
         <h2 id="fls-singur">De unul singur</h2>
-        <button type="button" class="tgame-btn tgame-btn--primary tgame-btn--lg" data-fls="porneste">Începe runda</button>
-        <p class="fls-acum">${esc(alegereaDeAcum())}</p>
+        <div class="fls-pornit">${pornitHtml()}</div>
         <button type="button" class="tgame-btn" data-fls="pas" data-v="2">Alege tema sau ${opere} <span aria-hidden="true">→</span></button>
         <p class="fls-record">${subPornireHtml()}</p>
       </section>
@@ -604,7 +710,7 @@ function alegeHtml() {
 
 /* Ecranul nou intră dinspre partea unde se află, iar cititorul de ecran și tastele pornesc de la capătul lui. */
 function mergiLa(pas) {
-  if (pas === 2 && pasulDinIstorie() !== 2) history.pushState({ fls: 2 }, "");
+  if (pas === 2 && pasulDinIstorie() !== 2) history[history.state?.fls === "joc" ? "replaceState" : "pushState"]({ fls: 2 }, ""); // de la sfârșitul rundei, în locul pasului ei
   J.pas = pas;
   deseneaza();
   root.querySelector(".fls-start").classList.add(pas === 2 ? "vine-dreapta" : "vine-stanga");
@@ -614,8 +720,11 @@ function mergiLa(pas) {
 
 const pasulDinIstorie = () => (history.state?.fls === 2 ? 2 : 1);
 
-/* „Înapoi” și „Înainte” ale browserului, între cele două ecrane; de la sfârșitul rundei, la fel. Runda începută rămâne. */
+/* „Înapoi” și „Înainte” ale browserului, între cele două ecrane; de la sfârșitul rundei, la fel. În timpul rundei, întreabă. */
 function dinIstorie() {
+  if (location.hash === "#flashgame" && J.ecran === "joc") {
+    return void inapoiInRunda("fls", { inceputa: J.runda.some((q) => q.raspuns), gata: eGata(), maiDeparte, iesi: () => { stai(); ieseDinRunda(); } });
+  }
   if (location.hash !== "#flashgame" || (J.ecran !== "eroare" && !root.querySelector(".fls-start, .fls-gata"))) return;
   const pas = pasulDinIstorie();
   if (J.ecran === "start" && J.pas === pas) return;
@@ -625,9 +734,11 @@ function dinIstorie() {
 }
 
 function eroareHtml() {
+  const [spune, ce, buton] = J.deCe === "incheiata" ? ["Runda aceasta nu mai poate continua: ai ieșit din cont ori ai terminat-o în altă parte.", "porneste", "Rundă nouă"]
+    : ["N-am putut aduce întrebările. Verifică internetul și mai încearcă o dată.", J.deCe === "reia" ? "reia" : "porneste", "Încearcă din nou"];
   return `<div class="fls fls-stare">
-    <p>N-am putut aduce întrebările. Verifică internetul și mai încearcă o dată.</p>
-    <button type="button" class="tgame-btn tgame-btn--primary" data-fls="porneste">Încearcă din nou</button>
+    <p>${spune}</p>
+    <button type="button" class="tgame-btn tgame-btn--primary" data-fls="${ce}">${buton}</button>
   </div>`;
 }
 
@@ -637,6 +748,7 @@ function baraHtml() {
   return `<div class="fls-bara">
       <a class="tgame-back" href="#jocuri" data-fls="iesire">← Ieși</a>
       <span class="fls-bara__nume">${tema ? `<i>FlashGame · </i>${esc(tema)}` : "FlashGame"}</span>
+      ${cuCont() && !J.id ? NESALVATA : ""}
       ${butoaneSunet(butonSetari({ voce: true }))}
       ${puteriHtml("flash", J.puteri, feluri(), poate())}
       <span class="fls-puncte">Punctaj <b>${bune() * PUNCTE}</b>${bonus() ? `<em title="Bonus, din întrebările speciale">+${bonus()}</em>` : ""}${scanteile() ? `<em class="sc" title="Scântei, din timpul rămas">${SCANTEIE}<span>${scanteile()}</span></em>` : ""}</span>
@@ -665,6 +777,7 @@ function cardHtml(q, noua = false) {
       <div class="fls-meta${q.text ? " fls-meta--text" : ""}">
         <span class="fls-fel fls-fel--${q.tip}">${esc(f.nume)}</span>
         <span class="fls-tema">${esc(eticheta(q))}</span>
+        ${q.revenit ? `<span class="fls-revenit">↻ Ai greșit-o altă dată</span>` : ""}
         ${q.text && (r ? r.bun : !J.ceas) ? butonulTextului(q) : ""}
         ${q.special ? `<span class="fls-special">${STEA}Specială <b>+${BONUS}</b></span>` : `<span class="fls-nr">${aCata()} din ${obisnuite().length}</span>`}
       </div>
@@ -684,11 +797,11 @@ function variantaHtml(q) {
       const eRaspunsul = i === r.varianta, aleasa = i === r.i;
       if (eRaspunsul) {
         cls.push("opt-correct");
-        eticheta = intrus ? "intrusul" : "corect";
+        eticheta = intrus ? "intrusul" : aleasa ? "corect, ai ales-o" : "corect";
         if (intrus) cls.push("is-scoasa");
       } else if (aleasa || incercata) {
         cls.push("opt-wrong");
-        eticheta = intrus ? "se potrivea" : incercata && !aleasa ? "prima încercare" : "";
+        eticheta = `${aleasa ? "ai ales" : "prima încercare"}${intrus ? ", dar se potrivea" : ""}`;
       } else cls.push("is-stinsa");
     } else {
       if (intrus) cls.push("fls-opt--taie");
@@ -731,12 +844,13 @@ function verdictHtml(q) {
   const ultima = J.loc === J.runda.length - 1;
   let spus;
   if (r.bun) {
-    spus = q.special ? `Corect! +${BONUS} de puncte.` : r.scut ? "Corect, din a doua încercare!" : BRAVO[q.nr % BRAVO.length];
+    spus = q.special ? `Corect! +${BONUS} de puncte.` : r.scut ? "Corect, din a doua încercare!" : r.expirat ? "Corect, în ultima clipă!" : BRAVO[q.nr % BRAVO.length];
     if (q.tip === "completare" && r.scris.toLowerCase() !== r.raspuns.toLowerCase()) {
-      const faraSemne = fara(r.scris) === fara(r.raspuns);
-      spus += ` <span class="fls-nota">${faraSemne ? "Cu diacritice" : "Răspunsul model"}: „${esc(r.raspuns)}”.</span>`;
+      const faraSemne = fara(r.scris) === fara(r.raspuns), forma = r.aproape && r.forma || r.raspuns; // cea cu care s-a potrivit, dacă nu e modelul
+      spus += ` <span class="fls-nota">${r.aproape ? "Ai o literă greșită. Se scrie" : faraSemne ? "Cu diacritice" : "Răspunsul model"}: „${esc(forma)}”.</span>`;
     }
-  } else if (r.expirat) spus = "A trecut timpul.";
+  } else if (r.tarziu) spus = "A trecut timpul: răspunsul a ajuns prea târziu.";
+  else if (r.expirat) spus = `A trecut timpul.${r.scris ? ` Nu e „${esc(r.scris)}”.` : ""}`;
   else if (q.tip === "completare") spus = `Nu e „${esc(r.scris)}”.`;
   else spus = q.tip === "intrus" ? "Nu aceasta era intrusul." : "Nu e varianta corectă.";
   if (r.viteza) spus += ` <span class="fls-scantei" title="Pentru timpul rămas">${SCANTEIE}+${countNoun(r.viteza, "scânteie", "scântei")}</span>`;
@@ -780,12 +894,11 @@ function arataVerdictul(q) {
   intensitate(instrumente(sir));
   chipul(mascota, { bun: q.raspuns.bun, special: q.special, sir, greseli: greselile(), asteapta });
   if (q.raspuns.putere) setTimeout(() => castigaPuterea(q.raspuns.putere, joc.querySelectorAll(".fls-baterie i")[J.loc]), 600);
-  // Pe telefon verdictul poate cădea sub marginea ecranului.
-  joc.querySelector(".fls-jos")?.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
+  const urca = arataJos(joc.querySelector(".fls-jos"));
   if (calm()) return;
   const card = joc.querySelector(".fls-card"), tinta = card.querySelector(q.raspuns.bun ? ".opt-correct, .fls-cuvant" : ".opt-wrong, .fls-cuvant") || card;
   const masa = joc.querySelector(".fls-masa");
-  if (strigat) strigate.striga(strigat, { langa: tinta, masa, sir: q.raspuns.bun ? sir : 0 });
+  if (strigat) strigate.striga(strigat, { langa: tinta, masa, sir: q.raspuns.bun ? sir : 0, urca });
   if (!q.raspuns.bun) return greseala({ card, masa, expirat: q.raspuns.expirat, poza: aleasa, pocnit });
   lovitura({
     masa, tinta, celula: joc.querySelectorAll(".fls-baterie i")[J.loc], puncte: joc.querySelector(".fls-puncte"), plus: `+${q.special ? BONUS : PUNCTE}`,
@@ -946,14 +1059,20 @@ function borcanulHtml() {
   const spus = !rez.intra ? `Scânteile rundei intră în borcan numai de la ${deLa} răspunsuri bune în sus.`
     : !rez.plus ? "Timpul rămas se face scântei: răspunde mai repede și borcanul se umple."
     : rez.piese ? "S-a umplut! Ce a trecut peste margine rămâne pentru data viitoare."
-    : `${countNoun(rez.plus, "scânteie", "scântei")} din runda aceasta. Borcanul plin aduce o piesă pentru album.`;
-  return rezervorHtml("flash", { are: rez.inainte, din: rez.din }, spus + (J.final ? "" : isAdmin() ? " La elevi se adună de la o rundă la alta." : " Cu un cont, scânteile se adună de la o rundă la alta."));
+    : `${countNoun(rez.plus, "scânteie", "scântei")} din runda aceasta.`;
+  return rezervorHtml("flash", { are: rez.inainte, din: rez.din }, spus + (J.final ? "" : isAdmin() ? " La elevi se adună de la o rundă la alta." : " Cu un cont, scânteile se adună de la o rundă la alta."), drumulHtml("flash", !!rez.piese));
 }
 
 function vorbaDeLaSfarsit(p) {
   if (p === 100 && !perfecta()) return "Toate, cu ajutorul scutului!";
   if (p === 100) return bonus() ? "Perfect, și cu bonus!" : "Fără nicio greșeală!";
   return vorbaPunctajului(p);
+}
+
+/* Tema la care ai greșit cel mai mult din rundă, ca să știi ce ai de făcut mai departe. */
+function deReluatHtml() {
+  const [slaba] = temele().map(([nume, l]) => [nume, bune(l), l.length]).filter(([, b, n]) => b < n).sort((a, b) => b[2] - b[1] - (a[2] - a[1]) || a[1] / a[2] - b[1] / b[2]);
+  return slaba ? `<p class="fls-dereluat"><b>De reluat:</b> ${esc(slaba[0])}. Ai știut ${slaba[1]} din ${slaba[2]}.</p>` : "";
 }
 
 /* Câte ai nimerit, pe feluri de întrebări și pe teme. */
@@ -968,9 +1087,12 @@ function grupeaza(dupa, ordine, nume) {
 
 /* Runda din toate: pe părți (gramatică, textul narativ…). Runda dintr-o singură parte: pe temele ei. Cea
    despre un text are o temă singură, deci nimic de socotit. */
-function peTemeHtml() {
+function temele() {
   const domenii = grupeaza((q) => q.domeniu, Object.keys(NUME_DOMENIU), (k) => NUME_DOMENIU[k]);
-  const pe = domenii.length > 1 ? domenii : grupeaza((q) => q.tema, [...new Set(J.runda.map((q) => q.tema))].sort((a, b) => a.localeCompare(b, "ro")), (k) => k);
+  return domenii.length > 1 ? domenii : grupeaza((q) => q.tema, [...new Set(J.runda.map((q) => q.tema))].sort((a, b) => a.localeCompare(b, "ro")), (k) => k);
+}
+function peTemeHtml() {
+  const pe = temele();
   return pe.length > 1 ? socotealaHtml("Pe teme", pe) : "";
 }
 
@@ -1014,6 +1136,7 @@ function gataHtml() {
         <h1 class="fls-titlu">${vorbaDeLaSfarsit(p)}</h1>
         <p class="fls-sub">${aduse.length > 1 ? `${aduse.slice(0, -1).join(", ")} și ${aduse.at(-1)}: <b>${countNoun(p + b + sc, "punct", "puncte")}</b> în total` : aduse[0]}.
           ${J.recordNou ? `<b class="fls-recordnou">Record nou!</b>` : rec != null ? `Recordul tău aici: ${rec}.` : ""}</p>
+        ${deReluatHtml()}
         ${puteriFolosite() ? `<p class="fls-folosite">Puteri folosite: ${puteriFolosite()}.</p>` : ""}
         <div class="fls-final__acte">
           <button type="button" class="tgame-btn tgame-btn--primary" data-fls="porneste">Încă o rundă</button>
@@ -1063,9 +1186,7 @@ function intreabaCeNuEBine(id) {
 // ---------- evenimente ----------
 
 async function ieseDinRunda() {
-  const da = await confirmDialog("Runda începută se pierde, cu tot cu punctaj.", {
-    title: "Ieși din joc?", okLabel: "Ies", cancelLabel: "Rămân" });
-  if (da) location.hash = "#jocuri";
+  if (await confirmDialog(...IESIRE)) location.hash = "#jocuri";
 }
 
 function peApasare(e) {
@@ -1098,6 +1219,7 @@ function peApasare(e) {
       puncte: PUNCTE, ceas: J.ceas, cont: cuCont() || isAdmin() })).catch((e) => console.warn("cum se joacă:", e.message));
     case "text": stai(); return deschideTextul(v);
     case "porneste": return void pornesteRunda();
+    case "reia": return void continuaRunda();
     case "colegi": deblocheazaSunetul(); return void import("./joc-camera-usa.js") // „Cu colegii”: camera, cu tema aleasă aici
       .then((m) => m.spreCamera("flashgame", { tema: temaRundei() })).catch(() => { location.hash = "camera"; });
     case "acasa": // „Schimbă tema” ori „Alt text”: direct acolo unde se aleg
@@ -1111,6 +1233,7 @@ function peApasare(e) {
     case "iesire":
       if (!J.runda.some((q) => q.raspuns)) return; // nimic de pierdut: merge legătura
       e.preventDefault();
+      if (eGata()) return maiDeparte(); // runda s-a încheiat: întâi punctajul
       stai();
       return void ieseDinRunda();
     default: return;

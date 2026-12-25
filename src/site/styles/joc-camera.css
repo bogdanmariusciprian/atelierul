@@ -450,6 +450,7 @@ body.joc-in-runda .cam--telefon .cam-banda { left: 0.35rem; right: 0.35rem; tran
 .cam.fls .cam-jos .tgame-verdict.no { color: var(--tc-no); }
 .cam.fls .cam-jos .tgame-verdict.is-mute { color: var(--tus); }
 .cam-corect { font-weight: 700; line-height: 1.55; }
+.cam .cam-jos .cam-impartite { margin-top: -0.3rem; font-weight: 700; font-variant-numeric: tabular-nums; } /* de unde vin punctele */
 .cam-scris { font-weight: 700; }
 .cam .cam-explicatie { line-height: 1.65; text-align: justify; hyphens: auto; }
 .cam-locul { margin: 1rem 0 0; text-align: center; }

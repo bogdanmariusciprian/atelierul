@@ -66,9 +66,18 @@ export function curge(din, unde, { cate = 14, lume = "verb", ms = 560, laSosire 
   if (laSosire) setTimeout(laSosire, ms);
 }
 
-/** Desenul, câte sunt în el și un rând de text. `lume`: flash | verb; `are`: null = nu se știe încă. */
-export const rezervorHtml = (lume, { are, din }, jos = "") => `<div class="joc-rez" data-rez="${lume}" style="--n:${(are || 0) / din}">${DESEN[lume](`rez${++nr}`)}
-    <div><p class="joc-rez__nume"><b>${NUME[lume]}</b> <span><b data-are>${are || 0}</b> din ${din}</span></p><p class="joc-rez__jos">${jos}</p></div></div>`;
+/** Desenul, câte sunt în el și un rând de text. `lume`: flash | verb; `are`: null = nu se știe încă; `drum`: și drumul
+ *  premiului, lângă el (drumulHtml). */
+export const rezervorHtml = (lume, { are, din }, jos = "", drum = "") => `<div class="joc-rez" data-rez="${lume}" style="--n:${(are || 0) / din}">${DESEN[lume](`rez${++nr}`)}
+    <div class="joc-rez__text"><p class="joc-rez__nume"><b>${NUME[lume]}</b> <span><b data-are>${are || 0}</b> din ${din}</span></p><p class="joc-rez__jos">${jos}</p></div>${drum}</div>`;
+
+/** Drumul premiului, desenat: vasul plin → o piesă → albumul. `lume`: flash | verb; `acum`: s-a umplut chiar în runda
+ *  aceasta. Același la amândouă jocurile, la sfârșitul rundei și în „Cum se joacă”. */
+export const drumulHtml = (lume, acum = false) => `<ol class="joc-drum${acum ? " e-acum" : ""}" data-lume="${lume}" aria-label="Ce aduce ${lume === "flash" ? "borcanul" : "rezervorul"} plin">
+    <li>${DESEN[lume](`rez${++nr}`)}<span>${lume === "flash" ? "borcanul" : "rezervorul"} plin</span></li>
+    <li><svg viewBox="0 0 40 40" aria-hidden="true"><path class="piesa" d="M6 13h8.2a4.5 4.5 0 1 1 8.2 0H31v8.4a4.5 4.5 0 1 1 0 8.2V37H6z"/></svg><span>o piesă</span></li>
+    <li><svg viewBox="0 0 40 40" aria-hidden="true"><path class="rama" d="M4 5h32v30H4z"/>${[0, 1, 2, 3, 4, 5].map((i) => `<path class="loc${i % 4 === 1 ? "" : " da"}" d="M${7 + (i % 3) * 9} ${8 + (i > 2) * 12.5}h7.5v11h-7.5z"/>`).join("")}</svg><span>albumul tău</span></li>
+  </ol>`;
 
 /** Pune altă cifră, fără spectacol: a venit din cont. */
 export function arataRezervorul(root, { are, din }) {

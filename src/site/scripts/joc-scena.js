@@ -112,8 +112,8 @@ export function faScena(canvas, opt = {}) {
     const nou = canvas.cloneNode(false); canvas.replaceWith(nou);
     const o = faOrizontul(nou, opt);
     return Object.assign(o, {
-      verb: ({ aur, x }) => { o.tema(aur ? "aur" : "apus"); o.ritm(1 + 0.7 * (x - 1)); o.mergi(3.6, 300); },
-      raspuns: ({ g }) => { o.tema(lumeaTimpului(g)); o.mergi(g >= 2 && g <= 5 ? -2.2 : g === 6 || g === 7 ? 2.8 : 0.7, 1500); },
+      verb: ({ aur }) => { o.tema(aur ? "aur" : "apus"); o.ritm(0.45); o.mergi(3.6, 300); },
+      raspuns: ({ g, x = 1 }) => { o.ritm(1 + 0.7 * (x - 1)); o.tema(lumeaTimpului(g)); o.mergi(g >= 2 && g <= 5 ? -2.2 : g === 6 || g === 7 ? 2.8 : 0.7, 1500); },
       lumina: (cheie) => luminaLumii(cheie || "apus"),
       final: () => Promise.resolve(),
     });
@@ -197,7 +197,7 @@ export function faScena(canvas, opt = {}) {
   };
 
   // ---------- starea ----------
-  const LENT = 0.16;
+  const LENT = 0.16, CITIT = 0.45;
   let sem = (Math.random() * 1e9) | 0;
   const S = {
     Z: 0, v: LENT, tinta: LENT, pana: 0, repaus: LENT,
@@ -775,9 +775,12 @@ export function faScena(canvas, opt = {}) {
       for (const b of lista) {
         if (nDeparte < 0 && b.Zr < zTaiat) nDeparte = nv;
         const Zr = b.Zr, s_ = F / Zr, x = F * (b.u / Zr - S.yaw + (Ash * Zr) / (1 + Zr / 22)), y = (F * (-Hc + Bsh * Math.min(Zr, Zfar) ** 2 + b.sus)) / Zr;
+        // ce ajunge până la bara de sus se stinge: nimic nu trece prin spatele punctelor și al vieților
+        const vede = b.vede * neted(zona.sus + 20 * px, zona.sus - 10 * px, y + b.h * s_);
+        if (vede < 0.004) continue;
         const banda = inFront ? Math.exp(-(((Zr - Df) / (Df * 0.14 + 0.4)) ** 2)) * fp : 0;
         const [col, , n = 1] = FELURI[b.fel].c;
-        obiect(b.fel, x, y, (b.h * CW * n * s_) / CH, b.h * s_, b.intors, 0, Math.max((1 - Math.exp(-Zr / 26)) * 0.94, banda), b.vede, b.lum, b.c, tarie, b.faza + col);
+        obiect(b.fel, x, y, (b.h * CW * n * s_) / CH, b.h * s_, b.intors, 0, Math.max((1 - Math.exp(-Zr / 26)) * 0.94, banda), vede, b.lum, b.c, tarie, b.faza + col);
       }
       if (nDeparte < 0) nDeparte = nv;
       nTot = nv; S.nObiecte = lista.length;
@@ -854,7 +857,7 @@ export function faScena(canvas, opt = {}) {
       if (raf && aur && x >= 2 && S.timp - (S.cometaT ?? -99) > 60) { S.ev.push(intamplare("cometa", 0.9)); S.cometaT = S.timp; }
       S.n = n; S.Pt = k; S.Tt = (k / n) * 0.95 + 0.01; S.x = x; S.verbLa = S.timp; S.joc = true; S.aurAcum = aur;
       lume(aur ? "aur" : "apus");
-      S.repaus = LENT * (1 + 0.7 * (x - 1));
+      S.repaus = LENT * CITIT; // cât se citește verbul, decorul abia se mișcă; ritmul șirului vine după răspuns
       // ținutul: câte o cincime din rundă fiecare (patru verbe, la 20), în ordinea rundei; farul se apropie
       tinut(S.ordine[Math.min(4, Math.floor((k * 5) / n))]);
       ambient(S.tinut.la); // sunetul ținutului, foarte încet, sub muzică
@@ -891,6 +894,7 @@ export function faScena(canvas, opt = {}) {
       lume(cheie);
       if (L) S.lumeT = { fel: L.fel, c: rgb(L.c), e: rgb(L.e), r: liniste ? 1 : 0, rt: 1, sem: Math.random() * 100, astept: liniste ? 0 : 0.25 };
       S.x = x; S.sir = sir; S.auroraT = sir >= 10 ? 1 : 0;
+      S.repaus = LENT * (1 + 0.7 * (x - 1)); // cu cât mai multe la rând, cu atât mai repede
       if (raf) { S.tinta = g >= 2 && g <= 5 ? -2.2 : g === 6 || g === 7 ? 2.8 : 0.7; S.pana = performance.now() + 1500; }
       oData();
     },

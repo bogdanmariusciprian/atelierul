@@ -61,7 +61,7 @@ async function apasa(stai, mana, pe, cutie) {
 
 const FLASH = [
   { fel: "Grilă", f: "#8fe6fb", q: "Care e sinonimul lui „vesel”?", ops: ["trist", "voios", "obosit", "înalt"], bun: 1, bum: "ZAP!" },
-  { fel: "Completare", f: "#ff9dbd", q: "Într-un text narativ, întâmplările le povestește ___.", scrie: "naratorul", bum: "BUM!" },
+  { fel: "Completare", f: "#ffbe85", q: "Într-un text narativ, întâmplările le povestește ___.", scrie: "naratorul", bum: "BUM!" },
   { fel: "Intrusul", f: "#ffe873", q: "Trei sunt moduri personale. Care nu e?", ops: ["indicativ", "conjunctiv", "gerunziu", "imperativ"], bun: 2, taie: true, bum: "HAȚ!" },
 ];
 

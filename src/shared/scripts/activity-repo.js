@@ -36,6 +36,7 @@ export const ACTIVITY_KINDS = {
   award: { label: "Recompensă", color: "#16a34a", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M9 14l-1.5 7L12 18l4.5 3L15 14"/></svg>` },
   friend: { label: "Prietenie", color: "#7c3aed", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M18 8v6M21 11h-6"/></svg>` },
   mention: { label: "Mențiune", color: "#0891b2", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1"/></svg>` },
+  semnal: { label: "Ce ai semnalat", color: "#0891b2", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-3 4 3 4H5"/></svg>` },
   message: { label: "Mesaj", color: "#0ea5e9", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>` },
   post: { label: "Postare", color: "#7c3aed", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>` },
 };
@@ -73,6 +74,12 @@ function mapNotif(n) {
       return { ...base, kind: "comment", action: "ți-a comentat la postare", context: "Forum" };
     case "mention":
       return { ...base, kind: "mention", action: "te-a menționat", context: p.context || "Atelier" };
+    case "joc_semnalare": { // răspunsul la o greșeală semnalată în jocuri (0169)
+      const joc = p.joc === "verbgame" ? "VerbGame" : "FlashGame";
+      return { ...base, kind: "semnal", name: "Profesorul",
+        action: p.founded ? `a verificat ce ai semnalat în ${joc}: ai avut dreptate, se îndreaptă` : `a verificat ce ai semnalat în ${joc}: e bine așa cum este`,
+        snippet: p.note || p.text || "", context: joc };
+    }
     default:
       return { ...base, kind: "comment", action: "a interacționat cu tine" };
   }

@@ -6,7 +6,7 @@
 // (și la profesor) socoteala o ține jocul, după aceeași regulă; serverul spune numai ce variante se pot
 // ascunde și, la scut, dacă prima încercare e bună. Desenul lor e în joc-puteri.js.
 // =========================================================
-import { supabase } from "./supabase-client.js";
+import { cere } from "./cerere.js";
 
 /** La al câtelea răspuns bun la rând vine fiecare. Aceeași regulă e în bază (_joc_putere_noua). */
 const PRAGURI = { verbgame: { 3: "j", 6: "t", 10: "s" }, flashgame: { 3: "j", 5: "t", 8: "s" } };
@@ -35,21 +35,21 @@ export function felurile(joc, ceas, cate) {
 /** O putere folosită la întrebarea `loc` (de la 1) a unei runde din cont: "j" ori "t".
  *  { ascunse: [variantele de ascuns, cum le-a dat serverul], puteri: { j, t, s } }; null = n-a mers. */
 export async function folosestePuterea(runda, loc, ce) {
-  const { data, error } = await supabase.rpc("joc_putere", { p_runda: runda, p_loc: loc, p_ce: ce });
+  const { data, error } = await cere("joc_putere", { p_runda: runda, p_loc: loc, p_ce: ce });
   if (error || !data || data.error) { console.warn("folosestePuterea:", error?.message || data?.error); return null; }
   return { ascunse: Array.isArray(data.ascunse) ? data.ascunse : [], puteri: data.puteri };
 }
 
 /** Fără cont: ce variante ascunde 50:50 la o întrebare de FlashGame. `fara`: cea încercată deja, după scut. */
 export async function jumatateFlash(id, fara = null) {
-  const { data, error } = await supabase.rpc("flash_jumatate", { p_id: id, p_fara: fara == null ? null : String(fara) });
+  const { data, error } = await cere("flash_jumatate", { p_id: id, p_fara: fara == null ? null : String(fara) });
   if (error || !Array.isArray(data?.ascunse)) { console.warn("jumatateFlash:", error?.message); return null; }
   return { ascunse: data.ascunse };
 }
 
 /** Fără cont: ce variante ascunde 50:50 la un verb (`q`: cum l-a primit jocul). */
 export async function jumatateVerb(q) {
-  const { data, error } = await supabase.rpc("verb_jumatate", { p_id: q.id, p_aur: !!q.aur, p_variante: q.variante });
+  const { data, error } = await cere("verb_jumatate", { p_id: q.id, p_aur: !!q.aur, p_variante: q.variante });
   if (error || !Array.isArray(data?.ascunse)) { console.warn("jumatateVerb:", error?.message); return null; }
   return { ascunse: data.ascunse };
 }
@@ -57,7 +57,7 @@ export async function jumatateVerb(q) {
 /** Fără cont, cu scutul pregătit: e bună încercarea? Fără să spună care era răspunsul și fără să numere.
  *  null = n-a mers (atunci se verifică pe drumul obișnuit). */
 export async function incercareFlash(id, raspuns) {
-  const { data, error } = await supabase.rpc("flash_incearca", { p_id: id, p_raspuns: String(raspuns ?? "") });
+  const { data, error } = await cere("flash_incearca", { p_id: id, p_raspuns: String(raspuns ?? "") });
   if (error || typeof data?.bun !== "boolean") { console.warn("incercareFlash:", error?.message); return null; }
   return data.bun;
 }

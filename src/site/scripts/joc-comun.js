@@ -26,6 +26,15 @@ export function aduSus(bord) {
   else window.scrollTo({ top: window.scrollY, behavior: "instant" }); // oprește coborârea lină spre verdict, dacă încă ține
 }
 
+/** Verdictul, la vedere: pe telefon poate cădea sub marginea ecranului. Întoarce cu cât urcă pagina: cu tot cu locul lăsat
+ *  sub el (scroll-margin), dar cel mult până la capătul ei. */
+export function arataJos(el) {
+  const { top, bottom } = el.getBoundingClientRect(), { scrollMarginTop: sus, scrollMarginBottom: jos } = getComputedStyle(el);
+  const pagina = document.documentElement, ramas = pagina.scrollHeight - pagina.clientHeight - window.scrollY;
+  el.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
+  return Math.max(0, Math.min(bottom + (parseFloat(jos) || 0) - innerHeight, top - (parseFloat(sus) || 0), ramas));
+}
+
 /** Aduce o foaie de stil, dacă nu e deja pe pagină, și așteaptă să vină: ecranul nu se
    arată neîmbrăcat. Dacă nu vine, e ca un modul care n-a venit (test-category.js mai
    încearcă o dată, apoi o spune). */

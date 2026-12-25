@@ -866,6 +866,7 @@ const NOTIF_ICONS = {
   reply: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17l-5-5 5-5"/><path d="M4 12h11a5 5 0 0 1 5 5v2"/></svg>`,
   award: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M9 14l-1.5 7L12 18l4.5 3L15 14"/></svg>`,
   mention: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1"/></svg>`,
+  joc_semnalare: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-3 4 3 4H5"/></svg>`,
   poke: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h14"/><path d="M10 6l6 6-6 6"/><circle cx="20" cy="12" r="2"/></svg>`,
 };
 const NOTIF_KIND_LABELS = {
@@ -877,6 +878,7 @@ const NOTIF_KIND_LABELS = {
   award: ["Recompensă", "#16a34a"],
   mention: ["Mențiune", "#0891b2"],
   poke: ["Poke", "#f59e0b"],
+  joc_semnalare: ["Ce ai semnalat", "#0891b2"],
 };
 
 function initNotifCenter(basePath) {
@@ -921,6 +923,11 @@ function initNotifCenter(basePath) {
           const note = esc((n.payload || {}).note || "");
           return `Ai avut dreptate: itemul semnalat a fost corectat ⚑ <b>+10</b> puncte${note ? ` — „${note}”` : ""}`;
         }
+        case "joc_semnalare": { // profesorul a răspuns la o greșeală semnalată în jocuri (0169): fără puncte
+          const p = n.payload || {}, joc = p.joc === "verbgame" ? "VerbGame" : "FlashGame", despre = p.text ? ` („${esc(p.text)}”)` : "";
+          return `${p.founded ? `Ai avut dreptate: greșeala semnalată în ${joc}${despre} se îndreaptă. Mulțumim!`
+            : `Am verificat ce ai semnalat în ${joc}${despre}: e bine așa cum este.`}${p.note ? ` Răspunsul profesorului: „${esc(p.note)}”` : ""}`;
+        }
         case "award": {
           const p = n.payload || {};
           if (p.kind === "exercise-approved") return `Exercițiul tău a fost aprobat 🎉 <b>+${p.points || 0}</b> puncte`;
@@ -941,6 +948,7 @@ function initNotifCenter(basePath) {
       if (n.type === "award") return `${HUB}#exercitii`; // exercițiu aprobat/respins
       // Flagged item was fixed → open THAT item (not a fresh game).
       if (n.type === "report_ok") return `${basePath}teste/admitere-drept/?item=${encodeURIComponent(p.item_id || "")}`;
+      if (n.type === "joc_semnalare") return `${basePath}teste/clasa-${Number(p.clasa) === 12 ? 12 : 8}/#${p.joc === "verbgame" ? "verbgame" : "flashgame"}`;
       if (p.post_id) return `${HUB}#post/${p.post_id}`; // like/comment/reply/mention → postarea exactă
       return `${HUB}#forum`;
     };

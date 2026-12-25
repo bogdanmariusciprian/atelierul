@@ -104,6 +104,7 @@ import { dashboardHtml } from "./admin-dashboard.js";
 import { conturiHtml, stareInitiala as conturiInitiale, tineMinte as tineMinteConturi, notezTrecerea,
          schimbaSortarea, comutaColoana, filtruValid, PE_PAGINA, PRAGURI } from "./admin-conturi.js";
 import { punctajeSlot, mountPunctaje } from "./punctaje-jocuri.js";
+import { raspundeSemnalarii } from "../../shared/scripts/runda-repo.js";
 import { adminNavHtml, citesteRuta, scrieRuta, PARTI_LECTIE } from "./admin-nav.js";
 import { boardPanelHtml, randuriDinLista, socoteala, cuDe } from "./admin-board.js";
 import { materialulLectiei, felulMaterialului, areTabla } from "../../shared/scripts/board-material.js";
@@ -2572,12 +2573,19 @@ export function renderCommunity(basePath = "") {
         // Din jocuri: legătura deschide tabelul profesorului chiar la întrebarea ori verbul acela.
         const joc = r.meta.flash ? { nume: "întrebare din FlashGame", spre: `?intrebare=${Number(r.meta.flash)}#flashgame-intrebari`, deschide: "deschide întrebarea" }
           : r.meta.verb ? { nume: "verb din VerbGame", spre: `?verb=${Number(r.meta.verb)}#verbgame-verbe`, deschide: "deschide verbul și scrie explicația" } : null;
+        // La o greșeală din jocuri, elevul primește răspuns (0169), ca la itemii de test, dar fără puncte: ale lui sunt numai cele din rundă.
         return `<div class="cx-moditem">
             <div class="cx-moditem__body">
               <p class="cx-moditem__text"><b>${joc ? joc.nume : RTYPE[r.targetType] || escapeHtml(r.targetType)}</b>${r.reason ? ` — „${escapeHtml(r.reason)}”` : ""}</p>
               <p class="cx-moditem__meta">${who}${joc ? `${r.meta.raspuns ? ` <span class="cx-muted">· răspunsese „${escapeHtml(r.meta.raspuns)}”</span>` : ""} · <a href="${basePath}teste/clasa-${r.meta.clasa === 12 ? 12 : 8}/${joc.spre}">${joc.deschide} ↗</a>` : ""}</p>
+              ${!joc ? "" : `${r.reporterId ? `<input class="cx-input cx-repnote" data-rid="${r.id}" maxlength="500" aria-label="Notă pentru elev" placeholder="notă pentru elev (opțională)…" />`
+                : `<p class="cx-muted cx-repnote__none">Semnalare de la un vizitator — n-are cont, deci nu poate primi răspuns.</p>`}
+              <div class="cx-repacts">
+                <button type="button" class="btn-mini btn-mini--ok" data-action="report-joc" data-ok="1" data-id="${r.id}">✓ Întemeiată${r.reporterId ? " · anunță" : ""}</button>
+                <button type="button" class="btn-mini btn-mini--no" data-action="report-joc" data-id="${r.id}">✕ Neîntemeiată${r.reporterId ? " · anunță" : ""}</button>
+              </div>`}
             </div>
-            <span class="cx-moditem__act"><button type="button" class="btn-mini btn-mini--ok" data-action="report-resolve" data-id="${r.id}">✓ Rezolvă</button></span>
+            ${joc ? "" : `<span class="cx-moditem__act"><button type="button" class="btn-mini btn-mini--ok" data-action="report-resolve" data-id="${r.id}">✓ Rezolvă</button></span>`}
           </div>`;
       }
       const it = state.reportItems[r.targetId];
@@ -4714,6 +4722,21 @@ export function renderCommunity(basePath = "") {
           ? "✓ Întemeiată — elevul a fost anunțat și premiat."
           : "Respinsă — explicația a plecat în mesageria elevului.");
         return render();
+      }
+      // O greșeală semnalată în jocuri: elevul află ce s-a hotărât (0169). Cardul pleacă numai după ce a ajuns la bază.
+      case "report-joc": {
+        const rid = btn.dataset.id, founded = "ok" in btn.dataset, camp = mount.querySelector(`.cx-repnote[data-rid="${rid}"]`);
+        btn.disabled = true;
+        raspundeSemnalarii(rid, founded, camp?.value.trim() || "").then((ok) => {
+          if (!ok) {
+            btn.disabled = false;
+            return showToast("Nu s-a trimis. Verifică internetul și mai încearcă o dată.", { kind: "error" });
+          }
+          state.contentReports = state.contentReports.filter((r) => r.id !== rid);
+          showToast(!camp ? "Rezolvată." : founded ? "✓ Întemeiată: elevul a fost anunțat." : "Elevul a fost anunțat că e bine așa cum este.");
+          render();
+        });
+        return;
       }
       /* APROBAREA E O SINGURĂ MIȘCARE, făcută pe server: scrie explicația în
          bancă ȘI închide propunerea. Aici doar trimitem textul din câmp, ca să

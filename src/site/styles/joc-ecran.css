@@ -193,7 +193,8 @@ html[data-ecran="proiector"] .vrb-joc .vrb-variante.is-noua .vrb-opt { animation
 @keyframes ecran-vine-din-dreapta { from { opacity: 0; transform: translateX(3rem); } }
 html[data-ecran="proiector"] .vrb-joc .vrb-drum { height: 1.8rem; }
 html[data-ecran="proiector"] .vrb-joc .vrb-drum i { height: 10px; }
-html[data-ecran="proiector"] .vrb-joc .vrb-drum i.aur { height: 17px; }
+html[data-ecran="proiector"] .vrb-joc .vrb-drum svg { width: 1.8rem; height: 1.8rem; }
+html[data-ecran="proiector"] .vrb-joc .vrb-opt__spus { position: static; translate: none; flex: none; margin-left: auto; font-size: 1rem; }
 html[data-ecran="proiector"] .vrb-joc .vrb-ceas { height: 11px; }
 html[data-ecran="proiector"] .vrb-joc .vrb-verdict { font-size: 1.12rem; }
 html[data-ecran="proiector"] .vrb-joc .vrb-verdict:has(.tgame-verdict) { background: #1e0850; box-shadow: inset 0 0 0 2.5px rgb(255 255 255 / 0.45); }

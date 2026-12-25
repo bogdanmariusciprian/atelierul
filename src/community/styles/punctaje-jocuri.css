@@ -22,6 +22,14 @@
 /* Lista de coloane stă jos, lângă „Pe pagină”: se deschide în sus. */
 .pj-coloane .ct-coloane__lista { top: auto; bottom: calc(100% + 0.35rem); min-width: 11rem; }
 
+/* Rundele cu colegii, sub ale lui; la profesor, clasamentul unei runde, în fereastră. */
+.pj-colegi__t { margin: 1.6rem 0 0.6rem; font-size: 1.05rem; }
+.pj-colegi__mai { margin: 0.6rem 0 0; text-align: center; }
+.pj-tab--colegi :is(th, td), .pj-clasament :is(th, td) { text-align: center; }
+.pj-clasament tbody th { position: static; }
+.pj-dlg .pj-dlg__inapoi { margin: 0 0 0.9rem; font-size: 0.92rem; }
+.pj-dlg__inapoi .btn-mini { margin-right: 0.5rem; }
+
 /* O rundă, recitită. */
 .pj-dlg {
   width: min(42rem, calc(100% - 1.5rem)); max-height: min(46rem, calc(100dvh - 2rem)); margin: auto; padding: 0;
@@ -63,6 +71,8 @@
 @media (max-width: 720px) {
   .pj-c-ceas, .pj-c-durata, .pj-c-corecte, .pj-c-puncte, .pj-c-viteza { display: none; }
   .pj-tab :is(th, td) { padding-inline: 0.25rem; }
+  .pj-clasament :is(th, td) { padding-inline: 0.15rem; }
+  .pj-clasament thead th { font-size: 0.66rem; letter-spacing: 0; }
   .pj-c-cand { white-space: normal; }
   .pj-cifre b { font-size: 1.4rem; }
   .pj-cifre span { font-size: 0.74rem; }
