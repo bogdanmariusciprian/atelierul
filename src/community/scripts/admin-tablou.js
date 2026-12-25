@@ -232,18 +232,6 @@ function treiUsi(d) {
 /** Tabloul întreg. */
 export const tablouHtml = (d) => `<div class="tab tab--${d.fel}${d.tab === "acasa" ? " e-acasa" : ""}" id="tablou" data-gata="${d.gata ? 1 : 0}">${(d.fel === "usi" ? treiUsi : mozaic)(d)}</div>`;
 
-/* ---------- mărimea ----------
-   Totul e desenat pentru un ecran de laptop (cam 1440 × 720). Pe unul mai mare
-   crește și scrisul, nu numai golul dintre lucruri; pe unul mai mic se strâng
-   distanțele, din CSS. Pe telefon rămâne o coloană obișnuită. */
-export function potriveste(t) {
-  if (!t) return;
-  const w = innerWidth, h = innerHeight;
-  const cat = w < 1000 ? 1 : Math.max(1, 1 + (Math.min(w / 1440, h / 740) - 1) * 0.72);
-  t.style.zoom = cat.toFixed(3);
-  document.body.style.setProperty("--tab-zoom", cat.toFixed(3)); // veștile stau în afara tabloului
-}
-
 /** Pe plăci se văd numai rânduri întregi: ce nu încape se scoate de tot. */
 export function lasaCeIncape(t) {
   for (const l of t?.querySelectorAll("[data-incape]") || []) {

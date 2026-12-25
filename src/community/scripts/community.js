@@ -102,7 +102,7 @@ import { fetchDashboard } from "../../shared/scripts/dashboard-repo.js";
 import { statisticiHtml, serieValida, durata } from "./admin-dashboard.js";
 import { conturiHtml, stareInitiala as conturiInitiale, tineMinte as tineMinteConturi, notezTrecerea, vazutScurt,
          schimbaSortarea, comutaColoana, filtruValid, PE_PAGINA, PRAGURI } from "./admin-conturi.js";
-import { tablouHtml, potriveste, lasaCeIncape, decizieRand, felulTabloului, tineFelul, FELURI, I as iconita } from "./admin-tablou.js";
+import { tablouHtml, lasaCeIncape, decizieRand, felulTabloului, tineFelul, FELURI, I as iconita } from "./admin-tablou.js";
 import { adunaHotararile, hotarateHtml } from "./admin-hotarat.js";
 import { lectiiHtml, parteLectiei, testeHtml, examenHtml, aduDinDrive, provocariHtml, programul, faraLoc, primulLocLiber, ORELE, fileProvocari,
          bonusHtml, setariHtml, notiteHtml, fisaHtml } from "./admin-unelte.js";
@@ -2793,7 +2793,6 @@ export function renderCommunity(basePath = "") {
     const tine = tineLocul(vechi), acelasi = vedere === tablou.vedere;
     mount.innerHTML = tablouHtml(dateleTabloului());
     const t = mount.querySelector("#tablou");
-    potriveste(t);
     t.classList.toggle("intra", alta && !!vechi);
     const areFocus = puneLaLoc(t, tine, acelasi);
     lasaCeIncape(t);
