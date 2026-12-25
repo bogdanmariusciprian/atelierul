@@ -14,6 +14,16 @@ import { esc, puneStilul } from "./joc-comun.js";
 const CATE = 6; // metafore, cel mult
 const intre = (v) => Math.round(Math.min(98, Math.max(2, v)) * 10) / 10;
 
+const curat = (s) => String(s || "").trim().replace(/\s+/g, " ");
+
+/** O poveste, cum se păstrează: fără spații în plus și fără metafore goale. null = n-a rămas nimic. */
+export function curataPovestea(p) {
+  const repere = (Array.isArray(p?.repere) ? p.repere : []).slice(0, CATE)
+    .map((r) => ({ ce: curat(r.ce), inseamna: curat(r.inseamna), text: curat(r.text), x: intre(Number(r.x) || 50), y: intre(Number(r.y) || 50) })).filter((r) => r.ce || r.text);
+  const gata = { spune: curat(p?.spune), repere, gand: curat(p?.gand) };
+  return gata.spune || repere.length || gata.gand ? gata : null;
+}
+
 const NIVELURI = [["gimnaziu", "Gimnaziu"], ["liceu", "Liceu"]];
 
 const deScris = (poveste) => {
@@ -35,13 +45,7 @@ export function scriePovestea({ im, url, salveaza }) {
   const $ = (s) => d.querySelector(s);
   let ales = 0, inainte = "", inchide = false;
 
-  const curata = (P) => {
-    const t = (s) => String(s || "").trim().replace(/\s+/g, " ");
-    const repere = P.repere.map((r) => ({ ce: t(r.ce), inseamna: t(r.inseamna), text: t(r.text), x: r.x, y: r.y })).filter((r) => r.ce || r.text);
-    const p = { spune: t(P.spune), repere, gand: t(P.gand) };
-    return p.spune || p.repere.length || p.gand ? p : null;
-  };
-  const ceE = () => ({ gimnaziu: curata(toate.gimnaziu), liceu: curata(toate.liceu) });
+  const ceE = () => ({ gimnaziu: curataPovestea(toate.gimnaziu), liceu: curataPovestea(toate.liceu) });
   const schimbat = () => JSON.stringify(ceE()) !== inainte;
 
   const camp = (eticheta, nume, val, rand, max, i = "") => `<label><span>${eticheta}</span>${rand
@@ -140,7 +144,7 @@ export function scriePovestea({ im, url, salveaza }) {
         return $(`[data-pv="adauga"]`).focus();
       case "vezi": {
         const [{ deschideMare }] = await Promise.all([import("./album-mare.js"), puneStilul("album.css")]);
-        return void deschideMare({ gazda: d, titlu: im.titlu, url, latime: im.latime, inaltime: im.inaltime, poveste: curata(P), de: $(".pv-poza img") });
+        return void deschideMare({ gazda: d, titlu: im.titlu, url, latime: im.latime, inaltime: im.inaltime, poveste: curataPovestea(P), de: $(".pv-poza img") });
       }
       case "salveaza": {
         b.disabled = true;

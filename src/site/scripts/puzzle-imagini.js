@@ -17,7 +17,7 @@ import { showToast } from "../../shared/scripts/toast.js";
 import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { countNoun, plural, timeAgo } from "../../shared/scripts/format.js";
 import { esc, candSeVad } from "./joc-comun.js";
-import { scriePovestea } from "./puzzle-poveste.js";
+import { scriePovestea, curataPovestea } from "./puzzle-poveste.js";
 import { taie, drum } from "./puzzle-piese.js";
 import { taieImaginea, taieCeARamas } from "./album-taie.js";
 
@@ -63,7 +63,7 @@ export async function initPuzzleImagini(mountEl) {
       <div class="fi-cap">
         <h1>Imaginile albumului</h1>
         <span class="pi-acte"><a class="btn btn--ghost btn--sm" href="#album">Vezi albumul elevului</a>
-          <label class="btn btn--primary btn--sm">+ Adaugă imagini<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-pi="fisiere" /></label></span>
+          <label class="btn btn--primary btn--sm">+ Adaugă imagini<input type="file" accept="image/jpeg,image/png,image/webp,.json" multiple data-pi="fisiere" /></label></span>
       </div>
       <p class="pi-spune">După fiecare rundă fără nicio greșeală, la oricare joc, elevul primește una, două ori trei piese, după cât de grea a fost runda. Ele se așază singure în album. Imaginea, titlul și povestea ei se văd abia când sunt toate, apoi vine alta, la întâmplare: fiecare elev are ordinea lui. Povestea e pe nivelul lui: după clasa din profil, iar dacă n-a scris-o, după FlashGame-ul pe care îl joacă mai des. Când adaugi imagini, titlul se ia din numele fișierelor: „03 Omul din lună.jpg”.</p>
       <div class="pi-corp"><p class="fi-gol">Se aduc imaginile…</p></div>
@@ -218,13 +218,36 @@ function titluDinNume(nume) {
   return /\p{L}{3}/u.test(t) ? (t[0].toUpperCase() + t.slice(1)).slice(0, 80) : FARA_TITLU;
 }
 
+/* Poveștile pot veni odată cu pozele, într-un .json: [{ titlu, gimnaziu, liceu }]. Se leagă după titlu. */
+const eJson = (f) => /\.json$/i.test(f.name);
+async function citestePovestile(fisiere, picate) {
+  const povesti = new Map();
+  for (const f of fisiere) {
+    try { for (const p of JSON.parse(await f.text())) povesti.set(fara(p.titlu), { poveste: curataPovestea(p.gimnaziu), poveste_liceu: curataPovestea(p.liceu) }); }
+    catch (e) { console.warn("citestePovestile:", f.name, e.message); picate.push(f.name); }
+  }
+  return povesti;
+}
+/* La imaginile care sunt deja aici, numai povestea care lipsește: ce e scris nu se atinge. */
+async function punePovestile(povesti) {
+  let puse = 0;
+  for (const i of D?.imagini || []) {
+    const p = povesti.get(fara(i.titlu)), campuri = {};
+    if (p?.poveste && !i.poveste) campuri.poveste = p.poveste;
+    if (p?.poveste_liceu && !i.povesteLiceu) campuri.poveste_liceu = p.poveste_liceu;
+    if (Object.keys(campuri).length && await schimbaPuzzle(i.id, campuri)) puse += 1;
+  }
+  return puse;
+}
+
 async function adauga(fisiere) {
   const buton = root.querySelector(".pi-acte label"), eticheta = buton.firstChild;
   let ordine = Math.max(0, ...(D?.imagini || []).map((i) => i.ordine)), puse = 0;
-  const pe_rand = [...fisiere].sort((a, b) => a.name.localeCompare(b.name, "ro", { numeric: true }));
+  const pe_rand = fisiere.filter((f) => !eJson(f)).sort((a, b) => a.name.localeCompare(b.name, "ro", { numeric: true }));
   const sunt = new Set((D?.imagini || []).map((i) => i.titlu)), erau = [], picate = [];
   let faraTitlu = false;
   buton.classList.add("is-lucru");
+  const povesti = await citestePovestile(fisiere.filter(eJson), picate), cuPoveste = await punePovestile(povesti);
   for (const [k, f] of pe_rand.entries()) {
     const titlu = titluDinNume(f.name);
     if (sunt.has(titlu) && titlu !== FARA_TITLU) { erau.push(titlu); continue; } // urcată și altă dată
@@ -232,7 +255,7 @@ async function adauga(fisiere) {
     try {
       const p = await pregateste(f), g = grile(p.inaltime / p.latime)[0];
       if (!g || p.latime < 200) throw new Error("formă nepotrivită");
-      const noua = await adaugaPuzzle({ ...p, titlu, coloane: g.coloane, randuri: g.randuri, ordine: ordine + 10 });
+      const noua = await adaugaPuzzle({ ...p, titlu, coloane: g.coloane, randuri: g.randuri, ordine: ordine + 10, ...povesti.get(fara(titlu)) });
       if (!noua) throw new Error("bază");
       await taieImaginea(noua); // dacă nu merge acum, se mai încearcă la deschiderea paginii
       ordine += 10; puse += 1; sunt.add(titlu);
@@ -245,6 +268,7 @@ async function adauga(fisiere) {
   await reia();
   if (picate.length) showToast(`N-am putut adăuga: ${picate.slice(0, 3).join(", ")}${picate.length > 3 ? "…" : ""}. Merg JPG, PNG și WebP, de cel puțin 200 de pixeli lățime, nu prea înguste.`, { kind: "error", duration: 6500 });
   if (erau.length) showToast(`${erau.length === 1 ? "Era deja aici" : "Erau deja aici"}: ${erau.slice(0, 3).map((t) => `„${t}”`).join(", ")}${erau.length > 3 ? "…" : ""}`, { duration: 5000 });
+  if (cuPoveste) showToast(`${countNoun(cuPoveste, "imagine de dinainte și-a primit", "imagini de dinainte și-au primit")} povestea care lipsea.`, { kind: "success", duration: 5000 });
   if (!puse) return;
   if (!picate.length) showToast(`${countNoun(puse, "imagine adăugată", "imagini adăugate")}.${faraTitlu ? " Scrie titlurile care lipsesc." : ""}`, { kind: "success" });
   const prima = root.querySelectorAll(".pi-titlu")[D.imagini.length - puse];

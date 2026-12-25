@@ -89,11 +89,11 @@ const galeata = () => supabase.storage.from(GALEATA);
 const dosarul = (fisier, coloane, randuri) => `${fisier.split(".")[0]}/${coloane}x${randuri}`;
 
 /** Urcă o imagine și o adaugă la sfârșit. Întoarce rândul ei ({ id, fisier, … }), ori null. */
-export async function adaugaPuzzle({ blob, latime, inaltime, titlu, coloane, randuri, ordine }) {
+export async function adaugaPuzzle({ blob, latime, inaltime, titlu, coloane, randuri, ordine, poveste = null, poveste_liceu = null }) {
   const fisier = `${crypto.randomUUID()}.${{ "image/png": "png", "image/webp": "webp" }[blob.type] || "jpg"}`;
   const urcat = await galeata().upload(fisier, blob, { contentType: blob.type, cacheControl: "31536000" });
   if (urcat.error) { console.warn("adaugaPuzzle:", urcat.error.message); return null; }
-  const { data, error } = await supabase.from("puzzle_imagini").insert({ titlu, fisier, latime, inaltime, coloane, randuri, ordine }).select("id").single();
+  const { data, error } = await supabase.from("puzzle_imagini").insert({ titlu, fisier, latime, inaltime, coloane, randuri, ordine, poveste, poveste_liceu }).select("id").single();
   if (!error && data) return { id: data.id, fisier, latime, inaltime, coloane, randuri };
   console.warn("adaugaPuzzle:", error?.message);
   await galeata().remove([fisier]);
