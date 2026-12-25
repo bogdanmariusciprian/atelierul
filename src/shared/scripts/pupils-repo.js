@@ -71,5 +71,9 @@ export async function setPupilPermission(userId, ingaduinta, pornit) {
   const { error } = await supabase.from("planner_pupils")
     .update({ [coloana]: !!pornit }).eq("user_id", userId);
   if (error) { console.warn("setPupilPermission:", error.message); return false; }
+  // Același drept se vede și în butoanele plutitoare, și în tablou: află amândouă.
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("atelier:drepturi", { detail: { userId, ingaduinta, pornit: !!pornit } }));
+  }
   return true;
 }

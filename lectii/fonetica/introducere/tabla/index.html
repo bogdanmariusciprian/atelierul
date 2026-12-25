@@ -415,17 +415,6 @@
   if (await enforceGate()) {
     await import("../../../../src/site/scripts/tabla-fonetica.js");
     revealGate();
-  /* Butoanele plutitoare ale profesorului. Pagina asta nu cheamă bara site-ului,
-     deci nu le primește de la sine; le chemăm de mână, cu drumul până la
-     rădăcină. Comutatorul de etichetare vine DUPĂ TO-DO, ca să intre în același
-     mănunchi: pornit înainte, ar face un al doilea, iar cele două butoane ar
-     ajunge unul peste altul. */
-    import("../../../../src/shared/components/todo-fab.js")
-      .then((m) => m.initTodo("../../../../"))
-      .catch(() => {})
-      .then(() => import("../../../../src/shared/components/tagging-fab.js"))
-      .then((m) => m && m.initTagging("../../../../"))
-      .catch(() => {});
   }
 </script>
 </body>

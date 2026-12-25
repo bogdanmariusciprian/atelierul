@@ -98,6 +98,13 @@ export async function initLiceuToggle(basePath = "") {
     window.dispatchEvent(new CustomEvent("atelier:liceu-deschis", { detail: deschis }));
   });
 
+  // Semnul se schimbă și din tabloul profesorului („Partea de liceu e afișată”).
+  window.addEventListener("atelier:liceu-deschis", (e) => {
+    if (typeof e.detail !== "boolean" || e.detail === deschis) return;
+    deschis = e.detail;
+    deseneaza();
+  });
+
   deseneaza();
   deschis = await aduLiceuDeschis();
   deseneaza();

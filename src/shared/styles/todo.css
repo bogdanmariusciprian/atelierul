@@ -1,12 +1,9 @@
 /* =========================================================
-   Butonul „TO-DO" al profesorului, în stânga jos, pe toate paginile.
+   Butonul „TO-DO" al profesorului, în stânga jos, pe paginile cu bara site-ului
+   și în tablou, nu și pe table (vezi `fab-dock.js`).
 
    STILURILE ÎȘI POARTĂ SINGURE CULORILE, nu le iau din `variables.css`.
-   Motivul e practic: widgetul trebuie să meargă și pe paginile care nu încarcă
-   foaia site-ului, adică pe cele două table (#LaTablă) și pe atelierul de
-   redactare, care își au tema lor, cu alt set de variabile. Dacă m-aș fi
-   sprijinit pe variabilele site-ului, butonul ar fi ieșit acolo fără culoare, iar
-   greșeala s-ar fi văzut abia peste săptămâni.
+   Motivul e practic: widgetul arată la fel oriunde, orice temă ar avea pagina.
 
    De-aia fișierul e adus de widget, nu din `main.css`: o pagină care cheamă
    `initTodo()` primește și stilurile odată cu el, fără să știe de ele.

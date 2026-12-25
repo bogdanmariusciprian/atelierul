@@ -11,6 +11,12 @@
 // deci lățimile pot să se schimbe cu textul („Niciun elev pornit" față de „3
 // elevi porniți") fără să mai socotească nimeni nimic.
 //
+// UNDE APARE RÂNDUL (Marius, 26 dec. 2026). Pe toate paginile care au bara
+// site-ului, și în tabloul profesorului. NU pe table și NU în modulele de sine
+// stătătoare (catalogul, prezența, Liceul…): acolo lucrezi pe tot ecranul, cu
+// uneltele lor. Îl pornește numai `renderChrome()`, deci o pagină care n-o cheamă
+// n-are butoane.
+//
 // CE TREBUIE SĂ ȘTIE UN BUTON CARE INTRĂ AICI:
 //   · nu-și mai pune `position: fixed`, `left`, `bottom` sau `z-index` – le are
 //     de la suport;
@@ -36,6 +42,8 @@ export function fabDock(basePath = "") {
   if (dock) return dock;
   dock = document.createElement("div");
   dock.className = "fab-dock";
+  // Până îi vine foaia de stil, rândul nu lungește pagina (pe monitor ar clipi bara de derulare).
+  dock.style.position = "fixed";
   document.body.appendChild(dock);
   return dock;
 }

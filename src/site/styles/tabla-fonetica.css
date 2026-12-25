@@ -846,12 +846,8 @@
   left: 0;
   top: 50%;
   width: var(--lat);
-  /* În colțul din stânga-jos stau comutatorul de etichetare (înalt până la 82 de
-     podea) și butonul TO-DO (până la 134), amândouă ale profesorului. Panoul e
-     așezat la mijloc, deci marginea lui de jos cade la (100vh − H) / 2 de podea.
-     Ca să rămână deasupra lor, cu o palmă de aer: H ≤ 100vh − 292. Rotunjesc la
-     300. `max` e podeaua podelei: pe un ecran foarte scund, mai bine un panou de
-     220 care se suprapune o idee decât unul de 40, în care nu încape nimic. */
+  /* Panoul stă la mijlocul înălțimii, cu aer deasupra și dedesubt; lista lungă se derulează în el.
+     Pe un ecran foarte scund nu scade sub 220, ca să încapă ceva. */
   max-height: max(220px, calc(100vh - 300px));
   display: flex;
   flex-direction: column;

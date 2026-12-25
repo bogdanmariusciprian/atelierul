@@ -1,10 +1,8 @@
 /* =========================================================
    Comutatorul „Liceu: afișat / ascuns", în rândul de jos-stânga.
 
-   ÎȘI POARTĂ SINGUR CULORILE, nu le ia din `variables.css`: butoanele plutitoare
-   apar și pe paginile care nu încarcă foaia site-ului (tablele, atelierul de
-   redactare), unde variabilele site-ului n-ar avea nicio valoare, iar butonul ar
-   ieși fără culoare. Foaia asta e adusă de widget odată cu el.
+   ÎȘI POARTĂ SINGUR CULORILE, nu le ia din `variables.css`: arată la fel orice temă ar avea
+   pagina. Foaia asta e adusă de widget odată cu el.
 
    AȘEZAREA NU E AICI: mănunchiul intră în suportul comun (`fab-dock.css`), care
    ține butoanele într-un rând și le dă locul cu `order`.

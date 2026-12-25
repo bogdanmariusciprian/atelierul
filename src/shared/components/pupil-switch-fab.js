@@ -33,6 +33,18 @@ import { fabDock } from "./fab-dock.js";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+/* O singură listă deschisă odată: două, una lângă alta, își acoperă comutatoarele. Se închide și
+   cu Escape ori cu un clic în altă parte. */
+let deschisa = null; // { root, inchide }
+let ascult = false;
+function ascultaInchiderea() {
+  if (ascult) return;
+  ascult = true;
+  // `composedPath`, nu `contains`: la un clic pe comutator, lista e deja redesenată când ajunge aici.
+  document.addEventListener("click", (e) => { if (deschisa && !e.composedPath().includes(deschisa.root)) deschisa.inchide(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") deschisa?.inchide(); });
+}
+
 let stilPus = false;
 function aduStilurile(basePath) {
   if (stilPus || document.querySelector("link[data-psf-css]")) { stilPus = true; return; }
@@ -136,7 +148,20 @@ export function pupilSwitchFab(cfg) {
     btn = document.createElement("button");
     btn.type = "button";
     btn.className = "psf__btn";
-    btn.addEventListener("click", () => { open = !open; deseneaza(); });
+    const inchide = () => {
+      open = false;
+      if (deschisa?.root === root) deschisa = null;
+      if (listEl.contains(document.activeElement)) btn.focus();
+      deseneaza();
+    };
+    btn.addEventListener("click", () => {
+      if (open) return inchide();
+      deschisa?.inchide();
+      open = true;
+      deschisa = { root, inchide };
+      deseneaza();
+    });
+    ascultaInchiderea();
     root.appendChild(btn);
 
     listEl = document.createElement("ul");
@@ -148,9 +173,26 @@ export function pupilSwitchFab(cfg) {
     });
     root.appendChild(listEl);
 
+    /* Drepturile se schimbă și din tabloul profesorului. Când se știe al cui drept
+       e, se mută numai comutatorul lui; altfel (cineva a venit ori a plecat de la
+       meditații) se aduce lista din nou. */
+    window.addEventListener("atelier:drepturi", (e) => {
+      const { userId, ingaduinta, pornit } = e.detail || {};
+      if (!userId) return adu();
+      const p = pupils.find((x) => x.userId === userId);
+      if (!p || ingaduinta !== cfg.permission || !!p.can?.[ingaduinta] === pornit) return;
+      p.can = { ...p.can, [ingaduinta]: pornit };
+      deseneaza();
+    });
+
     deseneaza();                    // întâi butonul, ca să nu clipească
+    await adu();
+  };
+
+  async function adu() {
     try {
       pupils = await tutoringPupils();
+      problem = "";
     } catch (e) {
       /* Motivul se arată PE ECRAN, nu doar în consolă: butonul stă pe toate
          paginile, iar cine îl apasă trebuie să afle din el de ce e gol. */
@@ -158,5 +200,5 @@ export function pupilSwitchFab(cfg) {
       console.warn(`${cfg.wrapClass}:`, problem);
     }
     deseneaza();
-  };
+  }
 }

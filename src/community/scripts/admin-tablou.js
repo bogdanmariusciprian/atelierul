@@ -7,9 +7,10 @@
 // chiar și cu o unealtă deschisă, iar alegerea se ține minte.
 //
 // E O PAGINĂ A SITE-ULUI, nu un ecran separat (așa a cerut Marius): are meniul
-// sus și footerul jos, pe aceeași coloană cu ele. Lipsesc numai butoanele
-// plutitoare și rama roșie: ce fac ele se găsește chiar în tablou, iar aici ar
-// sta peste rânduri. Mărimea o hotărăsc foaia de stil și înălțimea ecranului.
+// sus și footerul jos, pe aceeași coloană cu ele, și butoanele plutitoare din
+// stânga jos (26 dec. 2026). Tabloul le lasă loc, ca să nu stea peste rânduri, iar
+// ce schimbi din ele se vede pe loc și aici: notițele, Liceul, drepturile elevilor.
+// Lipsește numai rama roșie. Mărimea o hotărăsc foaia de stil și înălțimea ecranului.
 //
 // Fișierul ăsta face numai DESENUL: primește datele gata pregătite (`d`, vezi
 // `dateleTabloului` din community.js) și întoarce HTML. Uneltele vin ca text, în

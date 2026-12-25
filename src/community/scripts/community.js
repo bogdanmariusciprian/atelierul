@@ -2936,12 +2936,14 @@ export function renderCommunity(basePath = "") {
     }
     if (drept === "meditatii") {
       if (!da) {
+        window.dispatchEvent(new CustomEvent("atelier:drepturi")); // și din butoanele plutitoare
         const c = await cancelFutureSlotsFor(uuid);
         return showToast(`${m.nume} nu mai vine la meditații.${c.cancelled ? ` ${countNoun(c.cancelled, "oră viitoare anulată", "ore viitoare anulate")}.` : ""}`);
       }
       // Rândul din planificator e nou: explicațiile și etichetele lui pornesc de la ce scrie acolo.
       await aduDrepturileMeditatiilor();
       render();
+      window.dispatchEvent(new CustomEvent("atelier:drepturi")); // și în butoanele plutitoare
     }
     const VORBE = { meditatii: "vine la meditații", lectii: "poate scrie lecții", explicatii: "îți poate trimite explicații", etichetare: "poate pune etichete la Tablă" };
     showToast(da ? `${m.nume} ${VORBE[drept]}.` : `${m.nume}: dreptul a fost scos.`, { kind: da ? "success" : "info" });
@@ -2964,7 +2966,33 @@ export function renderCommunity(basePath = "") {
   async function aduNotitele() {
     const { note, motiv } = await listTodos();
     state.todos = { note, motiv, gata: true };
+    // Lista proaspătă ajunge și la butonul TO-DO: poate s-a scris ceva din altă filă.
+    if (!motiv) window.dispatchEvent(new CustomEvent("atelier:todo", { detail: { din: "tablou", note: note.map((t) => ({ ...t })) } }));
   }
+
+  /* CE SCHIMBI DIN BUTOANELE PLUTITOARE se vede pe loc și în tablou: notițele,
+     Liceul și drepturile elevilor. Drumul invers pleacă de aici, prin aceleași vești. */
+  const inTablouAcum = () => { if (state.section === "admin") render(); };
+  window.addEventListener("atelier:todo", (e) => {
+    const { din, id, nota } = e.detail || {};
+    if (din !== "buton" || !state.todos.gata) return;
+    const lista = state.todos.note;
+    if (!nota) state.todos.note = lista.filter((t) => t.id !== id);
+    else if (lista.some((t) => t.id === id)) state.todos.note = lista.map((t) => (t.id === id ? nota : t));
+    else state.todos.note = [nota, ...lista];
+    inTablouAcum();
+  });
+  window.addEventListener("atelier:liceu-deschis", (e) => {
+    if (typeof e.detail !== "boolean" || e.detail === state.liceu) return;
+    state.liceu = e.detail;
+    inTablouAcum();
+  });
+  window.addEventListener("atelier:drepturi", (e) => {
+    const { userId, ingaduinta, pornit } = e.detail || {};
+    if (!userId || !!state.drepturiMed.get(userId)?.[ingaduinta] === pornit) return;
+    state.drepturiMed.set(userId, { ...state.drepturiMed.get(userId), [ingaduinta]: pornit });
+    inTablouAcum();
+  });
 
   /* TOATE DATELE TABLOULUI, DEODATĂ.
      Înainte se cereau una după alta, după tot forumul: tabloul stătea gol câteva
@@ -3349,7 +3377,7 @@ export function renderCommunity(basePath = "") {
 
   function render() {
     const inTablou = state.section === "admin" && isAdmin();
-    // Notițele se scriu și din butonul TO-DO, pe celelalte ecrane: la intrarea în tablou se aduc din nou.
+    // Notițele se scriu și din alte pagini ori de pe alt calculator: la intrarea în tablou se aduc din nou.
     if (inTablou && state.todos.gata && !document.body.classList.contains("is-tablou")) {
       aduNotitele().then(() => { if (state.section === "admin") render(); });
     }
@@ -4315,11 +4343,13 @@ export function renderCommunity(basePath = "") {
       case "todo-bifa": {
         const t = state.todos.note.find((x) => x.id === rawId);
         if (!isAdmin() || !t) return;
-        t.done = !t.done;
+        const gata = !t.done;
+        t.done = gata;
         render();
-        setTodoDone(t.id, t.done).then((motiv) => {
+        setTodoDone(rawId, gata).then((motiv) => {
           if (!motiv) return window.dispatchEvent(new CustomEvent("atelier:todo"));
-          t.done = !t.done;
+          const acum = state.todos.note.find((x) => x.id === rawId); // lista s-a putut schimba între timp
+          if (acum) acum.done = !gata;
           showToast(`Nu s-a salvat: ${motiv}.`, { kind: "error" });
           render();
         });
@@ -4451,6 +4481,7 @@ export function renderCommunity(basePath = "") {
         if (!isAdmin()) return;
         puneLiceuDeschis(!state.liceu).then(({ da, mers }) => {
           state.liceu = da;
+          if (mers) window.dispatchEvent(new CustomEvent("atelier:liceu-deschis", { detail: da })); // și în butonul „Liceu”
           showToast(!mers ? "Nu s-a schimbat. Mai încearcă o dată." : da ? "Partea de liceu e afișată." : "Partea de liceu e ascunsă. O vezi numai tu.", { kind: mers ? "success" : "error" });
           render();
         });

@@ -18,8 +18,34 @@
 body.is-tablou { --container-max-width: 1440px; }
 html:has(body.is-tablou) { scroll-padding-top: 84px; } /* ce primește focus cu Tab nu rămâne sub antet */
 body.is-tablou .site-footer { margin-top: 52px; } /* bilețelul de pe footer iese cu 25 px deasupra lui */
-/* Ce fac acestea se găsește chiar în tablou, iar aici ar sta peste rânduri. */
-body.is-tablou :is(.xp-dock, .page-crumbs, .fab-dock, .admin-quick, .admin-frame, .liceu-fab, #to-top) { display: none !important; }
+body.is-tablou :is(.xp-dock, .page-crumbs, .admin-frame) { display: none !important; }
+
+/* BUTOANELE PLUTITOARE RĂMÂN ȘI AICI (Marius, 26 dec. 2026), ca pe tot site-ul.
+   Ca să nu stea peste rânduri, tabloul și footerul le lasă loc: `--butoane` e cât
+   ocupă ele de la marginea de jos, cu tot cu aer. Pe laptop, unde fiecare rând
+   contează, sunt mai scunde decât pe celelalte pagini. */
+body.is-tablou { --butoane: 90px; }
+html:has(body.is-tablou) { scroll-padding-bottom: 90px; } /* ce primește focus cu Tab nu rămâne sub ele */
+@media (min-width: 1000px) {
+  body.is-tablou .site-footer { padding-bottom: var(--butoane); }
+}
+@media (min-width: 1000px) and (max-height: 1179px) {
+  body.is-tablou { --butoane: 56px; }
+  html:has(body.is-tablou) { scroll-padding-bottom: 60px; }
+  body.is-tablou .site-footer { margin-top: 84px; } /* bilețelul de pe el începe chiar sub ecran */
+  body.is-tablou .fab-dock { bottom: 9px; gap: 8px; }
+  body.is-tablou .fab-dock .prezenta-fab-wrap { gap: 8px; }
+  body.is-tablou .fab-dock :is(.todo-fab, .psf__btn, .liceu-fab-btn, .prezenta-fab-btn) { height: 38px; padding-inline: 13px; font-size: 12px; letter-spacing: .01em; }
+  body.is-tablou .fab-dock .psf__btn { gap: 1px; border-width: 1px; border-radius: 13px; line-height: 1.2; }
+  body.is-tablou .fab-dock .psf__lucru { font-size: 10px; letter-spacing: 0; opacity: .9; }
+  body.is-tablou .fab-dock .psf__stare { font-size: 12px; }
+}
+/* Pe ferestrele mai înguste, „L”-ul din dreapta ar cădea peste marginea plăcilor:
+   se face mai mic, iar coloana (antet, tablou, footer) se trage de la margine. */
+@media (min-width: 1000px) and (max-width: 1535px) {
+  body.is-tablou .container { padding-inline: 40px; }
+  body.is-tablou .liceu-fab { inset-inline-end: 5px; inline-size: 1.65rem; block-size: 1.65rem; font-size: .8rem; }
+}
 @media (min-width: 1000px) and (max-height: 1179px) {
   body.is-tablou .site-header__inner { padding-block: calc(10px - var(--p) * 5px); }
   /* Aici rândurile trec pe sub antet de la prima mișcare de rotiță, nu după 180 px ca pe
@@ -33,7 +59,7 @@ body.is-tablou :is(.xp-dock, .page-crumbs, .fab-dock, .admin-quick, .admin-frame
    golul acela a urcat de pe ecran, iar jos e footerul: acolo trec și veștile. */
 body.is-tablou .toast--success:has(~ .toast--success) { display: none; }
 @media (min-width: 1000px) {
-  body.is-tablou.is-derulat .toasts { bottom: 8px; }
+  body.is-tablou.is-derulat .toasts { bottom: 8px; left: auto; right: 76px; transform: none; align-items: flex-end; } /* în dreapta: în stânga sunt butoanele */
   body.is-tablou:not(.is-derulat) .toasts { top: calc(var(--antet, 74px) + 14px); bottom: auto; left: calc(max(0px, (100vw - 1440px) / 2) + 400px); }
   body.is-tablou .toast { max-width: 440px; font-size: 14px; }
 }
@@ -43,13 +69,13 @@ body.is-tablou .toast--success:has(~ .toast--success) { display: none; }
   --acc: #088060; --pe: #fff; --hot: #b45309; --muchie: 0 0 0 1px #dbe7e1;
   --color-bg: #fff; --color-surface: #f1f7f4;
   position: relative; display: flex; flex-direction: column;
-  --loc: max(530px, calc(100vh - var(--antet, 74px) - 24px)); height: var(--loc);
+  --loc: max(460px, calc(100vh - var(--antet, 74px) - var(--butoane))); height: var(--loc);
   padding-top: 8px; color: var(--ink);
   font: 13.5px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
-@media (min-width: 1000px) and (min-height: 1180px) { .tab { --loc: clamp(660px, calc(100vh - var(--antet, 182px) - 320px), 1000px); padding-top: 18px; font-size: 14px; } }
-/* Previzualizarea unei provocări acoperă tot ecranul, deci și antetul. */
-.tab .cq-prev { z-index: 200; }
+@media (min-width: 1000px) and (min-height: 1180px) { .tab { --loc: clamp(660px, calc(100vh - var(--antet, 182px) - 320px - var(--butoane)), 1000px); padding-top: 18px; font-size: 14px; } }
+/* Previzualizarea unei provocări acoperă tot ecranul, deci și antetul, și butoanele plutitoare. */
+.tab .cq-prev { z-index: 2147482200; }
 .tab--lung { height: auto; min-height: var(--loc); }
 .tab--lung .tab-corp { overflow: auto hidden; scrollbar-gutter: auto; }
 .tab, .tab *, .tab *::before, .tab *::after { box-sizing: border-box; min-inline-size: 0; }
@@ -485,7 +511,15 @@ button.tab-loc:hover { filter: brightness(.96); }
   .tab-loc span { -webkit-line-clamp: 2; }
   .tab-usa > h2 { margin-bottom: 16px; }
   .tab-usa.on > header { min-height: 46px; }
-  .tab-ucorp { padding-top: 18px; }
+  .tab-ucorp { padding-top: 10px; }
+  /* „Trei uși” are un cap mai înalt: o greșeală de hotărât, cu tot cu nota pentru elev, să încapă întreagă. */
+  .tab--usi .tab-ti { margin-bottom: 8px; }
+  .tab--usi .tab-hp { gap: 8px; }
+}
+/* ferestrele cele mai scunde (1280 × 600) */
+@media (min-width: 1000px) and (max-height: 640px) {
+  .tab-q b { -webkit-line-clamp: 1; }
+  .tab-zile { margin: 2px 0; }
 }
 
 /* ---------- telefon și ferestre înguste: o singură coloană ---------- */

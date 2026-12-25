@@ -1,5 +1,5 @@
 // =========================================================
-// Butonul „TO-DO" al profesorului, în colțul din stânga jos, pe toate paginile.
+// Butonul „TO-DO" al profesorului, în colțul din stânga jos.
 //
 // LA CE E BUN. Notezi ce ai de făcut CHIAR ACOLO unde ți-ai dat seama, iar nota
 // rămâne legată de pagina aceea. A doua zi deschizi pagina și te așteaptă în ea.
@@ -16,9 +16,9 @@
 // ce se vede, serverul refuză oricum orice cerere (migrarea 0081): butonul care
 // lipsește e curtoazie, politica din bază e paza.
 //
-// STILURILE ȘI LE ADUCE SINGUR. Widgetul merge și pe paginile care n-au foaia
-// site-ului (cele două table, atelierul de redactare), deci nu se poate sprijini
-// pe ea. Vezi `todo.css`. Content Romanian, identifiers English.
+// UNDE APARE: pe paginile cu bara site-ului, nu și pe table (vezi `fab-dock.js`).
+// STILURILE ȘI LE ADUCE SINGUR (`todo.css`), ca să nu atârne de foaia paginii.
+// Content Romanian, identifiers English.
 // =========================================================
 import { isAdmin, iaLocal, punLocal } from "../scripts/session.js";
 import { fabDock } from "./fab-dock.js";
@@ -105,10 +105,24 @@ function listaHtml() {
     </div>`).join("");
 }
 
-function deseneaza() {
+/** O notiță s-a schimbat de aici și serverul a primit-o: o află și tabloul profesorului. Pleacă
+ *  numai ea, nu toată lista: tabloul poate avea notițe pe care butonul încă nu le știe. */
+function vesteste(id) {
+  inMemorie(toate);
+  const nota = toate.find((t) => t.id === id);  // lipsește = a fost ștearsă
+  window.dispatchEvent(new CustomEvent("atelier:todo", { detail: { din: "buton", id, nota: nota ? { ...nota } : null } }));
+}
+
+function deseneaza(oricum = false) {
   if (!radacina) return;
+  // Cât scrii într-o notiță, panoul nu se reface sub mâna ta. Se redesenează când pleci din ea.
+  if (!oricum && radacina.querySelector('.todo-nota__t[contenteditable="true"]')) return;
   cheiaDeAcum = cheiaPaginii();
   const n = deFacutAici();
+  /* Ce ai început să scrii rămâne în câmp: se redesenează și când treci la altă
+     unealtă din tablou, și când vin notițele de la server. */
+  const vechi = radacina.querySelector('[data-todo="camp"]');
+  const scris = vechi?.value || "", cursor = vechi && vechi === document.activeElement ? [vechi.selectionStart, vechi.selectionEnd] : null;
   radacina.innerHTML = `
     <div class="todo-panel"${deschis ? "" : " hidden"}>
       <div class="todo-panel__cap">
@@ -133,27 +147,32 @@ function deseneaza() {
       aria-expanded="${deschis}" title="Notițele tale pentru pagina asta">
       TO-DO${n ? `<span class="todo-fab__n">${n}</span>` : ""}
     </button>`;
+  const camp = radacina.querySelector('[data-todo="camp"]');
+  if (scris) camp.value = scris;
+  if (cursor && deschis) { camp.focus({ preventScroll: true }); camp.setSelectionRange(...cursor); }
 }
 
 /** Adaugă ce s-a scris în câmp. */
 async function adauga() {
   const camp = radacina.querySelector('[data-todo="camp"]');
   const text = camp ? camp.value.trim() : "";
-  if (!text) { camp?.focus(); return; }
+  camp?.focus();
+  if (!text) return;
+  // Câmpul se golește de la apăsare: a doua apăsare nu mai pune notița de două ori, iar tu poți scrie alta.
+  camp.value = "";
   const { rand, motiv: rau } = await addTodo(text, cheiaPaginii(), numelePaginii());
   if (!rand) {
-    // Textul NU se pierde: rămâne în câmp, ca să-l poți încerca din nou.
+    // Textul NU se pierde: se întoarce în câmp, ca să-l poți încerca din nou.
     motiv = rau || "n-am putut salva";
     deseneaza();
     const c = radacina.querySelector('[data-todo="camp"]');
-    if (c) { c.value = text; c.focus(); }
+    if (c) { c.value = c.value ? `${text}\n${c.value}` : text; c.focus(); }
     return;
   }
   motiv = "";
   toate = [rand, ...toate];
-  inMemorie(toate);
+  vesteste(rand.id);
   deseneaza();
-  radacina.querySelector('[data-todo="camp"]')?.focus();
 }
 
 function leagaEvenimente() {
@@ -176,7 +195,7 @@ function leagaEvenimente() {
       if (rau) { motiv = rau; return deseneaza(); }
       motiv = "";
       toate = toate.filter((t) => t.id !== id);
-      inMemorie(toate);
+      vesteste(id);
       return deseneaza();
     }
   });
@@ -192,7 +211,7 @@ function leagaEvenimente() {
     motiv = "";
     deseneaza();
     const rau = await setTodoDone(id, gata);
-    if (!rau) { inMemorie(toate); return; }
+    if (!rau) { vesteste(id); return; }
     // N-a mers: punem bifa înapoi cum era și spunem de ce.
     toate = toate.map((t) => (t.id === id ? { ...t, done: !gata } : t));
     motiv = rau;
@@ -221,14 +240,13 @@ function leagaEvenimente() {
     if (rau) {
       toate = toate.map((x) => (x.id === id ? { ...x, body: vechi.body } : x));
       motiv = rau;
-    }
-    inMemorie(toate);
+    } else vesteste(id);
     deseneaza();
   });
 
   /* Ctrl+Enter adaugă, ca să nu iei mâna de pe tastatură. Escape închide. */
   radacina.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && deschis) { deschis = false; deseneaza(); return; }
+    if (e.key === "Escape" && deschis) { deschis = false; deseneaza(true); return; }
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && e.target.dataset?.todo === "camp") {
       e.preventDefault();
       adauga();
@@ -288,8 +306,14 @@ export async function initTodo(basePath = "") {
   deseneaza();
 
   await adu();
-  // Notițele se schimbă și din tabloul profesorului; de acolo vine vestea.
-  window.addEventListener("atelier:todo", adu);
+  // Notițele se schimbă și din tabloul profesorului; de acolo vine vestea, uneori cu lista proaspătă.
+  window.addEventListener("atelier:todo", (e) => {
+    if (e.detail?.din === "buton") return;
+    if (!e.detail?.note) return void adu();
+    toate = e.detail.note;
+    inMemorie(toate);
+    deseneaza();
+  });
 }
 
 async function adu() {
