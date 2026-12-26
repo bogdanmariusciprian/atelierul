@@ -696,7 +696,7 @@
 @media (max-width: 900px) {
   .home-domains,
   .news {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .news-links {
     position: static;

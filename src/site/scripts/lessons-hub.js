@@ -34,6 +34,7 @@ const DESPRE = {
   morfologie: "Părțile de vorbire: ce sunt, cum își schimbă forma și cum le recunoști în text.",
   vocabular: "Cuvintele și sensurile lor: cum se formează, de unde vin și cum se leagă între ele.",
   fonetica: "Sunetele limbii române: vocale, consoane, silabe, accent și scrierea corectă.",
+  "sintaxa-propozitiei": "Cine și ce rol are în propoziție: predicat, subiect, atribut, complement, circumstanțial.",
   "sintaxa-frazei": "Cum se leagă propozițiile într-o frază și cum o analizezi pas cu pas.",
   redactare: "Cum scrii un text bun: argumentare, descriere, rezumat, caracterizare, eseu.",
   lectura: "Cum citești și înțelegi un text, de la ideea principală la figurile de stil.",
@@ -173,6 +174,7 @@ function randMarkup(lesson, index, basePath) {
      ușa spre ea: duce direct la tabla lecției (adresa lecției plus „tabla/",
      cum sunt așezate în folder; vezi board-material.js). */
   const semne = [
+    lesson.clase ? `<span class="lx-semn">${/^a /.test(lesson.clase) ? "clasa" : "clasele"} ${scapa(lesson.clase)}</span>` : "",
     lesson.board
       ? `<a class="lx-semn lx-semn--tabla" href="${href.replace(/\/?$/, "/")}tabla/"
             title="Deschide direct tabla lecției">Tablă interactivă</a>`

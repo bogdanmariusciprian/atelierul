@@ -35,11 +35,38 @@ export const LESSONS = [
     summary: "Acordul cu substantivul și cele patru grade de comparație.",
     ready: true,
   },
+  /* gimnaziu:morfologie – lecții interactive, scrise în Diverse/lectii-gimnaziu */
+  {
+    domain: "morfologie",
+    slug: "morfologie-substantivul-feluri",
+    title: "Substantivul: felurile, genul și numărul",
+    href: "lectii/morfologie/substantivul-feluri-gen-numar/",
+    summary: "Comun și propriu, simplu și compus, cele trei genuri, defective, colective, plurale cu sensuri diferite.",
+    clase: "V–VII",
+    ready: true,
+  },
+  {
+    domain: "morfologie",
+    slug: "morfologie-articolul",
+    title: "Articolul: hotărât, nehotărât, genitival, demonstrativ",
+    href: "lectii/morfologie/articolul/",
+    summary: "Cele patru feluri de articole, acordul lui „al, a, ai, ale”, „cel” și scrierea cu un i, doi sau trei.",
+    clase: "V–VII",
+    ready: true,
+  },
+  {
+    domain: "morfologie",
+    slug: "morfologie-prepozitia",
+    title: "Prepoziția și cazul cerut de ea",
+    href: "lectii/morfologie/prepozitia/",
+    summary: "Simple, compuse, locuțiuni: ce leagă, ce caz cer și ce greșeli te pândesc.",
+    clase: "V–VII",
+    ready: true,
+  },
+  /* /gimnaziu:morfologie */
   { domain: "morfologie", title: "Pronumele: tipuri și forme" },
   { domain: "morfologie", title: "Numeralul: cardinal, ordinal și celelalte" },
-  { domain: "morfologie", title: "Articolul: hotărât, nehotărât, posesiv, demonstrativ" },
   { domain: "morfologie", title: "Adverbul și gradele lui de comparație" },
-  { domain: "morfologie", title: "Prepoziția și regimul cazual" },
   { domain: "morfologie", title: "Conjuncția: coordonatoare și subordonatoare" },
   { domain: "morfologie", title: "Interjecția" },
 
@@ -52,13 +79,49 @@ export const LESSONS = [
     summary: "Derivarea, compunerea, conversiunea și împrumuturile.",
     ready: true,
   },
-  { domain: "vocabular", title: "Sinonimele" },
+  /* gimnaziu:vocabular – lecții interactive, scrise în Diverse/lectii-gimnaziu */
+  {
+    domain: "vocabular",
+    slug: "vocabular-camp-lexical",
+    title: "Câmpul lexical",
+    href: "lectii/vocabular/campul-lexical/",
+    summary: "Cuvinte legate prin sens: cum le aduni, cum scoți intrusul, cum le deosebești de familia lexicală.",
+    clase: "V–VII",
+    ready: true,
+  },
+  {
+    domain: "vocabular",
+    slug: "vocabular-familia-lexicala",
+    title: "Familia lexicală",
+    href: "lectii/vocabular/familia-lexicala/",
+    summary: "Cuvânt de bază, rădăcină, derivate, compuse, conversiune și cum scoți intrușii din familie.",
+    clase: "VII–VIII",
+    ready: true,
+  },
+  {
+    domain: "vocabular",
+    slug: "vocabular-sinonimele",
+    title: "Sinonimele",
+    href: "lectii/vocabular/sinonimele/",
+    summary: "Alt cuvânt, același sens: cum recunoști sinonimele, cum le alegi după context și cum scapi de repetiții.",
+    clase: "V–VIII",
+    ready: true,
+  },
+  {
+    domain: "vocabular",
+    slug: "vocabular-derivarea-cu-sufixe",
+    title: "Derivarea cu sufixe. Diminutive și augmentative",
+    href: "lectii/vocabular/derivarea-cu-sufixe/",
+    summary: "Rădăcină și sufix, ce arată sufixele, diminutive și augmentative, explicarea unui derivat.",
+    clase: "VII–VIII",
+    ready: true,
+  },
+  /* /gimnaziu:vocabular */
   { domain: "vocabular", title: "Antonimele" },
   { domain: "vocabular", title: "Omonimele" },
   { domain: "vocabular", title: "Paronimele" },
   { domain: "vocabular", title: "Cuvântul polisemantic. Sensurile cuvântului" },
   { domain: "vocabular", title: "Sensul propriu și sensul figurat" },
-  { domain: "vocabular", title: "Familia lexicală și câmpul lexical" },
   { domain: "vocabular", title: "Arhaisme, regionalisme și neologisme" },
 
   // ---------- Fonetică ----------
@@ -85,12 +148,45 @@ export const LESSONS = [
     summary: "Cum recunoști și desparți grupurile vocalice.",
     ready: true,
   },
+  /* gimnaziu:fonetica – lecții interactive, scrise în Diverse/lectii-gimnaziu */
+  {
+    domain: "fonetica",
+    slug: "fonetica-litera-i",
+    title: "Litera „i” și valorile ei",
+    href: "lectii/fonetica/litera-i/",
+    summary: "Vocală, semivocală, i „șoptit” ori literă ajutătoare; când scrii i, ii sau iii.",
+    clase: "V–VIII",
+    ready: true,
+  },
+  /* /gimnaziu:fonetica */
   { domain: "fonetica", title: "Sunetul și litera. Alfabetul limbii române" },
   { domain: "fonetica", title: "Silaba" },
   { domain: "fonetica", title: "Despărțirea cuvintelor în silabe" },
   { domain: "fonetica", title: "Accentul" },
   { domain: "fonetica", title: "Grupurile de litere: ce, ci, ge, gi, che, chi, ghe, ghi" },
   { domain: "fonetica", title: "Corespondența sunet – literă" },
+
+  // ---------- Sintaxa propoziției ----------
+  /* gimnaziu:sintaxa-propozitiei – lecții interactive, scrise în Diverse/lectii-gimnaziu */
+  {
+    domain: "sintaxa-propozitiei",
+    slug: "propozitie-predicatul-verbal",
+    title: "Predicatul verbal",
+    href: "lectii/sintaxa-propozitiei/predicatul-verbal/",
+    summary: "Cum îl găsești, prin ce se exprimă, ce cuvinte intră în el și ce forme nu pot fi predicat.",
+    clase: "V–VIII",
+    ready: true,
+  },
+  {
+    domain: "sintaxa-propozitiei",
+    slug: "propozitie-predicatul-nominal",
+    title: "Predicatul nominal",
+    href: "lectii/sintaxa-propozitiei/predicatul-nominal/",
+    summary: "Opt verbe copulative, numele predicativ, cele trei roluri ale lui „a fi”, acordul și capcanele.",
+    clase: "VI–VIII",
+    ready: true,
+  },
+  /* /gimnaziu:sintaxa-propozitiei */
 
   // ---------- Sintaxa frazei ----------
   {
@@ -102,14 +198,41 @@ export const LESSONS = [
     ready: true,
     board: true,
   },
+  /* gimnaziu:sintaxa-frazei – lecții interactive, scrise în Diverse/lectii-gimnaziu */
+  {
+    domain: "sintaxa-frazei",
+    slug: "fraza-atributiva",
+    title: "Propoziția subordonată atributivă",
+    href: "lectii/sintaxa-frazei/atributiva/",
+    summary: "Cum o recunoști, pe cine determină, ce o introduce și când o desparți prin virgulă.",
+    clase: "a VIII-a",
+    ready: true,
+  },
+  {
+    domain: "sintaxa-frazei",
+    slug: "fraza-completiva-directa",
+    title: "Completiva directă",
+    href: "lectii/sintaxa-frazei/completiva-directa/",
+    summary: "Cum o recunoști, cine o cere, ce o introduce, cum o contragi și ce virgulă primește.",
+    clase: "a VIII-a",
+    ready: true,
+  },
+  {
+    domain: "sintaxa-frazei",
+    slug: "fraza-completiva-indirecta",
+    title: "Completiva indirectă",
+    href: "lectii/sintaxa-frazei/completiva-indirecta/",
+    summary: "Propoziția care răspunde la „cui?”: cine o cere, prin ce se leagă și cu ce se confundă.",
+    clase: "a VIII-a",
+    ready: true,
+  },
+  /* /gimnaziu:sintaxa-frazei */
   { domain: "sintaxa-frazei", title: "Propoziția și fraza" },
   { domain: "sintaxa-frazei", title: "Propoziția principală și propoziția secundară" },
   { domain: "sintaxa-frazei", title: "Coordonarea (copulativă, adversativă…)" },
   { domain: "sintaxa-frazei", title: "Subordonarea în frază" },
   { domain: "sintaxa-frazei", title: "Propoziția subordonată subiectivă" },
   { domain: "sintaxa-frazei", title: "Propoziția subordonată predicativă" },
-  { domain: "sintaxa-frazei", title: "Propoziția subordonată atributivă" },
-  { domain: "sintaxa-frazei", title: "Propoziția subordonată completivă directă" },
   { domain: "sintaxa-frazei", title: "Propozițiile circumstanțiale" },
 
   // ---------- Redactare ----------
@@ -148,10 +271,20 @@ export const LESSONS = [
     ready: true,
     board: true,
   },
+  /* gimnaziu:lectura – lecții interactive, scrise în Diverse/lectii-gimnaziu */
+  {
+    domain: "lectura",
+    slug: "lectura-figuri-de-stil-1",
+    title: "Figuri de stil: personificarea, comparația, epitetul, enumerația, repetiția",
+    href: "lectii/lectura/figuri-de-stil-1/",
+    summary: "Cum recunoști cinci figuri de stil, cu ce se confundă și cum le explici rolul într-un răspuns.",
+    clase: "V–VIII",
+    ready: true,
+  },
+  /* /gimnaziu:lectura */
   { domain: "lectura", title: "Textul liric" },
   { domain: "lectura", title: "Textul dramatic" },
   { domain: "lectura", title: "Textul nonliterar" },
-  { domain: "lectura", title: "Figurile de stil" },
   { domain: "lectura", title: "Moduri de expunere: narațiune, descriere, dialog" },
   { domain: "lectura", title: "Genurile literare: epic, liric, dramatic" },
   { domain: "lectura", title: "Ideea principală și ideea secundară" },

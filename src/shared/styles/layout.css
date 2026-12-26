@@ -512,6 +512,14 @@ body:has(.admin-quick__panel:not([hidden])) .liceu-fab {
   bottom: -0.6rem;
 }
 
+/* Bricks (Sintaxa propoziției): the size of the notebook. */
+.domain-card--sintaxa-propozitiei .domain-card__watermark {
+  width: 122px;
+  height: 122px;
+  right: -0.5rem;
+  bottom: -0.5rem;
+}
+
 /* Phone (Fonetică): smaller. */
 .domain-card--fonetica .domain-card__watermark {
   width: 116px;
@@ -545,6 +553,7 @@ body:has(.admin-quick__panel:not([hidden])) .liceu-fab {
 /* Per-domain gradients + accent color (--card-color) used on hover.
    Hues spread across the wheel so every card is clearly distinct. */
 .domain-card--morfologie    { --card-color: #6d28d9; background: linear-gradient(135deg, #ede9fe, #ddd6fe); } /* violet */
+.domain-card--sintaxa-propozitiei { --card-color: #be185d; background: linear-gradient(135deg, #fce7f3, #fbcfe8); } /* pink */
 .domain-card--sintaxa-frazei{ --card-color: #2563eb; background: linear-gradient(135deg, #dbeafe, #bfdbfe); } /* blue   */
 .domain-card--vocabular     { --card-color: #16a34a; background: linear-gradient(135deg, #dcfce7, #bbf7d0); } /* green  */
 .domain-card--lectura       { --card-color: #ea580c; background: linear-gradient(135deg, #ffedd5, #fed7aa); } /* orange */
