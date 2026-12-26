@@ -272,6 +272,8 @@ function completeaza(scena) {
 }
 
 /* ---------- detectivul: arborele de întrebări, pe cazuri ---------- */
+/* textul fără semne și fără legătura nevăzută de după cratimă („-oi”) */
+const simplu = (h) => String(h).replace(/<[^>]+>|\u2060/g, "");
 function detectiv(scena) {
   const d = dateleScenei(scena), loc = scena.querySelector(".lc-det__n"), drum = scena.querySelector(".lc-det__d"), cazul = scena.querySelector(".lc-det__caz");
   let c = 0, pas = 0;
@@ -301,7 +303,7 @@ function detectiv(scena) {
     n.o.forEach((o) => {
       const b = el("button", "lc-opt", o.t);
       b.addEventListener("click", () => {
-        const x = d.cazuri[c], bun = !x || o.t.replace(/<[^>]+>/g, "") === x.d[pas];
+        const x = d.cazuri[c], bun = !x || simplu(o.t) === simplu(x.d[pas]);
         if (!bun) { scutura(b); b.classList.add("is-gresit"); ajutor.innerHTML = n.a || "Mai citește o dată enunțul."; return; }
         drum.append(el("li", "", `${n.q} <b>${o.t}</b>`));
         pas++;
