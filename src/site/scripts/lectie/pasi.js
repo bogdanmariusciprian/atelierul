@@ -34,13 +34,14 @@ export function pasi(scena) {
 
   /* Locul de sus și de jos al fiecărui rând: destul pentru cele mai multe semne din toți pașii, ca enunțul să nu sară. */
   const toate = d.pasi.flatMap((x) => x.m);
-  const sus = toate.some((m) => m.de != null) ? 46 : toate.some((m) => m.eticheta && /cerc|patrat|bara/.test(m.fel)) ? 26 : 10;
+  const cuSageti = toate.some((m) => m.de != null);
+  const sus = cuSageti ? 46 : toate.some((m) => m.eticheta && /cerc|patrat|bara/.test(m.fel)) ? 26 : 10;
   const etJos = toate.filter((m) => m.eticheta && !/cerc|patrat|bara/.test(m.fel));
-  const jos = etJos.length ? (etJos.length > 2 ? 44 : 28) : 12;
+  const jos = etJos.length > 2 ? 44 : etJos.length || (cuSageti && toate.some((m) => m.eticheta)) ? 28 : 12;
   stage.style.setProperty("--sus", `${sus}px`);
   stage.style.setProperty("--jos", `${jos}px`);
 
-  let k = -1, maxim = -1, incuiat = false, jeton = 0;
+  let k = -1, maxim = -1, incuiat = false, jeton = 0, plus = 0;
 
   function randuri(la) {
     const b = strat.getBoundingClientRect(), out = [];
@@ -89,22 +90,23 @@ export function pasi(scena) {
         if (m.fel === "bara") {
           const u = rr.at(-1);
           pune("lc-m--bara", { l: u.r + 3, r: u.r + 9, t: u.t - 6, b: u.b + 6 });
-          if (m.eticheta) etichete.push({ x: u.r + 8, y: u.t - 9, sus: 1, t: m.eticheta, nou, d: intarziere + 150, c: "bara" });
+          if (m.eticheta) etichete.push({ x: u.r + 8, y: u.t - 9, jos: u.b + 9, sus: 1, t: m.eticheta, nou, d: intarziere + 150, c: "bara" });
           continue;
         }
         for (const r of rr) pune(`lc-m--${m.fel}`, r);
         if (m.eticheta) {
           const r = rr[0], eSus = /cerc|patrat/.test(m.fel) || m.sus;
-          etichete.push({ x: (r.l + r.r) / 2, y: eSus ? r.t - 10 : r.b + 7, sus: eSus, t: m.eticheta, nou, d: intarziere + 150, c: m.fel });
+          etichete.push({ x: (r.l + r.r) / 2, y: eSus ? r.t - 10 : r.b + 7, jos: r.b + 7, sus: eSus, t: m.eticheta, nou, d: intarziere + 150, c: m.fel });
         }
       }
     }
-    /* unde trece o săgeată, etichetele vechi de deasupra îi fac loc */
-    const arcuri = etichete.filter((x) => x.arc);
-    for (let i = etichete.length; i--;) { const x = etichete[i]; if (x.sus && !x.arc && x.c !== "bara" && !x.nou && arcuri.some((a) => x.x > a.arc[0] - 30 && x.x < a.arc[1] + 30 && Math.abs(x.y - a.rand) < 24)) etichete.splice(i, 1); }
+    /* pe unde trece o săgeată, celelalte etichete coboară sub cuvânt */
+    const arcuri = etichete.flatMap((x) => x.arc || []);
+    for (const x of etichete) if (x.sus && !x.arc && arcuri.some(([l, r, y]) => x.x > l - 30 && x.x < r + 30 && Math.abs(x.y - y) < 24)) { x.sus = 0; x.y = x.jos; }
     /* etichetele: dacă două s-ar atinge pe același rând, a doua coboară (ori urcă) o treaptă */
     const puse = [], lat = strat.clientWidth;
-    for (const x of etichete) {
+    let capat = 0;
+    for (const x of etichete.filter((y) => y.t)) {
       const e = el("span", `lc-m__et lc-m__et--${x.c}${x.nou ? " is-nou" : ""}`);
       e.textContent = x.t;
       e.style.setProperty("--d", `${x.d}ms`);
@@ -115,17 +117,31 @@ export function pasi(scena) {
       e.style.left = `${l}px`;
       e.style.top = `${t}px`;
       puse.push({ l, t, w, h });
+      capat = Math.max(capat, t + h + 5);
     }
+    /* o etichetă ajunsă sub enunț lărgește tabla (și tabla rămâne așa, ca să nu sară) */
+    const inalt = strat.clientHeight - plus;
+    if (capat > inalt + plus) { plus = Math.ceil(capat - inalt); stage.style.setProperty("--plus", `${plus}px`); }
+  }
+
+  /** Săgeata dintre două rânduri: urcă deasupra cuvântului, merge pe margine și coboară la țintă, fără să taie cuvinte. */
+  function peMargine(ax, ay, bx, by) {
+    const b = strat.getBoundingClientRect(), rr = cuvinte.filter((e) => e.textContent).map((e) => e.getBoundingClientRect());
+    const st = Math.max(2, Math.min(...rr.map((r) => r.left - b.left)) - 10), dr = Math.min(strat.clientWidth - 2, Math.max(...rr.map((r) => r.right - b.left)) + 10);
+    const xm = Math.abs(ax - st) + Math.abs(bx - st) <= Math.abs(ax - dr) + Math.abs(bx - dr) ? st : dr;
+    const y1 = ay - 9, y2 = by - 12, s = xm < ax ? -1 : 1, z = xm < bx ? 1 : -1, v = y2 < y1 ? -1 : 1;
+    const r1 = Math.min(7, Math.abs(xm - ax) / 2), r2 = Math.min(7, Math.abs(xm - bx) / 2);
+    return { xm, y2, d: `M${ax},${ay} V${y1 + r1} Q${ax},${y1} ${ax + s * r1},${y1} H${xm - s * r1} Q${xm},${y1} ${xm},${y1 + v * r1} V${y2 - v * r2} Q${xm},${y2} ${xm + z * r2},${y2} H${bx - z * r2} Q${bx},${y2} ${bx},${y2 + r2} V${by}` };
   }
 
   function sageata(svg, m, nou, intarziere, etichete) {
     const a = randuri([m.de].flat())[0], b = randuri([m.spre].flat())[0];
     if (!a || !b) return;
     const ax = (a.l + a.r) / 2, bx = (b.l + b.r) / 2, acelasi = Math.abs(a.t - b.t) < 6;
-    const h = acelasi ? Math.min(40, 16 + Math.abs(ax - bx) * 0.1) : 26;
-    const ay = a.t - 3, by = b.t - 4;
+    const h = Math.min(24, 13 + Math.abs(ax - bx) * 0.06);
+    const ay = a.t - 3, by = b.t - 4, ocol = acelasi ? null : peMargine(ax, ay, bx, by);
     const dr = document.createElementNS(NS, "path");
-    dr.setAttribute("d", `M${ax},${ay} C${ax},${ay - h * 1.25} ${bx},${by - h * 1.25} ${bx},${by}`);
+    dr.setAttribute("d", ocol?.d || `M${ax},${ay} C${ax},${ay - h * 1.25} ${bx},${by - h * 1.25} ${bx},${by}`);
     dr.setAttribute("pathLength", "1");
     dr.setAttribute("class", `lc-m__sag${nou ? " is-nou" : ""}`);
     dr.style.setProperty("--d", `${intarziere}ms`);
@@ -134,7 +150,10 @@ export function pasi(scena) {
     v.setAttribute("class", `lc-m__varf${nou ? " is-nou" : ""}`);
     v.style.setProperty("--d", `${intarziere + 380}ms`);
     svg.append(dr, v);
-    if (m.text) etichete.push({ x: (ax + bx) / 2, y: Math.min(ay, by) - h * 0.94 + 8, sus: 1, t: m.text, nou, d: intarziere + 260, c: "sag", arc: [Math.min(ax, bx), Math.max(ax, bx)], rand: Math.min(ay, by) });
+    const x2 = ocol ? ocol.xm : bx, arc = [[Math.min(ax, x2), Math.max(ax, x2), ay]];
+    if (ocol) arc.push([Math.min(bx, x2), Math.max(bx, x2), by]);
+    /* eticheta stă deasupra liniei, nu peste ea */
+    etichete.push({ x: ((ocol ? bx : ax) + x2) / 2, y: ocol ? ocol.y2 - 2 : Math.min(ay, by) - h * 0.94 - 1, sus: 1, t: m.text || "", nou, d: intarziere + 260, c: "sag", arc });
   }
 
   function arata(animat) {

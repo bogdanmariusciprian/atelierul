@@ -22,8 +22,10 @@ function transformare(scena) {
     const h0 = stage.offsetHeight;
     stage.textContent = "";
     let nr = 0;
-    d.stari[n].map(desparte).forEach((c) => {
-      const e = el("span", `lc-tr__c${c.lipit ? " is-lipit" : ""}${c.id ? ` lc-k${d.culori[c.id] || 0}` : ""}`);
+    const capete = d.stari[n].filter((x) => /:$/.test(x)).length > 1; /* „prima: … a doua: …”: fiecare grup pe rândul lui */
+    d.stari[n].map(desparte).forEach((c, i) => {
+      if (capete && i && !c.id && c.t.endsWith(":")) stage.append(el("i", "lc-tr__rand"));
+      const e = el("span", `lc-tr__c${c.lipit ? (/^[.,;:!?…”»)]+$/.test(c.t) ? " is-semn" : " is-lipit") : ""}${c.id ? ` lc-k${d.culori[c.id] || 0}` : ""}`);
       e.textContent = c.t;
       if (c.id) e.dataset.id = c.id;
       stage.append(e);
@@ -357,11 +359,16 @@ function masina(scena) {
 
 /* ---------- textul literar cu fragmente explicate ---------- */
 function literar(scena) {
+  const lit = scena.querySelector(".lc-lit"), cutie = scena.querySelector(".lc-lit__n");
   const frag = [...scena.querySelectorAll(".lc-lit__f")], note = [...scena.querySelectorAll("[data-nota]")], filtre = [...scena.querySelectorAll(".lc-lit__k button")];
   frag.forEach((f) => f.addEventListener("click", () => {
     scena.querySelector(".lc-lit__h").hidden = true;
     frag.forEach((x) => x.classList.toggle("is-on", x === f));
+    /* pe telefon, explicația se deschide chiar sub rândul atins, nu peste text */
+    const jos = matchMedia("(max-width: 760px)").matches;
+    if (jos) f.closest("p").after(cutie); else if (cutie.parentElement !== lit) lit.append(cutie);
     note.forEach((n) => { n.hidden = n.dataset.nota !== f.dataset.n; if (!n.hidden) anima(n, [{ opacity: 0, transform: "translateX(12px)" }, { opacity: 1, transform: "none" }], { duration: 260 }); });
+    if (jos) cutie.scrollIntoView({ block: "nearest", behavior: miscare() ? "smooth" : "auto" });
   }));
   let numai = null;
   filtre.forEach((b) => b.addEventListener("click", () => {

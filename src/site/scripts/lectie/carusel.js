@@ -5,6 +5,9 @@
 // se închide abia când toate cele zece au fost înțelese; stelele țin minte câte au ieșit din prima.
 // La capăt: „Level 1 = rezolvat! Continuă cu Level 2!”.
 //
+// După răspuns, întrebarea următoare vine singură: explicația stă cât se citește (mai mult la greșeală).
+// „Mai departe” sare peste așteptare, iar „Mai citesc” o oprește.
+//
 // Întrebările vin din `intrebari.json`, lângă pagina lecției: câte un pachet comprimat pe nivel, ca
 // răspunsurile să nu stea scrise la vedere în depozitul public.
 // =========================================================
@@ -15,6 +18,8 @@ import { amesteca, anima, confetti, el, miscare, pastreaza, salta, scutura, star
 import { cuvinteDeAtins } from "./scene.js";
 
 const LITERE = ["A", "B", "C", "D"];
+/** Cât stă explicația pe ecran (ms), după lungimea ei: scurt la răspuns bun, destul de citit la greșeală. */
+const asteptare = (semne, bun) => (bun ? Math.min(7000, Math.max(3000, 1500 + semne * 32)) : Math.min(14000, Math.max(6000, 3000 + semne * 60)));
 const stele = (n) => (n >= 9 ? 3 : n >= 7 ? 2 : 1);
 
 async function desfa(b64) {
@@ -147,13 +152,34 @@ export async function pornesteCaruselul(sectiune) {
     e.hidden = false;
     e.className = `lc-q__e ${bun ? "is-bun" : "is-gresit"}`;
     e.innerHTML = `<div><b>${bun ? "Corect!" : "Nu încă."}</b> <span>${x.e}</span>${bun ? "" : "<small>Întrebarea se întoarce la sfârșitul rundei.</small>"}</div>`;
-    const b = el("button", "lc-btn", coada.length ? "Mai departe ›" : "Vezi rezultatul ›");
-    b.addEventListener("click", () => arata());
-    e.append(b);
+    const b = el("button", "lc-btn lc-q__mai", `<i aria-hidden="true"></i><span>${coada.length ? "Mai departe" : "Vezi rezultatul"} ›</span>`);
+    const stai = el("button", "lc-q__stai", "⏸ Mai citesc");
+    const butoane = el("div", "lc-q__bb");
+    butoane.append(stai, b);
+    e.append(butoane);
+    singur(c, b, stai, asteptare(e.querySelector("span").textContent.length, bun));
     anima(e, [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 300 });
     b.focus({ preventScroll: true });
     const jos = e.getBoundingClientRect().bottom + 16 - innerHeight;
     if (jos > 0) scrollBy({ top: jos, behavior: miscare() ? "smooth" : "auto" });
+  }
+
+  /** Trece singur la întrebarea următoare. Nu pleacă de sub ochi: cât pagina e ascunsă ori elevul s-a întors la teorie, așteaptă. */
+  function singur(c, b, stai, ms) {
+    const j = jeton;
+    let ceas = 0;
+    const alMeu = () => card === c && j === jeton;
+    const inainte = () => { clearTimeout(ceas); if (alMeu()) arata(); };
+    const incearca = () => {
+      if (!alMeu()) return;
+      const r = c.getBoundingClientRect();
+      if (document.hidden || r.bottom < 80 || r.top > innerHeight - 80) { ceas = setTimeout(incearca, 700); return; }
+      inainte();
+    };
+    ceas = setTimeout(incearca, ms);
+    const bara = miscare() && b.firstElementChild.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: ms, fill: "forwards" });
+    stai.addEventListener("click", () => { clearTimeout(ceas); if (bara) bara.cancel(); stai.remove(); b.focus({ preventScroll: true }); });
+    b.addEventListener("click", inainte);
   }
 
   function final() {

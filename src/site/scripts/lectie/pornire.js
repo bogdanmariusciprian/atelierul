@@ -17,6 +17,10 @@ export function initLectie(baza) {
   pornesteScenele(lectie);
   provocarea(lectie);
   fisa(lectie);
+  /* fragmentele colorate și golurile din fișă curg ca textul, deci nu sunt <button>: Enter și Spațiu le apasă la fel */
+  lectie.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches('span[role="button"]')) { e.preventDefault(); e.target.click(); }
+  });
   aparitii(lectie);
   sina(lectie);
   const q = lectie.querySelector("#carusel");
