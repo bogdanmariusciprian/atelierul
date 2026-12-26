@@ -9,7 +9,7 @@
 //
 // IMAGINEA NU SE VEDE ÎNAINTE DE ULTIMA PIESĂ. Pagina primește numai bucățile câștigate, fiecare
 // alt fișier; restul locurilor au doar numărul piesei. Când sunt toate, se află și titlul, iar
-// imaginea trece la „Colecționate”.
+// imaginea trece la „Colecționate”. Povestea ei e pe nivelul jocului din care s-a deschis albumul (0173).
 //
 // TREI FELURI DE A FI AICI:
 //   elev       albumul lui, din cont;
@@ -38,6 +38,15 @@ const SCENA = { id: 0, coloane: 5, randuri: 4, cate: 20, latime: 1000, inaltime:
     { ce: "Râul", inseamna: "repetiția", text: "N-a săpat valea într-o zi. Puțin, în fiecare zi, duce mai departe decât mult, o singură dată.", x: 62, y: 84 },
   ],
   gand: "Răsăritul vine pentru toți. Balonul se ridică la cine aprinde focul.",
+} };
+const SCENA_LICEU = { ...SCENA, poveste: {
+  spune: "Un balon în dungi se ridică deasupra munților odată cu lumina. Satul doarme, râul curge, iar singurul lucru treaz atârnă de o flacără.",
+  repere: [
+    { ce: "Balonul", inseamna: "libertatea fără cârmă", text: "Un balon nu are cârmă. Pilotul își alege numai înălțimea, până dă de un vânt bun. Așa arată, de multe ori, și libertatea: nu schimbi vântul, îl cauți pe al tău.", x: 61, y: 30 },
+    { ce: "Munții", inseamna: "depărtarea care lămurește", text: "De la poale, muntele e un zid. De sus, e o formă printre altele. Nu s-a micșorat el, s-a schimbat locul din care privești. La fel se întâmplă cu o carte citită a doua oară.", x: 37, y: 50 },
+    { ce: "Râul", inseamna: "viața care se face poveste", text: "Heraclit spunea că nu te poți scălda de două ori în același râu. De sus însă, râul pare o linie nemișcată. Ce curge, privit de departe, capătă formă.", x: 62, y: 84 },
+  ],
+  gand: "Nu alegi vântul. Alegi înălțimea la care îl cauți.",
 } };
 const PIESA = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 10h6.2a3.6 3.6 0 1 1 6.6 0H24v6.2a3.6 3.6 0 1 1 0 6.6V29H5z"/></svg>`;
 /* Litera pieselor, ca să se vadă și pe spatele lor. Fiecare joc și-a adus-o deja. */
@@ -88,7 +97,7 @@ const titlul = () => ({ elev: "Albumul <span>tău</span>", oaspete: "Albumul <sp
 
 async function incarca(date = null) {
   const acesta = ++F.bilet, f = F;
-  if (F.mod === "oaspete") { F.lista = [SCENA]; F.total = 1; } else {
+  if (F.mod === "oaspete") { F.lista = [document.body.dataset.nivel === "liceu" ? SCENA_LICEU : SCENA]; F.total = 1; } else {
     const r = F.mod === "elev" ? date || await albumul() : await tabelulPuzzle();
     if (F !== f || acesta !== F.bilet) return;
     if (!r) return eroare(`N-am putut aduce albumul. Verifică internetul și mai încearcă o dată.`, true);

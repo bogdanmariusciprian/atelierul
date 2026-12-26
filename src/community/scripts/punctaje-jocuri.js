@@ -17,7 +17,7 @@
 // căutarea, pagina și sortarea rămân cum erau. Alegerile din tabelul tuturor se țin
 // minte în browser. Paza e în bază: elevul primește numai rundele lui.
 // =========================================================
-import { aduRundele, revedeRunda, JOCURI_SALVATE } from "../../shared/scripts/jocuri-repo.js";
+import { aduRundele, revedeRunda, JOCURI_SALVATE, TEME_FLASH_12 } from "../../shared/scripts/jocuri-repo.js";
 import { rundeleCuColegii } from "../../shared/scripts/camere-repo.js";
 import { revedeCamera } from "../../shared/scripts/runda-repo.js";
 import { aduTextele } from "../../shared/scripts/flash-repo.js";
@@ -51,6 +51,7 @@ const CAND = [
    singur text studiat are tema „text:oracolul”, iar titlul îl știe baza. */
 const cheiaTemei = (r) => `${r.joc}:${r.tema || "toate"}`;
 let titluri = {}; // { oracolul: "Oracolul", … }
+let opere = new Set(); // textele de liceu, dintre ele
 function numeTema(cheie) {
   const joc = cheie.slice(0, cheie.indexOf(":")), tema = cheie.slice(joc.length + 1), j = JOCURI_SALVATE[joc];
   if (tema.startsWith("text:")) return `„${titluri[tema.slice(5)] || tema.slice(5)}”`;
@@ -133,6 +134,7 @@ async function adu() {
   colegi = cuColegii || colegi || false;
   if (!cuColegii) aduseLa = 0; // la următoarea deschidere mai încearcă
   titluri = Object.fromEntries(texte.map((t) => [t.slug, t.titlu]));
+  opere = new Set(texte.filter((t) => t.clasa > 8).map((t) => `text:${t.slug}`));
   puzzle = piese || puzzle;
   if (noi) runde = noi;
   else if (!runde) { runde = false; aduseLa = 0; }
@@ -300,9 +302,12 @@ function faraRundeHtml() {
   return `<p class="pj-gol">${cine === TOTI ? `Niciun elev n-a terminat încă o rundă${singur}.` : `N-a terminat încă nicio rundă${singur}.`}</p>`;
 }
 
+/* Albumul se deschide lângă jocul din ultima rundă: poveștile lui sunt pe nivelul acelui joc. */
+const deLiceu = (r) => r?.joc === "flashgame" && (opere.has(r.tema) || TEME_FLASH_12.some((t) => t.key === r.tema));
+
 function pieseHtml() {
   const t = puzzle.piese === 1 ? "piesă în album" : "piese în album";
-  return (eu ? `<a href="/teste/clasa-8/#album">${t}</a>` : t) + (puzzle.gata ? `, ${countNoun(puzzle.gata, "imagine întreagă", "imagini întregi")}` : "");
+  return (eu ? `<a href="/teste/clasa-${deLiceu(runde?.[0]) ? 12 : 8}/#album">${t}</a>` : t) + (puzzle.gata ? `, ${countNoun(puzzle.gata, "imagine întreagă", "imagini întregi")}` : "");
 }
 
 /* Cifrele sunt ale rundelor care se văd: alegi o temă ori cauți un elev, se schimbă. */

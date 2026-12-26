@@ -8,7 +8,8 @@
 //   #puzzle-imagini                         imaginile albumului, numai pentru profesor
 //   #camera, #camera=48217                  „Cu colegii”: camera cu cod din 5 cifre (joc-camera.js)
 //
-// ALBUMUL nu e un joc: se deschide din fiecare (album-buton.js, album.js).
+// ALBUMUL nu e un joc: se deschide din fiecare (album-buton.js, album.js). Poveștile din el sunt pe nivelul
+// jocului (data-nivel): de liceu la clasa a 12-a, de gimnaziu la a 8-a.
 //
 // UN JOC NOU = un rând în JOCURI (cum arată cartonașul și ce fișier îl pornește),
 // cheia lui în `jocuri` la categoria din test-categories.js, lumea lui de culori și
@@ -112,6 +113,7 @@ export async function arataJocurile(root, cat, unde, { profesor = false } = {}) 
   const acesta = ++bilet;
   if (peEcran && peEcran !== unde) window.scrollTo({ top: 0, behavior: "instant" });
   peEcran = unde;
+  document.body.dataset.nivel = cat.slug === "clasa-12" ? "liceu" : "gimnaziu";
   opresteDemonstratiile();
   if (profesor) taieImaginile();
   const alSau = profesor && (cat.jocuri || []).find((k) => JOCURI[k]?.profesor?.hash === unde);

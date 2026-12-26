@@ -65,7 +65,7 @@ export async function initPuzzleImagini(mountEl) {
         <span class="pi-acte"><a class="btn btn--ghost btn--sm" href="#album">Vezi albumul elevului</a>
           <label class="btn btn--primary btn--sm">+ Adaugă imagini<input type="file" accept="image/jpeg,image/png,image/webp,.json" multiple data-pi="fisiere" /></label></span>
       </div>
-      <p class="pi-spune">După fiecare rundă fără nicio greșeală, la oricare joc, elevul primește una, două ori trei piese, după cât de grea a fost runda. Ele se așază singure în album. Imaginea, titlul și povestea ei se văd abia când sunt toate, apoi vine alta, la întâmplare: fiecare elev are ordinea lui. Povestea e pe nivelul lui: după clasa din profil, iar dacă n-a scris-o, după FlashGame-ul pe care îl joacă mai des. Când adaugi imagini, titlul se ia din numele fișierelor: „03 Omul din lună.jpg”.</p>
+      <p class="pi-spune">După fiecare rundă fără nicio greșeală, la oricare joc, elevul primește una, două ori trei piese, după cât de grea a fost runda. Ele se așază singure în album. Imaginea, titlul și povestea ei se văd abia când sunt toate, apoi vine alta, la întâmplare: fiecare elev are ordinea lui. Povestea e pe nivelul jocului din care deschide albumul: în FlashGame-ul de liceu, cea de liceu; în cel de gimnaziu și în VerbGame, cea de gimnaziu. Când adaugi imagini, titlul se ia din numele fișierelor: „03 Omul din lună.jpg”.</p>
       <div class="pi-corp"><p class="fi-gol">Se aduc imaginile…</p></div>
     </div>`;
   await reia();

@@ -15,7 +15,7 @@ const GALEATA = "puzzle";
  *  0149); de aici se scrie numai pe ecran. */
 export const piesePeRunda = { verb: (nivel) => Math.min(3, nivel), flash: (ceas) => (!ceas ? 1 : ceas <= 25 ? 3 : 2) };
 
-/* `poveste`: la elev, cea de pe nivelul lui, aleasă de bază (0172); la profesor, cea de gimnaziu, iar `povesteLiceu`, cealaltă. */
+/* `poveste`: la elev, cea de pe nivelul jocului (0173); la profesor, cea de gimnaziu, iar `povesteLiceu`, cealaltă. */
 const caImagine = (p) => ({
   poveste: p.poveste || null, povesteLiceu: p.poveste_liceu || null,
   id: p.id, coloane: p.col, randuri: p.rand, cate: p.col * p.rand, latime: p.l, inaltime: p.h, raport: p.h / p.l,
@@ -23,10 +23,14 @@ const caImagine = (p) => ({
   piese: (p.piese || []).map(([i, vazuta]) => ({ i, noua: !vazuta })),
 });
 
+/* Ce povești se citesc: cele de liceu în FlashGame-ul de liceu, cele de gimnaziu în celelalte jocuri. Nivelul
+   îl scrie pe pagină jocuri.js (data-nivel); în afara jocurilor, gimnaziu. */
+const eLiceu = () => document.body.dataset.nivel === "liceu";
+
 /** Albumul meu: { total, lista }. În listă: imaginile începute, în ordinea în care au venit, iar dacă
  *  niciuna nu e la jumătate, și următoarea, goală: alta la fiecare elev, la întâmplare (0172). null = n-a mers. */
 export async function albumul() {
-  const { data, error } = await supabase.rpc("puzzle_mele");
+  const { data, error } = await supabase.rpc("puzzle_mele", { p_liceu: eLiceu() });
   if (error || !data) { console.warn("albumul:", error?.message); return null; }
   return { total: data.total, lista: (data.lista || []).map(caImagine) };
 }
