@@ -17,6 +17,9 @@
   background: #1f2023;
   color: var(--color-text);
   box-shadow: 0 0 60px rgb(0 0 0 / 0.45);
+  /* Se selectează numai textul paginilor. Altfel, o selecție trasă peste bară, peste marginea ferestrei ori
+     de pe o pagină pe alta ar prinde și poza, și titlul, iar capătul ei ar sări. */
+  -webkit-user-select: none; user-select: none;
 }
 .pdfv[open] { display: grid; grid-template-rows: var(--pdfv-bara) minmax(0, 1fr); animation: pdfv-vine 0.18s ease-out; }
 .pdfv:modal { overscroll-behavior: contain; }
@@ -55,6 +58,7 @@
   padding-bottom: 4rem;
   outline: none;
 }
+.pdfv__foi:focus-visible { outline: 2px solid var(--pdfv-c); outline-offset: -2px; }
 .pdfv__foaie {
   position: relative; container-type: inline-size;
   width: calc(100% * var(--marire, 1)); margin: 0 0 0.6rem;
@@ -63,6 +67,11 @@
 /* Se vede cât vine poza; apoi poza o acoperă. */
 .pdfv__foaie::before { content: "Se încarcă pagina…"; position: absolute; inset: 20cqw 0 auto; text-align: center; font-size: 0.9rem; color: #6b7280; }
 .pdfv__foaie img { position: relative; display: block; width: 100%; height: 100%; pointer-events: none; }
+.pdfv__pica {
+  position: absolute; inset: 0 0 auto; z-index: 1; margin: 0; padding: 20cqw 1rem 3rem; text-align: center; font-size: 0.9rem;
+  background: #fff; color: #374151;
+}
+.pdfv__pica button { padding: 0.3rem 0.8rem; border: 0; border-radius: 999px; background: var(--pdfv-c); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .pdfv__text {
   position: absolute; inset: 0; overflow: hidden; box-sizing: border-box;
   font-family: "Times New Roman", Times, "Liberation Serif", serif; font-weight: 400; letter-spacing: 0;
@@ -80,7 +89,7 @@
   display: flex; align-items: center; gap: 0.15rem; padding: 0.2rem;
   border-radius: 999px; background: #fff; box-shadow: 0 2px 14px rgb(0 0 0 / 0.35);
 }
-.pdfv__marire .pdfv__btn:disabled { opacity: 0.35; cursor: default; background: transparent; }
+.pdfv__marire .pdfv__btn[aria-disabled="true"] { opacity: 0.35; cursor: default; background: transparent; }
 .pdfv__pag { min-width: 3.2rem; text-align: center; font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* Pe telefon, butoanele sunt cât degetul. */

@@ -48,7 +48,10 @@ export function initTestCategory(mountEl, slug) {
     const a = isAdmin();
     if (a !== adminMode) { adminMode = a; route(); }
   });
-  if (cat.pdfAici) root.addEventListener("click", deschideAici);
+  if (cat.pdfAici) {
+    root.addEventListener("click", deschideAici);
+    root.addEventListener("pointerover", incalzesteFereastra);
+  }
   route();
   // The files live on the teacher's Drive; the list of them lives in the DB.
   // Fetched after the first paint so the page never waits on it — and both at
@@ -61,8 +64,14 @@ export function initTestCategory(mountEl, slug) {
     });
 }
 
-/* CLICUL PE UN SUBIECT îl deschide pe site (categoriile cu `pdfAici`). Fereastra se aduce abia la
-   primul clic. Ctrl+clic, clicul din mijloc și fișierele care nu sunt PDF din Drive merg ca înainte;
+/* Fereastra se aduce când te apropii cu mausul de primul subiect, ca primul clic să n-o mai aștepte. */
+function incalzesteFereastra(e) {
+  if (!e.target.closest("a.tdl__file, a.tdl__barem")) return;
+  root.removeEventListener("pointerover", incalzesteFereastra);
+  import("./pdf-fereastra.js").then((m) => m.incalzeste(cat.slug)).catch(() => {});
+}
+
+/* CLICUL PE UN SUBIECT îl deschide pe site (categoriile cu `pdfAici`). Ctrl+clic, clicul din mijloc și fișierele care nu sunt PDF din Drive merg ca înainte;
    la fel și dacă fereastra n-a putut veni: atunci fișierul se descarcă. */
 async function deschideAici(e) {
   const a = e.target.closest("a.tdl__file, a.tdl__barem");
@@ -70,10 +79,12 @@ async function deschideAici(e) {
   const f = downloads.find((d) => d.href === a.getAttribute("href")), id = driveFileId(f?.url);
   if (!id || (f.kind || "PDF").toUpperCase() !== "PDF") return;
   e.preventDefault();
+  a.setAttribute("aria-busy", "true");
   try {
     const { deschidePdf } = await import("./pdf-fereastra.js");
     await deschidePdf({ titlu: f.label, id, descarca: f.href, categoria: cat.slug });
   } catch (x) { console.warn("deschideAici:", x?.message); location.href = f.href; }
+  finally { a.removeAttribute("aria-busy"); }
 }
 
 // Leaving the admin grid: drop its full-screen look AND unlock the page scroll

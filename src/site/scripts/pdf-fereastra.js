@@ -42,6 +42,12 @@ async function pregatit(categoria, id) {
   } catch (x) { console.warn("pdf-fereastra:", x?.message); return null; }
 }
 
+/** Aduce din timp ce nu ține de un subiect anume (stilurile și lista), ca primul clic să nu aștepte. */
+export function incalzeste(categoria) {
+  Promise.resolve(puneStilul("pdf-fereastra.css")).catch(() => {});
+  aduce(`/teste/${categoria}/pdf/lista.json`).catch(() => {}); // rămâne în memoria browserului
+}
+
 /** Deschide un PDF din Drive. `titlu`: ce scrie sus; `id`: numărul fișierului în Drive; `descarca`:
  *  legătura butonului; `categoria`: numele din adresă, ca să-i știe folderul. */
 export async function deschidePdf({ titlu, id, descarca, categoria }) {
@@ -109,7 +115,27 @@ function punePaginile(cadru, { baza, pagini }, titlu) {
   const text = [...foi.querySelectorAll(".pdfv__text")];
   pagini.forEach((p, i) => puneTextul(text[i], p));
   foi.addEventListener("copy", copiaza);
+  foi.querySelectorAll("img").forEach(vegheaza);
   leagaMarirea(cadru, foi, pagini.length);
+  /* Focalizarea trece pe pagini, ca săgețile și PageDown să le miște din prima. Rămâne unde e, dacă
+     între timp omul a ajuns cu Tab pe alt buton. */
+  const pe = document.activeElement;
+  if (!pe?.closest(".pdfv") || pe.matches("[data-inchide]")) foi.focus({ preventScroll: true });
+}
+
+/* O poză care n-a venit se mai cere o dată singură, apoi la apăsare. Textul se poate selecta și fără ea. */
+function vegheaza(img) {
+  const foaie = img.closest(".pdfv__foaie"), adresa = img.getAttribute("src");
+  let cereri = 0;
+  const iar = () => { cereri += 1; img.src = `${adresa}?r=${cereri}`; };
+  img.addEventListener("load", () => foaie.querySelector(".pdfv__pica")?.remove());
+  img.addEventListener("error", () => {
+    if (!img.isConnected) return;
+    if (!cereri) { setTimeout(iar, 1500); return; }
+    if (foaie.querySelector(".pdfv__pica")) return;
+    foaie.insertAdjacentHTML("beforeend", '<p class="pdfv__pica" role="status">Pagina n-a venit. <button type="button">Mai încearcă</button></p>');
+    foaie.querySelector(".pdfv__pica button").addEventListener("click", iar);
+  });
 }
 
 let creion = null;
@@ -151,26 +177,35 @@ function puneTextul(gazda, p) {
 }
 
 /* COPIEREA dă textul curgător, nu tăiat la fiecare capăt de rând ca în poză: rândurile aceluiași item se
-   leagă, cuvântul despărțit în silabe se lipește la loc, iar itemul nou începe pe rând nou. Se pune doar
-   text simplu: altfel, în Word ar ajunge și înfățișarea rândului (litere transparente). */
+   leagă, iar itemul nou începe pe rând nou. Legătura rândului cu cel dinainte (`data-leg`):
+     0 = continuă · 1 = rând nou · 3 = rândul dinainte se termină cu cratima cuvântului („Mi-|a pus”);
+     4 = antet sau număr de pagină: se copiază numai dacă e selectat singur, pe pagina lui.
+   Se pune doar text simplu: altfel, în Word ar ajunge și înfățișarea rândului (litere transparente). */
 function copiaza(e) {
   const sel = getSelection();
   if (!sel.rangeCount || sel.isCollapsed) return;
-  const r = sel.getRangeAt(0);
+  const prinse = []; // [rândul, ce s-a selectat din el]
+  /* Firefox face câte o bucată de selecție pentru fiecare pagină. */
+  for (let i = 0; i < sel.rangeCount; i += 1) {
+    const r = sel.getRangeAt(i);
+    for (const rand of e.currentTarget.querySelectorAll(".pdfv__rand")) {
+      if (!r.intersectsNode(rand)) continue;
+      const bucata = document.createRange();
+      bucata.selectNodeContents(rand);
+      if (r.compareBoundaryPoints(Range.START_TO_START, bucata) > 0) bucata.setStart(r.startContainer, r.startOffset);
+      if (r.compareBoundaryPoints(Range.END_TO_END, bucata) < 0) bucata.setEnd(r.endContainer, r.endOffset);
+      const x = bucata.toString();
+      if (x.trim()) prinse.push([rand, x]);
+    }
+  }
+  const maiMulte = new Set(prinse.map(([rand]) => rand.parentNode)).size > 1;
   let t = "";
-  for (const rand of e.currentTarget.querySelectorAll(".pdfv__rand")) {
-    if (!r.intersectsNode(rand)) continue;
-    const bucata = document.createRange();
-    bucata.selectNodeContents(rand);
-    if (r.compareBoundaryPoints(Range.START_TO_START, bucata) > 0) bucata.setStart(r.startContainer, r.startOffset);
-    if (r.compareBoundaryPoints(Range.END_TO_END, bucata) < 0) bucata.setEnd(r.endContainer, r.endOffset);
-    const x = bucata.toString();
-    if (!x.trim()) continue;
-    const leg = rand.dataset.leg; // 0 = continuă, 1 = rând nou, 2 = cuvânt despărțit, 3 = cratima e a cuvântului
+  for (const [rand, x] of prinse) {
+    const { leg } = rand.dataset;
+    if (leg === "4" && maiMulte) continue;
     if (!t) t = x;
-    else if (leg === "2") t = t.replace(/-\s*$/, "") + x;
     else if (leg === "3") t = t.trimEnd() + x;
-    else t = `${t.trimEnd()}${leg === "1" ? "\n" : " "}${x}`;
+    else t = `${t.trimEnd()}${leg === "0" ? " " : "\n"}${x}`;
   }
   if (!t) return;
   e.preventDefault();
@@ -180,24 +215,31 @@ function copiaza(e) {
 function leagaMarirea(cadru, foi, cate) {
   const pag = cadru.querySelector(".pdfv__pag"), butoane = [...cadru.querySelectorAll("[data-pas]")];
   let treapta = 0;
-  const arata = () => butoane.forEach((b) => { b.disabled = !TREPTE[treapta + +b.dataset.pas]; });
+  /* `aria-disabled`, nu `disabled`: un buton oprit de tot ar pierde focalizarea chiar când ajungi la capăt. */
+  const arata = () => butoane.forEach((b) => b.setAttribute("aria-disabled", String(!TREPTE[treapta + +b.dataset.pas])));
+  const foaie = [...foi.children];
+  const dinMijloc = () => {
+    const m = foi.scrollTop + foi.clientHeight / 2, k = foaie.findIndex((f) => f.offsetTop + f.offsetHeight > m);
+    return k < 0 ? cate - 1 : k;
+  };
   cadru.querySelector(".pdfv__marire").addEventListener("click", (e) => {
     const b = e.target.closest("[data-pas]");
     if (!b || !TREPTE[treapta + +b.dataset.pas]) return;
-    /* Ce era în mijlocul ferestrei rămâne în mijloc. */
-    const y = (foi.scrollTop + foi.clientHeight / 2) / foi.scrollHeight;
+    /* Ce era în mijlocul ferestrei rămâne în mijloc. Se măsoară pe pagina de acolo: golurile dintre pagini
+       nu se măresc, deci o proporție din tot documentul ar aluneca. */
+    const f = foaie[dinMijloc()], y = (foi.scrollTop + foi.clientHeight / 2 - f.offsetTop) / f.offsetHeight;
     const x = (foi.scrollLeft + foi.clientWidth / 2) / foi.scrollWidth;
     treapta += +b.dataset.pas;
     foi.style.setProperty("--marire", TREPTE[treapta]);
-    foi.scrollTo(x * foi.scrollWidth - foi.clientWidth / 2, y * foi.scrollHeight - foi.clientHeight / 2);
+    foi.scrollTo(x * foi.scrollWidth - foi.clientWidth / 2, f.offsetTop + y * f.offsetHeight - foi.clientHeight / 2);
     arata();
   });
   /* Pagina din mijlocul ferestrei, scrisă între butoane. */
-  const foaie = [...foi.children];
+  let scrisa = 0;
   foi.addEventListener("scroll", () => {
-    const m = foi.scrollTop + foi.clientHeight / 2;
-    let k = foaie.findIndex((f) => f.offsetTop + f.offsetHeight > m);
-    if (k < 0) k = cate - 1;
+    const k = dinMijloc();
+    if (k === scrisa) return;
+    scrisa = k;
     pag.textContent = `${k + 1} / ${cate}`;
   }, { passive: true });
   arata();
