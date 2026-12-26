@@ -72,7 +72,7 @@ async function deschideAici(e) {
   e.preventDefault();
   try {
     const { deschidePdf } = await import("./pdf-fereastra.js");
-    await deschidePdf({ titlu: f.label, id, descarca: f.href });
+    await deschidePdf({ titlu: f.label, id, descarca: f.href, categoria: cat.slug });
   } catch (x) { console.warn("deschideAici:", x?.message); location.href = f.href; }
 }
 

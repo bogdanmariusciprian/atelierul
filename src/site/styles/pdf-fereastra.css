@@ -1,7 +1,7 @@
 /* =========================================================
    FEREASTRA PDF (`pdf-fereastra.js`): un subiect deschis peste pagină, înaltă cât tot ecranul.
-   Culoarea butonului vine din `--cat-color`, a categoriei. Fundalul închis e al cadrului lui Google,
-   ca să nu se vadă unde se termină unul și începe celălalt.
+   Culoarea butonului vine din `--cat-color`, a categoriei. Fundalul închis e cel al cadrului lui Google,
+   în care se deschid subiectele nepregătite pentru site.
    ========================================================= */
 .pdfv {
   --pdfv-bara: 3rem;
@@ -45,6 +45,43 @@
 .pdfv__cadru { position: relative; }
 .pdfv__cadru iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .pdfv__stare { padding: 3rem 1rem; text-align: center; color: #d7dbd9; }
+
+/* PAGINILE PREGĂTITE: poza paginii, iar peste ea textul, transparent, pe care se face selecția. Foaia e
+   „containerul”: rândurile se măsoară în cqw, deci se potrivesc cu poza la orice mărire. */
+.pdfv__cadru { min-height: 0; }
+.pdfv__foi {
+  position: absolute; inset: 0;
+  overflow: auto; overscroll-behavior: contain;
+  padding-bottom: 4rem;
+  outline: none;
+}
+.pdfv__foaie {
+  position: relative; container-type: inline-size;
+  width: calc(100% * var(--marire, 1)); margin: 0 0 0.6rem;
+  background: #fff;
+}
+/* Se vede cât vine poza; apoi poza o acoperă. */
+.pdfv__foaie::before { content: "Se încarcă pagina…"; position: absolute; inset: 20cqw 0 auto; text-align: center; font-size: 0.9rem; color: #6b7280; }
+.pdfv__foaie img { position: relative; display: block; width: 100%; height: 100%; pointer-events: none; }
+.pdfv__text {
+  position: absolute; inset: 0; overflow: hidden; box-sizing: border-box;
+  font-family: "Times New Roman", Times, "Liberation Serif", serif; font-weight: 400; letter-spacing: 0;
+  color: transparent; cursor: text;
+  -webkit-text-size-adjust: none; text-size-adjust: none;
+  -webkit-user-select: text; user-select: text;
+}
+.pdfv__rand { white-space: pre; overflow: hidden; }
+.pdfv__gol { font-size: 0; }
+.pdfv__text ::selection { background: rgb(37 99 235 / 0.28); color: transparent; }
+
+/* Mărirea și numărul paginii, jos, la mijloc. */
+.pdfv__marire {
+  position: absolute; bottom: max(0.8rem, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0;
+  display: flex; align-items: center; gap: 0.15rem; padding: 0.2rem;
+  border-radius: 999px; background: #fff; box-shadow: 0 2px 14px rgb(0 0 0 / 0.35);
+}
+.pdfv__marire .pdfv__btn:disabled { opacity: 0.35; cursor: default; background: transparent; }
+.pdfv__pag { min-width: 3.2rem; text-align: center; font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* Pe telefon, butoanele sunt cât degetul. */
 @media (max-width: 620px) {
