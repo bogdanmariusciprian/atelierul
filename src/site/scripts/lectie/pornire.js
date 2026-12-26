@@ -7,7 +7,7 @@ import { renderChrome } from "../../../shared/components/site-chrome.js";
 import { initLessonComments } from "../comments.js";
 import { initProposeExercise } from "../propose-exercise.js";
 import { initLessonProgress } from "../lesson-progress.js";
-import { anima, miscare, pastreaza, stare } from "./comun.js";
+import { anima, apare, curge, miscare, pastreaza, pliaza, stare, umbra } from "./comun.js";
 import { pornesteScenele } from "./scene.js";
 import { pornesteCaruselul } from "./carusel.js";
 
@@ -20,6 +20,13 @@ export function initLectie(baza) {
   /* fragmentele colorate și golurile din fișă curg ca textul, deci nu sunt <button>: Enter și Spațiu le apasă la fel */
   lectie.addEventListener("keydown", (e) => {
     if ((e.key === "Enter" || e.key === " ") && e.target.matches('span[role="button"]')) { e.preventDefault(); e.target.click(); }
+  });
+  /* arborele, strategiile, modelul de la atelier: se desfac și se strâng treptat */
+  lectie.addEventListener("click", (e) => {
+    const s = e.target.closest("summary"), d = s?.parentElement;
+    if (!d?.matches("details") || e.defaultPrevented || !miscare()) return;
+    e.preventDefault();
+    pliaza(d, !d.open || d.classList.contains("is-inchide"));
   });
   aparitii(lectie);
   sina(lectie);
@@ -53,8 +60,8 @@ function provocarea(lectie) {
   const alege = (i, cuSalt) => {
     v.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
     const s = c.querySelector(".lc-carlig__s");
-    s.hidden = false;
-    if (cuSalt) anima(s, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }]);
+    if (!s.hidden) return;
+    if (cuSalt) { curge([s], () => { s.hidden = false; }); apare(s, 120); } else s.hidden = false;
   };
   const ales = stare().ales;
   if (ales != null && v[ales]) alege(ales, false);
@@ -67,9 +74,9 @@ function provocarea(lectie) {
       : a === bun ? `Ai ales <b>${v[a].innerHTML}</b>. Ai avut dreptate de la început!`
         : `Ai ales <i>${v[a].innerHTML}</i>. Acum știi: răspunsul bun e <b>${v[bun].innerHTML}</b>.`;
     const cutie = buton.nextElementSibling;
-    cutie.hidden = false;
-    buton.remove();
-    anima(cutie, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }]);
+    umbra(buton);
+    curge([r], () => { cutie.hidden = false; buton.remove(); });
+    apare(cutie, 140);
   });
 }
 

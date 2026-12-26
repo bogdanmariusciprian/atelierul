@@ -14,7 +14,7 @@
 import { isAdmin, isLoggedIn } from "../../../shared/scripts/session.js";
 import { currentLessonSlug } from "../../../shared/scripts/lessons-index.js";
 import { niveleleMele, salveazaNivelul } from "../../../shared/scripts/lesson-levels-repo.js";
-import { amesteca, anima, confetti, el, miscare, pastreaza, salta, scutura, stare } from "./comun.js";
+import { amesteca, anima, apare, confetti, curge, el, LIN, miscare, pastreaza, salta, scutura, stare } from "./comun.js";
 import { cuvinteDeAtins } from "./scene.js";
 
 const LITERE = ["A", "B", "C", "D"];
@@ -83,12 +83,12 @@ export async function pornesteCaruselul(sectiune) {
   function schimba(nou, cuAtentie) {
     const vechi = card;
     card = nou;
-    scena.append(nou);
-    if (vechi) {
+    if (!vechi) scena.append(nou);
+    else {
       vechi.inert = true;
-      vechi.classList.add("is-pleaca");
-      anima(vechi, [{ transform: "none", opacity: 1 }, { transform: "translateX(-60%) rotate(-3deg)", opacity: 0 }], { duration: 340, easing: "ease-in" }).then(() => vechi.remove());
-      anima(nou, [{ transform: "translateX(60%) rotate(3deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 440, delay: miscare() ? 120 : 0, fill: "backwards" });
+      curge([scena], () => { vechi.classList.add("is-pleaca"); scena.append(nou); }, { ms: 520, taie: false });
+      anima(vechi, [{ transform: "none", opacity: 1 }, { opacity: 0, offset: 0.75 }, { transform: "translateX(-45%) rotate(-2deg)", opacity: 0 }], { duration: 460, easing: LIN, fill: "forwards" }).then(() => vechi.remove());
+      anima(nou, [{ transform: "translateX(45%) rotate(2deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 580, delay: miscare() ? 140 : 0, easing: "cubic-bezier(.25,.4,.2,1)", fill: "backwards" });
     }
     if (!cuAtentie) return;
     const sus = loc.querySelector(".lc-q__cap").getBoundingClientRect().top;
@@ -149,6 +149,13 @@ export async function pornesteCaruselul(sectiune) {
       coada.push({ ...x, prima: false });
     }
     const e = c.querySelector(".lc-q__e");
+    curge([scena], () => explica(e, c, x, bun));
+    apare(e, 80);
+    const jos = e.getBoundingClientRect().bottom + 16 - innerHeight;
+    if (jos > 0) scrollBy({ top: jos, behavior: miscare() ? "smooth" : "auto" });
+  }
+
+  function explica(e, c, x, bun) {
     e.hidden = false;
     e.className = `lc-q__e ${bun ? "is-bun" : "is-gresit"}`;
     e.innerHTML = `<div><b>${bun ? "Corect!" : "Nu încă."}</b> <span>${x.e}</span>${bun ? "" : "<small>Întrebarea se întoarce la sfârșitul rundei.</small>"}</div>`;
@@ -158,10 +165,7 @@ export async function pornesteCaruselul(sectiune) {
     butoane.append(stai, b);
     e.append(butoane);
     singur(c, b, stai, asteptare(e.querySelector("span").textContent.length, bun));
-    anima(e, [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 300 });
     b.focus({ preventScroll: true });
-    const jos = e.getBoundingClientRect().bottom + 16 - innerHeight;
-    if (jos > 0) scrollBy({ top: jos, behavior: miscare() ? "smooth" : "auto" });
   }
 
   /** Trece singur la întrebarea următoare. Nu pleacă de sub ochi: cât pagina e ascunsă ori elevul s-a întors la teorie, așteaptă. */

@@ -770,8 +770,9 @@
   background: rgba(12, 22, 18, 0.24);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.3s ease;
 }
+/* Trecerea lină numai la deschidere: altfel, când foaia de stil sosește după element, fundalul se vede o clipă pe toată pagina. */
+html.msj-deschis .msj-v9-fond { transition: opacity 0.3s ease; }
 @media (min-width: 900px) {
   html.msj-v9-mare.msj-deschis .msj-v9-fond { opacity: 1; pointer-events: auto; }
   html.msj-v9-mare.msj-deschis, html.msj-v9-mare.msj-deschis body { overflow: hidden; }
