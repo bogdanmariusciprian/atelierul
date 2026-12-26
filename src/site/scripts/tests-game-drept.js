@@ -27,7 +27,7 @@
 import {
   fetchTestItems, fetchTestItem, answerTestItem, TEST_ITEM_TYPES,
   fetchMyTestSessions, saveTestSession, deleteTestSession, reportTestItem,
-  useBooster, fetchBoosters, revealObservation,
+  useBooster, fetchBoosters, revealObservation, fetchMyTicks, saveMyTick,
 } from "../../shared/scripts/test-repo.js";
 import { initBonus, maybeSpawn, clearBonus } from "./bonus.js";
 import { createPost } from "../../shared/scripts/forum-repo.js";
@@ -72,6 +72,7 @@ const G = {
   // answer the server revealed, so revisiting never re-asks the server.
   history: [], view: null, liveAnswered: false, itemStart: 0,
   reported: new Set(), // items already flagged this sitting (survives re-renders)
+  canTick: false, ticks: new Set(), // bifa „Lucrat”: numai elevii de la meditații
   total: 0, correct: 0, wrong: 0, points: 0,
   inGame: false, startAt: 0, elapsedBase: 0, timer: null,
   itemTimer: null, over: false, pausedAt: 0, // over = „fără greșeli" ended the run early
@@ -180,11 +181,47 @@ export async function initTestGame(mountEl, exam) {
   G.sel.years = new Set(); G.sel.sessions = new Set(); G.sel.types = new Set();
   G.all = { years: true, sessions: true, types: true };
   applyPaperPreset(); // „✓ rezolvat integral" on a paper → land already filtered
-  G.saved = isLoggedIn() ? await fetchMyTestSessions(exam) : [];
+  [G.saved] = await Promise.all([isLoggedIn() ? fetchMyTestSessions(exam) : [], loadTicks()]);
   // „Ți-am corectat itemul semnalat" → land on that item alone, no new game.
   const wanted = new URLSearchParams(location.search).get("item");
   if (wanted && G.byId.has(wanted)) return renderSingleItem(wanted);
   renderConfig();
+}
+
+// ---------- bifa „Lucrat” ----------
+// Elevii de la meditații își bifează itemii lucrați; bifa rămâne pe contul lor și
+// se vede de câte ori revine itemul, în orice sesiune. Ceilalți n-o au deloc, iar
+// baza nu le-ar primi-o nici dacă ar cere-o (migrarea 0175).
+async function loadTicks() {
+  G.canTick = false; G.ticks = new Set();
+  if (!isLoggedIn()) return;
+  try {
+    const { hasPlannerAccess } = await import("../../shared/scripts/planner-repo.js");
+    if (!(await hasPlannerAccess())) return;
+    G.ticks = await fetchMyTicks(G.exam);
+    G.canTick = true;
+  } catch (e) { console.warn("[joc] bifele:", e); }
+}
+const tickHtml = (it) => (G.canTick ? `
+        <label class="tgame-tick" title="Bifează itemul după ce l-ai lucrat">
+          <input type="checkbox" data-tick="${it.id}"${G.ticks.has(it.id) ? " checked" : ""} />Lucrat
+        </label>` : "");
+// Bifa se vede pe loc; dacă nu s-a putut salva, se întoarce cum era și elevul află.
+// Cât se salvează una, itemul nu mai primește alta: altfel două atingeri repezi
+// ar putea ajunge la bază pe dos.
+const ticking = new Set();
+async function tickItem(box) {
+  const id = box.dataset.tick, on = box.checked;
+  if (ticking.has(id)) { box.checked = !on; return; }
+  ticking.add(id);
+  const pune = (da) => {
+    if (da) G.ticks.add(id); else G.ticks.delete(id);
+    root.querySelectorAll(`[data-tick="${id}"]`).forEach((b) => { b.checked = da; });
+  };
+  pune(on);
+  const ok = await saveMyTick({ exam: G.exam, itemId: id, on });
+  ticking.delete(id);
+  if (!ok) { pune(!on); showToast("Bifa nu s-a salvat. Mai încearcă."); }
 }
 
 // One item, read-only. The answer key is NOT shown: this is a „look what
@@ -842,7 +879,7 @@ function cardHead(it) {
     <div class="tgame-cardmeta">
       ${labels ? `<span class="tgame-types">${labels}</span>` : ""}
       <span class="tgame-cardmeta__id">${it.year ?? ""}${it.session ? ` · ${esc(it.session)}` : ""}${it.itemNo != null ? ` · itemul ${it.itemNo}` : ""}</span>
-      <span class="tgame-cardmeta__acts">
+      <span class="tgame-cardmeta__acts">${tickHtml(it)}
         <button type="button" class="tgame-mini" data-act="refresh-item" title="Actualizează textul itemului (răspunsul tău rămâne)" aria-label="Actualizează textul itemului">⟳</button>
         ${G.reported.has(it.id)
           ? `<button type="button" class="tgame-report" disabled>⚑ semnalat</button>`
@@ -1487,6 +1524,7 @@ function confirmLeave(onYes) {
 
 // ---------- events ----------
 function onInput(e) {
+  if (e.target.dataset?.tick) return tickItem(e.target);
   if (e.target.id === "tgame-label") G.label = e.target.value.slice(0, 40); // no re-render: keeps focus
 }
 

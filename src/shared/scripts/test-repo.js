@@ -314,6 +314,33 @@ export async function clearMyProgress(itemIds = []) {
   return true;
 }
 
+// ---- Bifa „Lucrat” (elevii de la meditații; migrarea 0175) ----
+
+/** Itemii bifați de mine la un examen. Se aduc pe bucăți: Supabase dă cel mult 1000 de rânduri odată. */
+export async function fetchMyTicks(exam) {
+  const bife = new Set();
+  if (!CURRENT_USER.authId || !requireExam("fetchMyTicks", exam)) return bife;
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await supabase.from("tests_ticks").select("item_id")
+      .eq("exam", exam).order("item_id").range(de, de + 999);
+    if (error) { console.warn("fetchMyTicks:", error.message); return bife; }
+    data.forEach((r) => bife.add(r.item_id));
+    if (data.length < 1000) return bife;
+  }
+}
+
+/** Pune sau scoate bifa de pe un item. */
+export async function saveMyTick({ exam, itemId, on } = {}) {
+  if (!CURRENT_USER.authId || !requireExam("saveMyTick", exam) || !itemId) return false;
+  const { error } = on
+    ? await supabase.from("tests_ticks").upsert(
+      { user_id: CURRENT_USER.authId, item_id: itemId, exam },
+      { onConflict: "user_id,item_id", ignoreDuplicates: true })
+    : await supabase.from("tests_ticks").delete().eq("user_id", CURRENT_USER.authId).eq("item_id", itemId);
+  if (error) { console.warn("saveMyTick:", error.message); return false; }
+  return true;
+}
+
 /** Levelurile atinse la Crazy. `passedAt` gol = încercat, nu trecut. */
 export async function fetchMyLevels(exam) {
   if (!CURRENT_USER.authId || !requireExam("fetchMyLevels", exam)) return [];
