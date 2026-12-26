@@ -9,7 +9,7 @@
 // =========================================================
 import { supabase } from "./supabase-client.js";
 import { CURRENT_USER, isAdmin } from "./session.js";
-import { surrogateForAuthor, fetchFeed, createPost } from "./forum-repo.js";
+import { surrogateForAuthor, fetchFeed, createPost, cazut } from "./forum-repo.js";
 
 const P = "id, display_name, avatar_color, avatar, points, status_line, last_seen_at, role";
 const GROUP_SEL =
@@ -39,7 +39,7 @@ function mapGroup(row) {
 /** All study groups, with members resolved into the shared user registry. */
 export async function listGroups() {
   const { data, error } = await supabase.from("forum_groups").select(GROUP_SEL).order("created_at", { ascending: true });
-  if (error) { console.warn("listGroups:", error.message); return []; }
+  if (error) { console.warn("listGroups:", error.message); return cazut([]); }
   return (data || []).map(mapGroup);
 }
 

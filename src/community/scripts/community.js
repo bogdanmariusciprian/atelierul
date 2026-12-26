@@ -93,6 +93,8 @@ import { touchStreak, getStreakInfo } from "../../shared/scripts/streak.js";
 import { store } from "../../shared/scripts/store.js";
 import { getNotes, loadNotes, addNote, updateNote, deleteNote } from "../../shared/scripts/notebook.js";
 import { mascotSvg } from "../../shared/scripts/mascot.js";
+import { asteptare } from "../../shared/components/semne.js";
+import { loadNotifications } from "../../shared/scripts/notif.js";
 import { MAX_LEVEL, xpSkin, levelInfo, setPreview, xpBarMarkup, applyBar } from "../../shared/scripts/xp-bar.js";
 import { userMeta, badgeHtml } from "../../shared/scripts/badges.js";
 import { lessonHrefBySlug, lessonBySlug, LESSONS } from "../../shared/scripts/lessons-index.js";
@@ -212,7 +214,7 @@ const GUEST_SECTIONS = new Set(["forum", "clasament", "provocare", "profil"]);
 const GUEST_ALLOWED_ACTIONS = new Set([
   "go", "nav-back", "feed-type", "feed-sort", "feed-more", "toggle-comments",
   "play-yt", "open-image", "lb-close", "lb-copy", "lb-save", "dismiss-notice",
-  "challenge", "copy-profile-link",
+  "challenge", "copy-profile-link", "date-iar",
 ]);
 
 // A stand-in identity for guests, so "is this mine?" checks in the thread
@@ -1305,19 +1307,23 @@ export function renderCommunity(basePath = "") {
     // Pagination: show a slice + "Încarcă mai mult" (no endless wall).
     const shown = visible.slice(0, state.feedLimit);
     const remaining = visible.length - shown.length;
+    const cauta = !!state.feedQuery.trim() || state.feedType !== "all";
     const feed = shown.length
       ? shown.map(postCard).join("")
-      : emptyState("Nimic aici", "Niciun rezultat pentru filtrele alese. Încearcă altă căutare.");
+      : cauta
+        ? emptyState("Nimic aici", "Niciun rezultat pentru filtrele alese. Încearcă altă căutare.")
+        : emptyState("Încă n-a scris nimeni în forum", isLoggedIn()
+          ? "Începe tu: pune o întrebare ori spune ce ai reușit azi."
+          : "Intră în cont și începe tu prima discuție.");
     const more = remaining > 0
       ? `<button type="button" class="cx-loadmore" data-action="feed-more">Încarcă mai mult <span class="cx-muted">(încă ${remaining})</span></button>`
       : "";
     return `
       ${sectionHead("Forum", "Întreabă, răspunde, laudă-te cu ce-ai învățat. Aici e agitația.")}
-      ${st}
       ${isLoggedIn() ? composer() + composerNotice() : guestComposerInvite()}
-      ${feedToolbar()}
-      <div class="cx-feed">${feed}</div>
-      ${more}`;
+      ${cuDate(["postari", "prieteni"], "Se aduc postările…",
+        // Căutarea și filtrele vin odată cu postările: cât nu e ce căuta, n-au rost.
+        `${shown.length || cauta ? feedToolbar() : ""}${cauta ? "" : st}<div class="cx-feed">${feed}</div>${more}`)}`;
   }
 
   // The friendly note shown when the filter held a post for review.
@@ -1339,7 +1345,7 @@ export function renderCommunity(basePath = "") {
       ${sectionHead("Pagina mea", "Peretele tău personal. Ce publici aici NU apare în forum — rămâne pe pagina ta, vizibil publicului sau doar prietenilor, cum alegi.")}
       ${composer()}
       ${composerNotice()}
-      <div class="cx-feed">${feed}</div>`;
+      ${cuDate(["postari"], "Se aduc postările…", `<div class="cx-feed">${feed}</div>`)}`;
   }
 
   function sectionActivity() {
@@ -1414,9 +1420,11 @@ export function renderCommunity(basePath = "") {
 
     // Everything shown is now seen — the badge clears on the NEXT render,
     // so the "Nou" dots stay visible for this visit.
-    markActivityRead();
+    const nevoi = ["activitate", "postari", "prieteni", "grupuri"];
+    if (cumStau(nevoi) === "gata") markActivityRead();
 
-    return `${sectionHead("Activitatea mea", "Cine te-a apreciat, cui i-ai răspuns, ce urmărești — pe scurt, viața ta de aici.")}${tabBar}<div class="cx-actlist">${body}</div>`;
+    return `${sectionHead("Activitatea mea", "Cine te-a apreciat, cui i-ai răspuns, ce urmărești — pe scurt, viața ta de aici.")}${
+      cuDate(nevoi, "Se aduce activitatea ta…", `${tabBar}<div class="cx-actlist">${body}</div>`)}`;
   }
 
   // "Așa va arăta exercițiul tău" — read the form live and show a simple
@@ -1542,8 +1550,7 @@ export function renderCommunity(basePath = "") {
     return `
       ${sectionHead("Exerciții propuse", "Propune exerciții pentru lecții și votează-le pe cele mai bune. Adminul le aprobă sau le respinge; cele aprobate apar la lecția respectivă.")}
       ${composerBox}
-      ${tabBar}
-      ${body}`;
+      ${cuDate(["exercitii"], "Se aduc propunerile…", tabBar + body)}`;
   }
 
   const lessonTitleByHref = (href) => (LESSONS.find((l) => lessonHrefBySlug(l.slug) === href) || {}).title || "lecția";
@@ -1563,7 +1570,7 @@ export function renderCommunity(basePath = "") {
     const body = state.favorites.length
       ? `<div class="cx-favs">${items}</div>`
       : emptyState("Nicio lecție favorită încă", "Deschide o lecție și apasă „⭐ Adaugă la favorite” — apare aici.");
-    return `${sectionHead("Lecțiile mele", "Lecțiile pe care le-ai marcat ca preferate.")}${body}`;
+    return `${sectionHead("Lecțiile mele", "Lecțiile pe care le-ai marcat ca preferate.")}${cuDate(["favorite"], "Se aduc lecțiile…", body)}`;
   }
 
   function sectionNotebook() {
@@ -1619,7 +1626,7 @@ export function renderCommunity(basePath = "") {
         <button type="button" class="btn-mini" data-action="add-note">Adaugă</button>
       </div>
       <input class="cx-input cx-notes__search" id="cx-note-search" type="search" placeholder="Caută în caiet…" value="${escapeHtml(state.noteQuery)}" />
-      <div class="cx-notes">${notes}</div>`;
+      ${cuDate(["notite"], "Se aduc notițele…", `<div class="cx-notes">${notes}</div>`)}`;
   }
 
   // ---------- Section: saved posts ("Salvate") ----------
@@ -1630,7 +1637,7 @@ export function renderCommunity(basePath = "") {
       : emptyState("Nimic salvat încă", "Apasă 🔖 pe o postare din forum ca s-o regăsești aici.");
     return `
       ${sectionHead("Salvate", "Postările pe care ți le-ai pus deoparte.")}
-      <div class="cx-feed">${feed}</div>`;
+      ${cuDate(["postari", "prieteni"], "Se aduc postările…", `<div class="cx-feed">${feed}</div>`)}`;
   }
 
   function pointsReasonLabel(reason) {
@@ -1668,11 +1675,11 @@ export function renderCommunity(basePath = "") {
 
     return `
       ${sectionHead("Puncte", "Fiecare lecție, exercițiu și zi de streak îți aduce puncte.")}
-      ${levelCard}
+      ${cuDate(["puncte"], "Se aduc punctele…", `${levelCard}
       <div class="cx-box">
         <div class="cx-total"><b>${MY_PROFILE.points}</b><span>puncte în total</span></div>
         <ul class="cx-plist">${rows}</ul>
-      </div>`;
+      </div>`)}`;
   }
 
   const VIS_LABELS = {
@@ -1735,8 +1742,9 @@ export function renderCommunity(basePath = "") {
         <div class="cx-box cx-profile">
           <div class="cx-profile__row">
             ${avatarLink(id, "cx-av--xl")}
-            <div class="cx-profile__id"><h3>${escapeHtml(nameGuess)}</h3><p class="cx-muted">se încarcă…</p></div>
+            <div class="cx-profile__id"><h3>${escapeHtml(nameGuess)}</h3></div>
           </div>
+          ${asteptare("Se aduce profilul…")}
         </div>`;
     }
 
@@ -1803,7 +1811,7 @@ export function renderCommunity(basePath = "") {
       </div>
       ${isAdmin() ? `<h3 class="cx-profile__ph">Punctajele la jocuri</h3>${punctajeSlot(uuid)}` : ""}
       <h3 class="cx-profile__ph">Postările lui ${escapeHtml(firstName)}</h3>
-      ${wall}`;
+      ${cuDate(["postari", "prieteni"], "Se aduc postările…", wall)}`;
   }
 
   // Mandatory-name onboarding — a member with a Google nickname must set a real
@@ -2009,7 +2017,7 @@ export function renderCommunity(basePath = "") {
 
     return `
       ${sectionHead("Profil", "Cum te văd ceilalți în comunitate.")}
-      <div class="cx-box cx-profile cx-profile--cover">
+      ${cuDate(["profil", "prieteni"], "Se aduce profilul…", `<div class="cx-box cx-profile cx-profile--cover">
         <div class="cx-profile__cover" aria-hidden="true"></div>
         <div class="cx-profile__row">
           ${meAvatar("cx-av--xl")}
@@ -2033,7 +2041,7 @@ export function renderCommunity(basePath = "") {
         ${state.profileWarn ? `<p class="cx-warn" role="alert">⚠️ ${escapeHtml(state.profileWarn)}</p>` : ""}
         <p class="cx-muted" id="cx-wordcount">${P.status.trim().split(/\s+/).filter(Boolean).length}/10 cuvinte</p>
       </div>
-      ${isAdmin() ? "" : friendsBox()}`;
+      ${isAdmin() ? "" : friendsBox()}`)}`;
   }
 
   // Incoming friend requests (accept/decline) + my friends list (own profile).
@@ -2154,11 +2162,11 @@ export function renderCommunity(basePath = "") {
         </div>
         <div class="cx-ch">
           <span class="cx-ch__badge">Provocare</span>
-          ${c
+          ${cuDate(["provocare"], "Se aduce provocarea…", c
             ? `<p class="cx-ch__q">${escapeHtml(c.prompt)}</p>
           <div class="cx-ch__opts">${opts}</div>
           ${feedback}`
-            : `<p class="cx-ch__q cx-muted">Nicio provocare azi. Revino mâine — profesorul pregătește una nouă.</p>`}
+            : `<p class="cx-ch__q cx-muted">Nicio provocare azi. Revino mâine — profesorul pregătește una nouă.</p>`)}
         </div>
       </div>`;
   }
@@ -2177,6 +2185,7 @@ export function renderCommunity(basePath = "") {
       </button>`;
   }
 
+  const CLASAMENT = "Cei mai activi membri ai comunității. Aplaudă-i pe cei din top — și ia-le locul.";
   function sectionLeaderboard() {
     // REAL members from Supabase (points desc), me included as id 0. No more
     // invented colleagues — this is the actual community.
@@ -2192,8 +2201,8 @@ export function renderCommunity(basePath = "") {
     // Honest low/empty state — we NEVER invent people to fill the board.
     if (rows.length < 3) {
       return `
-        ${sectionHead("Clasament", "Cei mai activi membri ai comunității.")}
-        ${emptyState("Clasamentul prinde viață în curând", "Pe măsură ce membrii termină lecții și adună puncte, urcă aici — iar primii din top primesc aplauze.")}`;
+        ${sectionHead("Clasament", CLASAMENT)}
+        ${cuDate(["membri", "aplauze"], "Se aduce clasamentul…", emptyState("Clasamentul prinde viață în curând", "Pe măsură ce membrii termină lecții și adună puncte, urcă aici — iar primii din top primesc aplauze."))}`;
     }
 
     const top = rows.slice(0, 10);
@@ -2277,10 +2286,10 @@ export function renderCommunity(basePath = "") {
     }
 
     return `
-      ${sectionHead("Clasament", "Cei mai activi membri ai comunității. Aplaudă-i pe cei din top — și ia-le locul.")}
-      ${podium}
+      ${sectionHead("Clasament", CLASAMENT)}
+      ${cuDate(["membri", "aplauze"], "Se aduce clasamentul…", `${podium}
       <div class="cx-lb">${list}</div>
-      ${zone}`;
+      ${zone}`)}`;
   }
 
   // ---------- Section: members directory (discover REAL people) ----------
@@ -2306,7 +2315,7 @@ export function renderCommunity(basePath = "") {
     return `
       ${sectionHead("Membri", "Descoperă colegi din comunitate și adaugă-i ca prieteni.")}
       <input class="cx-input cx-members__search" id="cx-member-search" type="search" placeholder="Caută un membru după nume…" value="${escapeHtml(state.memberQuery)}" />
-      ${grid}`;
+      ${cuDate(["membri", "blocari", "prieteni"], "Se aduc membrii…", grid)}`;
   }
 
   // ---------- Section: study groups (list) + group topic (detail) ----------
@@ -2349,7 +2358,7 @@ export function renderCommunity(basePath = "") {
     return `
       ${sectionHead("Grupuri de studiu", "Fiecare grup are propriul topic, membri și discuții.")}
       ${createUi}
-      <div class="cx-groups">${cards}</div>`;
+      ${cuDate(["grupuri"], "Se aduc grupurile…", `<div class="cx-groups">${cards}</div>`)}`;
   }
 
   // Group topic detail: members, membership, add-member permissions, and
@@ -2856,7 +2865,7 @@ export function renderCommunity(basePath = "") {
       const r = await (da ? approveExercise(s.id) : rejectExercise(s.id));
       if (r == null) return false;
       logAdmin(`${da ? "✓ ai aprobat" : "✕ ai respins"} exercițiul lui ${s.name}`);
-      await aduExercitiile();
+      await aduExercitiile().catch(() => {});
       return true;
     }
     if (fel === "explicatie") {
@@ -3038,7 +3047,7 @@ export function renderCommunity(basePath = "") {
         return v;
       }), (v) => { state.contentReports = v; }),
       ia(fetchHeldContent(), (v) => { state.heldContent = v; }),
-      ia(aduExercitiile(), () => {}),
+      adu("exercitii"),
       ia(adminFetchBonusQuestions(), (v) => { state.bonusQs = v; }),
       ia(pendingExplanations(), (v) => { state.explanationQueue = v; }),
       ia(adminFetchTestDownloads(), (v) => { state.downloads = v; }),
@@ -3053,7 +3062,7 @@ export function renderCommunity(basePath = "") {
       ia(fetchEventAccessUsers(), (v) => { state.eventAccessUuids = v; }),
       ia(fetchLessonAuthors(), (v) => { state.lessonAuthorUuids = v; }),
       ia(pendingLessons(), (v) => { state.lessonQueue = v; }),
-      ia(fetchProfanityTerms(), (v) => { state.profanityTerms = v; }),
+      adu("cuvinte"),
       ia(bankCountByLesson(), (v) => { state.bankCounts = v; }),
       aduDrepturileMeditatiilor(),
     ]);
@@ -3167,7 +3176,11 @@ export function renderCommunity(basePath = "") {
       </div>`;
     }).join("");
     const earnedCount = BADGES.filter(badgeEarned).length;
-    return `${sectionHead("Insigne", `Ai câștigat ${earnedCount} din ${BADGES.length}. Continuă și le deblochezi pe toate!`)}<div class="cx-badges-grid">${cards}</div>`;
+    const nevoi = ["insigne", "membri"];
+    const sub = cumStau(nevoi) === "gata"
+      ? `Ai câștigat ${earnedCount} din ${BADGES.length}. Continuă și le deblochezi pe toate!`
+      : "Ce ai câștigat până acum și ce te mai așteaptă.";
+    return `${sectionHead("Insigne", sub)}${cuDate(nevoi, "Se aduc insignele…", `<div class="cx-badges-grid">${cards}</div>`)}`;
   }
 
   /** Adresa unei lecții și, dacă are, a tablei ei. */
@@ -3185,6 +3198,50 @@ export function renderCommunity(basePath = "") {
 
   function emptyState(title, sub) {
     return `<div class="cx-empty"><div class="cx-empty__mascot" aria-hidden="true">${mascotSvg("lost", 96)}</div><b>${title}</b><p>${sub}</p></div>`;
+  }
+
+  /* ---------- LOCUL DATELOR ----------
+     Rama secțiunii (titlul, căutarea, casetele de scris) se vede de la început. Ce vine din bază stă în
+     locul lui, `.cx-date`: întâi animația, apoi datele, iar dacă n-au putut fi aduse, un mesaj cu butonul
+     „Încearcă din nou”. Ce date îi trebuie spune fiecare secțiune; felurile lor sunt în PACHETE. */
+  const date = {}; // felul → "vine" | "gata" | "cazut"
+  const cumStau = (nevoi) => nevoi.some((n) => date[n] === "cazut") ? "cazut" : nevoi.every((n) => date[n] === "gata") ? "gata" : "vine";
+  let vineDin = 0; // de când se vede așteptarea de acum
+
+  function cuDate(nevoi, ce, cuprins) {
+    const cum = cumStau(nevoi);
+    if (cum !== "gata") {
+      const era = mount.querySelector(".cx-date--vine .asteptare");
+      cuprins = cum === "cazut" ? dateCazute() : asteptare(ce);
+      if (cum === "vine" && !era) vineDin = performance.now() + (cuprins.includes("asteptare--deja") ? 0 : 500); // atât întârzie desenul (layout.css)
+    }
+    return `<div class="cx-date cx-date--${cum}" data-nevoi="${nevoi.join(" ")}" aria-busy="${cum === "vine"}">${cuprins}</div>`;
+  }
+  const dateCazute = () => `<div class="cx-empty" role="alert">
+      <b>Datele n-au putut fi aduse</b>
+      <p>De obicei e un necaz de câteva clipe. Verifică și internetul.</p>
+      <button type="button" class="btn btn--primary btn--sm" data-action="date-iar">Încearcă din nou</button>
+    </div>`;
+
+  /** Au venit date: dacă secțiunea de pe ecran le aștepta, intră în locul animației. Numai acolo: ce ai
+   *  început să scrii alături nu se pierde. */
+  let deschisa = document.documentElement.classList.contains("se-deschide") ? Infinity : 0; // clipa în care s-a arătat pagina
+  window.addEventListener("atelier:deschis", () => { deschisa = performance.now(); }, { once: true });
+  function aseazaDatele() {
+    const loc = mount.querySelector(".cx-date--vine, .cx-date--cazut");
+    if (!loc || loc.classList.contains(`cx-date--${cumStau(loc.dataset.nevoi.split(" "))}`)) return;
+    const vazuta = performance.now() - Math.max(vineDin, deschisa);
+    if (vazuta > 0 && vazuta < 600) return void setTimeout(aseazaDatele, 600 - vazuta); // odată ivită, animația nu clipește
+    const nou = document.createElement("template");
+    nou.innerHTML = (SECTION_RENDER[state.section] || sectionForum)();
+    const pune = (sel) => {
+      const vechi = mount.querySelector(sel), alta = nou.content.querySelector(sel);
+      if (vechi && alta && vechi.outerHTML !== alta.outerHTML) vechi.replaceWith(alta);
+      return alta;
+    };
+    pune(".cx-head");
+    pune(".cx-date")?.classList.add("cx-date--soseste");
+    sarbatorestePodiumul();
   }
 
   const SECTION_RENDER = {
@@ -3255,14 +3312,25 @@ export function renderCommunity(basePath = "") {
   }
 
   let podiumCelebrated = false;
+  function sarbatorestePodiumul() {
+    const crown = state.section === "clasament" && !podiumCelebrated && mount.querySelector(".cx-pod--1 .cx-pod__crown");
+    if (!crown) return;
+    podiumCelebrated = true;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const r = crown.getBoundingClientRect();
+    burstAt(r.left + r.width / 2, r.top + r.height / 2, 20);
+  }
   // Reload the challenge data after the teacher schedules/edits/deletes one,
   // so both the admin list and today's card reflect it right away.
   async function reloadChallenges() {
     if (isAdmin()) state.adminChallenges = await listChallenges();
-    state.challenge = await fetchTodayChallenge();
-    state.challengeSolve = state.challenge ? await fetchMyChallengeSolve(state.challenge.id) : null;
-    state.challengeAnswer = await revealAnswerIfAllowed();
+    await aduProvocarea().catch(() => {});
     render();
+  }
+  async function aduProvocarea() {
+    state.challenge = bune(await fetchTodayChallenge());
+    state.challengeSolve = state.challenge ? await fetchMyChallengeSolve(state.challenge.id) : null;
+    state.challengeAnswer = await revealAnswerIfAllowed(); // only if allowed
   }
   const rutaTabloului = () => scrieRuta({ tab: state.adminTab, lectie: state.adminLesson, parte: state.adminPart, examen: state.adminExam, elev: state.adminPupil });
 
@@ -3277,12 +3345,16 @@ export function renderCommunity(basePath = "") {
 
   // Reload study groups (+ walls) after create/join/leave/post/edit/delete.
   async function reloadGroups() {
-    state.groups = await listGroups();
-    await Promise.all(state.groups.map(async (g) => {
-      g.posts = await fetchGroupPosts(g.id);
+    await aduGrupurile().catch(() => {});
+    render();
+  }
+  async function aduGrupurile() {
+    const grupuri = bune(await listGroups());
+    await Promise.all(grupuri.map(async (g) => {
+      g.posts = bune(await fetchGroupPosts(g.id));
       g.color = groupColor(g.iconId);
     }));
-    render();
+    state.groups = grupuri;
   }
 
   // Reload just ONE group's wall (after posting), keeping the rest untouched.
@@ -3296,108 +3368,127 @@ export function renderCommunity(basePath = "") {
   async function aduExercitiile() {
     // pending (everyone) + decided history (admin only)
     const [asteapta, hotarate] = await Promise.all([fetchPendingExercises(), isAdmin() ? fetchExerciseHistory() : []]);
-    state.proposed = [...asteapta, ...hotarate];
+    state.proposed = [...bune(asteapta), ...bune(hotarate)];
     for (const e of state.proposed) e.lessonTitle = lessonBySlug(e.lessonSlug)?.title || e.lessonSlug;
   }
   async function reloadExercises() {
-    await aduExercitiile();
+    await aduExercitiile().catch(() => {});
     state.myApprovedEx = await fetchMyApprovedExerciseCount();
     render();
   }
 
   async function aduPostarile() {
-    const forumPosts = await fetchFeed({ surface: "forum" });
-    const wallPosts = await fetchFeed({ surface: "wall" });
-    state.posts = [...forumPosts, ...wallPosts].filter((p) => !state.blockedIds.has(p.authorId));
+    const [forum, pagini] = await Promise.all([fetchFeed({ surface: "forum" }), fetchFeed({ surface: "wall" }), adu("blocari")]);
+    state.posts = [...bune(forum), ...bune(pagini)].filter((p) => !state.blockedIds.has(p.authorId)); // members I've blocked → hide their posts
+    state.saved = new Set(state.posts.filter((p) => p.savedByMe).map((p) => p.id));
   }
 
-  // Load the REAL forum feed once (on first paint), then re-render.
-  async function loadFeed() {
-    // Tabloul profesorului nu așteaptă forumul: datele lui pleacă de la început.
-    if (isAdmin()) aduAdministrarea();
-    try {
-      await aduPostarile();
-      state.members = await fetchMembers(); // real leaderboard directory (points desc)
-      state.profanityTerms = await fetchProfanityTerms(); // admin's custom filtered words
-      setCustomProfanity(state.profanityTerms); // feed them into the client filter
-      state.blockedIds = await fetchMyBlocks(); // members I've blocked → hide their posts
-      if (state.blockedIds.size) state.posts = state.posts.filter((p) => !state.blockedIds.has(p.authorId));
-      state.pointsHistory = await fetchPointsHistory(); // real points ledger
-      const favSlugs = await fetchFavorites(); // real favorite lessons
-      state.favorites = favSlugs
-        .map((slug) => { const l = lessonBySlug(slug); return l ? { slug, title: l.title, href: lessonHrefBySlug(slug) } : null; })
-        .filter(Boolean);
-      await loadNotes(); state.notes = getNotes(); // real notebook (Supabase)
-      await loadKudos(); // real claps/pokes — members are registered above, so surrogate→uuid resolves
-      // Today's REAL daily challenge + whether I've already answered it.
-      state.challenge = await fetchTodayChallenge();
-      state.challengeSolve = state.challenge ? await fetchMyChallengeSolve(state.challenge.id) : null;
-      state.challengeAnswer = await revealAnswerIfAllowed(); // only if allowed
-      if (!isAdmin()) await aduExercitiile(); // ale profesorului vin cu tabloul
-      state.myApprovedEx = await fetchMyApprovedExerciseCount();
-      // "Activitatea mea": OFERITE derived from what I really did + real counts
-      // for the badges. (PRIMITE comes from the shared notification cache.)
-      if (isLoggedIn()) {
-        state.given = await fetchGivenActivity();
-        state.myCounts = await fetchMyContributionCounts();
-        state.myLessons = await fetchMyLessonSlugs(); // real progress → badges
-        /* Dreptul de a scrie lecții (0089). Cade singur pe o bază fără migrare
-           și atunci intrarea rămâne ascunsă, fără să oprească restul hubului. */
-        if (!isAdmin()) state.canLesson = await canProposeLesson();
+  // My own editable profile (settings) → the real, persisted values.
+  async function aduProfilul() {
+    const prof = await fetchMyProfile();
+    if (!prof) {
+      if (isLoggedIn()) throw new Error("profilul n-a venit");
+      return;
+    }
+    MY_PROFILE.firstName = prof.first_name || "";
+    MY_PROFILE.lastName = prof.last_name || "";
+    MY_PROFILE.grade = prof.grade || "";
+    MY_PROFILE.locality = prof.locality || "";
+    MY_PROFILE.school = prof.school || "";
+    MY_PROFILE.passions = prof.passions || "";
+    MY_PROFILE.challenges = prof.challenges || "";
+    MY_PROFILE.visibility = prof.visibility || "members";
+    MY_PROFILE.avatar = prof.avatar || null;
+    if (prof.status_line != null) MY_PROFILE.status = prof.status_line;
+    if (prof.points != null) MY_PROFILE.points = prof.points;
+    if (prof.created_at)
+      MY_PROFILE.joined = new Date(prof.created_at).toLocaleDateString("ro-RO", { month: "long", year: "numeric" });
+    if (prof.avatar_color) CURRENT_USER.color = prof.avatar_color;
+    // The admin stays "Profesor" (set in session.js) — never their name.
+    if (!isAdmin()) {
+      const dn = (prof.display_name || CURRENT_USER.name || "").replace(/[<>]/g, "");
+      if (dn) {
+        CURRENT_USER.name = dn;
+        CURRENT_USER.initials = dn.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
       }
-      // Real study groups + each group's wall (posts tagged with group_id).
-      state.groups = await listGroups();
-      await Promise.all(state.groups.map(async (g) => {
-        g.posts = await fetchGroupPosts(g.id);
-        g.color = groupColor(g.iconId);
-      }));
-      state.saved = new Set(state.posts.filter((p) => p.savedByMe).map((p) => p.id));
-      const fr = await fetchMyFriends(); // real friend graph
+    }
+    // Mandatory name: a member with no first+last name must set it before
+    // using the community, so the Google nickname never shows to others.
+    state.needsName = !isAdmin() && (!prof.first_name || !prof.last_name);
+    if (state.needsName) render();
+  }
+
+  /* CE SE ADUCE DIN BAZĂ, pe feluri. Pornesc toate deodată, iar fiecare secțiune se umple când au venit ale
+     ei: înainte veneau una după alta și pagina aștepta să se termine toate. Fiecare cade singură. */
+  const bune = (r) => { if (r === undefined || r?.cazut) throw new Error("n-au venit"); return r; };
+  const PACHETE = {
+    postari: aduPostarile,
+    prieteni: async () => {
+      const fr = bune(await fetchMyFriends()); // real friend graph
       MY_PROFILE.friendIds = fr.friendIds;
       MY_PROFILE.friendReqIncoming = fr.incoming;
       MY_PROFILE.friendReqOutgoing = fr.outgoing;
-      // My own editable profile (settings) → the real, persisted values.
-      const prof = await fetchMyProfile();
-      if (prof) {
-        MY_PROFILE.firstName = prof.first_name || "";
-        MY_PROFILE.lastName = prof.last_name || "";
-        MY_PROFILE.grade = prof.grade || "";
-        MY_PROFILE.locality = prof.locality || "";
-        MY_PROFILE.school = prof.school || "";
-        MY_PROFILE.passions = prof.passions || "";
-        MY_PROFILE.challenges = prof.challenges || "";
-        MY_PROFILE.visibility = prof.visibility || "members";
-        MY_PROFILE.avatar = prof.avatar || null;
-        if (prof.status_line != null) MY_PROFILE.status = prof.status_line;
-        if (prof.points != null) MY_PROFILE.points = prof.points;
-        if (prof.created_at)
-          MY_PROFILE.joined = new Date(prof.created_at).toLocaleDateString("ro-RO", { month: "long", year: "numeric" });
-        if (prof.avatar_color) CURRENT_USER.color = prof.avatar_color;
-        // The admin stays "Profesor" (set in session.js) — never their name.
-        if (!isAdmin()) {
-          const dn = (prof.display_name || CURRENT_USER.name || "").replace(/[<>]/g, "");
-          if (dn) {
-            CURRENT_USER.name = dn;
-            CURRENT_USER.initials = dn.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
-          }
-        }
-        // Mandatory name: a member with no first+last name must set it before
-        // using the community, so the Google nickname never shows to others.
-        state.needsName = !isAdmin() && (!prof.first_name || !prof.last_name);
-      }
-      render();
-      // Notification deep-link to a post → open it now that the feed is here.
-      if (state.pendingPostUuid) {
-        const sid = surrogateForPostUuid(state.pendingPostUuid);
-        state.pendingPostUuid = null;
-        if (sid) goToPost(sid);
-      }
-    } catch (e) {
-      console.warn("feed:", e.message);
-      // Don't fail silently: an empty hub would look the same as a real error.
-      state.notice = "⚠️ N-am putut încărca tot conținutul acum. Reîncarcă pagina sau încearcă din nou.";
-      render();
-    }
+    },
+    blocari: async () => { state.blockedIds = await fetchMyBlocks(); },
+    membri: async () => { state.members = bune(await fetchMembers()); }, // real leaderboard directory (points desc)
+    aplauze: loadKudos, // real claps/pokes
+    puncte: async () => { state.pointsHistory = bune(await fetchPointsHistory()); }, // real points ledger
+    favorite: async () => { // real favorite lessons
+      state.favorites = bune(await fetchFavorites())
+        .map((slug) => { const l = lessonBySlug(slug); return l ? { slug, title: l.title, href: lessonHrefBySlug(slug) } : null; })
+        .filter(Boolean);
+    },
+    notite: async () => { state.notes = bune(await loadNotes()); }, // real notebook (Supabase)
+    provocare: aduProvocarea, // today's REAL challenge + whether I've already answered it
+    exercitii: aduExercitiile,
+    // "Activitatea mea": OFERITE derived from what I really did; PRIMITE from the shared notification cache.
+    activitate: async () => { [state.given] = await Promise.all([fetchGivenActivity(), loadNotifications()]); },
+    // Real counts + real progress → badges.
+    insigne: async () => {
+      [state.myCounts, state.myLessons, state.myApprovedEx] =
+        await Promise.all([fetchMyContributionCounts(), fetchMyLessonSlugs(), fetchMyApprovedExerciseCount()]);
+    },
+    grupuri: aduGrupurile, // real study groups + each group's wall (posts tagged with group_id)
+    profil: aduProfilul,
+    cuvinte: async () => { // admin's custom filtered words → the client filter
+      if (!isLoggedIn()) return; // vizitatorul nu scrie, iar baza nu i le dă
+      state.profanityTerms = await fetchProfanityTerms();
+      setCustomProfanity(state.profanityTerms);
+    },
+    /* Dreptul de a scrie lecții (0089). Cade singur pe o bază fără migrare
+       și atunci intrarea rămâne ascunsă, fără să oprească restul hubului. */
+    drept: async () => { if (isLoggedIn() && !isAdmin()) state.canLesson = await canProposeLesson(); },
+  };
+  const RABDARE = 15000; // peste atât, secțiunea spune că datele întârzie; dacă vin totuși, se așază
+  const drumuri = {};    // felul → promisiunea lui, care nu cade niciodată
+
+  /** Cere un fel de date, o singură dată; din nou numai dacă a căzut. */
+  function adu(fel) {
+    if (date[fel] && date[fel] !== "cazut") return drumuri[fel];
+    date[fel] = "vine";
+    const pune = (cum) => { date[fel] = cum; aseazaDatele(); };
+    const ceas = setTimeout(() => pune("cazut"), RABDARE);
+    drumuri[fel] = PACHETE[fel]().then(() => "gata", (e) => { console.warn(`${fel}:`, e?.message || e); return "cazut"; })
+      .then((cum) => { clearTimeout(ceas); pune(cum); });
+    return drumuri[fel];
+  }
+
+  // Load the REAL data once (on first paint); each section fills in as its own arrives.
+  async function loadFeed() {
+    const toate = Object.keys(PACHETE).map(adu);
+    if (isAdmin()) aduAdministrarea();
+    // Notification deep-link to a post → open it as soon as the posts are here.
+    Promise.all([adu("postari"), adu("prieteni"), adu("grupuri")]).then(() => {
+      if (!state.pendingPostUuid) return;
+      const sid = surrogateForPostUuid(state.pendingPostUuid);
+      state.pendingPostUuid = null;
+      if (sid) goToPost(sid);
+    });
+    await Promise.all(toate);
+    // Bara din stânga: cererile de prietenie, noutățile grupurilor, dreptul de a scrie lecții, numele.
+    const bara = mount.querySelector(".cx-side"), nou = document.createElement("template");
+    nou.innerHTML = sidebar().trim();
+    if (bara && bara.outerHTML !== nou.content.firstElementChild.outerHTML) bara.replaceWith(nou.content);
   }
 
   function render() {
@@ -3504,16 +3595,7 @@ export function renderCommunity(basePath = "") {
 
     // First time the Clasament opens: confetti over the champion's crown —
     // the top of the top should feel like an event.
-    if (state.section === "clasament" && !podiumCelebrated) {
-      podiumCelebrated = true;
-      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        const crown = mount.querySelector(".cx-pod--1 .cx-pod__crown");
-        if (crown) {
-          const r = crown.getBoundingClientRect();
-          burstAt(r.left + r.width / 2, r.top + r.height / 2, 20);
-        }
-      }
-    }
+    sarbatorestePodiumul();
 
     // Auto-focus a freshly revealed input so the user can type immediately
     // (reply box, edit box, or anything flagged via state.pendingFocus). The
@@ -3686,6 +3768,12 @@ export function renderCommunity(basePath = "") {
     const rawId = btn.dataset.id; // string ids (exercises = Supabase UUIDs)
 
     switch (action) {
+      case "date-iar": {
+        const nevoi = btn.closest(".cx-date").dataset.nevoi.split(" ");
+        nevoi.filter((n) => date[n] === "cazut").forEach(adu);
+        return render();
+      }
+
       case "go":
         // „Mesaje” nu mai e o secțiune: deschide fereastra chatului, peste pagină.
         if (btn.dataset.id === "mesaje") { deschideChat({ de: "semn", deschizator: btn }); return; }

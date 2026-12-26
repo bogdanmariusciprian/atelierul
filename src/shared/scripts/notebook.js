@@ -28,7 +28,7 @@ export async function loadNotes() {
     .select("id, title, body, lesson_slug, created_at")
     .eq("user_id", CURRENT_USER.authId)
     .order("created_at", { ascending: false });
-  if (error) { console.warn("loadNotes:", error.message); _cache = []; }
+  if (error) { console.warn("loadNotes:", error.message); _cache = Object.assign([], { cazut: true }); } // vezi `cazut`, în forum-repo.js
   else _cache = (data || []).map(mapRow);
   return _cache;
 }

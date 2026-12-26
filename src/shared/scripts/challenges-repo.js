@@ -60,7 +60,7 @@ export async function fetchTodayChallenge() {
     .limit(1);
   if (error) {
     console.warn("fetchTodayChallenge:", error.message);
-    return null;
+    return undefined; // n-a venit; `null` = azi nu e niciuna
   }
   return mapRow((data || [])[0]);
 }

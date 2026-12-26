@@ -88,7 +88,7 @@ async function mySolves(ids) {
  *  already-redacted rows. */
 async function query({ lesson = null, statuses = null, sort = "created" } = {}) {
   const { data, error } = await supabase.rpc("exercises_visible", { p_lesson: lesson });
-  if (error) { console.warn("exercises_visible:", error.message); return []; }
+  if (error) { console.warn("exercises_visible:", error.message); return Object.assign([], { cazut: true }); } // vezi `cazut`, în forum-repo.js
   let rows = data || [];
   if (statuses) rows = rows.filter((r) => statuses.includes(r.status));
   rows.sort((a, b) =>

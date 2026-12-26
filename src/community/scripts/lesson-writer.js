@@ -20,6 +20,7 @@ import { LESSON_DOMAINS } from "../../shared/scripts/domains.js";
 import { showToast } from "../../shared/scripts/toast.js";
 import { confirmDialog } from "../../shared/scripts/confirm.js";
 import { lessonEditor } from "../../shared/components/lesson-editor.js";
+import { asteptare } from "../../shared/components/semne.js";
 import { stripLesson } from "../../shared/scripts/lesson-rich.js";
 import {
   myLessonProposals, createLessonProposal, updateLessonProposal, deleteLessonProposal,
@@ -58,7 +59,7 @@ function privire(pages) {
 
 function listaHtml() {
   if (!stare.incarcat) {
-    return `<p class="lw-gol">Îți aduc lecțiile…</p>`;
+    return asteptare("Se aduc lecțiile…");
   }
   if (!stare.lista.length) {
     return `<p class="lw-gol">N-ai trimis încă nicio lecție. Scrie una: se vede pe site

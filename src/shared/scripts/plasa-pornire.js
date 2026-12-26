@@ -47,8 +47,12 @@
          ivit și dispărut ar clipi. Odată arătată, stă cel puțin MACAR.
        • Ce nu mai vine (o poză, un răspuns) nu ține pagina în loc la nesfârșit: după CEL_MULT, se arată așa cum e.
      Cine mai are ceva de adus la pornire, în afara bazei, spune cu `window.atelierAsteapta?.(promisiune)`.
-     După ce s-a arătat pagina, vine evenimentul `atelier:deschis`. */
-  const PRAG = 400, MACAR = 700, CEL_MULT = 8000, LITERE = 3000;
+     După ce s-a arătat pagina, vine evenimentul `atelier:deschis`.
+
+     PE SECȚIUNI: <html data-deschidere="sectiune"> (Comunitatea). Acolo rama paginii nu așteaptă datele: se arată
+     de îndată, iar animația trece din mijlocul ecranului în secțiunea care le așteaptă (`.asteptare`) și rămâne
+     numai acolo. Rama nu întârzie mai mult de RAMA după o poză ori o foaie de stil. Tabloul profesorului (#admin) e tot din date, deci se deschide ca orice altă pagină. */
+  const PRAG = 400, MACAR = 700, CEL_MULT = 8000, RAMA = 2500, LITERE = 3000;
   let inchideAnimatia = () => {};
   if (window === top && !pornita()) deschidere();
 
@@ -58,14 +62,17 @@
       html.se-deschide body { opacity: 0 !important; pointer-events: none; }
       html.se-deschide body :not(.asteptare), html.se-deschide body ::before, html.se-deschide body ::after { animation-play-state: paused !important; }
       .deschidere { position: fixed; inset: 0; z-index: 2147483646; display: grid; place-items: center; pointer-events: none;
-        background: var(--color-bg, #f4fbf8); opacity: 0; transition: opacity .25s ease; }
+        background: var(--color-bg, #f4fbf8); opacity: 0; transition: opacity .25s ease, background-color .25s ease; }
       .deschidere.e-sus { opacity: 1; }
+      .deschidere.trece { background-color: transparent; }
       .deschidere img { display: block; width: min(230px, 60vw); height: auto; }`;
     document.head.append(stil);
     html.classList.add("se-deschide");
 
     let inLucru = 0;
     window.atelierAsteapta = (p) => { inLucru++; const gata = () => { inLucru--; }; Promise.resolve(p).then(gata, gata); };
+    const peSectiuni = html.dataset.deschidere === "sectiune" && !location.hash.startsWith("#admin");
+    window.atelierAsteaptaBaza = peSectiuni ? undefined : window.atelierAsteapta;
 
     /* animația */
     const strat = document.createElement("div");
@@ -86,6 +93,20 @@
       clearTimeout(ceas);
       strat.classList.remove("e-sus");
       setTimeout(() => strat.remove(), 300);
+    };
+    /* Pagina se ivește în jurul animației, iar ea alunecă la locul ei din secțiune. */
+    const treceInSectiune = (loc) => {
+      const img = strat.querySelector("img"), a = img.getBoundingClientRect(), b = loc.getBoundingClientRect();
+      loc.style.visibility = "hidden";
+      strat.classList.add("trece");
+      img.animate({ transform: ["none", `translate(${b.x + b.width / 2 - a.x - a.width / 2}px, ${b.y + b.height / 2 - a.y - a.height / 2}px) scale(${b.width / a.width})`] },
+        { duration: 400, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "forwards" })
+        .finished.catch(() => {}).then(() => { loc.style.visibility = ""; strat.remove(); });
+    };
+    const locInSectiune = () => {
+      const loc = peSectiuni && sus && !matchMedia("(prefers-reduced-motion: reduce)").matches && document.querySelector(".asteptare__desen");
+      const r = loc && loc.getBoundingClientRect();
+      return r && r.top + r.height * 0.7 < innerHeight ? loc : null; // altfel ar aluneca în afara ecranului
     };
 
     /* ce mai lipsește; foile din pagină au venit deja (scriptul ăsta le așteaptă), se urmăresc cele puse de module */
@@ -110,13 +131,15 @@
       for (let liniste = 0; liniste < 2;) { // de două ori la rând: între un răspuns și cererea următoare e o clipă goală
         await stai(50);
         const trecut = performance.now() - de;
-        if (trecut > CEL_MULT) break;
+        if (trecut > (peSectiuni ? RAMA : CEL_MULT)) break;
         liniste = lipseste(trecut) ? 0 : liniste + 1;
       }
-      if (sus) await stai(MACAR - (performance.now() - sus));
-      window.atelierAsteapta = undefined;
+      if (sus && !locInSectiune()) await stai(MACAR - (performance.now() - sus));
+      window.atelierAsteapta = window.atelierAsteaptaBaza = undefined;
       html.classList.remove("se-deschide");
-      inchideAnimatia();
+      const loc = locInSectiune();
+      if (loc) treceInSectiune(loc);
+      else inchideAnimatia();
       dispatchEvent(new CustomEvent("atelier:deschis"));
     }
   }

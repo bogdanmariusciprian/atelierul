@@ -163,14 +163,14 @@ export async function fetchMyContributionCounts() {
   if (!uid) return { posts: 0, comments: 0, likes: 0, given: 0 };
   const count = async (table, extra = (q) => q) => {
     const { count: n } = await extra(
-      supabase.from(table).select("*", { count: "exact", head: true }).eq(table === "post_reactions" ? "user_id" : "author_id", uid)
+      supabase.from(table).select("*", { count: "exact", head: true }).eq(table === "forum_posts_reactions" ? "user_id" : "author_id", uid)
     );
     return n || 0;
   };
   const [posts, comments, likes] = await Promise.all([
-    count("posts"),
-    count("comments"),
-    count("post_reactions", (q) => q.eq("emoji", LIKE_EMOJI)),
+    count("forum_posts"),
+    count("forum_comments"),
+    count("forum_posts_reactions", (q) => q.eq("emoji", LIKE_EMOJI)),
   ]);
   return { posts, comments, likes, given: posts + comments + likes };
 }

@@ -24,8 +24,9 @@ const incarcaHtml = (ce) => `<picture>
 /** @param ce    ce se așteaptă, pentru cititorul de ecran: „Se aduc itemii…”
  *  @param cat   true → loc sub desen pentru procent: `.asteptare__cat` */
 export function asteptare(ce = "Se încarcă…", { cat = false } = {}) {
-  /* Două așteptări una după alta sunt, pentru ochi, una singură: a doua nu mai pornește de la gol. */
-  const deja = [...document.querySelectorAll(".asteptare")].some((e) => Number(getComputedStyle(e).opacity) > 0.2);
+  /* Două așteptări una după alta sunt, pentru ochi, una singură: a doua nu mai pornește de la gol.
+     `.deschidere` e animația de la deschiderea paginii (plasa-pornire.js). */
+  const deja = [...document.querySelectorAll(".asteptare, .deschidere")].some((e) => Number(getComputedStyle(e).opacity) > 0.2);
   return `<div class="asteptare${deja ? " asteptare--deja" : ""}" role="status">${incarcaHtml(ce)}${cat ? `<p class="asteptare__cat"></p>` : ""}</div>`;
 }
 

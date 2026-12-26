@@ -267,7 +267,7 @@
   position: relative;
   border-radius: var(--cx-radius);
   padding: 1.15rem 1.25rem 0.95rem;
-  margin: 0.5rem 0 var(--space-md);
+  margin: 1.4rem 0 var(--space-md); /* eticheta iese cu 0,8rem deasupra: să nu calce pe filtre */
   color: var(--color-text);
   border: 2px solid transparent;
   background:
@@ -1186,6 +1186,17 @@
   background: var(--color-surface);
   color: var(--color-text-muted);
 }
+.cx-empty .btn { margin-top: 0.8rem; }
+
+/* Locul datelor dintr-o secțiune (community.js, „Locul datelor”): întâi animația, apoi ce a venit. */
+.cx-date--vine { display: grid; justify-items: center; align-content: start; min-height: 230px; }
+.cx-date--vine .asteptare { padding: 0; }
+.cx-date--vine .asteptare__desen { width: 170px; }
+.cx-ch .cx-date--vine { min-height: 0; }
+.cx-date--soseste { animation: cx-date-soseste 0.3s ease-out; }
+@keyframes cx-date-soseste { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cx-date--soseste { animation: none; } }
+
 .cx-empty__mark { font-size: 1.6rem; color: var(--color-primary); opacity: 0.7; }
 .cx-empty b { display: block; margin: 0.3rem 0 0.2rem; color: var(--color-text); }
 .cx-empty p { margin: 0; }

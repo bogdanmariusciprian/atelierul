@@ -25,6 +25,7 @@ import { NIVELURI, TIMPURI, timpul, numeleFormei, cuPronume } from "../../shared
 import { pieseleDe } from "../../shared/scripts/puzzle-repo.js";
 import { iaLocal, punLocal } from "../../shared/scripts/session.js";
 import { countNoun, timeAgo } from "../../shared/scripts/format.js";
+import { asteptare } from "../../shared/components/semne.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -292,7 +293,7 @@ function arataRundaColegilor(r) {
 }
 
 function faraRundeHtml() {
-  if (runde === null) return `<p class="pj-gol">Se aduc punctajele…</p>`;
+  if (runde === null) return eu ? asteptare("Se aduc punctajele…") : `<p class="pj-gol">Se aduc punctajele…</p>`;
   if (!runde) return `<p class="pj-gol">N-am putut aduce punctajele. <button type="button" class="btn-mini" data-pj="reia">Încearcă din nou</button></p>`;
   const singur = colegi?.length ? " de unul singur" : ""; // mai jos sunt cele cu colegii
   if (eu) {

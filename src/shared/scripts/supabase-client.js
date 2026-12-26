@@ -29,7 +29,8 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       const raspuns = fetch(cale, plec && mica(optiuni) ? { ...optiuni, keepalive: true } : optiuni);
       // Cât se deschide pagina, plasa-pornire.js așteaptă și datele. Fișierele mari (/storage/) își arată singure mersul.
       // Se așteaptă răspunsul până la ultimul rând (`clone`), nu numai începutul lui: la un tabel mare, restul mai vine o vreme.
-      if (window.atelierAsteapta && String(cale?.url ?? cale).includes("/rest/v1/")) window.atelierAsteapta(raspuns.then((r) => r.clone().arrayBuffer()));
+      // Unde datele își au locul lor de așteptare (Comunitatea), pagina nu le așteaptă: `atelierAsteaptaBaza` lipsește.
+      if (window.atelierAsteaptaBaza && String(cale?.url ?? cale).includes("/rest/v1/")) window.atelierAsteaptaBaza(raspuns.then((r) => r.clone().arrayBuffer()));
       return raspuns;
     },
   },

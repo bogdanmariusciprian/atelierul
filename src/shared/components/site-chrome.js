@@ -158,7 +158,9 @@ async function hydrateMemberIdentity() {
   if (_identityHydratedFor === CURRENT_USER.authId) return; // once per user
   _identityHydratedFor = CURRENT_USER.authId;
   try {
-    const { data, error } = await supabase.rpc("get_my_profile");
+    const cerere = supabase.rpc("get_my_profile").then((r) => r);
+    window.atelierAsteapta?.(cerere); // numele, poza și punctele sunt pe loc de cum se arată pagina
+    const { data, error } = await cerere;
     if (error) return;
     const prof = Array.isArray(data) ? data[0] : data;
     if (!prof) return;

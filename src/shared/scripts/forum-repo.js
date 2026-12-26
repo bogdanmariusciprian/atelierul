@@ -10,7 +10,7 @@
 import { supabase } from "./supabase-client.js";
 import { CURRENT_USER } from "./session.js";
 import { sanitizeRich } from "./rich-text.js";
-import { registerRealUser, initials as initialsOf } from "./community-data.js";
+import { registerRealUser, userById, initials as initialsOf } from "./community-data.js";
 import { relTime } from "./forum-data.js";
 
 let _userSurrogate = 1_000_000;
@@ -72,7 +72,12 @@ export function surrogateForAuthor(profile) {
   const myUuid = CURRENT_USER.authId;
   if (myUuid && profile.id === myUuid) return 0; // "me"
   const existing = userSurrByUuid.get(profile.id);
-  if (existing) return existing;
+  if (existing) {
+    // Cine a fost întâlnit întâi într-o postare a venit fără starea lui: o pune citirea membrilor.
+    const u = profile.status_line && userById(existing);
+    if (u) u.status = profile.status_line;
+    return existing;
+  }
   const sid = ++_userSurrogate;
   userSurrByUuid.set(profile.id, sid);
   userUuidBySurr.set(sid, profile.id);
@@ -193,6 +198,10 @@ async function enrichCommentReactions(commentByUuid, myUuid) {
   }
 }
 
+/** Răspunsul gol al unei citiri CĂZUTE. Se folosește ca oricare altul, dar cine arată „aici nu e nimic”
+ *  poate întreba `.cazut`: „n-au venit” și „nu sunt” nu se scriu la fel. */
+export const cazut = (gol) => Object.assign(gol, { cazut: true });
+
 /** Recent forum posts (newest first) WITH comments, likes, reactions and the
  *  current user's saved/liked state. RLS decides visibility. */
 export async function fetchFeed({ limit = 40, surface = "forum", groupId = null } = {}) {
@@ -213,7 +222,7 @@ export async function fetchFeed({ limit = 40, surface = "forum", groupId = null 
     .limit(limit);
   if (error) {
     console.warn("fetchFeed:", error.message);
-    return [];
+    return cazut([]);
   }
 
   const posts = [];
@@ -460,7 +469,7 @@ export async function fetchMyFriends() {
     .or(`requester_id.eq.${me},addressee_id.eq.${me}`);
   if (error) {
     console.warn("fetchMyFriends:", error.message);
-    return empty;
+    return cazut(empty);
   }
   const out = { friendIds: [], incoming: [], outgoing: [] };
   for (const f of data || []) {
@@ -490,7 +499,7 @@ export async function fetchMembers({ limit = 200 } = {}) {
     .limit(limit);
   if (error) {
     console.warn("fetchMembers:", error.message);
-    return [];
+    return cazut([]);
   }
   return (data || []).map((p) => surrogateForAuthor(p));
 }
@@ -506,7 +515,7 @@ export async function fetchPointsHistory(limit = 50) {
     .eq("user_id", me)
     .order("created_at", { ascending: false })
     .limit(limit);
-  if (error) { console.warn("fetchPointsHistory:", error.message); return []; }
+  if (error) { console.warn("fetchPointsHistory:", error.message); return cazut([]); }
   return (data || []).map((r) => ({ points: r.delta, reason: r.reason, when: new Date(r.created_at).getTime() }));
 }
 
@@ -516,7 +525,7 @@ export async function fetchFavorites() {
   if (!me) return [];
   const { data, error } = await supabase.from("learn_lessons_favorites")
     .select("lesson_slug").eq("user_id", me).order("created_at", { ascending: false });
-  if (error) { console.warn("fetchFavorites:", error.message); return []; }
+  if (error) { console.warn("fetchFavorites:", error.message); return cazut([]); }
   return (data || []).map((r) => r.lesson_slug);
 }
 export async function addFavorite(slug) {
