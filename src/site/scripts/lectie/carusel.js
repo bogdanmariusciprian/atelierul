@@ -196,7 +196,7 @@ export async function pornesteCaruselul(sectiune) {
       <div class="lc-q__b"></div>`;
     const b = c.querySelector(".lc-q__b");
     if (!ultimul) {
-      const d = el("button", "lc-btn lc-btn--mare", `Level ${nivel + 1}: ${N[nivel].nume} ›`);
+      const d = el("button", "lc-btn lc-btn--mare", `Level ${nivel + 1}: ${N[nivel].nume}\u00a0›`);
       d.addEventListener("click", () => incepe(nivel + 1));
       b.append(d);
     }

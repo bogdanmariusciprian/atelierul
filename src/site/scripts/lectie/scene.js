@@ -128,14 +128,20 @@ export function cuvinteDeAtins(linii) {
   const cutie = document.createDocumentFragment(), bune = [], toate = [];
   for (const l of linii) {
     const p = el("p");
+    // Cuvântul și semnele lipite de el stau împreună: virgula nu ajunge singură la început de rând.
+    let g = p;
     l.forEach((c, i) => {
-      if (i && !c.lipit) p.append(" ");
-      if (c.semn) { p.append(c.t); return; }
+      if (!c.lipit || !i) {
+        if (i) p.append(" ");
+        g = p;
+        if (l[i + 1]?.lipit) p.append(g = el("span", "lc-w__n"));
+      }
+      if (c.semn) { g.append(c.t); return; }
       const b = el("button", "lc-w");
       b.textContent = c.t;
       if (c.bun) bune.push(b);
       toate.push(b);
-      p.append(b);
+      g.append(b);
     });
     cutie.append(p);
   }

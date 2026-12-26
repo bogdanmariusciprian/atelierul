@@ -724,6 +724,15 @@ export const LESSONS = [
   },
   {
     domain: "redactare",
+    slug: "redactare-caracterizarea-personajului",
+    title: "Caracterizarea personajului: cum o scrii",
+    href: "lectii/redactare/caracterizarea-personajului/",
+    summary: "Plan, introducere, alineate cu dovezi, încheiere: cum scrii despre un personaj fără să-i spui povestea.",
+    clase: "V–VIII",
+    ready: true,
+  },
+  {
+    domain: "redactare",
     slug: "redactare-semnele-de-punctuatie",
     title: "Semnele de punctuație",
     href: "lectii/redactare/semnele-de-punctuatie/",
@@ -732,7 +741,6 @@ export const LESSONS = [
     ready: true,
   },
   /* /gimnaziu:redactare */
-  { domain: "redactare", title: "Caracterizarea unui personaj" },
   { domain: "redactare", title: "Scrisoarea și cererea" },
   { domain: "redactare", title: "Eseul structurat" },
   { domain: "redactare", title: "Comentariul literar" },

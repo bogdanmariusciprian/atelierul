@@ -18,14 +18,20 @@ export function pasi(scena) {
 
   /* ---------- cuvintele ---------- */
   p.textContent = "";
+  const textul = (c) => (typeof c === "string" ? c : c?.t ?? "");
+  let grup = p; // cuvântul și ce e lipit de el (virgulă, desinență) nu se despart la capăt de rând
   const cuvinte = d.cuvinte.map((c, i) => {
-    const t = typeof c === "string" ? c : c.t;
+    const t = textul(c);
     const lipit = t.startsWith("~");
-    if (i && !lipit) p.append(" ");
+    if (!lipit || !i) {
+      if (i) p.append(" ");
+      grup = p;
+      if (textul(d.cuvinte[i + 1]).startsWith("~")) p.append(grup = el("span", "lc-tok__n"));
+    }
     const e = el("span", "lc-tok");
     e.dataset.t = lipit ? t.slice(1) : t;
     e.textContent = e.dataset.t;
-    p.append(e);
+    grup.append(e);
     return e;
   });
   const strat = el("div", "lc-stage__semne");
