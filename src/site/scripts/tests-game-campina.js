@@ -158,7 +158,7 @@ async function loadProgress() {
      îngăduință pe care profesorul o aprinde și o stinge cât lucrează cu elevul.
      Dacă întrebarea cade, răspunsul e „nu": mai bine lipsește un câmp decât să
      scrie elevul într-un loc care oricum îl refuză. */
-  J.canPropose = await canPropose().catch(() => false);
+  J.canPropose = await canPropose(J.exam).catch(() => false);
   J.proposals = J.canPropose ? await myProposals(J.exam).catch(() => ({})) : {};
 }
 

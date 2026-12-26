@@ -41,6 +41,7 @@ const PROFILE_JOIN = "profiles!planner_pupils_user_id_fkey(display_name)";
 /** Îngăduințele pe care le poate da profesorul, cu numele coloanei din bază. */
 export const INGADUINTE = {
   explicatii: "can_propose",   // 0087 — îmi transmit explicații la itemii de la Câmpina
+  explicatiiDrept: "can_propose_drept", // 0176 — la fel, la grilele de la Admitere Drept
   etichetare: "can_tag",       // 0088 — pun etichete pe cuvinte la #LaTablă
   tabla: "can_board",          // 0108 — scriu enunțuri pe tabla de redactare
 };
@@ -50,7 +51,7 @@ export const INGADUINTE = {
 export async function tutoringPupils() {
   const { data, error } = await supabase
     .from("planner_pupils")
-    .select(`user_id, planner_name, can_propose, can_tag, can_board, ${PROFILE_JOIN}`);
+    .select(`user_id, planner_name, can_propose, can_propose_drept, can_tag, can_board, ${PROFILE_JOIN}`);
   /* Nu întorc o listă goală la eroare. „Goală" și „n-am putut întreba" arată la
      fel pe ecran, dar înseamnă lucruri opuse, iar o dată chiar ne-a costat:
      panoul i-a spus lui Marius că n-are elevi la meditații, în timp ce în bază
@@ -60,7 +61,7 @@ export async function tutoringPupils() {
     userId: r.user_id,
     name: (r.planner_name || "").trim()
       || (r.profiles?.display_name || "").trim() || "elev",
-    can: { explicatii: !!r.can_propose, etichetare: !!r.can_tag, tabla: !!r.can_board },
+    can: { explicatii: !!r.can_propose, explicatiiDrept: !!r.can_propose_drept, etichetare: !!r.can_tag, tabla: !!r.can_board },
   })).sort((a, b) => a.name.localeCompare(b.name, "ro"));
 }
 

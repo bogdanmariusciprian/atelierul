@@ -402,13 +402,15 @@ export async function awardBadge(exam, code) {
 // cine aprobă se hotărăsc în bază (politici + RPC-uri `security definer`). Aici
 // se face doar ca elevul să nu vadă un câmp care oricum n-ar merge.
 
-/** Are elevul de acum voie să propună? Întreabă baza, nu ghicește. */
-export async function canPropose() {
-  if (!CURRENT_USER.authId) return false;
+/** Are elevul de acum voie să propună la examenul ăsta? Întreabă baza, nu ghicește.
+ *  Drepturile sunt separate: la Drept îl dă `can_propose_drept` (0176). */
+export async function canPropose(exam) {
+  if (!CURRENT_USER.authId || !requireExam("canPropose", exam)) return false;
+  const drept = exam === "admitere-drept" ? "can_propose_drept" : "can_propose";
   const { data, error } = await supabase
-    .from("planner_pupils").select("can_propose").eq("user_id", CURRENT_USER.authId).maybeSingle();
+    .from("planner_pupils").select(drept).eq("user_id", CURRENT_USER.authId).maybeSingle();
   if (error) { console.warn("canPropose:", error.message); return false; }
-  return !!(data && data.can_propose);
+  return !!(data && data[drept]);
 }
 
 /** Trimite (ori rescrie) propunerea mea pentru un item. */
@@ -423,14 +425,19 @@ export async function proposeExplanation({ exam, itemId, text } = {}) {
   return true;
 }
 
-/** Starea propunerilor mele la un examen: id item → „in_asteptare"/„aprobata"/… */
-export async function myProposals(exam) {
-  if (!CURRENT_USER.authId || !requireExam("myProposals", exam)) return {};
+/** Propunerile mele la un examen: id item → { status, text }. */
+export async function myProposalTexts(exam) {
+  if (!CURRENT_USER.authId || !requireExam("myProposalTexts", exam)) return {};
   const { data, error } = await supabase
-    .from("tests_explanations").select("item_id, status").eq("exam", exam)
+    .from("tests_explanations").select("item_id, status, text").eq("exam", exam)
     .eq("user_id", CURRENT_USER.authId);
-  if (error) { console.warn("myProposals:", error.message); return {}; }
-  return Object.fromEntries((data || []).map((r) => [r.item_id, r.status]));
+  if (error) { console.warn("myProposalTexts:", error.message); return {}; }
+  return Object.fromEntries((data || []).map((r) => [r.item_id, { status: r.status, text: r.text || "" }]));
+}
+
+/** Numai starea lor: id item → „in_asteptare"/„aprobata"/… */
+export async function myProposals(exam) {
+  return Object.fromEntries(Object.entries(await myProposalTexts(exam)).map(([id, p]) => [id, p.status]));
 }
 
 // ---- Partea profesorului ----

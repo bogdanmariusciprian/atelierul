@@ -1489,6 +1489,18 @@ body.tgame-dragging { cursor: grabbing; user-select: none; }
 .tgame-tick input:focus-visible { outline: none; }
 @media (prefers-reduced-motion: reduce) { .tgame-tick, .tgame-tick input::before { transition: none; } }
 
+/* ---- explicația scrisă de elev, pentru profesor (sub verdict) ---- */
+.tgame-note { margin-top: 0.8rem; text-align: left; }
+.tgame-note__lab { display: block; margin-bottom: 0.4rem; font-size: 0.85rem; font-weight: 600; }
+.tgame-note__in {
+  display: block; box-sizing: border-box; width: 100%; margin-bottom: 0.5rem; padding: 0.55rem 0.7rem;
+  font: inherit; font-size: 1rem; line-height: 1.5; resize: vertical;
+  border: 1.5px solid var(--color-border); border-radius: 10px;
+  background: var(--color-bg); color: var(--color-text);
+}
+.tgame-note__in:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+.tgame-note__stare { min-height: 1.3em; margin: 0.4rem 0 0; font-size: 0.8rem; line-height: 1.4; color: var(--color-text-muted); }
+
 .tgame-nav {
   display: flex; align-items: center; justify-content: center; gap: 0.7rem;
   margin-top: var(--space-md); padding-top: var(--space-md);

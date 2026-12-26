@@ -22,7 +22,7 @@ import { LESSON_DOMAINS } from "../scripts/domains.js";
 import { initUserMenu } from "../scripts/user-menu.js";
 import { initTodo } from "./todo-fab.js";
 import { initTagging } from "./tagging-fab.js";
-import { initExplanationProposals } from "./explanations-fab.js";
+import { initExplanationProposals, initExplanationProposalsDrept } from "./explanations-fab.js";
 import { initLiceuToggle } from "./liceu-toggle-fab.js";
 import { initPrezenta } from "./prezenta-fab.js";
 import { aduLiceuDeschis, liceuDeschisStiut } from "../scripts/liceu-gate.js";
@@ -94,11 +94,12 @@ export async function renderChrome(basePath = "") {
   safe(() => initAdminQuickPanel(basePath), "adminQuickPanel"); // floating 🛡️ toolbox (admin)
   safe(() => initMesagerie(), "chat"); // chatul: din buzunar, din clopoțel și din biletul de la margine (mesagerie.js)
   safe(() => initTodo(basePath), "todo"); // floating „TO-DO" bottom-left (admin only)
-  /* Cele două butoane cu comutatoare pe elev. Ordinea de pornire nu mai
+  /* Cele trei butoane cu comutatoare pe elev. Ordinea de pornire nu mai
      contează pentru așezare: intră toate în suportul comun, iar locul în rând
      îl dă `order` din `fab-dock.css`. */
   safe(() => initTagging(basePath), "tagging");
   safe(() => initExplanationProposals(basePath), "explanationProposals");
+  safe(() => initExplanationProposalsDrept(basePath), "explanationProposalsDrept");
   safe(() => initLiceuToggle(basePath), "liceuToggle"); // „Liceu: afișat / ascuns" (admin)
   safe(() => initPrezenta(basePath), "prezenta"); // „Pregătire BAC" → prezența de la Meet (admin)
   safe(initGuestOneTap, "guestOneTap"); // Google One Tap for signed-out visitors

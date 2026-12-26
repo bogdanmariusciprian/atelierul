@@ -11,7 +11,10 @@
 // niciuna, dar numai cât stai cu ei. Butonul îi pornește și îi oprește unul câte
 // unul, din orice pagină.
 //
-// PURTAREA E ÎMPĂRȚITĂ cu butonul de etichetare: amândouă sunt același lucru,
+// AICI SUNT DOUĂ BUTOANE: cel de la Câmpina și cel de la Drept (0176), fiecare cu
+// dreptul lui.
+//
+// PURTAREA E ÎMPĂRȚITĂ cu butonul de etichetare: toate sunt același lucru,
 // cu alt text (`pupil-switch-fab.js`). Aici rămâne doar ce-l deosebește.
 // =========================================================
 import { pupilSwitchFab } from "./pupil-switch-fab.js";
@@ -32,6 +35,20 @@ export const initExplanationProposals = pupilSwitchFab({
     problem: "N-am putut citi lista de la meditații. Apasă ca să vezi de ce.",
     some: () => "Elevii porniți îți transmit explicații din modul RELAXED (Teste → Admitere Câmpina), la itemii care n-au încă una. Apasă ca să vezi lista.",
     none: "Niciun elev nu-ți transmite explicații acum. Le scriu din modul RELAXED (Teste → Admitere Câmpina). Apasă ca să pornești pe cine lucrează cu tine.",
+  },
+  empty: "N-ai încă elevi la meditații. Îi adaugi din planificator.",
+});
+
+/* AL DOILEA, PENTRU DREPT (cerut de Marius, 26 decembrie 2026): același buton, cu dreptul lui, separat.
+   La Drept nu e un mod Relaxed: explicația se scrie în joc, după răspuns, sub verdict. */
+export const initExplanationProposalsDrept = pupilSwitchFab({
+  wrapClass: "explan-drept-fab-wrap",
+  permission: "explicatiiDrept",
+  label: "EleviMED îmi transmit explicații Drept",
+  titles: {
+    problem: "N-am putut citi lista de la meditații. Apasă ca să vezi de ce.",
+    some: () => "Elevii porniți îți transmit explicații din joc (Teste → Admitere Drept), după ce răspund la un item care n-are încă una. Apasă ca să vezi lista.",
+    none: "Niciun elev nu-ți transmite explicații la Drept acum. Le scriu din joc (Teste → Admitere Drept), după răspuns. Apasă ca să pornești pe cine lucrează cu tine.",
   },
   empty: "N-ai încă elevi la meditații. Îi adaugi din planificator.",
 });

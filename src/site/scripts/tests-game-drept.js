@@ -28,6 +28,7 @@ import {
   fetchTestItems, fetchTestItem, answerTestItem, TEST_ITEM_TYPES,
   fetchMyTestSessions, saveTestSession, deleteTestSession, reportTestItem,
   useBooster, fetchBoosters, revealObservation, fetchMyTicks, saveMyTick,
+  canPropose, proposeExplanation, myProposalTexts,
 } from "../../shared/scripts/test-repo.js";
 import { initBonus, maybeSpawn, clearBonus } from "./bonus.js";
 import { createPost } from "../../shared/scripts/forum-repo.js";
@@ -73,6 +74,7 @@ const G = {
   history: [], view: null, liveAnswered: false, itemStart: 0,
   reported: new Set(), // items already flagged this sitting (survives re-renders)
   canTick: false, ticks: new Set(), // bifa „Lucrat”: numai elevii de la meditații
+  canPropose: false, proposals: {}, drafts: {}, // explicațiile trimise profesorului (vezi noteHtml)
   total: 0, correct: 0, wrong: 0, points: 0,
   inGame: false, startAt: 0, elapsedBase: 0, timer: null,
   itemTimer: null, over: false, pausedAt: 0, // over = „fără greșeli" ended the run early
@@ -181,7 +183,7 @@ export async function initTestGame(mountEl, exam) {
   G.sel.years = new Set(); G.sel.sessions = new Set(); G.sel.types = new Set();
   G.all = { years: true, sessions: true, types: true };
   applyPaperPreset(); // „✓ rezolvat integral" on a paper → land already filtered
-  [G.saved] = await Promise.all([isLoggedIn() ? fetchMyTestSessions(exam) : [], loadTicks()]);
+  [G.saved] = await Promise.all([isLoggedIn() ? fetchMyTestSessions(exam) : [], loadTicks(), loadProposals()]);
   // „Ți-am corectat itemul semnalat" → land on that item alone, no new game.
   const wanted = new URLSearchParams(location.search).get("item");
   if (wanted && G.byId.has(wanted)) return renderSingleItem(wanted);
@@ -222,6 +224,41 @@ async function tickItem(box) {
   const ok = await saveMyTick({ exam: G.exam, itemId: id, on });
   ticking.delete(id);
   if (!ok) { pune(!on); showToast("Bifa nu s-a salvat. Mai încearcă."); }
+}
+
+// ---------- explicația elevului ----------
+// Elevii porniți de profesor (butonul plutitor „EleviMED îmi transmit explicații
+// Drept”, migrarea 0176) scriu, după răspuns, explicația itemilor care n-au una.
+// Textul ajunge la profesor; aprobat, îl văd toți. Cât e în așteptare, se poate
+// rescrie. Baza verifică singură cine trimite și la ce item.
+async function loadProposals() {
+  G.canPropose = await canPropose(G.exam).catch(() => false);
+  G.proposals = G.canPropose ? await myProposalTexts(G.exam).catch(() => ({})) : {};
+  G.drafts = {};
+}
+function noteHtml(id, observation) {
+  if (!G.canPropose || String(observation || "").trim()) return "";
+  const p = G.proposals[id];
+  if (p && p.status !== "in_asteptare") {
+    return `<p class="tgame-note__stare">${p.status === "aprobata" ? "✓ Explicația ta e publicată la toți." : "Explicația ta n-a fost folosită de data asta."}</p>`;
+  }
+  return `<div class="tgame-note">
+      <label class="tgame-note__lab" for="tgame-note">Itemul acesta n-are explicație. Scrie-o tu:</label>
+      <textarea class="tgame-note__in" id="tgame-note" data-note="${id}" rows="4" maxlength="2000"
+        placeholder="De ce e corect așa?">${esc(G.drafts[id] ?? p?.text ?? "")}</textarea>
+      <button type="button" class="tgame-btn tgame-btn--sm" data-act="send-note" data-id="${id}">${p ? "Trimite din nou" : "Trimite profesorului"}</button>
+      <p class="tgame-note__stare" role="status">${p ? "✓ Trimisă. O poți rescrie până o citește profesorul." : ""}</p>
+    </div>`;
+}
+async function sendNote(btn) {
+  const id = btn.dataset.id, cutie = btn.closest(".tgame-note"), stare = cutie.querySelector(".tgame-note__stare");
+  const text = cutie.querySelector("textarea").value.trim();
+  if (text.length < 10) { stare.textContent = "Scrie măcar o propoziție."; return; }
+  btn.disabled = true; stare.textContent = "Se trimite…";
+  const ok = await proposeExplanation({ exam: G.exam, itemId: id, text });
+  btn.disabled = false;
+  if (ok) { G.proposals[id] = { status: "in_asteptare", text }; delete G.drafts[id]; btn.textContent = "Trimite din nou"; }
+  stare.textContent = ok ? "✓ Trimisă. O poți rescrie până o citește profesorul." : "N-a plecat. Mai încearcă.";
 }
 
 // One item, read-only. The answer key is NOT shown: this is a „look what
@@ -991,7 +1028,7 @@ function renderAnswered(i, isLive) {
     ? `<div class="tgame-verdict is-mute">Răspuns înregistrat${e.chosen && e.chosen !== "-" ? `: <b>${esc(e.chosen)}</b>` : " — n-ai apucat să bifezi"}</div>`
     : `<div class="tgame-verdict ${e.correct ? "ok" : "no"}">${e.correct ? "✓ Corect" : `✗ Greșit — corect era <b>${esc(e.correctAnswer)}</b>`}</div>
        ${e.historical ? `<div class="tgame-hist">Pe gramatica veche, răspunsul era <b>${esc(e.historical)}</b>.</div>` : ""}
-       ${e.observation ? `<div class="tgame-obs"><span class="tgame-obs__lab">Observație</span>${sanitizeRich(e.observation)}</div>` : ""}
+       ${e.observation ? `<div class="tgame-obs"><span class="tgame-obs__lab">Observație</span>${sanitizeRich(e.observation)}</div>` : noteHtml(e.id, "")}
        ${postBar(i)}`;
   root.innerHTML = `
     <section class="tgame tstage tstage--play">
@@ -1094,7 +1131,7 @@ async function submit(card, k) {
       ${hist}
       ${res.observation ? `
         <button type="button" class="tgame-obsbtn" data-act="show-obs">Vezi explicația</button>
-        <div class="tgame-obs" hidden><span class="tgame-obs__lab">Observație</span>${sanitizeRich(res.observation)}</div>` : ""}
+        <div class="tgame-obs" hidden><span class="tgame-obs__lab">Observație</span>${sanitizeRich(res.observation)}</div>` : noteHtml(id, "")}
       ${postBar(G.history.length - 1)}`;
     if (res.correct) { beep("ok"); buzz(25); burstConfetti(card); if (res.awarded) floatPoints(res.points); }
     else { beep("no"); buzz([40, 60, 40]); wrongFx(card); }
@@ -1525,6 +1562,11 @@ function confirmLeave(onYes) {
 // ---------- events ----------
 function onInput(e) {
   if (e.target.dataset?.tick) return tickItem(e.target);
+  if (e.target.dataset?.note) {
+    G.drafts[e.target.dataset.note] = e.target.value;
+    e.target.closest(".tgame-note").querySelector(".tgame-note__stare").textContent = "";
+    return;
+  }
   if (e.target.id === "tgame-label") G.label = e.target.value.slice(0, 40); // no re-render: keeps focus
 }
 
@@ -1608,6 +1650,7 @@ function onClick(e) {
       showToast("Sesiune ștearsă.");
       return renderConfig();
     }
+    if (a === "send-note") return sendNote(act);
     if (a === "report-item") return askReport(e.target.closest(".tgame-card"));
   }
 
