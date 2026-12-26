@@ -449,6 +449,18 @@ export async function myProposals(exam) {
    înainte de paranteză, numai coloanele publice din `profiles`). Scrisă în două
    locuri, ar fi trebuit nimerite de două ori. */
 
+/** Subiectele din joc ale unui examen, cu itemii bifați „Lucrat” de un elev (0178): numai pentru profesor.
+ *  `ticks`: numărul itemului → când (ms). `null` = n-au putut veni. */
+export async function adminPupilTicks(userId, exam) {
+  if (!userId || !requireExam("adminPupilTicks", exam)) return null;
+  const { data, error } = await supabase.rpc("admin_pupil_ticks", { p_user: userId, p_exam: exam });
+  if (error) { console.warn("adminPupilTicks:", error.message); return null; }
+  return (data || []).map((r) => ({
+    year: r.year, session: r.session || "", items: r.items || [],
+    ticks: Object.fromEntries(Object.entries(r.ticks || {}).map(([n, cand]) => [n, Date.parse(cand)])),
+  }));
+}
+
 /** Coada de aprobat: propunerea ÎMPREUNĂ cu itemul ei și cu numele elevului. */
 export async function pendingExplanations() {
   const { data, error } = await supabase.rpc("admin_pending_explanations");

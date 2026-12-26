@@ -199,11 +199,13 @@ export const DREPTURI = [
 ];
 export const dreptul = (d, e, mut) => intrerupator({ on: e[d.k], act: "drept", date: `data-drept="${d.k}" data-elev="${esc(e.uuid)}"`, text: mut ? `${d.lung}: ${e.nume}` : d.lung, mut, inchis: d.numaiMed && !e.meditatii ? "numai la meditații" : "" });
 
-export function fisaHtml(e, { hotarari, runde, baza }) {
+/** `bife`: locul itemilor lucrați (bife-elev.js), numai la cei de la meditații. */
+export function fisaHtml(e, { hotarari, bife, runde, baza }) {
   return `<header class="tab-fisa">${e.avatarMare}<div><h2 tabindex="-1">${esc(e.nume)}</h2><p>${esc([e.clasa, e.localitate, `ultima vizită: ${e.vazut}`].filter(Boolean).join(" · "))}</p><p class="tab-mut">${esc(e.email || "")}</p></div>
       <span class="tab-fisa__b"><button type="button" class="tab-b" data-action="msg-to" data-uid="${e.id}">${I("mesaj")}Scrie-i</button><a class="tab-b" href="${esc(e.href)}">${I("elevi")}Pagina publică</a><a class="tab-b" href="${baza}comunitate/catalog/">${I("catalog")}Catalog</a></span></header>
     <div class="tab-cfs">${cifra(nf(e.puncte), plural(e.puncte, "punct", "puncte"), `nivelul ${e.nivel}`)}${cifra(e.vizite == null ? "…" : nf(e.vizite), plural(e.vizite ?? 0, "vizită în 90 de zile", "vizite în 90 de zile"), e.timp || "")}${cifra(e.zile == null ? "…" : nf(e.zile), plural(e.zile ?? 0, "zi activă", "zile active"))}${cifra(e.terminate == null ? "…" : nf(e.terminate), plural(e.terminate ?? 0, "lecție terminată", "lecții terminate"))}${cifra(e.postari == null ? "…" : nf(e.postari), plural(e.postari ?? 0, "postare pe forum", "postări pe forum"))}</div>
     <div class="tab-doua"><section class="tab-cs"><h3>Drepturi</h3>${DREPTURI.map((d) => dreptul(d, e, false)).join("")}</section>
       <section class="tab-cs"><h3>Așteaptă de la tine</h3>${hotarari.length ? `<div class="tab-drs scurt">${hotarari.map(decizieRand).join("")}</div>` : `<p class="tab-mut">Nimic acum.</p>`}</section></div>
+    ${bife}
     <section class="tab-cs tab-runde"><h3>La jocuri</h3>${runde}</section>`;
 }

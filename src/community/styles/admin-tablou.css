@@ -440,6 +440,25 @@ button.tab-loc:hover { filter: brightness(.96); }
 .tab-corp .tab-fisa + .tab-cfs { margin-bottom: 28px; }
 .tab-runde { margin-top: 28px; }
 .tab-runde > * { width: 100%; }
+/* Itemii lucrați: un rând de subiect, un pătrățel de item. Coloanele sunt ale întregii părți, ca rândurile să stea unul sub altul. */
+.tab-lc { margin-top: 28px; container-type: inline-size; }
+.tab-lc h3 span { margin-left: 6px; color: var(--mut); font-weight: 400; }
+.tab-lc__g { display: grid; grid-template-columns: minmax(118px, max-content) minmax(0, 1fr) minmax(124px, max-content); align-items: center; gap: inherit; column-gap: 18px; width: 100%; }
+.tab-lc__g > b { min-height: 26px; align-content: center; font-weight: 600; }
+.tab-lc__g small { color: var(--mut); font-size: 1em; font-weight: 400; }
+.tab-lc__s { display: grid; grid-template-columns: repeat(50, minmax(0, 1fr)); gap: 3px; }
+.tab-lc__s i { position: relative; display: grid; place-items: center; height: 19px; border-radius: 5px; background: color-mix(in srgb, var(--acc) 7%, var(--card)); color: var(--mut); font-size: 10px; font-style: normal; line-height: 1; font-variant-numeric: tabular-nums; }
+.tab-lc__s i[data-cand] { background: var(--acc); color: #fff; font-weight: 600; }
+.tab-lc__s i[data-cand]:hover::after { content: attr(data-cand); position: absolute; left: 50%; bottom: calc(100% + 6px); z-index: 3; translate: -50%; padding: 5px 10px; border-radius: 7px; background: var(--ink); font-size: 11.5px; font-weight: 400; white-space: nowrap; pointer-events: none; }
+.tab-lc__s.gol { height: 19px; border-radius: 5px; background: color-mix(in srgb, var(--acc) 5%, var(--card)); }
+.tab-lc__n { color: var(--mut); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tab-lc__n b { color: var(--ink); }
+/* la „Trei uși” locul e mai îngust */
+@container (min-width: 700px) and (max-width: 1099px) {
+  .tab-lc__g { grid-template-columns: max-content minmax(0, 1fr) max-content; column-gap: 14px; }
+  .tab-lc__s { gap: 2px; }
+  .tab-lc__s i { border-radius: 4px; font-size: 9.5px; letter-spacing: -.02em; }
+}
 /* Banca de cuvinte: tabelele ei se derulează odată cu ecranul, nu fiecare în parte. */
 .tab .cxbk__sul { max-height: none; }
 
@@ -546,6 +565,9 @@ button.tab-loc:hover { filter: brightness(.96); }
   .tab .ct-wrap, .tab .ct-wrap[data-randuri] { overflow-x: auto; }
   .tab-fis, .tab-pag { columns: 1; }
   .tab-fisa, .tab-dr { flex-wrap: wrap; }
+  .tab-lc__g { grid-template-columns: minmax(0, 1fr); }
+  .tab-lc__s { grid-template-columns: repeat(auto-fill, minmax(20px, 1fr)); }
+  .tab-lc__n { margin-bottom: 10px; text-align: left; }
   .tab-prog { min-width: 720px; }
 }
 

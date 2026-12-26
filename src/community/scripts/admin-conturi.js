@@ -149,13 +149,19 @@ const LUNI_SCURT = ["ian.", "feb.", "mar.", "apr.", "mai", "iun.", "iul.", "aug.
 const pad = (n) => String(n).padStart(2, "0");
 const ziua = (ms) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
 const zileIntre = (ms, acum) => Math.round((ziua(acum) - ziua(ms)) / ZI);
-const ora = (ms) => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+export const ora = (ms) => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 
 /** „5 dec.”; cu anul doar dacă nu e anul acesta: „10 iul. 2025”. */
 function dataScurta(ms, acum) {
   const d = new Date(ms);
   const an = d.getFullYear() !== new Date(acum).getFullYear() ? ` ${d.getFullYear()}` : "";
   return `${d.getDate()} ${LUNI_SCURT[d.getMonth()]}${an}`;
+}
+
+/** „azi”, „ieri”, „5 dec.” */
+export function ziScurta(ms, acum = Date.now()) {
+  const zile = zileIntre(ms, acum);
+  return zile <= 0 ? "azi" : zile === 1 ? "ieri" : dataScurta(ms, acum);
 }
 
 const dataLunga = (ms) => new Date(ms).toLocaleString("ro-RO",

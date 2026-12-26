@@ -110,6 +110,7 @@ import { listTodos, addTodo, setTodoDone, removeTodo, cheiaPaginii } from "../..
 import { liceuDeschisStiut, aduLiceuDeschis, puneLiceuDeschis } from "../../shared/scripts/liceu-gate.js";
 import { tutoringPupils, setPupilPermission } from "../../shared/scripts/pupils-repo.js";
 import { punctajeSlot, mountPunctaje } from "./punctaje-jocuri.js";
+import { bifeSlot, mountBife } from "./bife-elev.js";
 import { raspundeSemnalarii } from "../../shared/scripts/runda-repo.js";
 import { citesteRuta, scrieRuta, PARTI_LECTIE } from "./admin-nav.js";
 import { boardPanelHtml, randuriDinLista, socoteala, cuDe } from "./admin-board.js";
@@ -2659,7 +2660,7 @@ export function renderCommunity(basePath = "") {
       const m = membrii().find((x) => x.uuid === state.adminPupil), sus = inapoiLa("users", "Conturi");
       if (!m) return { sus, titlu: "Fișa elevului", corp: `<p class="tab-mut">Contul acesta nu mai există.</p>` };
       const ale = hotararile().filter((x) => (x.uuid || (x.surogat != null ? uuidForSurrogate(x.surogat) : null)) === m.uuid);
-      return { sus, titlu: "Fișa elevului", corp: fisaHtml(pentruFisa(m), { hotarari: ale, runde: punctajeSlot(m.uuid), baza: basePath }) };
+      return { sus, titlu: "Fișa elevului", corp: fisaHtml(pentruFisa(m), { hotarari: ale, bife: m.meditatii ? bifeSlot(m.uuid) : "", runde: punctajeSlot(m.uuid), baza: basePath }) };
     },
     games: () => ({ titlu: "Jocuri", sub: "Rundele elevilor, la FlashGame și VerbGame.", corp: punctajeSlot() }),
     overview() {
@@ -3476,6 +3477,7 @@ export function renderCommunity(basePath = "") {
         if (state.section === "admin" && state.adminTab !== "challengeQueue") render();
       },
     });
+    mountBife(mount.querySelector("#cx-bife")); // itemii lucrați, în fișa elevului
     /* Punctajele la jocuri: ale mele, ale unui elev ori ale tuturor. */
     const locPunctaje = mount.querySelector("#cx-punctaje");
     if (locPunctaje) {
