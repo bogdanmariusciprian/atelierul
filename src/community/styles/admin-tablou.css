@@ -168,6 +168,10 @@ body.is-tablou .toast--success:has(~ .toast--success) { display: none; }
 .tab-ha:hover { background: var(--soft); }
 .tab-ha.on { background: var(--acc); color: var(--pe); }
 .tab-ha.on :is(small, .tab-i) { color: inherit; }
+/* Rândul abia hotărât, cât pleacă din listă. */
+.tab-ha.pleaca { overflow: hidden; background: #dcf6ea; color: #065f46; }
+.tab-ha.pleaca.nu { background: #ffe9ec; color: #9f1239; }
+.tab-ha.pleaca :is(small, .tab-i) { color: inherit; } .tab-ha.pleaca small { font-weight: 700; }
 
 .tab-hp { display: grid; align-content: start; gap: 16px; }
 .tab-hp__m { display: flex; align-items: center; gap: 8px; }

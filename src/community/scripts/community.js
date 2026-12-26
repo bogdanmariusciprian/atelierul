@@ -2874,11 +2874,34 @@ export function renderCommunity(basePath = "") {
     explicatie: (x, da) => (da ? "Explicația apare la item." : "Explicația a fost respinsă."),
   };
 
+  /** Rândul hotărât pleacă la vedere: se face verde (ori roșu), spune ce s-a întâmplat, apoi se strânge,
+   *  iar cele de sub el urcă. Fără asta, următorul îi ia locul pe loc și pare că n-a dispărut nimic. */
+  function pleacaDinLista(rand, loc, vorba, da) {
+    const lista = mount.querySelector(".tab-hl");
+    if (!rand || !lista || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    rand.className = `tab-ha pleaca ${da ? "da" : "nu"}`;
+    rand.removeAttribute("aria-current");
+    rand.setAttribute("aria-hidden", "true");
+    rand.inert = true;
+    for (const k of Object.keys(rand.dataset)) delete rand.dataset[k];
+    rand.querySelector("svg")?.replaceWith(document.createRange().createContextualFragment(iconita(da ? "bifa" : "x")));
+    const mic = rand.querySelector("small");
+    if (mic) mic.textContent = vorba;
+    lista.insertBefore(rand, lista.children[loc] || null);
+    const h = rand.offsetHeight;
+    rand.animate([
+      { height: `${h}px`, minHeight: `${h}px`, opacity: 1, transform: "none", marginBottom: "0", offset: 0 },
+      { height: `${h}px`, minHeight: `${h}px`, opacity: 1, transform: "none", marginBottom: "0", offset: 0.55, easing: "cubic-bezier(.5,0,.3,1)" },
+      { height: "0px", minHeight: "0px", opacity: 0, transform: "translateX(36px)", paddingBlock: "0", marginBottom: "-3px", offset: 1 },
+    ], { duration: 1000 }).finished.catch(() => {}).then(() => rand.remove());
+  }
+
   function hotaraste(cheie, da) {
     const lista = hotararile(), loc = lista.findIndex((x) => x.cheie === cheie), x = lista[loc];
     if (!x || amanate.has(cheie)) return;
     const ciorna = state.hotCiorne.get(cheie) || {}, nota = (ciorna.nota || "").trim(), text = (ciorna.text ?? x.sursa.text ?? "").trim();
     if (cheie.startsWith("explicatie:") && da && !text) return showToast("Explicația e goală.", { kind: "error" });
+    const rand = mount.querySelector(`.tab-hl .tab-ha[data-cheie="${CSS.escape(cheie)}"]`)?.cloneNode(true);
     state.hotAscunse.add(cheie);
     tablou.hotaratLa = performance.now();
     // Rămâi în același loc din listă: se deschide cea care i-a luat locul.
@@ -2904,6 +2927,7 @@ export function renderCommunity(basePath = "") {
       redeseneaza();
     } } });
     render();
+    pleacaDinLista(rand, loc, { "Publică": "Publicat", "Aprobă": "Aprobat", "Respinge": "Respins", "Ascunde": "Rămâne ascuns", "Are dreptate": "Are dreptate", "Nu are dreptate": "Nu are dreptate" }[da ? x.da : x.nu] || "Rezolvat", da);
   }
   const scrieTotAcum = () => Promise.allSettled([...amanate.values()].map((a) => a.scrie()));
   window.addEventListener("pagehide", scrieTotAcum);
