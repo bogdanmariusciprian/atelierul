@@ -78,9 +78,18 @@ export async function deschidePdf({ titlu, id, descarca, categoria }) {
     const r = d.getBoundingClientRect();
     if (e.clientX < r.left || e.clientX > r.right) d.close();
   });
+  /* Un clic pe bară ori pe butoane nu ia focalizarea paginilor: tastele le mișcă și după el. */
+  d.addEventListener("mousedown", (e) => { if (!e.target.closest(".pdfv__foi")) e.preventDefault(); });
+  /* Rotița, peste bară ori pe lângă fereastră, nu ajunge la derularea lină a site-ului (site-chrome.js),
+     care ar mișca pagina de dedesubt. */
+  d.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
   const inchide = () => d.close();
   window.addEventListener("hashchange", inchide);
-  d.addEventListener("close", () => { window.removeEventListener("hashchange", inchide); d.remove(); });
+  d.addEventListener("close", () => {
+    window.removeEventListener("hashchange", inchide);
+    d.remove();
+    getSelection()?.removeAllRanges(); // altfel ar prinde și subiectul deschis după acesta
+  });
   document.body.appendChild(d);
   d.showModal();
 
@@ -115,6 +124,7 @@ function punePaginile(cadru, { baza, pagini }, titlu) {
   const text = [...foi.querySelectorAll(".pdfv__text")];
   pagini.forEach((p, i) => puneTextul(text[i], p));
   foi.addEventListener("copy", copiaza);
+  foi.addEventListener("dragstart", copiaza); // textul tras cu mausul în alt document
   foi.querySelectorAll("img").forEach(vegheaza);
   leagaMarirea(cadru, foi, pagini.length);
   /* Focalizarea trece pe pagini, ca săgețile și PageDown să le miște din prima. Rămâne unde e, dacă
@@ -128,7 +138,11 @@ function vegheaza(img) {
   const foaie = img.closest(".pdfv__foaie"), adresa = img.getAttribute("src");
   let cereri = 0;
   const iar = () => { cereri += 1; img.src = `${adresa}?r=${cereri}`; };
-  img.addEventListener("load", () => foaie.querySelector(".pdfv__pica")?.remove());
+  img.addEventListener("load", () => {
+    const pica = foaie.querySelector(".pdfv__pica");
+    if (pica?.contains(document.activeElement)) foaie.closest(".pdfv__foi").focus({ preventScroll: true });
+    pica?.remove();
+  });
   img.addEventListener("error", () => {
     if (!img.isConnected) return;
     if (!cereri) { setTimeout(iar, 1500); return; }
@@ -179,7 +193,7 @@ function puneTextul(gazda, p) {
 /* COPIEREA dă textul curgător, nu tăiat la fiecare capăt de rând ca în poză: rândurile aceluiași item se
    leagă, iar itemul nou începe pe rând nou. Legătura rândului cu cel dinainte (`data-leg`):
      0 = continuă · 1 = rând nou · 3 = rândul dinainte se termină cu cratima cuvântului („Mi-|a pus”);
-     4 = antet sau număr de pagină: se copiază numai dacă e selectat singur, pe pagina lui.
+     4 = antet sau număr de pagină: se copiază numai dacă e selectat singur.
    Se pune doar text simplu: altfel, în Word ar ajunge și înfățișarea rândului (litere transparente). */
 function copiaza(e) {
   const sel = getSelection();
@@ -198,18 +212,19 @@ function copiaza(e) {
       if (x.trim()) prinse.push([rand, x]);
     }
   }
-  const maiMulte = new Set(prinse.map(([rand]) => rand.parentNode)).size > 1;
+  const areText = prinse.some(([rand]) => rand.dataset.leg !== "4");
   let t = "";
   for (const [rand, x] of prinse) {
     const { leg } = rand.dataset;
-    if (leg === "4" && maiMulte) continue;
+    if (leg === "4" && areText) continue;
     if (!t) t = x;
     else if (leg === "3") t = t.trimEnd() + x;
     else t = `${t.trimEnd()}${leg === "0" ? " " : "\n"}${x}`;
   }
   if (!t) return;
-  e.preventDefault();
-  e.clipboardData.setData("text/plain", t);
+  if (e.type === "copy") e.preventDefault();
+  else e.dataTransfer.clearData(); // la tragere, preventDefault ar opri-o de tot
+  (e.clipboardData || e.dataTransfer).setData("text/plain", t);
 }
 
 function leagaMarirea(cadru, foi, cate) {
@@ -234,10 +249,21 @@ function leagaMarirea(cadru, foi, cate) {
     foi.scrollTo(x * foi.scrollWidth - foi.clientWidth / 2, f.offsetTop + y * f.offsetHeight - foi.clientHeight / 2);
     arata();
   });
+  /* Telefonul întors: foile își schimbă înălțimea, iar ce era la mijloc rămâne la mijloc. Locul se ține
+     minte numai cât lățimea e aceeași; o derulare venită în timpul întoarcerii l-ar strica. */
+  let lat = foi.clientWidth, loc;
+  const tine = (k) => { const f = foaie[k]; loc = [f, (foi.scrollTop + foi.clientHeight / 2 - f.offsetTop) / f.offsetHeight]; };
+  tine(0);
+  new ResizeObserver(() => {
+    if (foi.clientWidth === lat) return;
+    lat = foi.clientWidth;
+    foi.scrollTop = loc[0].offsetTop + loc[1] * loc[0].offsetHeight - foi.clientHeight / 2;
+  }).observe(foi);
   /* Pagina din mijlocul ferestrei, scrisă între butoane. */
   let scrisa = 0;
   foi.addEventListener("scroll", () => {
     const k = dinMijloc();
+    if (foi.clientWidth === lat) tine(k);
     if (k === scrisa) return;
     scrisa = k;
     pag.textContent = `${k + 1} / ${cate}`;
