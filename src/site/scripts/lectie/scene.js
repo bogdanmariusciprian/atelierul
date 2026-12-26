@@ -349,7 +349,7 @@ function masina(scena) {
     if (ales.some((x) => x === null)) { cuv.textContent = ales.map((x) => x ?? "…").join(" + "); txt.textContent = "Mai alege o piesă."; return; }
     const k = ales.join("|"), r = d.k[k];
     scena.querySelector(".lc-mas__r").classList.toggle("is-nu", !r);
-    if (!r) { cuv.textContent = ales.filter(Boolean).join(" + "); txt.textContent = "Combinația aceasta nu dă un cuvânt din lista noastră. Schimbă o piesă."; scutura(cuv); return; }
+    if (!r) { cuv.textContent = ales.filter(Boolean).join(" + "); txt.textContent = "Combinația aceasta nu merge. Schimbă o piesă."; scutura(cuv); return; }
     cuv.textContent = r.r;
     txt.innerHTML = r.d;
     salta(cuv);
