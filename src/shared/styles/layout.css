@@ -78,20 +78,32 @@
   text-decoration: none;
 }
 
-/* Logo shrinks continuously with the morph: 150px → ~48px. */
+/* Logo shrinks continuously with the morph: 150px → ~48px.
+   Două desene în același loc: logoul întreg și, unde e mic, numai semnul (pixul și rigla), fiindcă literele nu
+   se mai pot citi. `--semn` spune cât se vede fiecare: pe laptop trece lin dintr-unul într-altul cât derulezi
+   (cam de la 94 px la 77 px), pe telefon și în tabloul profesorului e semnul de la început. */
 .site-header__logo {
+  --semn: clamp(0, (var(--p, 0) - 0.55) * 6, 1);
+  position: relative;
+  display: block;
   height: calc(150px - var(--p, 0) * 102px);
   width: calc(150px - var(--p, 0) * 102px);
-  object-fit: cover;
-  border-radius: 25%;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.2s ease;
 }
+.site-header__logo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.site-header__logo .logo-mare { opacity: calc(1 - var(--semn)); }
+.site-header__logo .logo-semn { opacity: var(--semn); }
+.site-header__logo.se-deseneaza .logo-mare { visibility: hidden; } /* cât se desenează cel animat (site-chrome.js) */
+.site-header__logo .logo-viu { opacity: calc(1 - var(--semn)); }
 
-/* Hover: slight lift (scale + circular shadow) */
-.site-header__brand:hover .site-header__logo {
-  transform: scale(1.08);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-}
+/* Hover: slight lift */
+.site-header__brand:hover .site-header__logo { transform: scale(1.08); }
 
 .main-nav {
   display: flex;
@@ -741,17 +753,35 @@ body:has(.admin-quick__panel:not([hidden])) .liceu-fab {
   filter: drop-shadow(0 7px 10px rgb(40 120 98 / 0.2)) drop-shadow(0 1px 1.5px rgb(40 120 98 / 0.18));
 }
 
-/* 404 — the lost snail */
-.notfound { text-align: center; padding-block: var(--space-xl); }
-.notfound #notfound-mascot .mascot { animation: mascot-sway 4s ease-in-out infinite; }
-@keyframes mascot-sway {
-  0%, 100% { transform: rotate(-3deg); }
-  50% { transform: rotate(3deg); }
+/* ---------- Semnele: desenele animate ale logoului (components/semne.js) ---------- */
+.numai-citit { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* „Se încarcă…”: locul se ține de la început, desenul vine după o jumătate de secundă. */
+.asteptare { padding: var(--space-lg) 0; text-align: center; animation: asteptare-vine 0.25s ease-out 0.5s both; }
+.asteptare--deja { animation: none; }
+.asteptare__desen { display: block; width: min(210px, 56vw); height: auto; margin-inline: auto; }
+/* Itemii de la admitere stau pe un fond închis, iar cuvintele desenului sunt bleumarin: acolo vine pe un cartonaș. */
+body.tgame-active .asteptare > picture { display: inline-block; padding: 16px 22px 18px; border-radius: 20px; background: #f4fbf8; /* acolo --color-bg e închis */ }
+.asteptare__cat { min-height: 1.5em; margin: 0.25rem 0 0; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+@keyframes asteptare-vine { from { opacity: 0; } }
+.asteptare-peste {
+  position: fixed; inset: 0; z-index: 90; /* sub antet (100): meniul rămâne la îndemână */
+  display: grid; place-items: center;
+  background: var(--color-bg);
+  animation: asteptare-vine 0.25s ease-out both;
+  transition: opacity 0.25s ease-in;
 }
+.asteptare-peste.pleaca { opacity: 0; pointer-events: none; }
+
+/* Fața tristă: pagina 404 și lecțiile care nu mai sunt la adresa lor. */
+.notfound, .negasit { text-align: center; }
+.notfound { padding-block: var(--space-md) var(--space-xl); }
+.negasit { padding: 0 0 var(--space-lg); color: var(--color-text-muted); }
+.negasit[role="alert"] { padding-top: var(--space-xl); }
+.notfound__desen { width: min(400px, 100%); aspect-ratio: 1; margin: 0 auto; }
+.notfound__desen img, .negasit__desen { display: block; width: 100%; height: auto; }
+.negasit__desen { width: min(320px, 100%); margin: 0 auto; }
 .notfound__actions { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; margin-top: var(--space-md); }
-@media (prefers-reduced-motion: reduce) {
-  .notfound #notfound-mascot .mascot { animation: none; }
-}
 
 /* Legal pages (termeni / confidențialitate) */
 .legal { max-width: 70ch; padding-bottom: var(--space-xl); }
@@ -1149,8 +1179,9 @@ body.is-logged .nav-guest-only { display: none; }
   }
   /* The logo starts small on phones — 150px would eat the whole row. */
   .site-header__logo {
-    height: calc(clamp(24px, 6.4vw, 31px) - var(--p, 0) * 5px);
-    width: calc(clamp(24px, 6.4vw, 31px) - var(--p, 0) * 5px);
+    --semn: 1;
+    height: calc(clamp(26px, 8.4vw, 38px) - var(--p, 0) * 5px);
+    width: calc(clamp(26px, 8.4vw, 38px) - var(--p, 0) * 5px);
   }
   .main-nav {
     gap: clamp(0.2rem, 1.5vw, 0.75rem);

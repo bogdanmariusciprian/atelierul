@@ -23,6 +23,7 @@ import { initTestAdminGrid } from "./tests-admin-grid.js";
 import { isAdmin } from "../../shared/scripts/session.js";
 import { fetchTestDownloads, fetchDriveFolderUrl, driveFileId } from "../../shared/scripts/test-repo.js";
 import { initFloatingPlay } from "./tests-float.js";
+import { asteptarePeste } from "../../shared/components/semne.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -137,8 +138,13 @@ async function intraLaJocuri(unde, aDoua = false) {
   stopFloat?.(); stopFloat = null;
   if (!eraJoc) window.scrollTo({ top: 0 }); // din mijlocul paginii clasei, ecranul nou începe de sus
   try {
-    jocuri ||= await import("./jocuri.js");
-    if (jocDinHash() === unde) await jocuri.arataJocurile(root, cat, unde, { profesor: adminMode });
+    /* Cât vin fișierele, dacă țin mai mult de o clipă, „Se încarcă…” peste pagină (components/semne.js). La
+       ecranul cu jocuri se așteaptă numai fișierul lui: restul (imaginile, albumul) se așază pe rând, la vedere. */
+    const eJoc = unde.startsWith("camera") || (cat.jocuri || []).includes(unde);
+    const aduc = async () => { jocuri ||= await import("./jocuri.js"); };
+    const arat = async () => { if (jocDinHash() === unde) await jocuri.arataJocurile(root, cat, unde, { profesor: adminMode }); };
+    if (eJoc) await asteptarePeste(aduc().then(arat), "Se deschide jocul…");
+    else { await asteptarePeste(aduc(), "Se deschid jocurile…"); await arat(); }
   } catch (e) {
     /* Fișierele jocurilor se cer abia aici, cu pagina deja deschisă: o eroare de moment a găzduirii
        ar lăsa mijlocul ei gol. Se mai cer o dată, după o clipă; apoi o spunem. */

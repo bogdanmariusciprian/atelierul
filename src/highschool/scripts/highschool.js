@@ -48,6 +48,7 @@ import { cePunem } from "./jurnal.js";
 import { cuAcelasiZar } from "./zarul.js";
 import { desenezaPdf } from "./pdf-desen.js";
 import { paginaDePdf } from "./pdf-pagina.js";
+import { asteptare } from "../../shared/components/semne.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g,
   (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1734,7 +1735,7 @@ function vedereDeFisa(f) {
     return `
       <div class="lic-fisa">
         ${baraDeFisa(f, "")}
-        <p class="lic-clasa__gol">Aduc fișa…</p>
+        ${asteptare("Se aduce fișa…")}
       </div>`;
   }
 

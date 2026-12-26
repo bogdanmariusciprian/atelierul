@@ -4,28 +4,144 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <link rel="apple-touch-icon" href="/assets/logo/logo.png" />
+  <link rel="apple-touch-icon" href="/assets/logo/semn-180.png" />
   <meta name="theme-color" content="#7c3aed" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <title>Despre – Atelierul-LRO</title>
-  <meta name="description" content="Ce este Atelierul-LRO: o platformă de învățare a limbii și literaturii române, construită de un profesor pentru elevii de gimnaziu și liceu." />
+  <meta name="description" content="Ce este Atelierul-LRO și de ce se numește așa: lecții, jocuri, subiecte de examen și o comunitate de elevi, într-un loc în care limba și literatura română se învață lucrând." />
   <meta property="og:title" content="Despre Atelierul-LRO" />
-  <meta property="og:description" content="Platformă de învățare a limbii române, construită de un profesor pentru elevii lui." />
+  <meta property="og:description" content="Aici, româna se lucrează: lecții, jocuri, subiecte de examen și o comunitate de elevi, pentru gimnaziu și liceu." />
   <meta property="og:type" content="website" />
-  <meta property="og:image" content="/assets/logo/logo.png" />
+  <meta property="og:image" content="https://atelierulderomana.ro/assets/images/previzualizare-atelier.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Logoul Atelierului: un pix și o riglă care fac litera A, iar dedesubt scrie Atelierul LRO." />
+  <meta name="twitter:card" content="summary_large_image" />
   <script defer src="/src/shared/scripts/plasa-pornire.js"></script>
   <link rel="stylesheet" href="../src/shared/styles/main.css" />
+  <link rel="stylesheet" href="../src/site/styles/despre.css" />
+  <!-- scrisul de mână: aceeași cerneală cu linia pixului -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap" />
 </head>
 <body>
   <div id="header"></div>
 
-  <main class="container">
+  <main class="container dsp">
     <nav class="page-crumbs" aria-label="Unde te afli"><a href="/">Acasă</a> <span aria-hidden="true">›</span> Despre</nav>
-    <section class="page-hero">
-      <h1>Despre</h1>
-      <p>Aici vei descrie proiectul Atelierul-LRO și ce oferă.</p>
+
+    <!-- Linia de pix care leagă secțiunile (despre.js). Fără script, pagina e întreagă, doar fără linie. -->
+    <svg class="dsp-linie" aria-hidden="true" focusable="false"></svg>
+    <svg class="dsp-pix" viewBox="0 0 34 56" width="34" height="56" aria-hidden="true" focusable="false">
+      <path d="M1 55 6 38l9 5z" fill="#081840"/><path d="M6 38 9 31l12 7-6 5z" fill="#cfd4d9"/>
+      <path d="M9 31 23 5l10 6-12 27z" fill="#204078"/><path d="M15 34.5 28 8l5 3-12 27z" fill="#081840"/>
+      <path d="m23 5 2-3.6c1-1.6 9 2.8 8 4.8L33 11z" fill="#081840"/>
+    </svg>
+
+    <header class="dsp-intrare">
+      <div>
+        <h1>Aici, româna se lucrează</h1>
+        <p class="dsp-lead">Atelierul-LRO este locul în care elevii de gimnaziu și de liceu învață limba și literatura română ca pe un meșteșug: pun mâna, încearcă, greșesc, întreabă și încearcă din nou.</p>
+      </div>
+      <div class="dsp-logo">
+        <span id="logo-despre"><img src="/assets/logo/logo-mare.webp" width="400" height="400" alt="Atelierul LRO: exerciții, explicăm, învățăm" /></span>
+        <p class="dsp-nota" aria-hidden="true">ia-te după linie</p>
+      </div>
+    </header>
+
+    <section class="dsp-nume" data-linie="stanga" aria-labelledby="dsp-h-nume">
+      <svg class="dsp-aschii" viewBox="0 0 300 220" aria-hidden="true" focusable="false" fill="none" stroke-linecap="round">
+        <path d="M36 186c-22-52 34-84 58-50 17 25-12 50-31 36-14-10-6-30 9-27" stroke="#f89808" stroke-width="13"/>
+        <path d="M118 196c42 8 72-24 56-53-13-23-46-13-45 8 1 16 21 20 28 8" stroke="#009890" stroke-width="12"/>
+        <path d="M203 190c-14-36 20-66 45-46 20 16 6 46-15 41-14-3-15-20-4-25" stroke="#7858a0" stroke-width="13"/>
+        <path d="M92 108c-7-28 17-47 36-35 15 10 8 32-8 30-10-1-12-13-5-18" stroke="#204078" stroke-width="10"/>
+        <path d="m176 98 34-22M36 88l25 17M232 100l22 7" stroke-width="10" stroke="#f89808"/><path d="m196 116 27-5M64 58l12 22" stroke="#009890" stroke-width="9"/>
+        <path d="M14 204h272" stroke="#081840" stroke-width="4"/>
+      </svg>
+      <div>
+        <h2 id="dsp-h-nume">De ce se numește atelier</h2>
+        <p>Cuvântul vine din franceză, de la <i lang="fr">astelle</i>, „așchie”. La început, atelierul era locul dulgherului, cu lemne și cu așchii pe jos.</p>
+        <p>La noi, așchiile sunt greșelile. Nu te ceartă nimeni pentru ele: arată că lucrezi și, mai ales, la ce mai ai de lucrat.</p>
+        <p>Pixul și rigla din logo fac împreună litera A. Pixul e curajul de a scrie, rigla e regula. În Atelier le ții în mână pe amândouă.</p>
+      </div>
     </section>
-    <!-- TODO: about content -->
+
+    <section class="dsp-proba" data-linie="dreapta" aria-labelledby="dsp-h-proba">
+      <h2 id="dsp-h-proba">Încearcă: e o singură întrebare</h2>
+      <p class="dsp-enunt">Mi-ar <span class="dsp-gol" id="dsp-gol"><span class="numai-citit">spațiu de completat</span></span> să citesc mai mult.</p>
+      <div class="dsp-variante" id="dsp-variante">
+        <button type="button" data-v="place">place</button>
+        <button type="button" data-v="plăcea">plăcea</button>
+      </div>
+      <p class="dsp-raspuns" id="dsp-raspuns" role="status"></p>
+    </section>
+
+    <section class="dsp-unelte" data-linie="stanga" aria-labelledby="dsp-h-unelte">
+      <h2 id="dsp-h-unelte">Uneltele de pe perete</h2>
+      <ul>
+        <li>
+          <svg viewBox="0 0 80 80" aria-hidden="true" focusable="false"><path d="M8 24c12-5 23-4 32 4v38c-9-8-20-9-32-4zM72 24c-12-5-23-4-32 4v38c9-8 20-9 32-4z" fill="#fff" stroke="#7858a0" stroke-width="5" stroke-linejoin="round"/><path d="M16 35c6-2 11-2 16 1M16 45c6-2 11-2 16 1M64 35c-6-2-11-2-16 1M64 45c-6-2-11-2-16 1" fill="none" stroke="#7858a0" stroke-width="3" stroke-linecap="round"/></svg>
+          <div><h3><a href="/lectii/">Lecțiile</a></h3>
+          <p>Peste 90, în opt capitole, de la sunete la frază. Se lucrează pas cu pas, iar la cele mai multe urmează zece niveluri de întrebări.</p></div>
+        </li>
+        <li>
+          <svg viewBox="0 0 80 80" aria-hidden="true" focusable="false"><rect x="13" y="18" width="42" height="54" rx="7" fill="#ffd27a" transform="rotate(-9 34 45)"/><rect x="22" y="17" width="44" height="56" rx="7" fill="#f89808"/><path d="M48 25 32 48h11l-4 17 17-24H45z" fill="#fff"/></svg>
+          <div><h3><a href="/teste/">Jocurile</a></h3>
+          <p>FlashGame, cu peste 33.000 de întrebări pentru Evaluarea Națională și pentru Bac, și VerbGame, pentru verbele care dau bătăi de cap.</p></div>
+        </li>
+        <li>
+          <svg viewBox="0 0 80 80" aria-hidden="true" focusable="false"><path d="M18 14h32l14 14v46H18z" fill="#fff" stroke="#009890" stroke-width="5" stroke-linejoin="round"/><path d="M50 14v14h14" fill="none" stroke="#009890" stroke-width="5" stroke-linejoin="round"/><path d="m28 42 5 5 8-10M28 60l5 5 8-10M48 44h7M48 62h7" fill="none" stroke="#009890" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div><h3><a href="/teste/">Subiectele de examen</a></h3>
+          <p>Itemi de la admiterea la Drept, din 2002 până azi, și de la Școala de Agenți de Poliție de la Câmpina.</p></div>
+        </li>
+        <li>
+          <svg viewBox="0 0 80 80" aria-hidden="true" focusable="false"><path d="M8 20h40a5 5 0 0 1 5 5v21a5 5 0 0 1-5 5H25L14 61V51H8a5 5 0 0 1-5-5V25a5 5 0 0 1 5-5z" fill="#009890"/><path d="M36 36h36a5 5 0 0 1 5 5v19a5 5 0 0 1-5 5h-5v10L56 65H36a5 5 0 0 1-5-5V41a5 5 0 0 1 5-5z" fill="#7858a0" stroke="#e9f4ee" stroke-width="3"/><path d="M42 47h25M42 55h16" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>
+          <div><h3><a href="/comunitate/descopera/">Comunitatea</a></h3>
+          <p>Forum, grupuri de studiu, puncte și clasament. Întrebi un coleg ori îl întreci.</p></div>
+        </li>
+        <li>
+          <svg viewBox="0 0 80 80" aria-hidden="true" focusable="false"><rect x="16" y="14" width="48" height="60" rx="6" fill="#204078"/><path d="M28 14v60" stroke="#081840" stroke-width="4"/><path d="M11 26h11M11 38h11M11 50h11M11 62h11" stroke="#081840" stroke-width="4" stroke-linecap="round"/><rect x="36" y="25" width="20" height="13" rx="2" fill="#fff"/><path d="M41 31.5h10" stroke="#204078" stroke-width="2.5" stroke-linecap="round"/></svg>
+          <div><h3>Caietul tău</h3>
+          <p>Regula sau trucul pe care vrei să nu le uiți, notate în contul tău, chiar de la lecție.</p></div>
+        </li>
+        <li>
+          <svg viewBox="0 0 80 80" aria-hidden="true" focusable="false"><path d="M12 28h17c-4-13 18-13 14 0h17v16c13-4 13 18 0 14v16H43c4-12-18-12-14 0H12z" fill="#2f86e0" stroke="#204078" stroke-width="4" stroke-linejoin="round"/></svg>
+          <div><h3>Albumul cu piese</h3>
+          <p>O rundă de joc fără greșeală aduce piese. Când imaginea e întreagă, îi citești povestea.</p></div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="dsp-castig" data-linie="dreapta" aria-labelledby="dsp-h-castig">
+      <h2 id="dsp-h-castig">Ce se schimbă când lucrezi aici</h2>
+      <div class="dsp-corecturi">
+        <div><p class="dsp-gand"><s>Am greșit. Și acum?</s></p><h3>Afli pe loc de ce</h3><p>În lecții și în jocuri, după răspuns vine și explicația, nu doar „corect” sau „greșit”.</p></div>
+        <div><p class="dsp-gand"><s>Până la teză, uit tot.</s></p><h3>Greșelile se întorc</h3><p>În jocuri, întrebările la care ai greșit revin până le știi.</p></div>
+        <div><p class="dsp-gand"><s>Unde rămăsesem?</s></p><h3>Continui de unde ai rămas</h3><p>Contul ține minte lecțiile terminate, nivelurile și punctele, pe telefon și pe laptop.</p></div>
+        <div><p class="dsp-gand"><s>Învăț de unul singur.</s></p><h3>Ai cu cine lucra</h3><p>Te joci cu toată clasa, cu un cod de cinci cifre. Iar pe forum întrebi ce n-ai înțeles și le răspunzi altora.</p></div>
+      </div>
+    </section>
+
+    <section class="dsp-cine" data-linie="stanga" aria-labelledby="dsp-h-cine">
+      <h2 id="dsp-h-cine">Cine ține atelierul</h2>
+      <p>Sunt profesor de limba și literatura română de 11 ani, iar site-ul acesta reflectă experiența mea.</p>
+    </section>
+
+    <section class="dsp-final" aria-labelledby="dsp-h-final">
+      <!-- „O”-ul din LRO: linia ajunge la el și îi desenează zâmbetul -->
+      <svg class="dsp-o" id="dsp-o" viewBox="0 0 120 120" width="120" height="120" aria-hidden="true" focusable="false">
+        <circle cx="60" cy="60" r="47" fill="#f4fbf8" stroke="#f89008" stroke-width="22"/>
+        <path d="M36 58c4 0 5 2 6 5 7 13 29 13 36 0 1-3 2-5 6-5" fill="none" stroke="#081840" stroke-width="5" stroke-linecap="round" pathLength="1"/>
+      </svg>
+      <h2 id="dsp-h-final">Masa ta de lucru e liberă</h2>
+      <p>Lecțiile și jocurile merg și fără cont. Cu un cont gratuit, ți se păstrează nivelurile, punctele și notițele.</p>
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="/lectii/">Alege o lecție</a>
+        <a class="btn btn--ghost" href="/teste/">Vezi testele și jocurile</a>
+      </div>
+    </section>
   </main>
 
   <div id="footer"></div>
@@ -34,5 +150,7 @@
     import { renderChrome } from "../src/shared/components/site-chrome.js";
     renderChrome("../");
   </script>
+  <!-- linia, logoul care se desenează și întrebarea de probă (separat: dacă nu merg, pagina rămâne întreagă) -->
+  <script type="module" src="../src/site/scripts/despre.js"></script>
 </body>
 </html>

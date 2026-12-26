@@ -14,6 +14,8 @@
 //
 // POARTA RĂMÂNE ÎNCHISĂ: plasa nu pune niciodată `gate-ready`, iar biletul nu arată nimic din pagină.
 //
+// Tot aici stă DESCHIDEREA PAGINII (26 dec. 2026, mai jos): întâi animația „Se încarcă…”, apoi pagina întreagă.
+//
 // Script obișnuit, nu modul, și fără importuri: trebuie să meargă tocmai când modulele nu merg. Îl
 // cheamă în <head> orice pagină cu poartă (și una nouă) și tabla albă (/tabla/), cu `defer`: nu ține
 // pagina în loc, iar browserul îl rulează înaintea modulelor, deci niciun eșec nu-i scapă.
@@ -34,6 +36,89 @@
     const regula = document.createElement("style");
     regula.textContent = "html:not(.gate-ready) body { visibility: hidden; }";
     document.head.append(regula);
+  }
+
+  /* ---------- deschiderea paginii ----------
+     Întâi animația, iar pagina abia când are totul: datele cerute la pornire, foile de stil, literele și pozele
+     din primul ecran. Până acum se arăta când răspundea poarta, iar restul se așeza sub ochii tăi.
+       • Poarta hotărăște ca înainte (`gate-ready`), iar pagina lucrează în spate de la acea clipă: e doar
+         nepictată (`se-deschide`), deci cine își pune focusul ori se măsoară la pornire merge ca până acum.
+       • Sub PRAG nu se arată animația: paginile următoare vin de obicei în câteva zecimi de secundă, iar un desen
+         ivit și dispărut ar clipi. Odată arătată, stă cel puțin MACAR.
+       • Ce nu mai vine (o poză, un răspuns) nu ține pagina în loc la nesfârșit: după CEL_MULT, se arată așa cum e.
+     Cine mai are ceva de adus la pornire, în afara bazei, spune cu `window.atelierAsteapta?.(promisiune)`.
+     După ce s-a arătat pagina, vine evenimentul `atelier:deschis`. */
+  const PRAG = 400, MACAR = 700, CEL_MULT = 8000, LITERE = 3000;
+  let inchideAnimatia = () => {};
+  if (window === top && !pornita()) deschidere();
+
+  function deschidere() {
+    const stil = document.createElement("style");
+    stil.textContent = `
+      html.se-deschide body { opacity: 0 !important; pointer-events: none; }
+      html.se-deschide body :not(.asteptare), html.se-deschide body ::before, html.se-deschide body ::after { animation-play-state: paused !important; }
+      .deschidere { position: fixed; inset: 0; z-index: 2147483646; display: grid; place-items: center; pointer-events: none;
+        background: var(--color-bg, #f4fbf8); opacity: 0; transition: opacity .25s ease; }
+      .deschidere.e-sus { opacity: 1; }
+      .deschidere img { display: block; width: min(230px, 60vw); height: auto; }`;
+    document.head.append(stil);
+    html.classList.add("se-deschide");
+
+    let inLucru = 0;
+    window.atelierAsteapta = (p) => { inLucru++; const gata = () => { inLucru--; }; Promise.resolve(p).then(gata, gata); };
+
+    /* animația */
+    const strat = document.createElement("div");
+    strat.className = "deschidere";
+    strat.setAttribute("role", "status");
+    strat.innerHTML = `<picture><source media="(prefers-reduced-motion: reduce)" srcset="/assets/logo/se-incarca-fix.svg">
+      <img src="/assets/logo/se-incarca.svg" width="1080" height="900" alt="Se încarcă pagina…"></picture>`;
+    let sus = 0, gataPagina = false;
+    const ceas = setTimeout(async () => {
+      html.append(strat);
+      await strat.querySelector("img").decode().catch(() => {});
+      if (gataPagina) return;
+      strat.classList.add("e-sus");
+      sus = performance.now();
+    }, Math.max(0, PRAG - performance.now()));
+    inchideAnimatia = () => {
+      gataPagina = true;
+      clearTimeout(ceas);
+      strat.classList.remove("e-sus");
+      setTimeout(() => strat.remove(), 300);
+    };
+
+    /* ce mai lipsește; foile din pagină au venit deja (scriptul ăsta le așteaptă), se urmăresc cele puse de module */
+    const vechi = new WeakSet(document.querySelectorAll("link")), cazute = new WeakSet();
+    addEventListener("error", (e) => { if (e.target instanceof Element) cazute.add(e.target); }, true);
+    const foaieInDrum = (l) => !l.sheet && !l.disabled && !vechi.has(l) && !cazute.has(l);
+    const pozaInDrum = (i) => {
+      if (i.complete || !i.getClientRects().length) return false;
+      const r = i.getBoundingClientRect();
+      return r.top < innerHeight && r.bottom >= 0 && r.left < innerWidth && r.right >= 0;
+    };
+    const lipseste = (trecut) => inLucru > 0
+      || (trecut < LITERE && document.fonts?.status === "loading")
+      || [...document.querySelectorAll('link[rel~="stylesheet"]')].some(foaieInDrum)
+      || [...document.body.querySelectorAll("img")].some(pozaInDrum); // ale paginii, nu și desenul animației, care stă în afara ei
+
+    const paza = new MutationObserver(() => { if (pornita()) { paza.disconnect(); arataPagina(); } });
+    paza.observe(html, { attributes: true, attributeFilter: ["class"] });
+
+    async function arataPagina() {
+      const de = performance.now();
+      for (let liniste = 0; liniste < 2;) { // de două ori la rând: între un răspuns și cererea următoare e o clipă goală
+        await stai(50);
+        const trecut = performance.now() - de;
+        if (trecut > CEL_MULT) break;
+        liniste = lipseste(trecut) ? 0 : liniste + 1;
+      }
+      if (sus) await stai(MACAR - (performance.now() - sus));
+      window.atelierAsteapta = undefined;
+      html.classList.remove("se-deschide");
+      inchideAnimatia();
+      dispatchEvent(new CustomEvent("atelier:deschis"));
+    }
   }
 
   /* ---------- o singură dată ----------
@@ -111,6 +196,7 @@
   /* ---------- biletul ----------
      Stă lângă <body>, nu în el: corpul rămâne ascuns. Dacă pagina pornește totuși, biletul pleacă. */
   function arataBiletul() {
+    inchideAnimatia();
     const stil = document.createElement("style");
     stil.textContent = `
       .plasa { position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: center; padding: 24px;

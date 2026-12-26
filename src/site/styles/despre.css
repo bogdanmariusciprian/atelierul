@@ -1,0 +1,113 @@
+/* =========================================================
+   Pagina „Despre”. Un singur lucru care se ține minte: linia de pix care pornește de sub logo, trece pe
+   lângă fiecare secțiune cât derulezi și, la capăt, desenează zâmbetul din „O”-ul de la LRO (despre.js).
+   Cerneala ei e și scrisul de mână de pe pagină. Restul stă liniștit.
+   ========================================================= */
+.dsp {
+  --cerneala: #081840;
+  --gol: clamp(84px, 11vw, 136px); /* loc între secțiuni: pe aici trece linia dintr-o parte în alta */
+  position: relative;
+  color: var(--color-text);
+}
+.dsp > :not(.dsp-linie, .dsp-pix) { position: relative; }
+.dsp h1, .dsp h2 { color: var(--cerneala); text-wrap: balance; }
+.dsp h2 { margin: 0 0 0.6em; font-size: clamp(1.45rem, 2.4vw, 1.9rem); line-height: 1.2; }
+.dsp p { max-width: 62ch; text-wrap: pretty; }
+
+/* ---------- linia și pixul ---------- */
+.dsp-linie, .dsp-pix { position: absolute; top: 0; left: 0; pointer-events: none; }
+.dsp-linie { width: 100%; height: 100%; overflow: visible; }
+.dsp-linie path { fill: none; stroke: var(--cerneala); stroke-width: 3.5; stroke-linecap: round; }
+.dsp-pix { display: none; z-index: 1; margin: -55px 0 0 -1px; }
+.dsp.are-linie .dsp-pix { display: block; }
+
+/* ---------- intrarea ---------- */
+.dsp-intrare {
+  display: grid; grid-template-columns: 1fr 400px; gap: var(--space-xl); align-items: center;
+  padding-top: var(--space-md);
+}
+.dsp-intrare h1 { margin: 0 0 0.35em; font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1.05; letter-spacing: -0.02em; }
+.dsp-lead { margin: 0; font-size: clamp(1.05rem, 1.5vw, 1.2rem); line-height: 1.65; }
+.dsp-logo { position: relative; }
+.dsp-logo img { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+.dsp-nota, .dsp-corecturi h3, .dsp-cine > p { font-family: Caveat, "Segoe Print", cursive; font-weight: 700; color: var(--cerneala); }
+.dsp .dsp-nota { position: absolute; left: calc(50% + 36px); bottom: -30px; white-space: nowrap; margin: 0; font-size: 1.55rem; line-height: 1; transform: rotate(-4deg); visibility: hidden; }
+.dsp.are-linie .dsp-nota { visibility: visible; }
+
+/* ---------- numele ---------- */
+.dsp-nume { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: clamp(32px, 7vw, 96px); align-items: center; margin-top: var(--gol); }
+.dsp-aschii { width: 100%; height: auto; }
+.dsp-nume p { margin: 0 0 0.9em; line-height: 1.7; }
+.dsp-nume p:last-child { margin-bottom: 0; }
+
+/* ---------- întrebarea de probă ---------- */
+.dsp-proba { margin-top: var(--gol); text-align: center; }
+.dsp-proba p { margin-inline: auto; }
+.dsp-enunt { font-size: clamp(1.5rem, 3.6vw, 2.5rem); line-height: 1.4; color: var(--cerneala); max-width: none; }
+.dsp-gol { display: inline-block; min-width: 3.4em; border-bottom: 3px solid var(--cerneala); line-height: 1.15; font-weight: 700; }
+.dsp-variante { display: flex; justify-content: center; gap: var(--space-md); margin-block: var(--space-lg) var(--space-md); }
+.dsp-variante button {
+  min-width: 132px; padding: 12px 22px; border: 2px solid var(--color-border); border-radius: 14px;
+  background: #fff; color: var(--cerneala); font: inherit; font-size: 1.15rem; font-weight: 600; cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
+}
+.dsp-variante button:hover:not([aria-disabled="true"]) { border-color: var(--color-primary); }
+.dsp-variante button:focus-visible { outline: 3px solid var(--color-accent-2); outline-offset: 3px; }
+.dsp-variante button[aria-disabled="true"] { cursor: default; opacity: 0.6; }
+.dsp-variante button.e-corect { opacity: 1; border-color: var(--color-success); background: #e4f6ea; }
+.dsp-variante button.e-gresit { opacity: 1; border-color: #f89008; background: #fff3df; }
+.dsp .dsp-raspuns { min-height: 3.4em; max-width: 72ch; margin-block: 0; line-height: 1.7; } /* locul lui există dinainte: pagina nu sare */
+
+/* ---------- peretele cu unelte ---------- */
+.dsp-unelte {
+  margin-top: var(--gol); padding: clamp(24px, 4vw, 48px); border-radius: 22px;
+  background: radial-gradient(circle, #c3d9cd 2.2px, transparent 2.8px) 0 0 / 26px 26px, var(--color-surface); /* panou cu găuri */
+}
+.dsp-unelte ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(28px, 3.4vw, 44px) clamp(24px, 3.4vw, 48px); margin: 0; padding: 0; list-style: none; }
+.dsp-unelte svg { width: 72px; height: 72px; display: block; margin-bottom: 10px; }
+.dsp-unelte h2, .dsp-unelte li > div { width: fit-content; background: var(--color-surface); box-shadow: 0 0 0 8px var(--color-surface); border-radius: 6px; } /* textul nu stă peste găuri */
+.dsp-unelte h2 { margin-bottom: 1.1em; }
+.dsp-unelte h3 { margin: 0 0 4px; font-size: 1.12rem; color: var(--cerneala); }
+.dsp-unelte p { margin: 0; font-size: 0.97rem; line-height: 1.6; }
+
+/* ---------- gândul tăiat și corectura scrisă cu pixul ---------- */
+.dsp-castig { margin-top: var(--gol); }
+.dsp-corecturi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(28px, 4vw, 48px) clamp(28px, 6vw, 88px); }
+.dsp-corecturi p { margin: 0; line-height: 1.65; }
+.dsp-gand { color: var(--color-text-muted); }
+.dsp-gand s { text-decoration: line-through 1.5px var(--cerneala); }
+.dsp-corecturi h3 { margin: 2px 0 4px; font-size: 2rem; line-height: 1.1; }
+
+/* ---------- cine ---------- */
+.dsp-cine { margin-top: var(--gol); }
+.dsp-cine > p { margin: 0; max-width: 26ch; font-size: clamp(1.8rem, 3.6vw, 2.6rem); line-height: 1.2; }
+
+/* ---------- capătul liniei ---------- */
+.dsp-final { margin-block: var(--gol) var(--space-xl); text-align: center; }
+.dsp-final p { margin: 0 auto; line-height: 1.7; }
+.dsp-o { display: block; margin: 0 auto var(--space-md); }
+.dsp.are-linie .dsp-o path { stroke-dasharray: 1 2; stroke-dashoffset: 1; visibility: hidden; }
+.dsp.are-linie .dsp-o.e-gata path { visibility: visible; stroke-dashoffset: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dsp-o path { transition: stroke-dashoffset 0.7s ease-out; }
+}
+
+@media (max-width: 1279px) { .dsp.are-linie .dsp-pix { display: none; } } /* pixul are nevoie de loc în afara textului */
+@media (max-width: 900px) {
+  .dsp-intrare { grid-template-columns: 1fr; gap: var(--space-md); }
+  .dsp-logo { width: min(320px, 82%); margin-inline: auto; }
+  .dsp-unelte ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .dsp { padding-inline: 24px 20px; } /* linia merge pe margine, textul rămâne liber */
+  .dsp .dsp-nota { left: calc(50% + 14px); font-size: 1.35rem; }
+  .dsp-nume { grid-template-columns: 1fr; }
+  .dsp-aschii { width: 210px; }
+  .dsp-unelte { padding: 24px 18px; }
+  .dsp-unelte ul, .dsp-corecturi { grid-template-columns: 1fr; }
+  .dsp-unelte li { display: grid; grid-template-columns: 56px 1fr; gap: 16px; }
+  .dsp-unelte svg { width: 56px; height: 56px; }
+  .dsp .dsp-raspuns { min-height: 6.8em; }
+  .dsp-variante button { min-width: 0; flex: 1 1 0; max-width: 170px; }
+}

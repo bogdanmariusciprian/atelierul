@@ -36,6 +36,7 @@ import { sanitizeRich } from "../../shared/scripts/rich-text.js";
 import { showToast } from "../../shared/scripts/toast.js";
 import { isLoggedIn } from "../../shared/scripts/session.js";
 import { CHAPTERS, LEVELS_PER_CHAPTER, storyFragment } from "./campina-poveste.js";
+import { asteptare } from "../../shared/components/semne.js";
 
 const OPTS = ["A", "B", "C", "D"];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
@@ -225,7 +226,7 @@ const wakeFrom = (s) => (String(s || "").match(/\(([^()]+)\)\s*$/) || [])[1] || 
 
 function renderLoading() {
   root.className = "cmp";
-  root.innerHTML = `<p class="cmp-wait">Se aduc itemii…</p>`;
+  root.innerHTML = asteptare("Se aduc itemii…");
 }
 
 /* Cele patru sloturi sunt MEREU desenate: un item cu trei variante păstrează al

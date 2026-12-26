@@ -24,5 +24,13 @@ const mica = (o) => !o?.body || (typeof o.body === "string" && new Blob([o.body]
 // ajungea prea rar: serverul închidea legătura și mesajele nu mai veneau pe loc.
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   realtime: { worker: true },
-  global: { fetch: (cale, optiuni) => fetch(cale, plec && mica(optiuni) ? { ...optiuni, keepalive: true } : optiuni) },
+  global: {
+    fetch: (cale, optiuni) => {
+      const raspuns = fetch(cale, plec && mica(optiuni) ? { ...optiuni, keepalive: true } : optiuni);
+      // Cât se deschide pagina, plasa-pornire.js așteaptă și datele. Fișierele mari (/storage/) își arată singure mersul.
+      // Se așteaptă răspunsul până la ultimul rând (`clone`), nu numai începutul lui: la un tabel mare, restul mai vine o vreme.
+      if (window.atelierAsteapta && String(cale?.url ?? cale).includes("/rest/v1/")) window.atelierAsteapta(raspuns.then((r) => r.clone().arrayBuffer()));
+      return raspuns;
+    },
+  },
 });

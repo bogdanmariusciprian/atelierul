@@ -1175,7 +1175,7 @@ async function anuntPeEcran(r, cine, ce) {
     if (reg?.active) { reg.active.postMessage({ tip: "msj", id: r.id, cheie: r.cheie, titlu: cine, text: ce }); return; }
   } catch { /* fără service worker: anunțul direct */ }
   try {
-    const n = new Notification(cine, { body: ce, tag: `msj:${r.cheie}`, icon: "/assets/logo/logo.png" });
+    const n = new Notification(cine, { body: ce, tag: `msj:${r.cheie}`, icon: "/assets/logo/semn-192.png" });
     n.onclick = () => { window.focus(); deschide({ cheie: r.cheie }); n.close(); };
   } catch { /* browserul vrea anunțurile doar prin service worker */ }
 }

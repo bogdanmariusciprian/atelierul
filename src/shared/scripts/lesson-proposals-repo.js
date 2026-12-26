@@ -240,7 +240,7 @@ export async function publishedLessonBySlug(slug) {
     .from("learn_lesson_proposals")
     .select("id, title, domain, pages, slug, published_at, author_id")
     .eq("slug", s).eq("status", "publicata").maybeSingle();
-  if (error) { console.warn("publishedLessonBySlug:", error.message); return null; }
+  if (error) { console.warn("publishedLessonBySlug:", error.message); return undefined; } // n-am putut afla
   if (!data) return null;
   return { ...data, pages: Array.isArray(data.pages) ? data.pages : [] };
 }

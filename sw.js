@@ -9,7 +9,7 @@
 //     auth / data / ES-module loading never go through the cache.
 // =========================================================
 const CACHE = "atelier-v1";
-const SHELL = ["/", "/favicon.svg", "/manifest.webmanifest", "/assets/logo/logo.png"];
+const SHELL = ["/", "/favicon.svg", "/manifest.webmanifest", "/assets/logo/logo.webp", "/assets/logo/semn.webp", "/assets/logo/se-incarca.svg"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
@@ -84,7 +84,7 @@ async function arataAnunt(d) {
     body: String(d.text || "").slice(0, 200),
     tag,
     renotify: true,
-    icon: "/assets/logo/logo.png",
+    icon: "/assets/logo/semn-192.png",
     timestamp: Date.parse(d.la) || Date.now(),
     data: { cheie: d.cheie, ids: toate },
   });

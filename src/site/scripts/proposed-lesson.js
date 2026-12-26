@@ -18,6 +18,7 @@
 import { LESSON_DOMAINS } from "../../shared/scripts/domains.js";
 import { sanitizeLesson } from "../../shared/scripts/lesson-rich.js";
 import { publishedLessons, publishedLessonBySlug } from "../../shared/scripts/lesson-proposals-repo.js";
+import { nAVenit, negasit } from "../../shared/components/semne.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g,
   (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -103,12 +104,7 @@ function lectieHtml(l, basePath) {
 }
 
 function negasitHtml() {
-  return `
-    <div class="pl-gol">
-      <h1>Lecția asta nu se găsește</h1>
-      <p>Ori a fost scoasă de pe site, ori adresa e greșită.</p>
-      <p><a class="btn btn--ghost" href="#">Lecțiile scrise de elevi</a></p>
-    </div>`;
+  return negasit({ titlu: "Lecția asta nu se găsește", text: "Lecția a fost scoasă de pe site ori adresa e greșită.", legatura: "#", eticheta: "Lecțiile scrise de elevi" });
 }
 
 /** Filele, pe pagina publicată. Ascunderea se face cu `hidden`, nu prin
@@ -143,6 +139,7 @@ export async function renderProposedLesson(basePath = "") {
       return;
     }
     const l = await publishedLessonBySlug(adresa);
+    if (l === undefined) { vas.innerHTML = nAVenit("Lecția n-a putut fi adusă"); return; }
     if (!l) { vas.innerHTML = negasitHtml(); return; }
     vas.innerHTML = lectieHtml(l, basePath);
     document.title = `${l.title} – Atelierul-LRO`;

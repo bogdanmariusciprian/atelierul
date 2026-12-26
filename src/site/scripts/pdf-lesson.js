@@ -17,6 +17,7 @@
 import { LESSON_DOMAINS } from "../../shared/scripts/domains.js";
 import { aduPdfjs } from "../../shared/scripts/pdfjs.js";
 import { adresaDescarcare, adresaPdf, lectiePdf } from "../../shared/scripts/lesson-pdf-repo.js";
+import { asteptare, nAVenit, negasit } from "../../shared/components/semne.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g,
   (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -56,15 +57,11 @@ export async function renderPdfLesson(basePath = "") {
   const slug = decodeURIComponent(location.hash.slice(1)).trim().toLowerCase();
   const inapoi = `${basePath}lectii/#literatura-liceu`;
 
-  mount.innerHTML = `<p class="pdfl-stare">Se încarcă lecția…</p>`;
+  mount.innerHTML = asteptare("Se încarcă lecția…");
   const l = await lectiePdf(slug);
+  if (l === undefined) { mount.innerHTML = nAVenit("Lecția n-a putut fi adusă"); return; }
   if (!l) {
-    mount.innerHTML = `
-      <div class="pdfl-gol">
-        <h1>Lecția nu se găsește</h1>
-        <p>Poate a fost ștearsă ori adresa e greșită.</p>
-        <p><a class="btn btn--ghost" href="${inapoi}">Înapoi la lecții</a></p>
-      </div>`;
+    mount.innerHTML = negasit({ titlu: "Lecția nu se găsește", text: "Lecția a fost ștearsă ori adresa e greșită.", legatura: inapoi, eticheta: "Înapoi la lecții" });
     return;
   }
 
@@ -93,7 +90,7 @@ export async function renderPdfLesson(basePath = "") {
           <a class="pdfl__btn pdfl__btn--plin" href="${descarca}">Descarcă${l.marime ? ` · ${marimea(l.marime)}` : ""}</a>
         </span>
       </div>
-      <div class="pdfl__foi"><p class="pdfl-stare">Se deschide PDF-ul…</p></div>
+      <div class="pdfl__foi">${asteptare("Se deschide PDF-ul…", { cat: true })}</div>
     </article>`;
 
   const foi = mount.querySelector(".pdfl__foi");
@@ -105,8 +102,8 @@ export async function renderPdfLesson(basePath = "") {
   let doc;
   try {
     const [pdfjs, octeti] = await Promise.all([aduPdfjs(), aduCuProcent(url, (p) => {
-      const s = foi.querySelector(".pdfl-stare");
-      if (s) s.textContent = `Se descarcă PDF-ul… ${p}%`;
+      const s = foi.querySelector(".asteptare__cat");
+      if (s) s.textContent = `${p}%`;
     })]);
     doc = await pdfjs.getDocument({ data: octeti }).promise;
   } catch (e) {

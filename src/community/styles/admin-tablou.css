@@ -51,7 +51,7 @@ html:has(body.is-tablou) { scroll-padding-bottom: 90px; } /* ce primește focus 
   /* Aici rândurile trec pe sub antet de la prima mișcare de rotiță, nu după 180 px ca pe
      celelalte pagini: pastila e plină de la început, ca să nu se vadă scrisul prin ea. */
   body.is-tablou .site-header__inner::before { background: var(--color-bg); opacity: min(1, var(--p) * 8); }
-  body.is-tablou .site-header__logo { width: calc(54px - var(--p, 0) * 8px); height: calc(54px - var(--p, 0) * 8px); }
+  body.is-tablou .site-header__logo { --semn: 1; width: calc(54px - var(--p, 0) * 8px); height: calc(54px - var(--p, 0) * 8px); }
 }
 /* Veștile stau în golul din rândul de sus al tabloului: jos, la mijloc, cădeau
    peste butoanele de hotărâre. Din mai multe hotărâri date repede se vede numai

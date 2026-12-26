@@ -37,6 +37,7 @@ import {
 } from "../../shared/scripts/planner-repo.js";
 import { CURRENT_USER, isAdmin, isLoggedIn } from "../../shared/scripts/session.js";
 import { showToast } from "../../shared/scripts/toast.js";
+import { asteptare } from "../../shared/components/semne.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1093,7 +1094,7 @@ function render() {
   if (!VERT) pregatesteMasura();   // fontul cu care măsurăm numele
   const mineCount = S.slots.filter((s) => s.mine).length;
   const body = S.loading
-    ? `<p class="cx-muted">Se încarcă…</p>`
+    ? asteptare("Se încarcă planificatorul…")
     : `<div class="pl-body${S.paint ? ` is-paint is-paint-${S.paintWhat}` : ""}">${gridHtml()}</div>`;
   if (isAdmin()) {
     const pal = !S.loading ? paletteHtml() : "";

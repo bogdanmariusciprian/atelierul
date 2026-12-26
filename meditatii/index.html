@@ -7,7 +7,7 @@
   <title>Planificator meditații – Atelierul de Română</title>
   <meta name="description" content="Îți alegi singur ora de meditație: tragi blocul în ziua care îți convine." />
   <meta name="robots" content="noindex" />
-  <link rel="apple-touch-icon" href="/assets/logo/logo.png" />
+  <link rel="apple-touch-icon" href="/assets/logo/semn-180.png" />
   <meta name="theme-color" content="#7c3aed" />
   <script defer src="/src/shared/scripts/plasa-pornire.js"></script>
   <link rel="stylesheet" href="/src/shared/styles/main.css" />
@@ -25,7 +25,10 @@
     <!-- The planner mounts here. Access is checked twice: this script refuses to
          draw a grid without it, and the database refuses to write without it. -->
     <section class="pl-wrap" id="planner" aria-label="Planificator meditații">
-      <p class="cx-muted">Se încarcă planificatorul…</p>
+      <div class="asteptare" role="status"><picture>
+        <source media="(prefers-reduced-motion: reduce)" srcset="/assets/logo/se-incarca-fix.svg">
+        <img class="asteptare__desen" src="/assets/logo/se-incarca.svg" width="1080" height="900" alt="Se încarcă planificatorul…">
+      </picture></div>
     </section>
   </main>
 

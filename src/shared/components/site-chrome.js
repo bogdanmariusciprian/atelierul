@@ -745,8 +745,11 @@ function renderHeader(basePath) {
     <a class="skip-link" href="#continut">Sari la conținut</a>
     <header class="site-header">
       <div class="container site-header__inner">
-        <a class="site-header__brand" href="/">
-          <img class="site-header__logo" src="${basePath}assets/logo/logo.png" alt="${APP_NAME}" />
+        <a class="site-header__brand" href="/" aria-label="${APP_NAME}">
+          <span class="site-header__logo">
+            <picture><source media="(max-width: 720px)" srcset="/assets/logo/semn.webp"><img class="logo-mare" src="/assets/logo/logo.webp" width="300" height="300" alt=""></picture>
+            <img class="logo-semn" src="/assets/logo/semn.webp" width="192" height="192" alt="">
+          </span>
         </a>
         <nav class="main-nav" aria-label="Primary">
           ${links}
@@ -764,6 +767,7 @@ function renderHeader(basePath) {
   loadNotifications(); // fill the bell from REAL notifications (fires atelier:notifs)
 
   const header = mount.querySelector(".site-header");
+  logoulCuMausul(header.querySelector(".site-header__brand"));
 
   // The header is fixed; #header (mount) is a constant-height spacer so
   // the page never reflows as the header morphs → no jitter.
@@ -792,6 +796,41 @@ function renderHeader(basePath) {
   window.addEventListener("atelier:antet", measure); // o pagină i-a schimbat mărimea (tabloul profesorului)
   measure();
   onScroll();
+}
+
+/**
+ * LOGOUL SE DESENEAZĂ CÂND VII CU MAUSUL PE EL (26 dec. 2026), o singură dată la fiecare venire. Animația începe
+ * și se termină cu logoul întreg, deci se așază peste cel fix fără nicio săritură. Fișierul ei (240 KB) se aduce abia
+ * la prima atingere. Unde logoul e mic se vede numai semnul (layout.css), iar acolo nu se joacă nimic.
+ */
+const LOGO_TINE = 4100; // ms, cât durează desenul
+function logoulCuMausul(brand) {
+  const loc = brand?.querySelector(".site-header__logo");
+  if (!loc) return;
+  let fisier = null, joaca = false;
+  brand.addEventListener("pointerenter", async (e) => {
+    if (joaca || e.pointerType !== "mouse" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (Number(getComputedStyle(loc.querySelector(".logo-semn")).opacity) > 0) return;
+    joaca = true;
+    let adresa = "";
+    try {
+      fisier ??= await fetch("/assets/logo/logo-animat.avif").then((r) => (r.ok ? r.blob() : Promise.reject(r.status)));
+      const viu = new Image();
+      viu.className = "logo-viu";
+      viu.alt = "";
+      viu.src = adresa = URL.createObjectURL(fisier); // adresă nouă de fiecare dată: așa pornește de la început
+      await viu.decode();
+      if (!brand.matches(":hover")) return; // mausul a plecat cât a venit fișierul
+      loc.append(viu);
+      loc.classList.add("se-deseneaza");
+      await new Promise((gata) => setTimeout(gata, LOGO_TINE));
+      loc.classList.remove("se-deseneaza");
+      viu.remove();
+    } catch { /* fișierul n-a venit ori browserul e prea vechi: rămâne logoul fix */ } finally {
+      if (adresa) URL.revokeObjectURL(adresa);
+      joaca = false;
+    }
+  });
 }
 
 /**

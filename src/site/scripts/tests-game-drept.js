@@ -35,6 +35,7 @@ import { createPost } from "../../shared/scripts/forum-repo.js";
 import { sanitizeRich } from "../../shared/scripts/rich-text.js";
 import { showToast } from "../../shared/scripts/toast.js";
 import { isLoggedIn, iaLocal, punLocal } from "../../shared/scripts/session.js";
+import { asteptare } from "../../shared/components/semne.js";
 
 const OPTS = ["A", "B", "C", "D"];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
@@ -166,7 +167,7 @@ export async function initTestGame(mountEl, exam) {
     window.__tgameBeforeUnload = true;
     window.addEventListener("beforeunload", (e) => { if (G.inGame) { e.preventDefault(); e.returnValue = ""; } });
   }
-  root.innerHTML = `<div class="tgame-loading">Se încarcă itemii…</div>`;
+  root.innerHTML = asteptare("Se încarcă itemii…");
 
   const items = await fetchTestItems({ exam }); // published only (RLS), all years
   G.items = items;

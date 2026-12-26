@@ -41,12 +41,12 @@ export async function lectiiPdf() {
   return data || [];
 }
 
-/** O lecție PDF după adresa ei; `null` dacă nu există. */
+/** O lecție PDF după adresa ei; `null` dacă nu există, `undefined` dacă n-am putut afla (internetul, serverul). */
 export async function lectiePdf(slug) {
   const s = String(slug || "").trim().toLowerCase();
   if (!/^pdf-[a-z0-9]{4,24}$/.test(s)) return null;
   const { data, error } = await supabase.from("lectii_pdf").select(COLOANE).eq("slug", s).maybeSingle();
-  if (error) { console.warn("lectiePdf:", error.message); return null; }
+  if (error) { console.warn("lectiePdf:", error.message); return undefined; }
   return data || null;
 }
 

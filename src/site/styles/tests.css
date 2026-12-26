@@ -961,7 +961,6 @@ body.tg-mode .container { max-width: none; padding-left: 10px; padding-right: 10
    Airy spacing, calm palette, tap-chips (no dropdowns).
    ========================================================= */
 .tgame-wrap { margin-block: var(--space-lg); }
-.tgame-loading { padding: var(--space-xl); text-align: center; color: var(--color-text-muted); }
 
 .tgame-back {
   display: inline-block; margin-bottom: var(--space-md);

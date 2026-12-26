@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <link rel="apple-touch-icon" href="/assets/logo/logo.png" />
+  <link rel="apple-touch-icon" href="/assets/logo/semn-180.png" />
   <meta name="theme-color" content="#7c3aed" />
-  <title>Pagina s-a rătăcit – Atelierul-LRO</title>
-  <meta name="description" content="Pagina căutată nu există. Melcul te duce înapoi." />
+  <title>Pagină indisponibilă – Atelierul-LRO</title>
+  <meta name="description" content="Pagina căutată nu există. De aici ajungi la lecții, la forum ori la prima pagină." />
   <meta name="robots" content="noindex" />
   <script>
     // COMMUNITY ROUTER — on comunitate.atelierulderomana.ro, a pretty
@@ -33,9 +33,10 @@
 
   <main class="container">
     <section class="page-hero notfound">
-      <div id="notfound-mascot" aria-hidden="true"></div>
-      <h1>404 — pagina asta s-a rătăcit</h1>
-      <p>Melcul a căutat-o peste tot, dar în ritmul lui… încă n-a găsit-o. Între timp, hai înapoi pe drumul bun:</p>
+      <!-- „404 Oops! Pagină indisponibilă!” scrie în desen. Fără script, rămâne desenul fix. -->
+      <h1 class="numai-citit">Pagină indisponibilă (404)</h1>
+      <div class="notfound__desen" id="desen-404"><img src="/assets/logo/trist.webp" width="560" height="560" alt="" /></div>
+      <p>Adresa e greșită ori pagina s-a mutat.</p>
       <div class="notfound__actions">
         <a class="btn btn--primary" href="/">Acasă</a>
         <a class="btn btn--ghost" href="/lectii/">Vezi lecțiile</a>
@@ -48,9 +49,31 @@
 
   <script type="module">
     import { renderChrome } from "/src/shared/components/site-chrome.js";
-    import { mascotSvg } from "/src/shared/scripts/mascot.js";
     renderChrome("/");
-    document.getElementById("notfound-mascot").innerHTML = mascotSvg("lost", 150);
+
+    /* Întâi povestea de vreo 4 secunde (logoul se rupe și din bucăți iese „404”), o singură dată, apoi fața tristă,
+       care doar clipește. Pagina se arată abia când a venit fișierul, iar povestea pornește odată cu ea. Cine a cerut
+       mai puțină mișcare, ori are un browser care nu știe AVIF, rămâne cu desenul fix. */
+    const loc = document.getElementById("desen-404");
+    const desen = async (fisier) => {
+      const i = new Image(560, 560);
+      i.alt = "";
+      i.src = `/assets/logo/${fisier}`;
+      await i.decode();
+      return i;
+    };
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const intro = desen("pagina-404.avif"), clipeste = desen("trist.avif");
+      window.atelierAsteapta?.(intro);
+      const deschis = new Promise((gata) => (document.documentElement.classList.contains("se-deschide")
+        ? addEventListener("atelier:deschis", gata, { once: true }) : gata()));
+      try {
+        const [i] = await Promise.all([intro, deschis]);
+        loc.replaceChildren(i);
+        await new Promise((gata) => setTimeout(gata, 4300));
+        loc.replaceChildren(await clipeste);
+      } catch { /* rămâne desenul fix */ }
+    }
   </script>
 </body>
 </html>
