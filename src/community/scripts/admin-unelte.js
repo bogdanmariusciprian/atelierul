@@ -189,11 +189,12 @@ export function notiteHtml({ note, motiv, gata }) {
 }
 
 /* =============== FIȘA ELEVULUI =============== */
-/** Cele patru drepturi ale unui elev. Ultimele două se dau numai celor de la meditații. */
+/** Drepturile unui elev. Cele cu `numaiMed` se dau numai celor de la meditații. */
 export const DREPTURI = [
   { k: "meditatii", nume: "Meditații", lung: "Vine la meditații" },
   { k: "lectii", nume: "Scrie lecții", lung: "Poate scrie lecții" },
   { k: "explicatii", nume: "Explicații Câmpina", lung: "Îmi transmite explicații la Câmpina", numaiMed: true },
+  { k: "explicatiiDrept", nume: "Explicații Drept", lung: "Îmi transmite explicații la Drept", numaiMed: true },
   { k: "etichetare", nume: "Etichete la Tablă", lung: "Etichetează cuvinte la Tablă", numaiMed: true },
 ];
 export const dreptul = (d, e, mut) => intrerupator({ on: e[d.k], act: "drept", date: `data-drept="${d.k}" data-elev="${esc(e.uuid)}"`, text: mut ? `${d.lung}: ${e.nume}` : d.lung, mut, inchis: d.numaiMed && !e.meditatii ? "numai la meditații" : "" });

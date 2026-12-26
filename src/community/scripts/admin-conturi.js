@@ -329,7 +329,7 @@ function rand(m, st, acum) {
 
 /** `membri`: rândurile pregătite în community.js:
  *    { id, uuid, nume, clasa, localitate, email, puncte, inscris, vazut,
- *      meditatii, lectii, explicatii, etichetare (drepturile),
+ *      meditatii, lectii, explicatii, explicatiiDrept, etichetare (drepturile),
  *      zile, vizite, timp, medie, terminate, postari (null = încă nu se știe),
  *      avatar (HTML) }
  *  `s`: starea tabelului (stareInitiala); `s.incap` = câte rânduri încap, măsurat după desen. `areActivitate`: au venit cifrele din Statistici. */

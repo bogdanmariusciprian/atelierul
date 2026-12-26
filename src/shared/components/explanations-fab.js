@@ -47,8 +47,8 @@ export const initExplanationProposalsDrept = pupilSwitchFab({
   label: "EleviMED îmi transmit explicații Drept",
   titles: {
     problem: "N-am putut citi lista de la meditații. Apasă ca să vezi de ce.",
-    some: () => "Elevii porniți îți transmit explicații din joc (Teste → Admitere Drept), după ce răspund la un item care n-are încă una. Apasă ca să vezi lista.",
-    none: "Niciun elev nu-ți transmite explicații la Drept acum. Le scriu din joc (Teste → Admitere Drept), după răspuns. Apasă ca să pornești pe cine lucrează cu tine.",
+    some: () => "Elevii porniți îți transmit explicații din joc (Teste → Admitere Drept, în orice mod în afară de Examen), după ce răspund la un item care n-are încă una. Apasă ca să vezi lista.",
+    none: "Niciun elev nu-ți transmite explicații la Drept acum. Le scriu din joc (Teste → Admitere Drept, în orice mod în afară de Examen), după răspuns. Apasă ca să pornești pe cine lucrează cu tine.",
   },
   empty: "N-ai încă elevi la meditații. Îi adaugi din planificator.",
 });

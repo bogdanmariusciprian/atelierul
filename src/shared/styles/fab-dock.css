@@ -30,6 +30,9 @@
   pointer-events: none;
 }
 .fab-dock > * { pointer-events: auto; }
+/* Unde e și trusa 🛡️ (colțul din dreapta), rândul se oprește înaintea ei și trece pe al doilea.
+   Procente, nu `vw`: acelea numără și bara de derulare. */
+body:has(.admin-quick) .fab-dock { max-width: calc(100% - 44px - 3.1rem - 10px); }
 /* Cât stă deschisă o fereastră care întreabă ceva („Ieși din cont?”), butoanele trec sub ea. */
 body.has-modal .fab-dock { z-index: 2900; }
 /* La fel sub chatul mărit: altfel ar sta peste câmpul în care se scrie mesajul. */

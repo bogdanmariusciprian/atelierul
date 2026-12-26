@@ -200,7 +200,9 @@ async function loadTicks() {
   try {
     const { hasPlannerAccess } = await import("../../shared/scripts/planner-repo.js");
     if (!(await hasPlannerAccess())) return;
-    G.ticks = await fetchMyTicks(G.exam);
+    const bife = (await fetchMyTicks(G.exam)) ?? (await fetchMyTicks(G.exam)); // o cădere scurtă: încă o dată
+    if (!bife) { showToast("Bifele tale nu s-au putut aduce. Reîncarcă pagina."); return; }
+    G.ticks = bife;
     G.canTick = true;
   } catch (e) { console.warn("[joc] bifele:", e); }
 }
@@ -236,18 +238,22 @@ async function loadProposals() {
   G.proposals = G.canPropose ? await myProposalTexts(G.exam).catch(() => ({})) : {};
   G.drafts = {};
 }
+const NOTA_TRIMISA = "✓ Trimisă. O poți rescrie până o citește profesorul.";
+const NOTA_VECHE = "La profesor e varianta de dinaintea ultimei schimbări. Mai apasă o dată.";
 function noteHtml(id, observation) {
-  if (!G.canPropose || String(observation || "").trim()) return "";
+  if (!G.canPropose) return "";
   const p = G.proposals[id];
   if (p && p.status !== "in_asteptare") {
     return `<p class="tgame-note__stare">${p.status === "aprobata" ? "✓ Explicația ta e publicată la toți." : "Explicația ta n-a fost folosită de data asta."}</p>`;
   }
+  if (String(observation || "").trim()) return "";
+  const laFel = G.drafts[id] == null || G.drafts[id].trim() === p?.text;
   return `<div class="tgame-note">
       <label class="tgame-note__lab" for="tgame-note">Itemul acesta n-are explicație. Scrie-o tu:</label>
       <textarea class="tgame-note__in" id="tgame-note" data-note="${id}" rows="4" maxlength="2000"
         placeholder="De ce e corect așa?">${esc(G.drafts[id] ?? p?.text ?? "")}</textarea>
       <button type="button" class="tgame-btn tgame-btn--sm" data-act="send-note" data-id="${id}">${p ? "Trimite din nou" : "Trimite profesorului"}</button>
-      <p class="tgame-note__stare" role="status">${p ? "✓ Trimisă. O poți rescrie până o citește profesorul." : ""}</p>
+      <p class="tgame-note__stare" role="status">${p ? (laFel ? NOTA_TRIMISA : NOTA_VECHE) : ""}</p>
     </div>`;
 }
 async function sendNote(btn) {
@@ -257,8 +263,24 @@ async function sendNote(btn) {
   btn.disabled = true; stare.textContent = "Se trimite…";
   const ok = await proposeExplanation({ exam: G.exam, itemId: id, text });
   btn.disabled = false;
-  if (ok) { G.proposals[id] = { status: "in_asteptare", text }; delete G.drafts[id]; btn.textContent = "Trimite din nou"; }
-  stare.textContent = ok ? "✓ Trimisă. O poți rescrie până o citește profesorul." : "N-a plecat. Mai încearcă.";
+  if (ok) {
+    /* Ce s-a scris cât se trimitea nu se pierde și nu trece drept trimis. */
+    const laFel = (G.drafts[id] ?? text).trim() === text;
+    G.proposals[id] = { status: "in_asteptare", text };
+    if (laFel) delete G.drafts[id];
+    btn.textContent = "Trimite din nou";
+    stare.textContent = laFel ? NOTA_TRIMISA : NOTA_VECHE;
+    return;
+  }
+  /* Poate profesorul a hotărât între timp, iar baza nu mai primește nimic: atunci arătăm hotărârea lui. */
+  const p = (await myProposalTexts(G.exam).catch(() => ({})))[id];
+  if (p && p.status !== "in_asteptare") {
+    G.proposals[id] = p;
+    delete G.drafts[id];
+    if (cutie.isConnected) cutie.outerHTML = noteHtml(id, "");
+    return;
+  }
+  stare.textContent = "N-a plecat. Mai încearcă; dacă tot nu merge, itemul are poate deja o explicație.";
 }
 
 // One item, read-only. The answer key is NOT shown: this is a „look what
@@ -1028,7 +1050,8 @@ function renderAnswered(i, isLive) {
     ? `<div class="tgame-verdict is-mute">Răspuns înregistrat${e.chosen && e.chosen !== "-" ? `: <b>${esc(e.chosen)}</b>` : " — n-ai apucat să bifezi"}</div>`
     : `<div class="tgame-verdict ${e.correct ? "ok" : "no"}">${e.correct ? "✓ Corect" : `✗ Greșit — corect era <b>${esc(e.correctAnswer)}</b>`}</div>
        ${e.historical ? `<div class="tgame-hist">Pe gramatica veche, răspunsul era <b>${esc(e.historical)}</b>.</div>` : ""}
-       ${e.observation ? `<div class="tgame-obs"><span class="tgame-obs__lab">Observație</span>${sanitizeRich(e.observation)}</div>` : noteHtml(e.id, "")}
+       ${e.observation ? `<div class="tgame-obs"><span class="tgame-obs__lab">Observație</span>${sanitizeRich(e.observation)}</div>` : ""}
+       ${noteHtml(e.id, e.observation)}
        ${postBar(i)}`;
   root.innerHTML = `
     <section class="tgame tstage tstage--play">
@@ -1131,7 +1154,8 @@ async function submit(card, k) {
       ${hist}
       ${res.observation ? `
         <button type="button" class="tgame-obsbtn" data-act="show-obs">Vezi explicația</button>
-        <div class="tgame-obs" hidden><span class="tgame-obs__lab">Observație</span>${sanitizeRich(res.observation)}</div>` : noteHtml(id, "")}
+        <div class="tgame-obs" hidden><span class="tgame-obs__lab">Observație</span>${sanitizeRich(res.observation)}</div>` : ""}
+      ${noteHtml(id, res.observation)}
       ${postBar(G.history.length - 1)}`;
     if (res.correct) { beep("ok"); buzz(25); burstConfetti(card); if (res.awarded) floatPoints(res.points); }
     else { beep("no"); buzz([40, 60, 40]); wrongFx(card); }

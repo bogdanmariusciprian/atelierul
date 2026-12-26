@@ -316,14 +316,15 @@ export async function clearMyProgress(itemIds = []) {
 
 // ---- Bifa „Lucrat” (elevii de la meditații; migrarea 0175) ----
 
-/** Itemii bifați de mine la un examen. Se aduc pe bucăți: Supabase dă cel mult 1000 de rânduri odată. */
+/** Itemii bifați de mine la un examen; `null` dacă nu s-au putut aduce (altfel ar părea că nu e bifat nimic).
+ *  Se aduc pe bucăți: Supabase dă cel mult 1000 de rânduri odată. */
 export async function fetchMyTicks(exam) {
   const bife = new Set();
   if (!CURRENT_USER.authId || !requireExam("fetchMyTicks", exam)) return bife;
   for (let de = 0; ; de += 1000) {
     const { data, error } = await supabase.from("tests_ticks").select("item_id")
       .eq("exam", exam).order("item_id").range(de, de + 999);
-    if (error) { console.warn("fetchMyTicks:", error.message); return bife; }
+    if (error) { console.warn("fetchMyTicks:", error.message); return null; }
     data.forEach((r) => bife.add(r.item_id));
     if (data.length < 1000) return bife;
   }

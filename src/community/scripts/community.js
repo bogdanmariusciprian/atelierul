@@ -334,7 +334,7 @@ export function renderCommunity(basePath = "") {
     exCiorne: new Map(), // id-ul exercițiului → îndreptarea care nu s-a salvat
     hotAscunse: new Set(), // cele abia hotărâte, cât mai merge „Anulează”
     hotIstoric: false,
-    drepturiMed: new Map(), // uuid → { explicatii, etichetare }, la cei de la meditații
+    drepturiMed: new Map(), // uuid → { explicatii, explicatiiDrept, etichetare }, la cei de la meditații
     todos: { note: [], motiv: null, gata: false },
     liceu: liceuDeschisStiut(),
     dashSerie: "sessions", // ce arată graficul din Statistici
@@ -2555,7 +2555,7 @@ export function renderCommunity(basePath = "") {
         id: u.id, uuid, nume: u.name, email: u.email, puncte: u.points || 0,
         inscris: u.joinedAt, vazut: u.lastSeen, clasa: a?.grade || "", localitate: a?.locality || "",
         meditatii, lectii: state.lessonAuthorUuids.has(uuid),
-        explicatii: meditatii && !!can?.explicatii, etichetare: meditatii && !!can?.etichetare,
+        explicatii: meditatii && !!can?.explicatii, explicatiiDrept: meditatii && !!can?.explicatiiDrept, etichetare: meditatii && !!can?.etichetare,
         zile: a ? a.activeDays : null, vizite: a ? a.sessions : null,
         timp: a ? a.minutesTotal : null, medie: a ? a.minutesAvg : null,
         terminate: a ? a.lessons : null, postari: a ? a.posts : null,
@@ -2969,7 +2969,7 @@ export function renderCommunity(basePath = "") {
       render();
       window.dispatchEvent(new CustomEvent("atelier:drepturi")); // și în butoanele plutitoare
     }
-    const VORBE = { meditatii: "vine la meditații", lectii: "poate scrie lecții", explicatii: "îți poate trimite explicații", etichetare: "poate pune etichete la Tablă" };
+    const VORBE = { meditatii: "vine la meditații", lectii: "poate scrie lecții", explicatii: "îți poate trimite explicații la Câmpina", explicatiiDrept: "îți poate trimite explicații la Drept", etichetare: "poate pune etichete la Tablă" };
     showToast(da ? `${m.nume} ${VORBE[drept]}.` : `${m.nume}: dreptul a fost scos.`, { kind: da ? "success" : "info" });
   }
   async function aduDrepturileMeditatiilor() {
