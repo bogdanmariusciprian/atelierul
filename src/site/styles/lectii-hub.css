@@ -154,10 +154,10 @@ a.lessons-search__hit.is-active {
 }
 .lessons-search__none { margin: 0; padding: 0.6rem 0.7rem; font-size: 0.88rem; color: var(--color-text-muted); }
 
-/* ---------- Semnele de carte: capitolele I–VII ---------- */
+/* ---------- Semnele de carte: capitolele I–VIII ---------- */
 .lx-capitole {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 0.4rem;
   margin-bottom: 1.4rem;
 }
@@ -211,6 +211,8 @@ a.lessons-search__hit.is-active {
   border-radius: 16px;
   background: var(--lx-alb);
   box-shadow: var(--lx-umbra);
+  /* venind de pe prima pagină (#morfologie), începutul nu intră sub meniu */
+  scroll-margin-top: calc(var(--sticky-top, 104px) + 8px);
 }
 .lx-dom[hidden] { display: none; }
 
@@ -567,7 +569,9 @@ a.lx-semn--tabla:focus-visible { outline: 2px solid var(--color-primary); outlin
 @media (max-width: 759.98px) {
   .lessons-search { flex-basis: 100%; }
   .lx-capitole { gap: 0.3rem; }
-  .lx-capitol { padding: 0.45rem 0.55rem; }
+  .lx-capitol { padding: 0.45rem 0.5rem; }
+  /* „Sintaxa propoziției” și „Sintaxa frazei” se deosebesc numai dacă se văd întregi. */
+  .lx-capitol__nume { overflow: visible; font-size: 0.72rem; line-height: 1.25; white-space: normal; }
   .lx-deschidere { padding: 1.4rem 1.2rem; }
   .lx-deschidere__nr { font-size: 3.4rem; }
   .lx-deschidere__titlu { font-size: 1.7rem; }

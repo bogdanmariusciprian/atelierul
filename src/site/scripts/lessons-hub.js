@@ -1,7 +1,7 @@
 // =========================================================
 // Pagina Lecții, ca o carte cu capitole (modelul 24, ales de Marius).
 //
-// Sus, capitolele I–VII, ca semne de carte: câte unul pe domeniu. Dedesubt,
+// Sus, capitolele I–VIII, ca semne de carte: câte unul pe domeniu. Dedesubt,
 // capitolul deschis: în stânga, deschiderea lui (cifra romană mare, numele,
 // o frază despre ce cuprinde, câte lecții are); în dreapta,
 // lecțiile lui, ca un cuprins, cu linie punctată până la „citește”.
