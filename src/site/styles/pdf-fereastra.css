@@ -21,7 +21,8 @@
      de pe o pagină pe alta ar prinde și poza, și titlul, iar capătul ei ar sări. */
   -webkit-user-select: none; user-select: none;
 }
-.pdfv[open] { display: grid; grid-template-rows: var(--pdfv-bara) minmax(0, 1fr); animation: pdfv-vine 0.18s ease-out; }
+/* Coloana nu crește după titlu: unul lung se scurtează cu „…”, nu împinge foaia în afara ecranului. */
+.pdfv[open] { display: grid; grid-template: var(--pdfv-bara) minmax(0, 1fr) / minmax(0, 1fr); animation: pdfv-vine 0.18s ease-out; }
 .pdfv:modal { overscroll-behavior: contain; }
 .pdfv::backdrop { background: rgb(15 23 20 / 0.62); overflow: hidden; overscroll-behavior: contain; }
 @keyframes pdfv-vine { from { opacity: 0; transform: translateY(12px); } }

@@ -1,6 +1,7 @@
 // =========================================================
 // FEREASTRA PDF: un subiect deschis pe site, peste pagină, înaltă cât tot ecranul, cu „Descarcă”.
-// O folosesc categoriile de teste cu `pdfAici` (test-categories.js); o deschide test-category.js.
+// O folosesc categoriile de teste cu `pdfAici` (test-categories.js; o deschide test-category.js) și fișele
+// recapitulative ale lecțiilor (fisa-pdf.js).
 //
 // TEXTUL SE POATE SELECTA. Subiectele sunt scanări, adică poze: în PDF nu e niciun cuvânt de selectat.
 // Așa că fiecare subiect are pe site un folder pregătit dinainte, în /teste/<categoria>/pdf/<subiectul>/:
@@ -23,7 +24,7 @@ import { esc, puneStilul } from "./joc-comun.js";
 
 const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const INCHIS = svg("M6 6l12 12M18 6L6 18");
-const JOS = svg("M12 4v11m-5-4.5 5 5 5-5M5 20h14");
+export const SAGEATA_JOS = svg("M12 4v11m-5-4.5 5 5 5-5M5 20h14");
 const PLUS = svg("M12 5v14M5 12h14");
 const MINUS = svg("M5 12h14");
 
@@ -48,26 +49,23 @@ export function incalzeste(categoria) {
   aduce(`/teste/${categoria}/pdf/lista.json`).catch(() => {}); // rămâne în memoria browserului
 }
 
-/** Deschide un PDF din Drive. `titlu`: ce scrie sus; `id`: numărul fișierului în Drive; `descarca`:
- *  legătura butonului; `categoria`: numele din adresă, ca să-i știe folderul. */
-export async function deschidePdf({ titlu, id, descarca, categoria }) {
-  if (document.querySelector("dialog.pdfv[open]")) return;
-  const vine = pregatit(categoria, id);
+/** Fereastra însăși: bara cu titlul și `butoane`, iar dedesubt `cadru`. Întoarce <dialog>-ul deschis sau null,
+ *  dacă e deja una deschisă. O folosesc subiectele (mai jos) și fișele lecțiilor (fisa-pdf.js). */
+export async function fereastra({ titlu, butoane, cadru, culoare = "" }) {
   await puneStilul("pdf-fereastra.css");
-  if (document.querySelector("dialog.pdfv[open]")) return; // două clicuri, cât a venit stilul
+  if (document.querySelector("dialog.pdfv[open]")) return null; // două clicuri, cât a venit stilul
   const d = document.createElement("dialog");
   d.className = "pdfv";
+  if (culoare) d.style.setProperty("--cat-color", culoare);
   d.setAttribute("closedby", "any");
   d.setAttribute("aria-labelledby", "pdfv-titlu");
   d.innerHTML = `
     <header class="pdfv__bara">
       <h1 class="pdfv__titlu" id="pdfv-titlu">${esc(titlu)}</h1>
-      <a class="pdfv__btn pdfv__btn--plin" href="${esc(descarca)}">${JOS}Descarcă</a>
+      ${butoane}
       <button type="button" class="pdfv__btn pdfv__x" data-inchide aria-label="Închide" title="Închide" autofocus>${INCHIS}</button>
     </header>
-    <div class="pdfv__cadru">
-      <p class="pdfv__stare" role="status">Se deschide subiectul…</p>
-    </div>`;
+    <div class="pdfv__cadru">${cadru}</div>`;
   /* Apăsarea începută pe foaie și terminată pe lângă ea e o selecție, nu un „închide”. */
   let inceputAfara = false;
   d.addEventListener("pointerdown", (e) => { inceputAfara = e.target === d; });
@@ -92,7 +90,20 @@ export async function deschidePdf({ titlu, id, descarca, categoria }) {
   });
   document.body.appendChild(d);
   d.showModal();
+  return d;
+}
 
+/** Deschide un PDF din Drive. `titlu`: ce scrie sus; `id`: numărul fișierului în Drive; `descarca`:
+ *  legătura butonului; `categoria`: numele din adresă, ca să-i știe folderul. */
+export async function deschidePdf({ titlu, id, descarca, categoria }) {
+  if (document.querySelector("dialog.pdfv[open]")) return;
+  const vine = pregatit(categoria, id);
+  const d = await fereastra({
+    titlu,
+    butoane: `<a class="pdfv__btn pdfv__btn--plin" href="${esc(descarca)}">${SAGEATA_JOS}Descarcă</a>`,
+    cadru: '<p class="pdfv__stare" role="status">Se deschide subiectul…</p>',
+  });
+  if (!d) return;
   const s = await vine;
   if (!d.isConnected) return; // închisă cât se aducea
   const cadru = d.querySelector(".pdfv__cadru");
@@ -114,12 +125,7 @@ function punePaginile(cadru, { baza, pagini }, titlu) {
         <img src="${baza}${i + 1}.webp" alt="" width="1600" height="${Math.round(1600 * p.r)}" draggable="false" decoding="async"${i ? ' loading="lazy"' : ' fetchpriority="high"'}>
         <div class="pdfv__text" lang="ro"></div>
       </section>`).join("")}
-    </div>
-    <div class="pdfv__marire" role="group" aria-label="Mărimea paginii">
-      <button type="button" class="pdfv__btn" data-pas="-1" aria-label="Micșorează" title="Micșorează">${MINUS}</button>
-      <output class="pdfv__pag" aria-label="Pagina">1 / ${pagini.length}</output>
-      <button type="button" class="pdfv__btn" data-pas="1" aria-label="Mărește" title="Mărește">${PLUS}</button>
-    </div>`;
+    </div>${butoaneleMaririi(pagini.length)}`;
   const foi = cadru.querySelector(".pdfv__foi");
   const text = [...foi.querySelectorAll(".pdfv__text")];
   pagini.forEach((p, i) => puneTextul(text[i], p));
@@ -227,7 +233,15 @@ function copiaza(e) {
   (e.clipboardData || e.dataTransfer).setData("text/plain", t);
 }
 
-function leagaMarirea(cadru, foi, cate) {
+/** Butoanele de mărire și numărul paginii; la o singură pagină, numărul nu se mai scrie. */
+export const butoaneleMaririi = (cate) => `
+    <div class="pdfv__marire" role="group" aria-label="Mărimea paginii">
+      <button type="button" class="pdfv__btn" data-pas="-1" aria-label="Micșorează" title="Micșorează">${MINUS}</button>
+      <output class="pdfv__pag" aria-label="Pagina"${cate > 1 ? "" : " hidden"}>1 / ${cate}</output>
+      <button type="button" class="pdfv__btn" data-pas="1" aria-label="Mărește" title="Mărește">${PLUS}</button>
+    </div>`;
+
+export function leagaMarirea(cadru, foi, cate) {
   const pag = cadru.querySelector(".pdfv__pag"), butoane = [...cadru.querySelectorAll("[data-pas]")];
   let treapta = 0;
   /* `aria-disabled`, nu `disabled`: un buton oprit de tot ar pierde focalizarea chiar când ajungi la capăt. */

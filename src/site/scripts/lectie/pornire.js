@@ -88,13 +88,14 @@ function fisa(lectie) {
   asc.forEach((b) => b.addEventListener("click", () => { arata(b); socoteste(); }));
   const toate = f.querySelector("[data-descopera]");
   toate.addEventListener("click", () => { asc.forEach(arata); toate.disabled = true; socoteste(); });
-  f.querySelector("[data-tipareste]").addEventListener("click", () => {
-    // Clasa contează numai pe hârtie, deci poate rămâne până la următoarea atingere a paginii. Nu se scoate la „afterprint”:
-    // pe telefoane, acela vine înainte ca foaia să fie gata, iar pe ea ar fi ieșit toată lecția.
-    const pagina = document.body.classList, gata = () => { pagina.remove("lc-tipar"); removeEventListener("pointerdown", gata, true); removeEventListener("keydown", gata, true); };
-    pagina.add("lc-tipar");
-    addEventListener("pointerdown", gata, true); addEventListener("keydown", gata, true);
-    print();
+  /* „Deschide fișa în PDF” e o legătură adevărată către fisa.pdf: cu Ctrl ori fără fereastră, se deschide fișierul. */
+  const pdf = f.querySelector("[data-tipareste]"), modul = () => import("../fisa-pdf.js");
+  pdf.addEventListener("pointerenter", () => modul().catch(() => {}), { once: true });
+  pdf.addEventListener("click", (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    const adresa = new URL("fisa.pdf", location.href).href;
+    modul().then((m) => m.deschideFisa(lectie, adresa)).catch(() => { location.href = adresa; });
   });
 }
 

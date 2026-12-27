@@ -1,0 +1,42 @@
+/* =========================================================
+   FIȘA RECAPITULATIVĂ A UNEI LECȚII, ca foaie A4 (`fisa-pdf.js`).
+   Aceeași foaie se vede în fereastra PDF și se tipărește în `fisa.pdf`, deci regulile sunt una singură.
+   MĂSURA E MILIMETRUL DE FOAIE: --u = a 210-a parte din lățime, oricât de mare ar fi foaia pe ecran. De aceea
+   rândurile se rup la fel la orice mărire, iar în PDF --u e chiar 1 mm. Nimic nu se ia din restul site-ului.
+   ========================================================= */
+.foaie {
+  --u: calc(100cqw / 210);
+  --c: color-mix(in srgb, var(--culoare, #2563eb) 82%, #000);
+  display: flex; flex-direction: column; box-sizing: border-box;
+  min-height: calc(var(--u) * 297);
+  padding: calc(var(--u) * 19) calc(var(--u) * 22) calc(var(--u) * 11);
+  background: #fff; color: #1f2937;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; font-size: calc(var(--u) * 3.7); font-weight: 400; line-height: 1.5;
+  -webkit-text-size-adjust: none; text-size-adjust: none;
+}
+.foaie * { font-family: inherit; box-sizing: border-box; -webkit-user-select: text; user-select: text; }
+.foaie__cap { margin-bottom: calc(var(--u) * 7); padding-bottom: calc(var(--u) * 4); border-bottom: calc(var(--u) * 0.4) solid var(--c); }
+.foaie h2 { margin: 0; font-size: calc(var(--u) * 6.8); font-weight: 700; line-height: 1.25; color: #111827; }
+.foaie__cap p { margin: calc(var(--u) * 0.8) 0 0; font-size: calc(var(--u) * 3.5); line-height: 1.4; color: #6b7280; }
+.foaie section + section { margin-top: calc(var(--u) * 5.2); }
+.foaie h3 { margin: 0 0 calc(var(--u) * 0.9); font-size: calc(var(--u) * 4); font-weight: 700; line-height: 1.35; color: var(--c); }
+.foaie ul { margin: 0; padding: 0 0 0 calc(var(--u) * 5); list-style: disc; }
+.foaie li { margin: 0; padding: 0; text-align: justify; hyphens: auto; }
+.foaie li + li { margin-top: calc(var(--u) * 0.6); }
+.foaie li::marker { color: var(--c); }
+.foaie b { font-weight: 700; color: #111827; }
+.foaie em { font-style: italic; color: var(--c); }
+.foaie__jos { margin: auto 0 0; padding-top: calc(var(--u) * 6); font-size: calc(var(--u) * 3); line-height: 1.4; color: #6b7280; }
+
+/* ÎN FEREASTRĂ: foaia are mărimea la care se citește bine, iar pe un ecran înalt se vede întreagă. */
+.pdfv__foi--fisa { padding: 1rem 1rem 4.5rem; }
+.pdfv__foi--fisa .pdfv__foaie {
+  width: calc(min(100%, max(43rem, (100dvh - var(--pdfv-bara) - 5.5rem) / 1.4143)) * var(--marire, 1));
+  margin: 0 auto; box-shadow: 0 2px 18px rgb(0 0 0 / 0.4);
+}
+.pdfv__foi--fisa .pdfv__foaie::before { content: none; }
+.pdfv__tipar { position: fixed; left: -10px; bottom: 0; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
+@media (max-width: 620px) {
+  .pdfv__foi--fisa { padding: 0.5rem 0.5rem 4.5rem; }
+  .pdfv [data-tipar] span { display: none; }
+}
