@@ -783,18 +783,6 @@ body.tgame-active .asteptare > picture { display: inline-block; padding: 16px 22
 .negasit__desen { width: min(320px, 100%); margin: 0 auto; }
 .notfound__actions { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; margin-top: var(--space-md); }
 
-/* Legal pages (termeni / confidențialitate) */
-.legal { max-width: 70ch; padding-bottom: var(--space-xl); }
-.legal h2 { margin-top: var(--space-lg); font-size: 1.15rem; }
-.legal__note {
-  margin-top: var(--space-lg);
-  padding: 0.6rem 0.9rem;
-  border-radius: 10px;
-  border: 1px dashed var(--color-border);
-  color: var(--color-text-muted);
-  font-size: 0.88rem;
-}
-
 /* Skip link — first tab stop, visible only on focus. */
 .skip-link {
   position: fixed;

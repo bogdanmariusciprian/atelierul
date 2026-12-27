@@ -1228,7 +1228,7 @@ function renderFooter(basePath) {
       </nav>
       <div class="container site-footer__inner">
         <p>&copy; ${year} ${APP_NAME} <span aria-hidden="true">·</span> Limba și literatura română, pe înțelesul tău.
-          <span class="site-footer__legal"><a href="/termeni/">Termeni de utilizare</a> <span aria-hidden="true">·</span> <a href="/confidentialitate/">Confidențialitate</a></span></p>
+          <span class="site-footer__legal"><a href="/termeni/">Termeni și condiții</a> <span aria-hidden="true">·</span> <a href="/confidentialitate/">Confidențialitate</a></span></p>
       </div>
     </footer>`;
   // Scrisul de mână al biletului (Caveat): pe Acasă e deja cerut în <head>, pe celelalte
