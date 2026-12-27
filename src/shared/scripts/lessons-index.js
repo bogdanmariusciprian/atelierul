@@ -672,6 +672,15 @@ export const LESSONS = [
   },
   {
     domain: "sintaxa-frazei",
+    slug: "fraza-predicativa",
+    title: "Propoziția subordonată predicativă",
+    href: "lectii/sintaxa-frazei/predicativa/",
+    summary: "Fișă: propoziția din locul numelui predicativ, verbele copulative, exemple și dificultăți rezolvate.",
+    drept: true,
+    ready: true,
+  },
+  {
+    domain: "sintaxa-frazei",
     slug: "fraza-predicativa-suplimentara",
     title: "Propoziția subordonată predicativă suplimentară",
     href: "lectii/sintaxa-frazei/predicativa-suplimentara/",
@@ -702,7 +711,7 @@ export const LESSONS = [
     slug: "fraza-incidente",
     title: "Construcțiile incidente",
     href: "lectii/sintaxa-frazei/constructiile-incidente/",
-    summary: "Fișă: cuvinte, propoziții și fraze puse în enunț de vorbitor, fără funcție și fără regent.",
+    summary: "Fișă: cuvinte, propoziții și fraze prin care vorbitorul își întrerupe enunțul, fără regent în el.",
     drept: true,
     ready: true,
   },
@@ -711,7 +720,6 @@ export const LESSONS = [
   { domain: "sintaxa-frazei", title: "Propoziția principală și propoziția secundară" },
   { domain: "sintaxa-frazei", title: "Coordonarea (copulativă, adversativă…)" },
   { domain: "sintaxa-frazei", title: "Subordonarea în frază" },
-  { domain: "sintaxa-frazei", title: "Propoziția subordonată predicativă" },
 
   // ---------- Redactare ----------
   {

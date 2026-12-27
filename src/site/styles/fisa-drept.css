@@ -25,6 +25,8 @@
 .lesson--drept .fd-nr { list-style: decimal; }
 .lesson--drept .fd-lit .fd-ex { display: block; margin-top: 0.1rem; }
 .lesson--drept .fd-ex { color: var(--color-text); }
+.lesson--drept .fd-izv { font-size: 0.82em; font-weight: 400; color: var(--color-text-muted); }
+.lesson--drept .fd-obs { display: block; font-size: 0.88em; line-height: 1.45; color: var(--color-text-muted); }
 .lesson--drept .fd-nr li { padding-block: 0.1rem; }
 .lesson--drept .fd-tip { display: block; font-size: 0.82rem; line-height: 1.4; color: var(--color-text-muted); }
 .lesson--drept .fd-dif p { margin: 0; text-align: justify; hyphens: auto; }

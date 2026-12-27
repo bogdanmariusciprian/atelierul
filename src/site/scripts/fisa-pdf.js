@@ -34,27 +34,31 @@ export function foaie(lectie) {
   </article>`;
 }
 
-/** Foile fișei pentru Drept, din pagina ei (`.lesson--drept`): pe prima, întrebările, regenții și elementele de
- *  relație; pe a doua, exemplele și dificultățile. Când a doua ar fi prea plină, primele `data-rupe` exemple trec pe
- *  prima (numărul îl alege fise-pdf.mjs, care măsoară foile). */
+/** Foile fișei pentru Drept, din pagina ei (`.lesson--drept`): două până la patru. `data-rupe` spune unde începe
+ *  fiecare foaie nouă: „4.6” = punctul 4, de la al șaptelea rând („4.0”, chiar de la titlu). Locurile și litera le
+ *  alege fise-pdf.mjs, care măsoară foile. Numerotarea merge mai departe pe foaia următoare. */
 export function foiDrept(fisa) {
   const titlu = esc(fisa.querySelector("h1").textContent.trim()), semne = fisa.querySelector(".fd-semne").innerHTML;
-  const s = [...fisa.querySelectorAll(".fd-s")].map((x) => `<section class="fd-s">${x.innerHTML.replace(/<(\/?)h2>/g, "<$1h3>")}</section>`);
-  const rupe = Number(fisa.dataset.rupe) || 0, prima = s.slice(0, 3), aDoua = s.slice(3);
-  if (rupe) {
-    const t = document.createElement("template"); t.innerHTML = s[3];
-    const c = t.content.firstElementChild, d = c.cloneNode(true);
-    [...c.querySelectorAll(".fd-nr > li")].slice(rupe).forEach((li) => li.remove());
-    [...d.querySelectorAll(".fd-nr > li")].slice(0, rupe).forEach((li) => li.remove());
-    d.querySelector(".fd-nr").setAttribute("start", rupe + 1);
-    d.querySelector("h3").insertAdjacentHTML("beforeend", " <small>(continuare)</small>");
-    prima.push(c.outerHTML); aDoua[0] = d.outerHTML;
-  }
-  const cap = [`<h2>${titlu}</h2><p>${esc(fisa.querySelector(".fd-cap").textContent.trim())}</p>`, `<p>${titlu}</p>`];
-  return [prima, aDoua].map((b, i) => `<article class="foaie foaie--drept" lang="ro" style="--culoare:${esc(culoarea(fisa))}${fisa.dataset.litera ? `;--litera:${esc(fisa.dataset.litera)}` : ""}">
-    <header class="foaie__cap${i ? " foaie__cap--mic" : ""}">${cap[i]}</header>
+  const rupe = (fisa.dataset.rupe || "4.0").split(",").map((x) => (x.includes(".") ? x.split(".").map(Number) : [4, Number(x)]));
+  const foi = [[]];
+  fisa.querySelectorAll(".fd-s").forEach((s, k) => {
+    const noi = rupe.filter((r) => r[0] === k + 1).map((r) => r[1]);
+    [...new Set([0, ...noi])].forEach((de, i, toate) => {
+      const c = s.cloneNode(true), lista = c.querySelector("ol, ul"), pana = toate[i + 1] ?? Infinity;
+      if (noi.includes(de)) foi.push([]);
+      [...lista.children].forEach((li, n) => { if (n < de || n >= pana) li.remove(); });
+      if (de) {
+        if (lista.tagName === "OL") lista.setAttribute("start", de + 1);
+        c.querySelector("h2").insertAdjacentHTML("beforeend", " <small>(continuare)</small>");
+      }
+      foi.at(-1).push(`<section class="fd-s">${c.innerHTML.replace(/<(\/?)h2>/g, "<$1h3>")}</section>`);
+    });
+  });
+  const cap = `<h2>${titlu}</h2><p>${esc(fisa.querySelector(".fd-cap").textContent.trim())}</p>`;
+  return foi.map((b, i) => `<article class="foaie foaie--drept" lang="ro" style="--culoare:${esc(culoarea(fisa))}${fisa.dataset.litera ? `;--litera:${esc(fisa.dataset.litera)}` : ""}">
+    <header class="foaie__cap${i ? " foaie__cap--mic" : ""}">${i ? `<p>${titlu}</p>` : cap}</header>
     ${b.join("")}
-    <p class="foaie__jos"><span>atelierulderomana.ro</span><span class="fd-semne">${semne}</span><span>${i + 1} / 2</span></p>
+    <p class="foaie__jos"><span>atelierulderomana.ro</span><span class="fd-semne">${semne}</span><span>${i + 1} / ${foi.length}</span></p>
   </article>`);
 }
 
