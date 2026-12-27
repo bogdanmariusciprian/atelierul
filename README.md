@@ -17,10 +17,13 @@ Platformă de învățare pentru **Limba și literatura română**, live pe
 - Găzduire pe **GitHub Pages**, domeniu custom (CNAME).
 
 ## Structura
+Repo-ul ține numai site-ul. Pe calculator stă în `Atelierul/Site/`; atelierele de lucru, materialele și
+notițele stau alături, în afara repo-ului.
+
 Paginile LIVE sunt folderele cu **URL curat** din rădăcină; logica (scripturi,
 stiluri, componente) trăiește sub `src/`, scrisă o singură dată (**DRY**).
 ```
-Atelierul-LRO/
+Site/
 ├── index.html                     # Home
 ├── lectii/  teste/  comunitate/  meditatii/  despre/  confidentialitate/  termeni/
 │                                  # paginile live; comunitate/ are login/ + descopera/

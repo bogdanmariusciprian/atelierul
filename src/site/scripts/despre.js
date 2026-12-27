@@ -5,7 +5,7 @@
 //   2. LOGOUL se desenează o dată, când se arată pagina.
 //   3. „Scrie-i profesorului” deschide mesageria aici, pe pagină (fără script, linkul duce la ea pe prima pagină).
 // Cine a cerut mai puțină mișcare vede totul desenat și nemișcat.
-// Pagina se scrie din Diverse/despre-sursa/pagina.py.
+// Pagina se scrie din Ateliere/Pagini/despre-si-termeni/pagina.py.
 // =========================================================
 const pagina = document.querySelector(".dsp");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");

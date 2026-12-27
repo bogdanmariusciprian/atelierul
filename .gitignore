@@ -18,15 +18,19 @@ node_modules/
 *.log
 
 # ---------------------------------------------------------------------------
-# REGULA CASEI: tot ce nu face parte din site (încă sau niciodată) stă în
-# `Diverse/`, iar folderul ăsta e ignorat cu totul. Așa rădăcina rămâne curată
-# și, mai ales, nu mai depinde de memoria noastră: un fișier de lucru uitat
-# la rădăcină, care nu e prins de nicio regulă pe nume, e la un `git add .`
-# distanță de un repo PUBLIC. Harta folderului: Diverse/CITESTE-MA.md.
+# REGULA CASEI: folderul acesta (`Site/`) ține numai ce se publică. Tot ce nu
+# face parte din site stă ALĂTURI, în afara repo-ului: `Ateliere/`, `Materiale/`,
+# `Grafica/`, `Documente/` (harta: CITESTE-MA.md, un folder mai sus). `.git` stă
+# tot mai sus și știe că site-ul e aici (core.worktree = ../Site).
+# Numele de mai jos rămân ignorate, dacă vreunul ajunge din greșeală aici.
 # ---------------------------------------------------------------------------
 Diverse/
+Ateliere/
+Materiale/
+Grafica/
+Documente/
 
-# PLASA DE SIGURANȚĂ. Documentele astea au trecut în `Diverse/Notite/`, deci
+# PLASA DE SIGURANȚĂ. Documentele astea stau în `Documente/Notite/`, deci
 # regulile de mai jos nu mai prind nimic azi. Rămân dinadins: dacă vreodată
 # unul dintre ele se naște din nou la rădăcină (o copie salvată în grabă, un
 # fișier scos dintr-o arhivă), să fie ignorat din prima, nu după ce s-a urcat.

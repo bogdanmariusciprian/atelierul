@@ -118,7 +118,7 @@ function desen() {
   const panaLa = coada.length ? new Date(`${coada[0].date}T12:00:00`).toLocaleDateString("ro-RO", { day: "numeric", month: "long" }) : "";
   const lista = potrivite();
   const gol = !stare.lista.length
-    ? `<div class="cq-gol"><p><b>Încă nu e nicio propunere în bază.</b></p><p>Apasă „Încarcă propunerile" și alege fișierul <code>propuneri-700.json</code> din <code>Diverse/provocari</code>. Fișierul rămâne la tine: răspunsurile nu ajung niciodată publice.</p></div>`
+    ? `<div class="cq-gol"><p><b>Încă nu e nicio propunere în bază.</b></p><p>Apasă „Încarcă propunerile" și alege fișierul <code>propuneri-700.json</code> din <code>Ateliere/Pagini/provocarea-zilei/lucru</code>. Fișierul rămâne la tine: răspunsurile nu ajung niciodată publice.</p></div>`
     : stare.fila === "nou" ? `<p class="cq-gol">Gata! Le-ai trecut pe toate de aici.</p>`
       : `<p class="cq-gol">Nimic aici${stare.dom || stare.cauta ? " (vezi filtrele)" : ""}.</p>`;
   radacina.innerHTML = `

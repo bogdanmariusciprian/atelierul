@@ -1,6 +1,6 @@
 // =========================================================
 // „CU COLEGII”: camera de joc cu un cod din 5 cifre (Teste → Clasa a 8-a ori a 12-a → Jocuri → FlashGame → „Cu colegii”,
-// ori scurt: atelierulderomana.ro/camera). Planul întreg: Diverse/LOBBY-PROIECT.md; baza: migrările 0156, 0157.
+// ori scurt: atelierulderomana.ro/camera). Planul întreg: Documente/Planuri/LOBBY-PROIECT.md; baza: migrările 0156, 0157.
 //
 //   #camera          intrarea: „Am un cod” ori „Fac o cameră”; apoi camera, cu toate fazele ei
 //   #camera=48217    la fel, cu codul pus în câmp (doar pus: intrarea cere mereu o apăsare)

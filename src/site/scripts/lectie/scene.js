@@ -1,6 +1,6 @@
 // =========================================================
 // Lecțiile vii: comportarea scenelor. Fiecare funcție primește o scenă gata desenată în pagină
-// (Diverse/lectii-gimnaziu/unelte/desen.mjs) și o pune în mișcare. Scenele cu `data-sarcina` spun
+// (Ateliere/Lectii/lectii-gimnaziu/unelte/desen.mjs) și o pune în mișcare. Scenele cu `data-sarcina` spun
 // „gata” o singură dată, când au fost rezolvate.
 // =========================================================
 import { aluneca, amesteca, anima, apare, confetti, curge, dateleScenei, el, gata, LIN, locuri, miscare, pastreaza, pliaza, salta, scutura, stare, umbra, verdict } from "./comun.js";

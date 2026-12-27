@@ -1,6 +1,6 @@
 // =========================================================
 // Chatul, partea dinspre bază (Supabase). Aceleași funcții ca baza falsă din proba
-// locală (Diverse/mesagerie/fals-repo.js), deci mesagerie.js nu știe de unde vin
+// locală (Ateliere/Pagini/mesagerie/fals-repo.js), deci mesagerie.js nu știe de unde vin
 // mesajele. Regulile (cine ce vede, ce poate schimba) sunt în bază: 0122_chat.sql.
 //
 // Cum ajung mesajele pe loc, fără reîncărcare (ca la Facebook ori WhatsApp):

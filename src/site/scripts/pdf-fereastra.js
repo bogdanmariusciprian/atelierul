@@ -13,7 +13,7 @@
 // UN SUBIECT NEPREGĂTIT (adăugat între timp în Drive) se deschide ca înainte, în cadrul lui Google, fără
 // selecție: Drive nu-i dă fișierul unei pagini de pe alt site (403 la orice fetch din browser). Ce e
 // pregătit scrie în pdf/lista.json: numărul fișierului din Drive → [folderul, câte pagini]. Folderele le
-// face Diverse/Subiecte/unelte-pdf/ (vezi CITESTE-MA.md de acolo).
+// face Materiale/Subiecte/unelte-pdf/ (vezi CITESTE-MA.md de acolo).
 //
 // E un <dialog> adevărat: Esc, butonul „înapoi” al telefonului, focalizarea și pagina oprită dedesubt
 // le face browserul. Apăsarea pe lângă ea o închide (closedby="any").

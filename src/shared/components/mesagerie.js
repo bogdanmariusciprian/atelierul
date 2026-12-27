@@ -1,5 +1,5 @@
 // =========================================================
-// Chatul site-ului. Lucrat întâi ca probă locală (Diverse/mesagerie/), pus pe site
+// Chatul site-ului. Lucrat întâi ca probă locală (Ateliere/Pagini/mesagerie/), pus pe site
 // pe 1 dec. 2026, cu aspectul ales: „Masa de lucru” (lista alături, pe ecran lat).
 // Fără buton plutitor și fără „Mesaje” sus, în antet:
 //   • oricine îl deschide din buzunarul din subsol („mă găsești aici”);

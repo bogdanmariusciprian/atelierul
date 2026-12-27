@@ -1,7 +1,7 @@
 // =========================================================
 // TABLA DE REDACTARE: eseul pe trepte (fără bază, fără pagină).
 //
-// Aleasă de Marius dintre modelele din Diverse/tabla-redactare-modele (v01,
+// Aleasă de Marius dintre modelele din Grafica/Machete/tabla-redactare-modele (v01,
 // „Ora cu elevul”, varianta simplă), trecută pe site pe 1 decembrie 2026.
 //
 // TIPURILE DE ESEU au etichetele și treptele tablei de dinainte (încadrare,
