@@ -200,7 +200,7 @@ html[data-ecran="proiector"] .vrb-joc .vrb-verdict:has(.tgame-verdict) { backgro
    porțile, sub el, pe tot drumul. */
 html[data-ecran="laptop"] .vrb-joc .vrb-scena { min-height: 0; --msc: min(12rem, 42cqh); --loc: calc(var(--msc) * 0.8); }
 html[data-ecran="laptop"] .vrb-joc .vrb-verb { font-size: clamp(2rem, min(15cqh, 9cqi, (100cqi - 2 * var(--loc)) / (var(--lung, 12) * 0.58)), 5.6rem); }
-html[data-ecran="laptop"] .vrb-joc .vrb-opt { min-height: clamp(4.6rem, 15cqh, 6.6rem); }
+html[data-ecran="laptop"] .vrb-joc .vrb-opt { min-height: clamp(4.1rem, 12cqh, 5.3rem); }
 html[data-ecran="laptop"] .vrb-joc .vrb-variante { padding-inline: 0.7rem; } /* porțile, întoarse spre drum, nu trec de marginea ecranului */
 
 /* Tableta: porțile câte două pe rând, mari, pentru deget; astronautul lângă verb. */
