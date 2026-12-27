@@ -97,8 +97,7 @@ const NUME_DOMENIU = { gramatica: "Gramatică", narativ: "Textul narativ", liric
 let TEME = TEME_FLASH;
 const cheiaAlegerilor = () => (J.clasa === 12 ? `${CHEIE_ALEGERI}:12` : CHEIE_ALEGERI);
 
-/** Felurile de întrebări. „Adevărat sau fals” se arată în regulile jocului abia când are întrebări în bază (AF_PORNIT). */
-const AF_PORNIT = false;
+/** Felurile de întrebări. */
 const FELURI = {
   grila: { nume: "Grilă", indemn: "Alege varianta corectă.", scurt: "o variantă corectă din patru",
     desen: `<i></i><i></i><i></i><i></i>` },
@@ -1239,7 +1238,7 @@ function peApasare(e) {
       return void ul.scrollBy({ left: Number(v) * Math.max(200, ul.clientWidth - 220), behavior: calm() ? "auto" : "smooth" });
     }
     case "cum": return void import("./joc-flash-cum.js").then((m) => m.arataCum(root.closest("main") || document.body, {
-      feluri: [...Object.entries(FELURI).filter(([cheie]) => cheie !== "adevarat" || AF_PORNIT).map(([cheie, x]) => ({ cheie, ...x })), { cheie: "speciala", nume: "Specială", scurt: "e mai grea: aduce bonus, iar dacă greșești, nu pierzi nimic", desen: `<i>${STEA}</i><u>+${BONUS}</u>` }],
+      feluri: [...Object.entries(FELURI).map(([cheie, x]) => ({ cheie, ...x })), { cheie: "speciala", nume: "Specială", scurt: "e mai grea: aduce bonus, iar dacă greșești, nu pierzi nimic", desen: `<i>${STEA}</i><u>+${BONUS}</u>` }],
       puncte: PUNCTE, ceas: J.ceas, cont: cuCont() || isAdmin() })).catch((e) => console.warn("cum se joacă:", e.message));
     case "text": stai(); return deschideTextul(v);
     case "porneste": return void pornesteRunda();
