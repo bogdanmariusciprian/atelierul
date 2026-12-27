@@ -41,6 +41,7 @@ const FELURI = {
   grila: { nume: "Grilă", indemn: "Alege varianta corectă." },
   completare: { nume: "Completare", indemn: "Scrie cuvântul care lipsește, apoi apasă „Trimite”." },
   intrus: { nume: "Intrusul", indemn: "Trei variante se potrivesc, una nu: apasă pe cea care nu se potrivește." },
+  adevarat: { nume: "Adevărat sau fals", indemn: "Citește afirmația. Este adevărată sau falsă?" },
 };
 const STEA = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3.5L24.7 14.5L36.6 15.6L27.6 23.5L30.3 35.2L20 29L9.7 35.2L12.4 23.5L3.4 15.6L15.3 14.5z"/></svg>`;
 
@@ -284,7 +285,7 @@ function varianteHtml(q, { tabla, r, ales, incuiat, cine, cu }) {
   }
   const aleasa = ales != null && /^\d$/.test(ales) ? Number(ales) : null;
   return `<p class="tgame-q fls-q cam-q">${text(q.enunt)}</p>
-    <div class="cam-variante fls-variante${aratata}" data-cate="${variante.length}">${variante.map((v, k) => {
+    <div class="cam-variante fls-variante${q.tip === "adevarat" ? " fls-variante--af" : ""}${aratata}" data-cate="${variante.length}">${variante.map((v, k) => {
       const cls = ["tgame-opt", "fls-opt", "cam-opt"];
       let eticheta = "";
       if (r) {
@@ -366,7 +367,7 @@ export function recapHtml(pas, { tabla = false } = {}) {
   return `<li class="fls-recap cam-recap ${tabla ? "is-neutra" : r.bun === true ? "ok" : "no"}">
       ${q.special ? `<p class="fls-recap__s">${STEA}Specială</p>` : ""}
       <p class="fls-recap__q">${enunt}</p>
-      ${completare ? "" : `<p class="fls-recap__r">${q.tip === "intrus" ? "Intrusul" : "Corect"}: <b>${text(r.raspuns)}</b></p>`}
+      ${completare ? "" : `<p class="fls-recap__r">${q.tip === "intrus" ? "Intrusul" : q.tip === "adevarat" ? "Răspunsul" : "Corect"}: <b>${text(r.raspuns)}</b></p>`}
       ${tu}
       ${cati}
       ${r.explicatie ? `<p class="fls-recap__e">${text(r.explicatie)}</p>` : ""}

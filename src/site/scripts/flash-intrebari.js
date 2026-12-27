@@ -31,7 +31,8 @@ const PE_PAGINA = [25, 50, 100, 0]; // 0 = toate
 const BUCATA = 200; // la „toate”, rândurile vin pe măsură ce cobori: zece mii deodată ar îngheța pagina
 const mii = (n) => n.toLocaleString("ro-RO");
 const { compare: dupaLitere } = new Intl.Collator("ro", { sensitivity: "base" });
-const FEL = { grila: "Grilă", completare: "Completare", intrus: "Intrusul" };
+const FEL = { grila: "Grilă", completare: "Completare", intrus: "Intrusul", adevarat: "Adevărat sau fals" };
+const AF = ["Adevărat", "Fals"]; // variantele de la „Adevărat sau fals”, mereu aceleași (cere și baza)
 const DOMENII = {
   8: { gramatica: "Gramatică", narativ: "Narativ", liric: "Liric", dramatic: "Dramatic", nonliterar: "Nonliterar", redactare: "Redactare" },
   12: { opere: "Conținutul operelor", interpretari: "Interpretări și semnificații", critica: "Critici și context", teorie: "Teorie literară",
@@ -314,7 +315,7 @@ function deschide(q) {
 function formularHtml(q, loc, din) {
   const optiuni = (o, ales) => Object.entries(o).map(([k, n]) => `<option value="${k}"${k === ales ? " selected" : ""}>${n}</option>`).join("");
   const teme = [...new Set((toate || []).filter((x) => clasa === 12 || !x.text_id).map((x) => x.tema))];
-  const v = q.variante || ["", "", "", ""];
+  const v = q.tip === "adevarat" || !q.variante ? ["", "", "", ""] : q.variante;
   return `<form onsubmit="return false">
     <header><h2>${q.nr ? `Întrebarea ${q.nr}` : "Întrebare nouă"}</h2>
       ${q.jucate ? `<span>jucată de ${q.jucate} ori, nimerită ${procent(q)}%</span>` : ""}
@@ -329,8 +330,9 @@ function formularHtml(q, loc, din) {
     <label>Întrebarea <textarea name="enunt" rows="3" maxlength="400">${esc(q.enunt)}</textarea></label>
     <p class="fi-ajutor">{cuvânt} = subliniat; [[text]] = fragment citat<span data-doar="completare">; ___ (trei liniuțe) = locul gol</span></p>
     <fieldset data-doar="variante"><legend></legend>${v.map((x, i) => `
-      <div class="fi-varianta"><input type="radio" name="corect" value="${i}"${i === (q.corect ?? 0) ? " checked" : ""} aria-label="Varianta ${i + 1}" />
+      <div class="fi-varianta"><input type="radio" name="corect" value="${i}"${i === (q.tip === "adevarat" ? 0 : q.corect ?? 0) ? " checked" : ""} aria-label="Varianta ${i + 1}" />
         <input name="v${i}" value="${esc(x)}" maxlength="200" aria-label="Textul variantei ${i + 1}" /></div>`).join("")}</fieldset>
+    <label data-doar="adevarat">Afirmația este <select name="af"><option value="0">adevărată</option><option value="1"${q.tip === "adevarat" && q.corect === 1 ? " selected" : ""}>falsă</option></select></label>
     <label data-doar="completare">Răspunsul <input name="raspunsuri" value="${esc(q.raspunsuri.join("; "))}" maxlength="200" />
       <small>Dacă merg mai multe, desparte-le cu „;”. Primul se arată ca răspuns corect. Diacriticele și literele mari nu contează.</small></label>
     <label>Explicația <textarea name="explicatie" rows="2" maxlength="400">${esc(q.explicatie)}</textarea></label>
@@ -348,7 +350,7 @@ function formularHtml(q, loc, din) {
 /* Câmpurile potrivite felului: variante (grilă, intrus) ori răspunsuri (completare). */
 function potriveste(dlg) {
   const tip = dlg.querySelector('[name="tip"]').value;
-  dlg.querySelectorAll("[data-doar]").forEach((x) => { x.hidden = (x.dataset.doar === "completare") !== (tip === "completare"); });
+  dlg.querySelectorAll("[data-doar]").forEach((x) => { x.hidden = x.dataset.doar !== (tip === "completare" || tip === "adevarat" ? tip : "variante"); });
   // Despre un text studiat: tema e titlul lui, iar partea, felul lui.
   const t = texte.find((x) => x.slug === dlg.querySelector('[name="text_id"]')?.value), tema = dlg.querySelector('[name="tema"]'), din = dlg.querySelector('[name="domeniu"]');
   if (clasa === 8) { // la liceu, opera nu schimbă tema (fișierul) și domeniul întrebării
@@ -362,8 +364,8 @@ function potriveste(dlg) {
 async function salveaza(dlg, q) {
   const f = new FormData(dlg.querySelector("form"));
   const ia = (n) => String(f.get(n) || "").trim().replace(/\s+/g, " ");
-  const tip = f.get("tip"), completare = tip === "completare";
-  const variante = [0, 1, 2, 3].map((i) => ia(`v${i}`));
+  const tip = f.get("tip"), completare = tip === "completare", af = tip === "adevarat";
+  const variante = af ? AF : [0, 1, 2, 3].map((i) => ia(`v${i}`));
   const raspunsuri = ia("raspunsuri").split(";").map((x) => x.trim()).filter(Boolean);
   const enunt = ia("enunt");
   const spune = (t) => { dlg.querySelector(".fi-eroare").textContent = t; return null; };
@@ -371,11 +373,11 @@ async function salveaza(dlg, q) {
   if (completare && enunt.split("___").length !== 2) return spune("Pune ___ o singură dată, acolo unde lipsește cuvântul.");
   if (completare && !raspunsuri.length) return spune("Scrie răspunsul.");
   if (!completare && variante.some((x) => !x)) return spune("Scrie toate cele patru variante.");
-  if (!completare && new Set(variante).size < 4) return spune("Două variante sunt la fel."); // „Dunărea” și „dunărea” nu sunt
+  if (!completare && !af && new Set(variante).size < 4) return spune("Două variante sunt la fel."); // „Dunărea” și „dunărea” nu sunt
   const t = texte.find((x) => x.slug === f.get("text_id"));
   const campuri = {
     tip, domeniu: t && clasa === 8 ? t.gen : f.get("domeniu"), tema: t && clasa === 8 ? t.titlu : ia("tema"), text_id: t ? t.slug : null, enunt, explicatie: ia("explicatie"), activ: f.get("activ") === "on", special: f.get("special") === "on",
-    variante: completare ? null : variante, corect: completare ? null : Number(f.get("corect")),
+    variante: completare ? null : variante, corect: completare ? null : Number(f.get(af ? "af" : "corect")),
     raspunsuri: completare ? raspunsuri : [],
   };
   // Neschimbată: se trece mai departe, fără scriere în bază.

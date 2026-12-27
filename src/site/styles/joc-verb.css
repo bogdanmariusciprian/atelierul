@@ -338,6 +338,8 @@
 .vrb-descriere { display: grid; gap: 0.25rem; }
 .vrb-descriere b { font: italic 900 clamp(1.7rem, 7cqi, 3.3rem)/1.15 var(--litera); letter-spacing: -0.02em; text-wrap: balance; }
 .vrb-descriere span { font-size: 1.15rem; font-weight: 800; color: var(--vrb-aur); }
+/* „Adevărat sau fals”: o propoziție întreagă, deci literă mai mică, cu atât mai mică cu cât e mai lungă */
+.vrb-descriere--af b { font-size: clamp(1.15rem, calc((5.4 - var(--semne) / 55) * 1cqi), calc((2.7 - var(--semne) / 110) * 1rem)); line-height: 1.25; letter-spacing: -0.01em; }
 .vrb-sens { align-self: end; justify-self: center; padding: 0.14rem 0.9rem; border-radius: 999px; font-size: 0.95rem; font-weight: 700; color: #fff; background: rgb(20 4 47 / 0.6); }
 .vrb-sens[aria-hidden] { visibility: hidden; }
 
@@ -818,6 +820,7 @@
 .vrb-recap.ok { border-left-color: #7dffb0; }
 .vrb-recap p { margin: 0 0 0.35rem; line-height: 1.6; text-align: justify; hyphens: auto; }
 .vrb-recap__f { font-size: 1.2rem; }
+.vrb-recap__f--af { font-size: 1.02rem; font-weight: 700; }
 .vrb-recap__f span { color: var(--vrb-aur); }
 .vrb-recap__t { color: var(--tc-no); }
 .vrb-recap .vrb-regula { color: var(--color-text-muted); font-size: 0.93rem; }

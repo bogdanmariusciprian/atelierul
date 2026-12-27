@@ -68,6 +68,7 @@ export const caVerbe = (lista) => (Array.isArray(lista) ? lista : []).map((q) =>
   id: q.id, aur: !!q.aur, revenit: !!q.revenit, forma: q.forma || "", cod: q.cod ?? null,
   variante: Array.isArray(q.variante) ? q.variante : [],
   cerinta: !q.aur && typeof q.cerinta === "string" ? q.cerinta : "",
+  afirmatie: typeof q.afirmatie === "string" ? q.afirmatie : "", // „Adevărat sau fals”: variantele sunt [1, 0]
 }));
 
 /* Notele profesorului vin abia cu verdictul (0159): `explicatie` nu pleacă niciodată odată cu întrebarea. */
@@ -75,6 +76,7 @@ export const caVerdict = (d) => ({
   bun: !!d.bun, cod: d.cod, forma: d.forma || "", infinitiv: d.infinitiv || "", conjugare: d.conjugare || "",
   rand: Array.isArray(d.rand) ? d.rand : [], ales: d.ales || null,
   cerinta: typeof d.cerinta === "string" ? d.cerinta : "", explicatie: typeof d.explicatie === "string" ? d.explicatie : "",
+  af: d.af && typeof d.af === "object" ? { adevarat: !!d.af.adevarat, deCe: String(d.af.deCe || "") } : null,
 });
 /** Verdictul unui verb dintr-o rundă din cont, cum vine din bază, cu forma din verificaVerb (verb-repo.js). */
 export const verdictulVerb = (data) => ({ ...caVerdict(data), salvat: true, i: data.r ?? null, puncteAcum: data.p, vitezaAcum: data.z || 0, sir: data.sir,

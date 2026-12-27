@@ -842,6 +842,11 @@ function arataBordul(schimbare = "") {
    stă pe axa timpului. */
 function scenaHtml(q) {
   const r = q.raspuns;
+  if (q.afirmatie) {
+    return `<p class="vrb-cerinta">${r ? verdictAf(r) : "Adevărat sau fals?"}</p>
+      <p class="vrb-descriere vrb-descriere--af" style="--semne:${[...q.afirmatie].length}"><b>${esc(q.afirmatie)}</b></p>
+      <p class="vrb-sens" aria-hidden="true">&nbsp;</p>`;
+  }
   if (q.aur) {
     return `<p class="vrb-cerinta vrb-cerinta--aur">★ Verbul de aur: puncte duble${J.vieti < VIETI && !r ? ", +1 viață" : ""}</p>
       <p class="vrb-descriere"><b>${esc(numeleTimpului(timpul(q.cod)))}</b>${cuPersoane() ? `<span>${esc(numelePersoanei(q.cod))}</span>` : ""}</p>
@@ -854,6 +859,8 @@ function scenaHtml(q) {
     ${r ? sensHtml(r.cod) : `<p class="vrb-sens" aria-hidden="true">&nbsp;</p>`}${cerintaHtml(q) /* a profesorului, numai cât se răspunde (joc-verb-note.js) */}`;
 }
 
+/* „Adevărat sau fals”: o afirmație despre un verb, cu două porți. */
+const verdictAf = (r) => `Afirmația este ${r.af?.adevarat ? "adevărată" : "falsă"}.`;
 const CONJUGAREA = { I: "I", II: "a II-a", III: "a III-a", IV: "a IV-a" };
 /* Forma, cu părțile ei colorate (semnele, din verb-coduri.js; culorile, în joc-verb.css): auxiliarul ori cuvântul mic
    din față, „fi”, „-se-”, terminația. Numai după răspuns; unde despărțirea nu e sigură, forma rămâne întreagă. */
@@ -888,11 +895,11 @@ function sensHtml(cod) {
 /* Butoanele cu variante, și în joc, și la probă. */
 function varianteHtml(q, act = "alege") {
   const r = q.raspuns;
-  const bunul = r ? (q.aur ? q.variante.indexOf(r.forma) : q.variante.indexOf(r.cod)) : -1;
+  const bunul = r ? q.variante.indexOf(q.afirmatie ? (r.af?.adevarat ? 1 : 0) : q.aur ? r.forma : r.cod) : -1;
   return q.variante.map((v, i) => {
     const cls = ["vrb-opt", r ? (i === bunul ? "opt-correct" : i === r.i ? "opt-wrong" : "is-stinsa") : ""].join(" ");
     const [pron, verb] = q.aur ? cuPronume(v) : [];
-    const cuprins = q.aur
+    const cuprins = q.afirmatie ? `<b><span>${v ? "Adevărat" : "Fals"}</span></b>` : q.aur
       ? `<b class="vrb-opt__forma">${pron ? `<span>${pron}</span> ` : ""}${i === bunul ? cuSemn(verb, r.cod) : esc(verb)}</b>`
       : `<b>${numeleTimpului(timpul(v)).split(/(?<=,) /).map((x) => `<span>${esc(x)}</span>`).join(" ")}</b>${cuPersoane() ? `<small>${esc(numelePersoanei(v))}</small>` : ""}`;
     const spus = act !== "alege" || !r ? "" : i === r.i ? (i === bunul ? "răspunsul tău, corect" : "răspunsul tău") : i === bunul ? "răspunsul corect" : "";
@@ -962,8 +969,8 @@ function arataVerbul() {
   if (q.ascunse) stinge(q.ascunse.map((k) => cutie.querySelector(`[data-i="${k}"]`)).filter(Boolean)).then(() => potrivestePortile(cutie)); // runda continuată: 50:50 fusese deja folosit
   const verdict = root.querySelector(".vrb-verdict");
   verdict.className = "vrb-verdict";
-  verdict.innerHTML = `<p class="vrb-indemn">${q.aur ? "Apasă pe forma potrivită." : "Apasă pe numele potrivit."}
-    <span class="vrb-taste">Ori tastele 1–${q.variante.length}.</span></p>`;
+  verdict.innerHTML = `<p class="vrb-indemn">${q.afirmatie ? "Citește afirmația, apoi alege." : q.aur ? "Apasă pe forma potrivită." : "Apasă pe numele potrivit."}
+    <span class="vrb-taste">Ori tastele ${q.variante.length > 2 ? `1–${q.variante.length}` : "1 și 2"}.</span></p>`;
   incapeRunda("intrebare");
   // Abia acum, cu porțile și îndemnul în locul verdictului: pe tablă, la videoproiector, pe laptop și pe tabletă, litera
   // verbului ține de înălțimea lumii (cqh), care crește când pleacă verdictul; măsurate mai devreme, cutiile ar fi mici.
@@ -1082,6 +1089,7 @@ const semnalareHtml = (q) => (J.semnalate.has(q.id)
 function greseala(q) {
   const r = q.raspuns;
   if (!r.ales) return "A trecut timpul.";
+  if (q.afirmatie) return `Ai ales „${r.ales.cod ? "Adevărat" : "Fals"}”.`;
   return q.aur ? `Ai ales „${esc(r.ales.forma)}”: e la ${esc(numele(r.ales.cod))}.`
     : `Ai ales ${esc(numele(r.ales.cod))}: ar fi fost „${esc(r.ales.forma)}”.`;
 }
@@ -1133,6 +1141,7 @@ function regulaHtml(g) {
 }
 
 function explicatiaHtml(q) {
+  if (q.afirmatie) return q.raspuns.af?.deCe ? `<p class="vrb-regula">${lipite(q.raspuns.af.deCe)}</p>` : "";
   const r = q.raspuns, note = deStiut(r.cod, r.infinitiv, cuPronume(r.forma)[1], r.rand);
   return `<p class="vrb-regula">${regulaHtml(timpul(r.cod))}</p>
     ${note ? `<p class="vrb-nota">${lipite(note)}</p>` : ""}
@@ -1143,16 +1152,16 @@ function verdictHtml(q) {
   const r = q.raspuns, gata = eUltimul(), urmeaza = !gata && J.runda[J.loc + 1].aur ? `<p class="vrb-urmeaza">${STEA} Urmează verbul de aur!</p>` : "";
   const inainte = `<button type="button" class="tgame-btn tgame-btn--primary vrb-inainte" data-vrb="urmatorul">${gata ? "Vezi punctele" : "Următorul verb"} →</button>`;
   if (r.bun) {
-    const ce = q.aur ? `„${esc(r.forma)}”` : esc(numele(r.cod)); // pe telefonul strâns, poarta bună poate fi departe de verdict
+    const ce = q.afirmatie ? verdictAf(r) : q.aur ? `„${esc(r.forma)}”` : esc(numele(r.cod)); // pe telefonul strâns, poarta bună poate fi departe de verdict
     return `<p class="tgame-verdict ok">${BRAVO[(q.id + J.loc) % BRAVO.length]} <b>+${r.castigat}</b>${r.viteza ? ` <span class="vrb-timp" title="Pentru timpul rămas">+${r.viteza} viteză</span>` : ""} <em>${ce}</em>${inmultitor(r.sir ?? J.sir) > 1 ? ` <span>${J.sir} la rând, puncte ×${inmultitor(J.sir)}</span>` : ""}${r.viata ? ` <span class="vrb-viata">+1 viață</span>` : ""}${r.putere ? ` <span class="vrb-putere">Ai câștigat: ${NUME_PUTERI[r.putere]}</span>` : ""}</p>
       ${explicatiaHtml(q)}${urmeaza}
       <div class="vrb-mers">${semnalareHtml(q)}<button type="button" class="tgame-btn vrb-stai" data-vrb="stai" hidden>Stai puțin</button>${inainte}</div>`;
   }
-  return `<p class="tgame-verdict no">${r.ales ? "Nu" : "A trecut timpul"}: ${q.aur ? `forma bună era „${esc(r.forma)}”` : `e la ${esc(numele(r.cod))}`}.</p>
+  return `<p class="tgame-verdict no">${r.ales ? "Nu" : "A trecut timpul"}: ${q.afirmatie ? `afirmația este ${r.af?.adevarat ? "adevărată" : "falsă"}` : q.aur ? `forma bună era „${esc(r.forma)}”` : `e la ${esc(numele(r.cod))}`}.</p>
     ${r.scut ? `<p class="vrb-scutit">Scutul te-a apărat: viața și șirul rămân.</p>` : ""}
-    ${r.ales ? `<p class="vrb-ales">${greseala(q)}</p>` : ""}
+    ${r.ales && !q.afirmatie ? `<p class="vrb-ales">${greseala(q)}</p>` : ""}
     ${explicatiaHtml(q)}
-    ${randulHtml(r)}${urmeaza}
+    ${q.afirmatie ? "" : randulHtml(r)}${urmeaza}
     <div class="vrb-mers">${semnalareHtml(q)}${inainte}</div>`;
 }
 
@@ -1454,6 +1463,14 @@ function hartaHtml() {
 }
 
 function recapHtml(q) {
+  if (q.afirmatie) {
+    return `<li class="vrb-recap ${q.raspuns.bun ? "ok" : "no"}">
+      <p class="vrb-recap__f vrb-recap__f--af">${esc(q.afirmatie)}</p>
+      <p>${verdictAf(q.raspuns)}</p>
+      ${q.raspuns.bun ? "" : `${q.raspuns.ales ? "" : `<p class="vrb-recap__t">${greseala(q)}</p>`}${explicatiaHtml(q)}`}
+      ${semnalareHtml(q)}
+    </li>`;
+  }
   const r = q.raspuns, [pron, verb] = cuPronume(r.forma);
   return `<li class="vrb-recap ${r.bun ? "ok" : "no"}">
       <p class="vrb-recap__f">${pron ? `${pron} ` : ""}<b>${cuSemn(verb, r.cod)}</b>${q.aur ? ` <span title="Verbul de aur">★</span>` : ""}</p>

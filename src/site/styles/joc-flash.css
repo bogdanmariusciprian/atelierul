@@ -288,6 +288,7 @@ body.tcat-page.tgame-active[data-lume="flash"][data-moment="special"]:not(.tg-mo
 .fls-fel { position: absolute; left: 1.3rem; top: -1.25rem; padding: 0.12rem 1.1rem; border: 4px solid var(--tus); border-radius: 14px; color: var(--tus); background: var(--o2); transform: rotate(-3deg); font: 400 1.5rem/1.3 var(--litera); letter-spacing: 0.04em; }
 .fls-fel--completare { background: var(--o1); }
 .fls-fel--intrus { background: var(--o4); }
+.fls-fel--adevarat { background: var(--o3); }
 .fls-revenit { padding: 0 0.6rem; border: 2px solid var(--tus); border-radius: 9px; color: var(--tus); background: #ffe873; }
 .fls-nr { margin-left: auto; font-variant-numeric: tabular-nums; }
 .fls-q { margin-bottom: 1.2rem; font-size: calc(1.28rem * var(--qs, 1)); font-weight: 700; line-height: 1.6; text-align: justify; }
@@ -298,6 +299,8 @@ body.tcat-page.tgame-active[data-lume="flash"][data-moment="special"]:not(.tg-mo
 .fls-recap__q .fls-pasaj { margin-bottom: 0.4rem; border-left-width: 3px; }
 
 .fls-variante { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 1rem; }
+/* „Adevărat sau fals”: două butoane, unul lângă altul și pe telefon */
+.fls-variante--af > .fls-opt .tgame-opt__t { font-size: 1.12em; }
 .fls .fls-opt {
   position: relative; align-items: center; min-height: 4.3rem; line-height: 1.45; font-weight: 700; color: var(--tus);
   border: 3px solid var(--tus); border-radius: 18px; background: var(--o); box-shadow: 4px 4px 0 var(--tus);
@@ -533,6 +536,11 @@ body.tcat-page.tgame-active[data-lume="flash"]:not(.tg-mode) .fls-opt.opt-wrong 
   .fls-variante { grid-template-columns: 1fr; gap: 0.65rem; }
   .fls .fls-opt { min-height: 3.3rem; padding: 0.55rem 0.8rem; }
   .fls-variante.is-aratata > .fls-opt .fls-opt__spune { top: -1.2rem; } /* textul pe mai multe rânduri începe mai sus */
+  /* „Adevărat sau fals”: tot unul lângă altul; eticheta, pe un rând, la mijloc, deasupra butonului */
+  .fls-variante--af { grid-template-columns: 1fr 1fr; gap: 0.7rem; margin-top: 1.7rem; }
+  .fls .fls-variante--af > .fls-opt { gap: 0.5rem; padding-inline: 0.55rem; }
+  .fls-variante--af > .fls-opt .tgame-opt__t { white-space: nowrap; }
+  .fls-variante--af.is-aratata > .fls-opt .fls-opt__spune { top: -1.3rem; right: 50%; translate: 50%; padding: 0 0.45rem; font-size: 0.84rem; letter-spacing: 0.02em; white-space: nowrap; }
   .fls-card { padding: 1.7rem 1.05rem 1.1rem; border-radius: 22px; box-shadow: 6px 6px 0 var(--tus); }
   .fls-asaza { margin-top: 3rem; }
   .fls-asaza .msc { --msc: 6.8rem; right: 8%; }

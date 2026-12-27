@@ -457,7 +457,7 @@ function intrebareHtml(q) {
   return `<li class="pj-q ${q.bun ? "ok" : "no"}">
       ${q.special ? `<p class="pj-q__sp">★ Specială${q.p != null ? (q.bun ? ", cu puncte duble" : "") : q.bun ? ", cu bonus" : ": punctajul n-a scăzut"}</p>` : ""}
       <p class="pj-q__e">${enunt}</p>
-      ${completare ? "" : `<p>${q.tip === "intrus" ? "Intrusul" : "Corect"}: <b>${text(q.raspuns)}</b></p>`}
+      ${completare ? "" : `<p>${q.tip === "intrus" ? "Intrusul" : q.tip === "adevarat" ? "Răspunsul" : "Corect"}: <b>${text(q.raspuns)}</b></p>`}
       ${q.bun ? "" : `<p class="pj-q__ales">${q.ales ? `${facut}: ${text(q.ales)}` : `N-${eu ? "ai" : "a"} răspuns la timp.`}</p>`}
       ${q.explicatie ? `<p class="pj-q__de-ce">${text(q.explicatie)}</p>` : ""}
       ${timpHtml(q, "scântei")}
@@ -486,6 +486,15 @@ function puncteleColegilor(q) {
 /* Un verb din VerbGame: forma, numele ei și, dacă a greșit, ce a ales. La verbul de aur
    se alegea forma, la celelalte numele. */
 function verbHtml(q) {
+  if (q.af) { // „Adevărat sau fals” (0180)
+    return `<li class="pj-q ${q.bun ? "ok" : "no"}">
+      <p>${esc(q.af.enunt)}</p>
+      <p>Afirmația este <b>${q.af.adevarat ? "adevărată" : "falsă"}</b>.</p>
+      ${q.bun ? "" : `${q.ales ? "" : `<p class="pj-q__ales">N-${eu ? "ai" : "a"} răspuns la timp.</p>`}<p class="pj-q__de-ce">${esc(q.af.deCe || "")}</p>`}
+      ${timpHtml(q, "viteză")}
+      ${puteriHtml(q, "viața și șirul au rămas")}
+    </li>`;
+  }
   const [pron, verb] = cuPronume(q.forma), facut = eu ? "Ai ales" : "A ales";
   const ales = !q.ales ? `N-${eu ? "ai" : "a"} răspuns la timp.`
     : q.aur ? `${facut} „${esc(q.ales.forma)}”: ${esc(numeleFormei(q.ales.cod))}.`
