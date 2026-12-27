@@ -36,7 +36,7 @@ export async function listSheets(lessonSlug) {
   if (!u) return [];
   const { data, error } = await supabase
     .from("learn_lessons_boards")
-    .select("id, title, updated_at")
+    .select("id, title, created_at, updated_at")
     .eq("user_id", u.id)
     .eq("lesson_slug", lessonSlug)
     .order("updated_at", { ascending: false });
@@ -167,14 +167,17 @@ function motivul(error) {
   return `${cod || "eroare"}: ${(error && error.message) || "necunoscută"}`;
 }
 
-/** Schimbă numele unei table, fără să atingă ce e scris pe ea. */
+/** Schimbă numele unei table, fără să atingă ce e scris pe ea.
+ *  Cere rândul înapoi: dacă tabla a fost ștearsă între timp, baza nu dă eroare,
+ *  doar nu schimbă nimic, iar „nimic” nu e o reușită. */
 export async function renameSheet(id, title) {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("learn_lessons_boards")
     .update({ title })
-    .eq("id", id);
+    .eq("id", id)
+    .select("id");
   if (error) { console.warn("renameSheet:", error.message); return false; }
-  return true;
+  return (data || []).length > 0;
 }
 
 /** Șterge o tablă. Cine cheamă trebuie să întrebe întâi: aici nu se cere. */

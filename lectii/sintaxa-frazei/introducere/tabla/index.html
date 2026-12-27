@@ -289,9 +289,10 @@
   //    la sfârșit strigăm; aplicația ascultă și își redesenează lista.
   // =========================================================
   import { enforceGate, revealGate } from "../../../../src/shared/scripts/site-gate.js";
-  import { listSheets, loadSheet, saveSheet, deleteSheet,
+  import { listSheets, loadSheet, saveSheet, renameSheet, deleteSheet,
            loadNotes, saveNotes } from "../../../../src/shared/scripts/board-repo.js";
   import { supabase } from "../../../../src/shared/scripts/supabase-client.js";
+  import { isAdmin } from "../../../../src/shared/scripts/session.js";
 
   if (await enforceGate()) {
     revealGate();
@@ -311,6 +312,10 @@
       lista: () => listSheets(LECTIE),
       deschide: (id) => loadSheet(id),
       sterge: (id) => deleteSheet(id),
+      redenumeste: (id, nume) => renameSheet(id, nume),
+      /** Elevului i se cere un nume imediat ce salvează; profesorul îl schimbă
+       *  din creion, numai când vrea. */
+      cereNume: () => !isAdmin(),
       /** Numele e data și ora, deci două salvări în același minut s-ar bate
        *  cap în cap cu regula „un nume, o lucrare" (migrarea 0075). Când se
        *  întâmplă, punem un număr în coadă în loc să aruncăm munca omului. */

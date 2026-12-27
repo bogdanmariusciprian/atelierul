@@ -121,6 +121,8 @@
   let carouselHover = false;   // mausul e pe carusel: nu-l ascundem cât stă acolo
   const worksBifate = new Set();   // lucrările bifate pentru imagine (id-uri ca text)
   let ultimaLista = [];            // lucrările, în ordinea numerelor de pe ecran
+  let turaLucrari = 0;             // numai ultima cerere a listei are voie s-o deseneze
+  let numeInCurs = null;           // un nume nou pe drum spre cont; lista îl așteaptă
   let toastTimer = null;
   let persistTimer = null;
   let postitPinned = false;
@@ -1061,9 +1063,10 @@
      de una singură, în afara site-ului; atunci ne purtăm ca la un vizitator. */
   const punte = () => window.qwzkyBoards || null;
 
-  /* Numele lucrării: data și ora salvării. Numărul de ordine îl pune lista. */
-  function numeleLucrarii() {
-    const d = new Date(), doua = (n) => String(n).padStart(2, '0');
+  /* Numele lucrării, până primește altul: data și ora salvării. Numărul de
+     ordine îl pune lista. */
+  function numeleLucrarii(d = new Date()) {
+    const doua = (n) => String(n).padStart(2, '0');
     return doua(d.getDate()) + '.' + doua(d.getMonth() + 1) + '.' + d.getFullYear() +
            ' (' + doua(d.getHours()) + ':' + doua(d.getMinutes()) + ')';
   }
@@ -1086,7 +1089,84 @@
     const t = $('ptTabWorks');
     if (t) t.click();
     await renderWorks();
+    // Lucrarea e deja în cont, cu data ca nume; câmpul deschis e o invitație.
+    // Cine nu scrie nimic rămâne cu data, deci nu se pierde nicio lucrare.
+    if (typeof p.redenumeste === 'function' && p.cereNume && p.cereNume() && redenumesteLucrarea(r.row && r.row.id)) {
+      toast('Lucrare salvată. Scrie-i un nume, apoi apasă Enter.', 4500);
+      return;
+    }
     toast('Lucrare salvată în contul tău');
+  }
+
+  /* Numele unei lucrări se schimbă chiar în rândul ei: Enter ori un click în
+     altă parte îl păstrează, Esc renunță. Un câmp golit înseamnă „lasă-l cum
+     era”, nu o lucrare fără nume. Întoarce true dacă s-a deschis câmpul. */
+  function redenumesteLucrarea(id, dinTaste) {
+    const p = punte();
+    const w = ultimaLista.find((x) => String(x.id) === String(id));
+    const rand = w && [...$('postitWorks').querySelectorAll('.work')].find((x) => x.dataset.id === String(id));
+    if (!p || !rand || rand.querySelector('.work-camp')) return false;
+    const nume = rand.querySelector('.work-open'), creion = rand.querySelector('.work-nume');
+    const camp = document.createElement('input');
+    camp.type = 'text'; camp.className = 'work-camp'; camp.maxLength = 60;
+    camp.autocomplete = 'off'; camp.spellcheck = false; camp.enterKeyHint = 'done';
+    camp.setAttribute('aria-label', 'Numele lucrării');
+    camp.value = w.title;
+    rand.classList.add('se-scrie');
+    nume.after(camp);
+    // Se derulează numai lista. `scrollIntoView` și `focus` ar mișca, pe un
+    // ecran scund, și pânza de sub notiță.
+    const lista = $('postitWorks'), rl = lista.getBoundingClientRect(), rr = rand.getBoundingClientRect();
+    if (rr.bottom > rl.bottom - 8) lista.scrollTop += rr.bottom - rl.bottom + 12;
+    else if (rr.top < rl.top + 4) lista.scrollTop -= rl.top - rr.top + 8;
+    camp.focus({ preventScroll: true }); camp.select();
+
+    let gata = false;
+    const inchide = (laCreion) => {
+      if (gata) return;
+      gata = true;
+      camp.remove(); rand.classList.remove('se-scrie');
+      if (laCreion && dinTaste) creion.focus();
+    };
+    const pastreaza = (cuEnter) => {
+      if (gata) return;
+      const vechi = w.title, nou = camp.value.replace(/\s+/g, ' ').trim();
+      if (!nou || nou === vechi) { inchide(cuEnter); return; }
+      // Un nume, o lucrare: regula o ține baza (migrarea 0075), aici doar o spunem din timp.
+      if (ultimaLista.some((x) => x !== w && String(x.title).trim().toLowerCase() === nou.toLowerCase())) {
+        toast(cuEnter ? 'Mai ai o lucrare cu numele acesta. Scrie altul.' : 'Mai ai o lucrare cu numele acesta, așa că a rămas cel vechi.', 3500);
+        if (!cuEnter) inchide(false);
+        return;
+      }
+      const scrie = (t) => { w.title = t; nume.textContent = t; nume.title = sfatulLucrarii(w); };
+      scrie(nou);                      // se vede pe loc; dacă nu ajunge în cont, revine
+      inchide(cuEnter);
+      const drum = p.redenumeste(w.id, nou).catch(() => false).then((mers) => {
+        if (!mers) scrie(vechi);
+        toast(mers ? 'Nume schimbat' : 'Numele nu s-a putut schimba');
+        if (numeInCurs === drum) numeInCurs = null;
+      });
+      numeInCurs = drum;
+    };
+    camp.addEventListener('blur', () => pastreaza(false));
+    camp.addEventListener('keydown', (e) => {
+      e.stopPropagation();             // Esc și Delete sunt ale câmpului, nu ale pânzei
+      if (e.key === 'Escape') { e.preventDefault(); inchide(true); }
+      else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (e.isComposing || e.keyCode === 229) return;   // Enter-ul tastaturilor care compun litere
+        pastreaza(true);
+      }
+    });
+    return true;
+  }
+
+  /* Ce scrie la trecerea cu mausul: numele întreg (în listă poate fi tăiat) și
+     când a fost salvată, fiindcă un nume nou acoperă data. */
+  function sfatulLucrarii(w) {
+    const d = new Date(w.created_at || w.updated_at), cand = isNaN(d) ? '' : numeleLucrarii(d);
+    const t = String(w.title);
+    return (t === cand || !cand ? t : t + '\nSalvată: ' + cand) + '\nClick: o aduci înapoi pe pânză';
   }
 
   function restaureazaLucrarea(w) {
@@ -1114,10 +1194,14 @@
   async function renderWorks() {
     const gazda = $('postitWorks');
     if (!gazda) return;
+    const tura = ++turaLucrari;
     const nr = $('ptWorksCount');
     const p = punte();
+    if (numeInCurs) await numeInCurs;
+    const logat = !!p && await p.esteLogat();
+    if (tura !== turaLucrari) return;
 
-    if (!p || !(await p.esteLogat())) {
+    if (!logat) {
       if (nr) nr.textContent = '';
       gazda.innerHTML =
         '<p class="works-empty">Lucrările se păstrează în contul tău, ca să le găsești de pe orice calculator.' +
@@ -1126,16 +1210,23 @@
       return;
     }
 
-    gazda.innerHTML = '<p class="works-empty">Se încarcă…</p>';
+    // Lista de pe ecran stă până vine cea nouă; „Se încarcă…” e doar pentru prima.
+    if (!gazda.querySelector('.works-list')) gazda.innerHTML = '<p class="works-empty">Se încarcă…</p>';
     const lista = await p.lista();
+    if (tura !== turaLucrari) return;
     if (nr) nr.textContent = lista.length || '';
     if (!lista.length) {
       gazda.innerHTML = '<p class="works-empty">Nicio lucrare salvată încă. Apasă „Salvează" sub pânză, iar lucrarea vine aici; o aduci înapoi cu un click.</p>';
       return;
     }
-    // Serverul le dă cu cea mai nouă în frunte; noi le numerotăm în ordinea
-    // salvării, deci le întoarcem: prima salvată rămâne 1 oricâte ar urma.
-    ultimaLista = lista.slice().reverse();
+    // Le numerotăm în ordinea salvării: prima salvată rămâne 1 oricâte ar urma.
+    // Se ia ora la care a fost făcută, nu cea a ultimei atingeri: altfel, o
+    // lucrare redenumită ar sări la coada listei.
+    const derulat = gazda.scrollTop;
+    const facuta = (w) => Date.parse(w.created_at || w.updated_at) || 0;
+    ultimaLista = lista.slice().sort((a, b) => facuta(a) - facuta(b));
+    const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    const cuNume = typeof p.redenumeste === 'function';
     for (const id of [...worksBifate]) if (!ultimaLista.some((w) => String(w.id) === id)) worksBifate.delete(id);
     gazda.innerHTML = '<div class="works-bar">' +
       '<button type="button" class="works-btn" data-works="toate" title="Bifează ori debifează toate lucrările">☑ Toate</button>' +
@@ -1146,11 +1237,25 @@
       '</div><ol class="works-list">' + ultimaLista.map((w) =>
       '<li class="work" data-id="' + w.id + '">' +
       '<input type="checkbox" class="work-bifa" data-bifa="' + w.id + '"' + (worksBifate.has(String(w.id)) ? ' checked' : '') + ' title="Bifează pentru imagine" aria-label="Bifează lucrarea pentru imagine">' +
-      '<button class="work-open" data-open="' + w.id + '" title="Adu lucrarea înapoi pe pânză">' +
-      String(w.title).replace(/</g, '&lt;') + '</button>' +
+      '<button class="work-open" data-open="' + w.id + '" title="' + esc(sfatulLucrarii(w)) + '">' + esc(w.title) + '</button>' +
+      (cuNume ? '<button class="work-nume" data-nume="' + w.id + '" title="Schimbă numele" aria-label="Schimbă numele lucrării">' + svgIcon('pencil', 13) + '</button>' : '') +
       '<button class="work-del" data-del="' + w.id + '" title="Șterge lucrarea" aria-label="Șterge lucrarea"></button>' +
       '</li>').join('') + '</ol>';
     arataBifateLucrari();
+    incapeLista();
+    gazda.scrollTop = derulat;
+  }
+
+  /* Lista nu trece de marginea de jos a pânzei: ce nu încape se derulează în
+     ea. Altfel, la multe lucrări, cea abia salvată (ultima) ar fi sub ecran. */
+  function incapeLista() {
+    const g = $('postitWorks');
+    if (!g || g.hidden) return;
+    // Din așezare, nu din ce se vede: notița se deschide cu o mișcare, iar
+    // măsurată la mijlocul ei ar ieși mai sus decât se oprește.
+    let sus = 0;
+    for (let e = g; e && e !== canvasWrap; e = e.offsetParent) sus += e.offsetTop;
+    g.style.maxHeight = Math.max(56, canvasWrap.clientHeight - sus - 10) + 'px';
   }
 
   /* ---------- lucrările bifate: o singură imagine, de copiat ori de descărcat ---------- */
@@ -1199,7 +1304,10 @@
     let y = PAD;
     for (const b of bucati) {
       c.fillStyle = '#5a5140'; c.font = '600 ' + (15 * K) + 'px "Segoe UI", system-ui, sans-serif'; c.textBaseline = 'middle';
-      c.fillText(b.eticheta, PAD, y + CAP / 2);
+      // un nume lung se taie la marginea imaginii, cu puncte
+      let et = b.eticheta;
+      while (et.length > 4 && c.measureText(et).width > L - PAD * 2) et = et.replace(/…$/, '').slice(0, -1).trimEnd() + '…';
+      c.fillText(et, PAD, y + CAP / 2);
       y += CAP;
       c.drawImage(b.cv, PAD, y);
       c.strokeStyle = '#d9d2c2'; c.lineWidth = K; c.strokeRect(PAD + 0.5, y + 0.5, b.cv.width - 1, b.cv.height - 1);
@@ -1630,12 +1738,12 @@
   }
 
   /* ---------- toast ---------- */
-  function toast(msg) {
+  function toast(msg, cat) {
     const t = $('toast');
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), 1900);
+    toastTimer = setTimeout(() => t.classList.remove('show'), cat || 1900);
   }
 
   /* ============================================================
@@ -1941,6 +2049,8 @@
         if (await p.sterge(del.dataset.del)) renderWorks();
         return;
       }
+      const cr = e.target.closest('[data-nume]');
+      if (cr) { redenumesteLucrarea(cr.dataset.nume, e.detail === 0); return; }
       const desc = e.target.closest('[data-open]');
       if (!desc) return;
       const w = await p.deschide(desc.dataset.open);
@@ -2043,7 +2153,7 @@
     window.addEventListener('keyup', (e) => { if (e.code === 'Space') { spaceDown = false; updateCursor(); } });
 
     // resize
-    const ro = new ResizeObserver(() => fitCanvas());
+    const ro = new ResizeObserver(() => { fitCanvas(); incapeLista(); });
     ro.observe(canvasWrap);
     window.addEventListener('resize', fitCanvas);
   }

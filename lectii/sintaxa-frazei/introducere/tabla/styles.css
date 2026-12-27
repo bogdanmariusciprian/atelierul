@@ -589,11 +589,34 @@ html, body{ overscroll-behavior:none; touch-action:manipulation; }
 }
 .work::marker{color:#8a7c50;font-variant-numeric:tabular-nums;}
 .work-open{
-  display:inline;padding:3px 6px;border:none;border-radius:6px;
+  display:inline-block;max-width:calc(100% - 74px);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;
+  padding:3px 6px;border:none;border-radius:6px;
   background:transparent;color:#3a3218;font:inherit;font-variant-numeric:tabular-nums;
   cursor:pointer;
 }
 .work-open:hover{background:#f2e6bd;}
+/* Creionul stă lângă nume, mereu la vedere: elevul trebuie să afle singur că
+   numele se poate schimba. Între el și „×” rămâne loc, ca să nu ștergi când
+   voiai să redenumești. */
+.work-nume{
+  display:inline-grid;place-items:center;
+  width:20px;height:20px;margin-left:1px;padding:0;vertical-align:middle;
+  border:none;border-radius:6px;background:transparent;color:#a99a63;
+  cursor:pointer;transition:background .12s,color .12s;
+}
+.work-nume .ic{width:13px;height:13px;}
+.work-nume:hover{background:#f2e6bd;color:#3a3218;}
+.work-nume + .work-del{margin-left:10px;}
+/* Câmpul are exact înălțimea numelui, deci rândul nu crește când se deschide. */
+.work-camp{
+  box-sizing:border-box;width:calc(100% - 26px);height:22px;
+  padding:0 5px;border:1px solid #d9bd55;border-radius:6px;
+  background:#fffdf4;color:#262017;font:inherit;vertical-align:middle;outline:none;
+  box-shadow:0 0 0 2px rgba(231,200,74,.35);
+}
+.work-camp:focus-visible{outline:none;}   /* inelul galben spune deja unde scrii */
+.se-scrie .work-open,.se-scrie .work-nume,.se-scrie .work-del{display:none;}
 /* „×"-ul stă lipit de nume, nu în celălalt capăt al panoului: acolo ar fi la
    fel de departe de lucrarea lui ca de vecina ei. Locul îi e păstrat mereu,
    deci rândul nu tresare când se arată. */
