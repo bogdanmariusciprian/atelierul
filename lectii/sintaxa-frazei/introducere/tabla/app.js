@@ -2046,7 +2046,12 @@
       }
       const del = e.target.closest('[data-del]');
       if (del) {
-        if (await p.sterge(del.dataset.del)) renderWorks();
+        // Întâi întreabă, ca la „Șterge bifatele”: ștergerea nu se poate desface.
+        const w = ultimaLista.find((x) => String(x.id) === del.dataset.del);
+        if (!window.confirm('Ștergi lucrarea' + (w ? ' „' + w.title + '”' : '') + '? Nu se mai poate aduce înapoi.')) return;
+        const stearsa = await p.sterge(del.dataset.del);
+        if (stearsa) await renderWorks();
+        toast(stearsa ? 'Lucrarea a fost ștearsă' : 'Lucrarea nu s-a putut șterge');
         return;
       }
       const cr = e.target.closest('[data-nume]');
@@ -2180,8 +2185,8 @@
     history = [snapshot()]; hindex = 0; updateUndoRedo();
     setTool(state.tool || 'select');
 
-    // câmpul de text e gata de scris la pornire
-    setTimeout(() => { try { $('inputText').focus(); } catch (e) {} }, 60);
+    // câmpul de text e gata de scris la pornire, dacă nu lucrează deja cineva în altă parte
+    setTimeout(() => { try { if (document.activeElement === document.body) $('inputText').focus(); } catch (e) {} }, 60);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
