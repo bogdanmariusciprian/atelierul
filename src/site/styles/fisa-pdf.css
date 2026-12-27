@@ -28,12 +28,42 @@
 .foaie em { font-style: italic; color: var(--c); }
 .foaie__jos { margin: auto 0 0; padding-top: calc(var(--u) * 6); font-size: calc(var(--u) * 3); line-height: 1.4; color: #6b7280; }
 
+/* FIȘA PENTRU DREPT: două foi, mai plină, cu literă ceva mai mică. Cercul = elementul de relație. */
+.foaie--drept { padding: calc(var(--u) * 15) calc(var(--u) * 18) calc(var(--u) * 9); font-size: calc(var(--u) * var(--litera, 3.3)); line-height: 1.42; }
+.foaie--drept .foaie__cap { margin-bottom: calc(var(--u) * 4.6); padding-bottom: calc(var(--u) * 3); }
+.foaie--drept h2 { font-size: calc(var(--u) * 6); }
+.foaie__cap--mic { padding-bottom: calc(var(--u) * 1.6) !important; }
+.foaie__cap--mic p { margin: 0; }
+.foaie--drept section + section { margin-top: calc(var(--u) * 4.4); }
+.foaie--drept h3 { margin-bottom: calc(var(--u) * 1.1); }
+.foaie--drept h3 small { font-size: 0.85em; font-weight: 400; color: #6b7280; }
+.foaie ol { margin: 0; padding: 0 0 0 calc(var(--u) * 5.4); }
+@counter-style fd-litere { system: alphabetic; symbols: a b c d e f g h i j k l m n o p q r s t u v w x y z; suffix: ") "; }
+.foaie .fd-lit, .foaie .fd-dif { list-style: fd-litere; }
+.foaie--drept li::marker { font-weight: 700; }
+.foaie--drept li + li { margin-top: calc(var(--u) * 0.9); }
+.foaie .fd-lit .fd-ex { display: block; }
+.foaie .fd-nr { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 1.3) calc(var(--u) * 9); list-style: decimal; }
+.foaie .fd-nr li { margin: 0; text-align: start; hyphens: manual; }
+.foaie .fd-tip { display: block; font-size: 0.88em; line-height: 1.35; color: #4b5563; }
+.foaie .fd-dif li { text-align: start; }
+.foaie .fd-dif p { margin: 0; text-align: justify; hyphens: auto; }
+.foaie .fd-dif .fd-sol { margin-top: calc(var(--u) * 0.2); padding-left: calc(var(--u) * 2.4); border-left: calc(var(--u) * 0.35) solid color-mix(in srgb, var(--c) 40%, #fff); }
+.foaie .fd-ex { color: #111827; }
+.foaie .fd-p { font-weight: 600; }
+.foaie .fd-k { font-style: normal; font-weight: 700; color: var(--c); }
+.foaie .fd-r { padding: 0 0.34em; border: calc(var(--u) * 0.28) solid #7c3aed; border-radius: 99em; font-weight: 600; white-space: nowrap; }
+.foaie .fd-l { white-space: nowrap; }
+.foaie--drept .foaie__jos { display: flex; justify-content: space-between; align-items: baseline; gap: calc(var(--u) * 6); padding-top: calc(var(--u) * 4); font-size: calc(var(--u) * 2.8); }
+.foaie__jos .fd-semne { display: flex; gap: calc(var(--u) * 5); }
+
 /* ÎN FEREASTRĂ: foaia are mărimea la care se citește bine, iar pe un ecran înalt se vede întreagă. */
 .pdfv__foi--fisa { padding: 1rem 1rem 4.5rem; }
 .pdfv__foi--fisa .pdfv__foaie {
   width: calc(min(100%, max(43rem, (100dvh - var(--pdfv-bara) - 5.5rem) / 1.4143)) * var(--marire, 1));
   margin: 0 auto; box-shadow: 0 2px 18px rgb(0 0 0 / 0.4);
 }
+.pdfv__foi--fisa .pdfv__foaie + .pdfv__foaie { margin-top: 1rem; }
 .pdfv__foi--fisa .pdfv__foaie::before { content: none; }
 .pdfv__tipar { position: fixed; left: -10px; bottom: 0; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
 @media (max-width: 620px) {

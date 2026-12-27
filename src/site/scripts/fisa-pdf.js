@@ -34,22 +34,51 @@ export function foaie(lectie) {
   </article>`;
 }
 
+/** Foile fișei pentru Drept, din pagina ei (`.lesson--drept`): pe prima, întrebările, regenții și elementele de
+ *  relație; pe a doua, exemplele și dificultățile. Când a doua ar fi prea plină, primele `data-rupe` exemple trec pe
+ *  prima (numărul îl alege fise-pdf.mjs, care măsoară foile). */
+export function foiDrept(fisa) {
+  const titlu = esc(fisa.querySelector("h1").textContent.trim()), semne = fisa.querySelector(".fd-semne").innerHTML;
+  const s = [...fisa.querySelectorAll(".fd-s")].map((x) => `<section class="fd-s">${x.innerHTML.replace(/<(\/?)h2>/g, "<$1h3>")}</section>`);
+  const rupe = Number(fisa.dataset.rupe) || 0, prima = s.slice(0, 3), aDoua = s.slice(3);
+  if (rupe) {
+    const t = document.createElement("template"); t.innerHTML = s[3];
+    const c = t.content.firstElementChild, d = c.cloneNode(true);
+    [...c.querySelectorAll(".fd-nr > li")].slice(rupe).forEach((li) => li.remove());
+    [...d.querySelectorAll(".fd-nr > li")].slice(0, rupe).forEach((li) => li.remove());
+    d.querySelector(".fd-nr").setAttribute("start", rupe + 1);
+    d.querySelector("h3").insertAdjacentHTML("beforeend", " <small>(continuare)</small>");
+    prima.push(c.outerHTML); aDoua[0] = d.outerHTML;
+  }
+  const cap = [`<h2>${titlu}</h2><p>${esc(fisa.querySelector(".fd-cap").textContent.trim())}</p>`, `<p>${titlu}</p>`];
+  return [prima, aDoua].map((b, i) => `<article class="foaie foaie--drept" lang="ro" style="--culoare:${esc(culoarea(fisa))}${fisa.dataset.litera ? `;--litera:${esc(fisa.dataset.litera)}` : ""}">
+    <header class="foaie__cap${i ? " foaie__cap--mic" : ""}">${cap[i]}</header>
+    ${b.join("")}
+    <p class="foaie__jos"><span>atelierulderomana.ro</span><span class="fd-semne">${semne}</span><span>${i + 1} / 2</span></p>
+  </article>`);
+}
+
 /** Deschide fișa peste lecție. `pdf`: adresa fișierului de tipărit și de descărcat. */
-export async function deschideFisa(lectie, pdf) {
-  const titlu = titlul(lectie), nume = `${titlu} - fișă recapitulativă.pdf`.replace(/[\\/:*?"<>|„”]/g, "");
+export const deschideFisa = (lectie, pdf) => deschide(lectie, pdf, titlul(lectie), "fișă recapitulativă", [foaie(lectie)]);
+
+/** Fișa pentru Drept, de pe pagina ei ori din lecția de clasa a VIII-a (care o aduce cu fetch). */
+export const deschideFisaDrept = (fisa, pdf) => deschide(fisa, pdf, fisa.querySelector("h1").textContent.trim(), "fișă pentru Drept", foiDrept(fisa));
+
+async function deschide(lectie, pdf, titlu, fel, foile) {
+  const nume = `${titlu} - ${fel}.pdf`.replace(/[\\/:*?"<>|„”]/g, "");
   await puneStilul("fisa-pdf.css");
   const d = await fereastra({
-    titlu: `${titlu}: fișa`,
+    titlu: `${titlu}: ${fel === "fișă pentru Drept" ? "fișa pentru Drept" : "fișa"}`,
     butoane: `<button type="button" class="pdfv__btn" data-tipar aria-label="Tipărește" title="Tipărește">${IMPRIMANTA}<span>Tipărește</span></button>
       <a class="pdfv__btn pdfv__btn--plin" href="${esc(pdf)}" download="${esc(nume)}">${SAGEATA_JOS}Descarcă</a>`,
-    cadru: `<div class="pdfv__foi pdfv__foi--fisa" tabindex="0" role="document" aria-label="${esc(titlu)}, fișa recapitulativă">
-        <div class="pdfv__foaie">${foaie(lectie)}</div>
-      </div>${butoaneleMaririi(1)}`,
+    cadru: `<div class="pdfv__foi pdfv__foi--fisa" tabindex="0" role="document" aria-label="${esc(titlu)}, ${fel}">
+        ${foile.map((f) => `<div class="pdfv__foaie">${f}</div>`).join("")}
+      </div>${butoaneleMaririi(foile.length)}`,
     culoare: culoarea(lectie),
   });
   if (!d) return;
   const cadru = d.querySelector(".pdfv__cadru"), foi = d.querySelector(".pdfv__foi");
-  leagaMarirea(cadru, foi, 1);
+  leagaMarirea(cadru, foi, foile.length);
   foi.focus({ preventScroll: true });
   const pune = () => tipareste(d, pdf);
   d.querySelector("[data-tipar]").addEventListener("click", pune);

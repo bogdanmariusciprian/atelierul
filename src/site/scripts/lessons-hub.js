@@ -179,6 +179,9 @@ function randMarkup(lesson, index, basePath) {
       ? `<a class="lx-semn lx-semn--tabla" href="${href.replace(/\/?$/, "/")}tabla/"
             title="Deschide direct tabla lecției">Tablă interactivă</a>`
       : "",
+    /* Fișa pentru Drept: `true` = rândul e chiar fișa; o adresă = lecția are și o fișă pentru Drept, la adresa aceea. */
+    lesson.drept === true ? `<span class="lx-semn lx-semn--drept">Drept</span>`
+      : lesson.drept ? `<a class="lx-semn lx-semn--drept" href="${basePath}${lesson.drept}" title="Deschide fișa pentru Drept">Drept</a>` : "",
     lesson.pdf ? `<span class="lx-semn">PDF</span>` : "",
     lesson.deElev ? `<span class="lx-semn">Scrisă de un elev</span>` : "",
     bac ? semnulBac() : "",

@@ -558,6 +558,7 @@ export const LESSONS = [
     href: "lectii/sintaxa-frazei/atributiva/",
     summary: "Cum o recunoști, pe cine determină, ce o introduce și când o desparți prin virgulă.",
     clase: "a VIII-a",
+    drept: "lectii/sintaxa-frazei/atributiva/drept/",
     ready: true,
   },
   {
@@ -567,6 +568,7 @@ export const LESSONS = [
     href: "lectii/sintaxa-frazei/completiva-directa/",
     summary: "Cum o recunoști, cine o cere, ce o introduce, cum o contragi și ce virgulă primește.",
     clase: "a VIII-a",
+    drept: "lectii/sintaxa-frazei/completiva-directa/drept/",
     ready: true,
   },
   {
@@ -576,6 +578,7 @@ export const LESSONS = [
     href: "lectii/sintaxa-frazei/completiva-indirecta/",
     summary: "Propoziția care răspunde la „cui?”: cine o cere, prin ce se leagă și cu ce se confundă.",
     clase: "a VIII-a",
+    drept: "lectii/sintaxa-frazei/completiva-indirecta/drept/",
     ready: true,
   },
   {
@@ -585,6 +588,7 @@ export const LESSONS = [
     href: "lectii/sintaxa-frazei/completiva-prepozitionala/",
     summary: "Cum o recunoști, cine o cere, unde se ascunde prepoziția și cu ce propoziții se confundă.",
     clase: "a VIII-a",
+    drept: "lectii/sintaxa-frazei/completiva-prepozitionala/drept/",
     ready: true,
   },
   {
@@ -594,6 +598,7 @@ export const LESSONS = [
     href: "lectii/sintaxa-frazei/circumstantiala-de-loc/",
     summary: "Întrebări, regenți, legături, corelativul „acolo”, virgula și cele patru fețe ale lui „unde”.",
     clase: "a VIII-a",
+    drept: "lectii/sintaxa-frazei/circumstantiala-de-loc/drept/",
     ready: true,
   },
   {
@@ -603,6 +608,7 @@ export const LESSONS = [
     href: "lectii/sintaxa-frazei/circumstantiala-de-timp/",
     summary: "Cum o recunoști, ce raport de timp arată, ce o introduce și când o desparți prin virgulă.",
     clase: "a VIII-a",
+    drept: "lectii/sintaxa-frazei/circumstantiala-de-timp/drept/",
     ready: true,
   },
   {
@@ -612,6 +618,7 @@ export const LESSONS = [
     href: "lectii/sintaxa-frazei/circumstantiala-de-mod/",
     summary: "Cum o recunoști, cine o cere, ce o introduce și când o desparți prin virgulă.",
     clase: "a VIII-a",
+    drept: "lectii/sintaxa-frazei/circumstantiala-de-mod/drept/",
     ready: true,
   },
   {
@@ -621,6 +628,7 @@ export const LESSONS = [
     href: "lectii/sintaxa-frazei/circumstantiala-de-cauza/",
     summary: "Cum o recunoști, prin ce se leagă, unde stă și când scrii „din cauză că” ori „din cauza”.",
     clase: "a VIII-a",
+    drept: "lectii/sintaxa-frazei/circumstantiala-de-cauza/drept/",
     ready: true,
   },
   {
@@ -630,6 +638,7 @@ export const LESSONS = [
     href: "lectii/sintaxa-frazei/circumstantiala-de-scop/",
     summary: "Cum o recunoști, cine o cere, ce o introduce, când îi pui virgulă și cum o deosebești de cauză.",
     clase: "a VIII-a",
+    drept: "lectii/sintaxa-frazei/circumstantiala-de-scop/drept/",
     ready: true,
   },
   {
@@ -639,6 +648,7 @@ export const LESSONS = [
     href: "lectii/sintaxa-frazei/constructiile-concesive/",
     summary: "Piedica ce nu oprește acțiunea: în propoziție și în frază, cu legături, corelative și virgulă.",
     clase: "a VIII-a",
+    drept: "lectii/sintaxa-frazei/constructiile-concesive/drept/",
     ready: true,
   },
   {
@@ -648,6 +658,52 @@ export const LESSONS = [
     href: "lectii/sintaxa-frazei/constructiile-conditionale/",
     summary: "Condiția în propoziție și în frază: legături, moduri verbale, virgulă și celelalte roluri ale lui „dacă”.",
     clase: "a VIII-a",
+    drept: "lectii/sintaxa-frazei/constructiile-conditionale/drept/",
+    ready: true,
+  },
+  {
+    domain: "sintaxa-frazei",
+    slug: "fraza-subiectiva",
+    title: "Propoziția subordonată subiectivă",
+    href: "lectii/sintaxa-frazei/subiectiva/",
+    summary: "Fișă: propoziția din locul subiectului, cu toți regenții ei, exemple și dificultăți rezolvate.",
+    drept: true,
+    ready: true,
+  },
+  {
+    domain: "sintaxa-frazei",
+    slug: "fraza-predicativa-suplimentara",
+    title: "Propoziția subordonată predicativă suplimentară",
+    href: "lectii/sintaxa-frazei/predicativa-suplimentara/",
+    summary: "Fișă: propoziția cu dublă raportare, la un verb și la un nume, și cu ce se confundă.",
+    drept: true,
+    ready: true,
+  },
+  {
+    domain: "sintaxa-frazei",
+    slug: "fraza-consecutiva",
+    title: "Propoziția subordonată circumstanțială consecutivă",
+    href: "lectii/sintaxa-frazei/consecutiva/",
+    summary: "Fișă: propoziția care arată urmarea unui grad ori a unei fapte, cu toate conjuncțiile ei.",
+    drept: true,
+    ready: true,
+  },
+  {
+    domain: "sintaxa-frazei",
+    slug: "fraza-apozitiva",
+    title: "Propoziția subordonată apozitivă",
+    href: "lectii/sintaxa-frazei/apozitiva/",
+    summary: "Fișă: propoziția care reia un termen cu „adică”, baza ei și perechile care încurcă.",
+    drept: true,
+    ready: true,
+  },
+  {
+    domain: "sintaxa-frazei",
+    slug: "fraza-incidente",
+    title: "Construcțiile incidente",
+    href: "lectii/sintaxa-frazei/constructiile-incidente/",
+    summary: "Fișă: cuvinte, propoziții și fraze puse în enunț de vorbitor, fără funcție și fără regent.",
+    drept: true,
     ready: true,
   },
   /* /gimnaziu:sintaxa-frazei */
@@ -655,7 +711,6 @@ export const LESSONS = [
   { domain: "sintaxa-frazei", title: "Propoziția principală și propoziția secundară" },
   { domain: "sintaxa-frazei", title: "Coordonarea (copulativă, adversativă…)" },
   { domain: "sintaxa-frazei", title: "Subordonarea în frază" },
-  { domain: "sintaxa-frazei", title: "Propoziția subordonată subiectivă" },
   { domain: "sintaxa-frazei", title: "Propoziția subordonată predicativă" },
 
   // ---------- Redactare ----------

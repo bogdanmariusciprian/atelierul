@@ -313,7 +313,7 @@ a.lessons-search__hit.is-active {
 .lx-rand__titlu::after { content: ""; position: absolute; inset: 0; border-radius: 4px; }
 .lx-rand__titlu:focus-visible { outline: none; }
 .lx-rand__titlu:focus-visible::after { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-.lx-rand__in:hover:not(:has(.lx-semn--tabla:hover)) .lx-rand__titlu { color: color-mix(in srgb, var(--c) 85%, #000); }
+.lx-rand__in:hover:not(:has(a.lx-semn:hover)) .lx-rand__titlu { color: color-mix(in srgb, var(--c) 85%, #000); }
 .lx-rand__rez { font-size: 0.84rem; line-height: 1.45; color: var(--color-text-muted); }
 .lx-rand__semne { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.25rem; }
 .lx-rand__semne:empty { display: none; }
@@ -356,20 +356,23 @@ a.lessons-search__hit.is-active {
   -webkit-mask: url("/assets/icons/tabla-bifa.svg") no-repeat center / contain;
   mask: url("/assets/icons/tabla-bifa.svg") no-repeat center / contain;
 }
-/* Eticheta tablei e un link aparte, deasupra rândului: duce direct la tablă. */
-a.lx-semn--tabla {
+/* Eticheta tablei e un link aparte, deasupra rândului: duce direct la tablă. La fel „Drept”, la o lecție care
+   are și fișă pentru Drept: duce la fișă. */
+a.lx-semn {
   position: relative;
   z-index: 1;
   text-decoration: none;
   transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
-a.lx-semn--tabla:hover {
+a.lx-semn:hover {
   border-color: var(--c, var(--color-primary));
   background: color-mix(in srgb, var(--c, var(--color-primary)) 9%, var(--lx-alb));
   color: color-mix(in srgb, var(--c, var(--color-primary)) 85%, #000);
   text-decoration: none;
 }
-a.lx-semn--tabla:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+a.lx-semn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.lx-semn--drept { border-color: color-mix(in srgb, #b45309 45%, #fff); color: #b45309; }
+a.lx-semn--drept:hover { border-color: #b45309; background: color-mix(in srgb, #b45309 8%, var(--lx-alb)); color: #b45309; }
 .lx-semn--bac {
   border-color: transparent;
   background: var(--c, var(--color-primary));

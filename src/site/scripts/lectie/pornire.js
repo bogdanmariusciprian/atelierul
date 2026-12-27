@@ -97,6 +97,15 @@ function fisa(lectie) {
     const adresa = new URL("fisa.pdf", location.href).href;
     modul().then((m) => m.deschideFisa(lectie, adresa)).catch(() => { location.href = adresa; });
   });
+  /* Fișa pentru Drept are pagina ei (drept/): de aici se deschide în aceeași fereastră, fără să pleci din lecție. */
+  const drept = f.querySelector("[data-drept]");
+  drept?.addEventListener("click", (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    Promise.all([modul(), fetch(drept.href).then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status))))])
+      .then(([m, h]) => m.deschideFisaDrept(new DOMParser().parseFromString(h, "text/html").querySelector(".lesson--drept"), new URL("fisa.pdf", drept.href).href))
+      .catch(() => { location.href = drept.href; });
+  });
 }
 
 /* ---------- șina: unde ești și ce ai cucerit ---------- */
