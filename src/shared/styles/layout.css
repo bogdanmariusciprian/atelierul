@@ -245,6 +245,13 @@ body:has(.admin-quick__panel:not([hidden])) .liceu-fab {
   .liceu-fab { display: none; }
 }
 
+/* Pe hârtie, nimic din ce plutește peste pagină: rama de admin, trusa, săgeata, clopoțelul, bara de puncte. Ele sunt
+   lipite de ecran, deci s-ar repeta pe fiecare foaie, peste text. Antetul nu mai plutește nici el: stă o dată, sus. */
+@media print {
+  .admin-frame, .admin-quick, .to-top, .toasts, .notif, .xp, .xp-pop, .xp-frame, .skip-link, .user-menu, .msj, .msj-semn, .msj-v9-fond, .points-fx { display: none !important; }
+  .site-header { position: absolute; }
+}
+
 .main-nav a {
   color: var(--color-text);
   font-weight: 500;

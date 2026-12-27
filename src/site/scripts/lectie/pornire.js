@@ -89,8 +89,11 @@ function fisa(lectie) {
   const toate = f.querySelector("[data-descopera]");
   toate.addEventListener("click", () => { asc.forEach(arata); toate.disabled = true; socoteste(); });
   f.querySelector("[data-tipareste]").addEventListener("click", () => {
-    document.body.classList.add("lc-tipar");
-    addEventListener("afterprint", () => document.body.classList.remove("lc-tipar"), { once: true });
+    // Clasa contează numai pe hârtie, deci poate rămâne până la următoarea atingere a paginii. Nu se scoate la „afterprint”:
+    // pe telefoane, acela vine înainte ca foaia să fie gata, iar pe ea ar fi ieșit toată lecția.
+    const pagina = document.body.classList, gata = () => { pagina.remove("lc-tipar"); removeEventListener("pointerdown", gata, true); removeEventListener("keydown", gata, true); };
+    pagina.add("lc-tipar");
+    addEventListener("pointerdown", gata, true); addEventListener("keydown", gata, true);
     print();
   });
 }

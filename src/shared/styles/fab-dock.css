@@ -45,3 +45,6 @@ html.msj-v9-mare.msj-deschis .fab-dock { z-index: 2147481900; }
 .explan-drept-fab-wrap { order: 4; }
 .liceu-fab-wrap  { order: 5; }
 .prezenta-fab-wrap { order: 6; }
+
+/* La tipărire n-au ce căuta: ar acoperi textul pe fiecare foaie. */
+@media print { .fab-dock { display: none !important; } }
