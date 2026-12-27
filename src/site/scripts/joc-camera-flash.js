@@ -24,6 +24,7 @@ import { countNoun, plural } from "../../shared/scripts/format.js";
 import { esc } from "./joc-comun.js";
 import { vorbaPunctajului } from "./joc-flash-simt.js";
 import { eticheta } from "./joc-flash-eticheta.js";
+import { cuLamuriri } from "./joc-lamuriri.js";
 import { viu, celulele, fitilul } from "./joc-camera-flash-viu.js";
 
 export { viu };
@@ -327,7 +328,7 @@ function completareHtml(q, { tabla, r, ales, incuiat, scris }) {
 function rezultatHtml(pas, { tabla, ales, cine, cu }) {
   const q = pas.intrebare, r = pas.rezultat;
   if (r.anulata) return `<div class="cam-jos"><p class="tgame-verdict is-mute">Întrebarea a fost anulată: nu se dau puncte pentru ea.</p></div>`;
-  const explicatie = r.explicatie ? `<p class="fls-explicatie cam-explicatie">${text(r.explicatie)}</p>` : "";
+  const explicatie = r.explicatie ? `<p class="fls-explicatie cam-explicatie">${cuLamuriri(text(r.explicatie))}</p>` : "";
   const lor = !tabla || q.tip !== "completare" ? "" : randulLor(cine.filter((j) => j.bun === true), cu, "is-bine", "A răspuns corect", "Au răspuns corect")
     + randulLor(cine.filter((j) => j.bun === false), cu, "is-rau", "A greșit", "Au greșit") + faraRaspuns(cine, cu);
   if (tabla) {
@@ -370,7 +371,7 @@ export function recapHtml(pas, { tabla = false } = {}) {
       ${completare ? "" : `<p class="fls-recap__r">${q.tip === "intrus" ? "Intrusul" : q.tip === "adevarat" ? "Răspunsul" : "Corect"}: <b>${text(r.raspuns)}</b></p>`}
       ${tu}
       ${cati}
-      ${r.explicatie ? `<p class="fls-recap__e">${text(r.explicatie)}</p>` : ""}
+      ${r.explicatie ? `<p class="fls-recap__e">${cuLamuriri(text(r.explicatie))}</p>` : ""}
     </li>`;
 }
 

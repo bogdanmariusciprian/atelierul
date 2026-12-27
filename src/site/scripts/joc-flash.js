@@ -73,6 +73,7 @@ import { butonSetari, ecran } from "./joc-ecran.js";
 import { poza, vibreaza } from "./joc-simt.js";
 import { lumina, mijlocul, trasneste, curentMic, instrumente, chipul, greseala, lovitura, vorbaPunctajului, laSfarsit } from "./joc-flash-simt.js";
 import { eticheta } from "./joc-flash-eticheta.js";
+import { cuLamuriri } from "./joc-lamuriri.js";
 import { plutesc, pocneste } from "./joc-flash-baloane.js";
 import { faMascota } from "./joc-mascota.js";
 import { raftHtml, citeste, CARTE } from "./joc-flash-text.js";
@@ -876,7 +877,7 @@ function verdictHtml(q) {
   if (r.scut) spus += ` <span class="fls-nota">${q.incercataScris ? `Prima încercare: „${esc(q.incercataScris)}”. ` : ""}${r.bun ? "Te-a apărat scutul, dar runda nu mai e fără greșeală." : "Nici a doua încercare."}</span>`;
   if (r.putere) spus += ` <span class="fls-putere">Ai câștigat: ${NUME_PUTERI[r.putere]}</span>`;
   return `<p class="tgame-verdict ${r.bun ? "ok" : "no"}">${spus}</p>
-    ${r.explicatie ? `<p class="fls-explicatie">${text(r.explicatie)}</p>` : ""}
+    ${r.explicatie ? `<p class="fls-explicatie">${cuLamuriri(text(r.explicatie))}</p>` : ""}
     ${q.text && !r.bun ? `<p class="fls-explicatie fls-explicatie--text">${J.clasa === 12 ? "" : "Răspunsul se află în prezentarea textului. "}${butonulTextului(q)}</p>` : ""}
     <div class="fls-mers">
       ${semnalareHtml(q)}
@@ -1067,7 +1068,7 @@ function stai() {
   oprire.hidden = true;
   const b = root.querySelector('[data-fls="urmatoarea"]');
   b.classList.remove("se-umple");
-  b.focus({ preventScroll: true });
+  if (!document.activeElement?.matches(".lam")) b.focus({ preventScroll: true }); // cine citește o lămurire rămâne la ea
   incapeIar(); // în locul butonului a venit „Semnalează o greșeală”
 }
 
@@ -1128,7 +1129,7 @@ function recapitulareHtml(q) {
       <p class="fls-recap__q">${enunt}</p>
       ${q.tip === "completare" ? "" : `<p class="fls-recap__r">${q.tip === "intrus" ? "Intrusul" : q.tip === "adevarat" ? "Răspunsul" : "Corect"}: <b>${text(r.raspuns)}</b></p>`}
       ${r.bun ? "" : `<p class="fls-recap__t">${aTa ? `Tu ai ${q.tip === "completare" ? "scris" : q.tip === "intrus" ? "eliminat" : "ales"}: ${text(aTa)}` : "N-ai răspuns la timp."}</p>`}
-      ${r.explicatie ? `<p class="fls-recap__e">${text(r.explicatie)}</p>` : ""}
+      ${r.explicatie ? `<p class="fls-recap__e">${cuLamuriri(text(r.explicatie))}</p>` : ""}
       ${q.text && !r.bun && !J.text ? butonulTextului(q) : ""}
       ${semnalareHtml(q)}
     </li>`;
@@ -1281,7 +1282,7 @@ function peTasta(e) {
   if (e.repeat) { if (e.key === "Enter") e.preventDefault(); return; }
   const q = J.runda[J.loc];
   if (e.key === "Enter" && q?.raspuns) {
-    if (e.target.closest?.('a, [data-fls="semnaleaza"], [data-fls="stai"], [data-fls="iesire"], [data-fls="text"]')) return; // Enter pe alt buton e al lui
+    if (e.target.closest?.('a, [data-fls="semnaleaza"], [data-fls="stai"], [data-fls="iesire"], [data-fls="text"], .lam')) return; // Enter pe alt buton e al lui
     e.preventDefault();
     return maiDeparte();
   }
@@ -1293,6 +1294,7 @@ function peTasta(e) {
 function leagaEvenimente() {
   addEventListener("popstate", dinIstorie);
   root.addEventListener("click", peApasare);
+  root.addEventListener("lamurire", stai); // cine citește o lămurire nu e trecut singur la întrebarea următoare
   root.addEventListener("input", (e) => { // codul unei camere: numai cifre, cel mult 5; a cincea intră singură
     const c = e.target;
     if (c.id !== "fls-cod") return;
