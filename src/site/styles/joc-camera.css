@@ -604,6 +604,8 @@ body:has(.cam) .confirm-modal__card { min-width: 0; }
 .cam--telefon .cam-treapta--3 .cam-treapta__bloc { height: 2.8rem; }
 .cam--telefon .cam-treapta__bloc b { font-size: 2.2rem; }
 .cam.fls.cam--telefon .cam-opt { min-height: 3.6rem; font-size: 1.08rem; }
+.cam.fls.cam--telefon .fls-variante--af > .cam-opt { gap: 0.45rem; padding-inline: 0.5rem; } /* „Adevărat”, întreg și pe cel mai îngust telefon */
+@media (max-width: 350px) { .cam.fls.cam--telefon .fls-variante--af > .cam-opt { gap: 0.35rem; padding-inline: 0.35rem; font-size: 0.94rem; } }
 /* Sub 360 px se ia puțin din marginea paginii și din a cărții (numai cât e deschisă o cameră pe telefon). */
 @media (max-width: 359.98px) {
   body.tcat-page.tgame-active:not(.tg-mode):has(.cam--telefon) main.container { padding-inline: 0.6rem; } /* peste tests.css */
