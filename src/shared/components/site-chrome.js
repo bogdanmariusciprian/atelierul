@@ -393,7 +393,7 @@ function initAdminQuickPanel(basePath) {
         ${link(`${HUB}#admin/moderare`, "⚖️", "Moderare", _modPending)}
         ${link(`${HUB}#admin/utilizatori`, "👥", "Utilizatori")}
         ${link(`${HUB}#admin/moderare`, "🧩", "Exerciții în așteptare", _exPending)}
-        ${location.pathname.startsWith("/teste/admitere-drept") ? "" : link("/tabla/", "🖍️", "Tabla albă a claselor")}
+        ${location.pathname.startsWith("/teste/admitere/drept") ? "" : link("/tabla/", "🖍️", "Tabla albă a claselor")}
         ${slug ? link("#propose-exercise", "📘", "Propunerile acestei lecții", here) : ""}
         <p class="admin-quick__hint">Editezi/ștergi direct pe conținut — controalele ✎/🗑 apar inline.</p>
       </div>`;
@@ -991,8 +991,8 @@ function initNotifCenter(basePath) {
       if (n.type === "friend") return `${HUB}#profil`;
       if (n.type === "award") return `${HUB}#exercitii`; // exercițiu aprobat/respins
       // Flagged item was fixed → open THAT item (not a fresh game).
-      if (n.type === "report_ok") return `${basePath}teste/admitere-drept/?item=${encodeURIComponent(p.item_id || "")}`;
-      if (n.type === "joc_semnalare") return `${basePath}teste/clasa-${Number(p.clasa) === 12 ? 12 : 8}/#${p.joc === "verbgame" ? "verbgame" : "flashgame"}`;
+      if (n.type === "report_ok") return `${basePath}teste/admitere/drept/?item=${encodeURIComponent(p.item_id || "")}`;
+      if (n.type === "joc_semnalare") return `${basePath}teste/${Number(p.clasa) === 12 ? "liceu/clasa-12" : "gimnaziu/clasa-8"}/#${p.joc === "verbgame" ? "verbgame" : "flashgame"}`;
       if (p.post_id) return `${HUB}#post/${p.post_id}`; // like/comment/reply/mention → postarea exactă
       return `${HUB}#forum`;
     };
@@ -1258,21 +1258,21 @@ const BILET = `<p class="container nota-mana"><span class="nota-mana__buzunar"><
    2026): duce la capitolul de pe pagina Lecții care i se potrivește clasei. */
 const CUPRINS = [
   { titlu: "Clasa a VI-a", linkuri: [
-    ["/teste/clasa-6/", "Teste de Evaluare Națională", "teste"],
+    ["/teste/gimnaziu/clasa-6/", "Teste de Evaluare Națională", "teste"],
     ["/lectii/#morfologie", "Lecții", "lecții"],
   ] },
   { titlu: "Clasa a VIII-a", linkuri: [
-    ["/teste/clasa-8/", "Teste de Evaluare Națională", "teste"],
+    ["/teste/gimnaziu/clasa-8/", "Teste de Evaluare Națională", "teste"],
     ["/lectii/#sintaxa-frazei", "Lecții", "lecții"],
   ] },
   { titlu: "Bacalaureat", linkuri: [
-    ["/teste/clasa-12/", "Teste de Bacalaureat", "teste"],
+    ["/teste/liceu/clasa-12/", "Teste de Bacalaureat", "teste"],
     ["/lectii/#literatura-liceu", "Lecții", "lecții"],
   ] },
   { titlu: "Admitere", linkuri: [
-    ["/teste/admitere-drept/", "Drept", "teste"],
-    ["/teste/admitere-politie/", "Poliție", "teste"],
-    ["/teste/admitere-campina/", "Câmpina", "teste"],
+    ["/teste/admitere/drept/", "Drept", "teste"],
+    ["/teste/admitere/politie/", "Poliție", "teste"],
+    ["/teste/admitere/campina/", "Câmpina", "teste"],
   ] },
   { titlu: "La tablă", linkuri: [
     ["/tabla/", "Tabla albă a clasei", "tablă"],

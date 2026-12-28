@@ -4,7 +4,7 @@
 // recapitulative ale lecțiilor (fisa-pdf.js).
 //
 // TEXTUL SE POATE SELECTA. Subiectele sunt scanări, adică poze: în PDF nu e niciun cuvânt de selectat.
-// Așa că fiecare subiect are pe site un folder pregătit dinainte, în /teste/<categoria>/pdf/<subiectul>/:
+// Așa că fiecare subiect are pe site un folder pregătit dinainte, în /teste/<adresa categoriei>/pdf/<subiectul>/:
 //   1.webp, 2.webp…  paginile, ca poze;
 //   text.json        textul recunoscut din ele, rând cu rând, cu locul fiecărui rând pe pagină.
 // Poza se vede, iar deasupra ei stă textul, transparent, întins exact cât rândul din poză: pe el se face
@@ -34,8 +34,8 @@ const FONT = '"Times New Roman", Times, "Liberation Serif", serif';
 const aduce = (url) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status} ${url}`))));
 
 /** Subiectul pregătit pentru site: { baza, pagini } sau null, dacă nu e pregătit ori n-a venit. */
-async function pregatit(categoria, id) {
-  const pdf = `/teste/${categoria}/pdf/`;
+async function pregatit(adresa, id) {
+  const pdf = `/teste/${adresa}/pdf/`;
   try {
     const [folder] = (await aduce(`${pdf}lista.json`))[id] || [];
     if (!folder) return null;
@@ -44,9 +44,9 @@ async function pregatit(categoria, id) {
 }
 
 /** Aduce din timp ce nu ține de un subiect anume (stilurile și lista), ca primul clic să nu aștepte. */
-export function incalzeste(categoria) {
+export function incalzeste(adresa) {
   Promise.resolve(puneStilul("pdf-fereastra.css")).catch(() => {});
-  aduce(`/teste/${categoria}/pdf/lista.json`).catch(() => {}); // rămâne în memoria browserului
+  aduce(`/teste/${adresa}/pdf/lista.json`).catch(() => {}); // rămâne în memoria browserului
 }
 
 /** Fereastra însăși: bara cu titlul și `butoane`, iar dedesubt `cadru`. Întoarce <dialog>-ul deschis sau null,
@@ -94,10 +94,10 @@ export async function fereastra({ titlu, butoane, cadru, culoare = "" }) {
 }
 
 /** Deschide un PDF din Drive. `titlu`: ce scrie sus; `id`: numărul fișierului în Drive; `descarca`:
- *  legătura butonului; `categoria`: numele din adresă, ca să-i știe folderul. */
-export async function deschidePdf({ titlu, id, descarca, categoria }) {
+ *  legătura butonului; `adresa`: locul categoriei sub /teste/ („admitere/drept”), ca să-i știe folderul. */
+export async function deschidePdf({ titlu, id, descarca, adresa }) {
   if (document.querySelector("dialog.pdfv[open]")) return;
-  const vine = pregatit(categoria, id);
+  const vine = pregatit(adresa, id);
   const d = await fereastra({
     titlu,
     butoane: `<a class="pdfv__btn pdfv__btn--plin" href="${esc(descarca)}">${SAGEATA_JOS}Descarcă</a>`,

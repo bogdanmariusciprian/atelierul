@@ -34,7 +34,7 @@ const fara = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toL
 const text = (t) => esc(t).replace(/\{([^{}]+)\}/g, "<u>$1</u>").replace(/\[\[([\s\S]+?)\]\]/g, "<i>$1</i>"); // [[fragment]]: text citat (liceu, 0160)
 
 const TOTI = "toti";
-const LA_JOCURI = "/teste/clasa-8/#jocuri";
+const LA_JOCURI = "/teste/gimnaziu/clasa-8/#jocuri";
 const CHEIE = "jocuri:punctaje";
 const PE_PAGINA = [25, 50, 100, 0]; // 0 = toate
 const PROASPETE = 20000;            // ms în care rundele abia aduse nu se mai cer o dată
@@ -308,7 +308,7 @@ const deLiceu = (r) => r?.joc === "flashgame" && (opere.has(r.tema) || TEME_FLAS
 
 function pieseHtml() {
   const t = puzzle.piese === 1 ? "piesă în album" : "piese în album";
-  return (eu ? `<a href="/teste/clasa-${deLiceu(runde?.[0]) ? 12 : 8}/#album">${t}</a>` : t) + (puzzle.gata ? `, ${countNoun(puzzle.gata, "imagine întreagă", "imagini întregi")}` : "");
+  return (eu ? `<a href="/teste/${deLiceu(runde?.[0]) ? "liceu/clasa-12" : "gimnaziu/clasa-8"}/#album">${t}</a>` : t) + (puzzle.gata ? `, ${countNoun(puzzle.gata, "imagine întreagă", "imagini întregi")}` : "");
 }
 
 /* Cifrele sunt ale rundelor care se văd: alegi o temă ori cauți un elev, se schimbă. */

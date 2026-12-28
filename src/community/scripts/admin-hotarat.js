@@ -86,10 +86,10 @@ function miezul(x, { baza, seEditeaza, avertisment, ciorna, exCiorna }) {
   if (x.cheie.startsWith("semnalare:")) {
     if (x.joc) {
       const spre = s.meta.flash ? `?intrebare=${Number(s.meta.flash)}#flashgame-intrebari` : `?verb=${Number(s.meta.verb)}#verbgame-verbe`;
-      return `${s.meta.raspuns ? `<p>A răspuns: <b>${esc(s.meta.raspuns)}</b></p>` : ""}<p><a class="tab-lk" target="_blank" rel="noopener" href="${baza}teste/clasa-${s.meta.clasa === 12 ? 12 : 8}/${spre}">${s.meta.flash ? "Deschide întrebarea" : "Deschide verbul"}${I("afara")}</a></p>`;
+      return `${s.meta.raspuns ? `<p>A răspuns: <b>${esc(s.meta.raspuns)}</b></p>` : ""}<p><a class="tab-lk" target="_blank" rel="noopener" href="${baza}teste/${s.meta.clasa === 12 ? "liceu/clasa-12" : "gimnaziu/clasa-8"}/${spre}">${s.meta.flash ? "Deschide întrebarea" : "Deschide verbul"}${I("afara")}</a></p>`;
     }
     if (s.targetType === "test_item") {
-      return `${variante(x.item, s.meta?.chosen)}${x.item ? `<p><a class="tab-lk" target="_blank" rel="noopener" href="${baza}teste/${encodeURIComponent(x.item.exam || "admitere-drept")}/?item=${encodeURIComponent(x.item.id)}">Deschide itemul în grilă${I("afara")}</a></p>` : ""}`;
+      return `${variante(x.item, s.meta?.chosen)}${x.item ? `<p><a class="tab-lk" target="_blank" rel="noopener" href="${baza}teste/${(TEST_CAT_BY_SLUG[x.item.exam] || TEST_CAT_BY_SLUG["admitere-drept"]).adresa}/?item=${encodeURIComponent(x.item.id)}">Deschide itemul în grilă${I("afara")}</a></p>` : ""}`;
     }
     return `<p><a class="tab-lk" href="#forum">Deschide forumul${I("afara")}</a></p>`;
   }

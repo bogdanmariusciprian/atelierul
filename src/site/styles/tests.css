@@ -571,7 +571,7 @@ body.tg-mode .container { max-width: none; padding-left: 10px; padding-right: 10
 }
 
 /* =========================================================
-   One category = one page (/teste/<slug>/). Everything borrows --cat-color,
+   One category = one page (/teste/<adresa>/). Everything borrows --cat-color,
    which test-category.js sets from the category's own symbol colour.
    ========================================================= */
 /* Default so the console never renders colourless on first paint; the real

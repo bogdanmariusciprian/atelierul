@@ -2644,7 +2644,7 @@ export function renderCommunity(basePath = "") {
       if (!cat) return { titlu: "Teste", sub: "Subiectele din Drive, pe examene.", corp: testeHtml(d) };
       return {
         sus: inapoiLa("tests", "Teste"), titlu: cat.title, sub: "Apasă pe numele unui fișier ca să-i copiezi legătura.",
-        dreapta: aduDinDrive(cat.slug, state.settings, state.driveFiles[cat.slug]) + legatura(`${basePath}teste/${cat.slug}/`, "Pagina examenului"),
+        dreapta: aduDinDrive(cat.slug, state.settings, state.driveFiles[cat.slug]) + legatura(`${basePath}teste/${cat.adresa}/`, "Pagina examenului"),
         corp: examenHtml(cat, d),
       };
     },

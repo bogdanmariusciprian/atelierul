@@ -24,9 +24,12 @@
     })();
   </script>
   <script>
-    // LECȚIILE MUTATE (28 dec. 2026): o adresă veche („/lectii/morfologie/verbul/") duce singură la cea de acum.
+    // LECȚIILE ȘI TESTELE MUTATE (28 dec. 2026): o adresă veche („/lectii/morfologie/verbul/", „/teste/clasa-8/")
+    // duce singură la cea de acum. Un folder-părinte fără pagina lui („/teste/admitere/") duce la lista din care face parte.
     // Regulile stau în adrese-mutate.js. Până răspunde el, pagina rămâne albă, ca să nu clipească „404”.
-    if (/^\/lectii\/(?!gimnaziu\/|liceu\/|propuse\/)./.test(location.pathname)) {
+    const parinte = location.pathname.match(/^\/(lectii\/(?:gimnaziu|liceu)|teste\/(?:admitere|gimnaziu|liceu))\/?$/);
+    if (parinte) { document.documentElement.style.visibility = "hidden"; location.replace(`/${parinte[1].split("/")[0]}/`); }
+    else if (/^\/lectii\/(?!gimnaziu\/|liceu\/|propuse\/)./.test(location.pathname) || /^\/teste\/(admitere|clasa)-/.test(location.pathname)) {
       const arata = () => { document.documentElement.style.visibility = ""; };
       document.documentElement.style.visibility = "hidden";
       const plasa = setTimeout(arata, 4000);

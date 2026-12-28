@@ -51,11 +51,11 @@ export function initPrezenta(basePath = "") {
       title="Prezența la orele de pregătire pentru BAC (Google Meet)"
       >${BIFA}<span>Pregătire BAC</span></a>`,
     /* Ca „Tabla”: nu și pe pagina Admiterii la Drept. */
-    aici === CATALOG.replace(/\/+$/, "") || aici.startsWith("/teste/admitere-drept") ? "" : `<a class="prezenta-fab-btn prezenta-fab-btn--catalog" href="${CATALOG}"
+    aici === CATALOG.replace(/\/+$/, "") || aici.startsWith("/teste/admitere/drept") ? "" : `<a class="prezenta-fab-btn prezenta-fab-btn--catalog" href="${CATALOG}"
       title="Note și evaluări: catalogul tău de lucru"
       >${CARNET}<span>Catalog</span></a>`,
     /* Nu și pe pagina Admiterii la Drept: acolo nu se schimbă nimic. */
-    aici === TABLA.replace(/\/+$/, "") || aici.startsWith("/teste/admitere-drept") ? "" : `<a class="prezenta-fab-btn prezenta-fab-btn--tabla" href="${TABLA}"
+    aici === TABLA.replace(/\/+$/, "") || aici.startsWith("/teste/admitere/drept") ? "" : `<a class="prezenta-fab-btn prezenta-fab-btn--tabla" href="${TABLA}"
       title="Tabla albă a claselor: scrii, iar elevii văd live"
       >${CREION}<span>Tabla</span></a>`,
   ].filter(Boolean);

@@ -1,5 +1,5 @@
 // =========================================================
-// One test category = one page (/teste/<slug>/).
+// One test category = one page (/teste/<adresa>/).
 //   • Presentation: the category's symbol, its colour, and two panels —
 //     downloadable tests and the interactive practice.
 //   • Only „Admitere Drept" is live; the rest simply say „va urma".
@@ -69,7 +69,7 @@ export function initTestCategory(mountEl, slug) {
 function incalzesteFereastra(e) {
   if (!e.target.closest("a.tdl__file, a.tdl__barem")) return;
   root.removeEventListener("pointerover", incalzesteFereastra);
-  import("./pdf-fereastra.js").then((m) => m.incalzeste(cat.slug)).catch(() => {});
+  import("./pdf-fereastra.js").then((m) => m.incalzeste(cat.adresa)).catch(() => {});
 }
 
 /* CLICUL PE UN SUBIECT îl deschide pe site (categoriile cu `pdfAici`). Ctrl+clic, clicul din mijloc și fișierele care nu sunt PDF din Drive merg ca înainte;
@@ -83,7 +83,7 @@ async function deschideAici(e) {
   a.setAttribute("aria-busy", "true");
   try {
     const { deschidePdf } = await import("./pdf-fereastra.js");
-    await deschidePdf({ titlu: f.label, id, descarca: f.href, categoria: cat.slug });
+    await deschidePdf({ titlu: f.label, id, descarca: f.href, adresa: cat.adresa });
   } catch (x) { console.warn("deschideAici:", x?.message); location.href = f.href; }
   finally { a.removeAttribute("aria-busy"); }
 }

@@ -104,7 +104,7 @@ function drumul(cat, ...mai) {
   if (!cat) { nav.innerHTML = drumulPaginii; return; }
   const sageata = ` <span aria-hidden="true">›</span> `;
   const pasi = [["", cat.title], ["jocuri", "Jocuri"], ...mai];
-  nav.innerHTML = `<a href="/">Acasă</a>${sageata}<a href="../">Teste</a>${sageata}`
+  nav.innerHTML = `<a href="/">Acasă</a>${sageata}<a href="/teste/">Teste</a>${sageata}`
     + pasi.map(([hash, nume], i) => (i === pasi.length - 1 ? esc(nume) : `<a href="#${hash}">${esc(nume)}</a>`)).join(sageata);
 }
 
