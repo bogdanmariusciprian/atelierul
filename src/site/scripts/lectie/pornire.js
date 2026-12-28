@@ -1,5 +1,5 @@
 // =========================================================
-// Pornirea unei lecții vii (paginile făcute de Ateliere/Lectii/lectii-gimnaziu/unelte/genereaza.mjs):
+// Pornirea unei lecții vii (paginile făcute de Ateliere/Lectii/unelte/genereaza.mjs):
 // bara site-ului, scenele, șina cu pașii, provocarea de la început, fișa de buzunar, caruselul, apoi
 // ce are orice lecție: progresul, exercițiile propuse, comentariile.
 // =========================================================

@@ -1,5 +1,5 @@
 // =========================================================
-// Pagina unei fișe pentru Drept (făcută de Ateliere/Lectii/lectii-gimnaziu/unelte/drept.mjs): bara site-ului și
+// Pagina unei fișe pentru Drept (făcută de Ateliere/Lectii/unelte/drept.mjs): bara site-ului și
 // fereastra PDF. Tipurile fără lecție de clasa a VIII-a (subiectiva, predicativa suplimentară, consecutiva,
 // apozitiva, incidentele) au aici și ce are orice lecție: progresul, exercițiile propuse, comentariile.
 // =========================================================

@@ -7,7 +7,7 @@
 // fișierul acela: browserul îl micșorează singur, dacă hârtia e mai mică.
 //
 // FOAIA DIN FEREASTRĂ ȘI CEA DIN PDF ies din aceeași funcție, foaie(), și din fisa-pdf.css. Fișierele le face
-// Ateliere/Lectii/lectii-gimnaziu/unelte/fise-pdf.mjs, după orice schimbare a unei fișe ori a acestor două fișiere.
+// Ateliere/Lectii/unelte/fise-pdf.mjs, după orice schimbare a unei fișe ori a acestor două fișiere.
 // =========================================================
 import { esc, puneStilul } from "./joc-comun.js";
 import { fereastra, leagaMarirea, butoaneleMaririi, SAGEATA_JOS } from "./pdf-fereastra.js";

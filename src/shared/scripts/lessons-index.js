@@ -35,7 +35,7 @@ export const LESSONS = [
     summary: "Acordul cu substantivul și cele patru grade de comparație.",
     ready: true,
   },
-  /* gimnaziu:morfologie – lecții interactive, scrise în Ateliere/Lectii/lectii-gimnaziu */
+  /* gimnaziu:morfologie – lecții interactive, scrise în Ateliere/Lectii/gimnaziu */
   {
     domain: "morfologie",
     slug: "morfologie-substantivul-feluri",
@@ -210,7 +210,7 @@ export const LESSONS = [
     summary: "Derivarea, compunerea, conversiunea și împrumuturile.",
     ready: true,
   },
-  /* gimnaziu:vocabular – lecții interactive, scrise în Ateliere/Lectii/lectii-gimnaziu */
+  /* gimnaziu:vocabular – lecții interactive, scrise în Ateliere/Lectii/gimnaziu */
   {
     domain: "vocabular",
     slug: "vocabular-camp-lexical",
@@ -374,7 +374,7 @@ export const LESSONS = [
     summary: "Cum recunoști și desparți grupurile vocalice.",
     ready: true,
   },
-  /* gimnaziu:fonetica – lecții interactive, scrise în Ateliere/Lectii/lectii-gimnaziu */
+  /* gimnaziu:fonetica – lecții interactive, scrise în Ateliere/Lectii/gimnaziu */
   {
     domain: "fonetica",
     slug: "fonetica-litera-i",
@@ -393,7 +393,7 @@ export const LESSONS = [
   { domain: "fonetica", title: "Corespondența sunet – literă" },
 
   // ---------- Sintaxa propoziției ----------
-  /* gimnaziu:sintaxa-propozitiei – lecții interactive, scrise în Ateliere/Lectii/lectii-gimnaziu */
+  /* gimnaziu:sintaxa-propozitiei – lecții interactive, scrise în Ateliere/Lectii/gimnaziu */
   {
     domain: "sintaxa-propozitiei",
     slug: "propozitie-predicatul-verbal",
@@ -550,7 +550,7 @@ export const LESSONS = [
     ready: true,
     board: true,
   },
-  /* gimnaziu:sintaxa-frazei – lecții interactive, scrise în Ateliere/Lectii/lectii-gimnaziu */
+  /* gimnaziu:sintaxa-frazei – lecții interactive, scrise în Ateliere/Lectii/gimnaziu */
   {
     domain: "sintaxa-frazei",
     slug: "fraza-atributiva",
@@ -730,7 +730,7 @@ export const LESSONS = [
     summary: "Structura unei argumentări clare și convingătoare.",
     ready: true,
   },
-  /* gimnaziu:redactare – lecții interactive, scrise în Ateliere/Lectii/lectii-gimnaziu */
+  /* gimnaziu:redactare – lecții interactive, scrise în Ateliere/Lectii/gimnaziu */
   {
     domain: "redactare",
     slug: "redactare-etapele-scrierii",
@@ -827,7 +827,7 @@ export const LESSONS = [
     ready: true,
     board: true,
   },
-  /* gimnaziu:lectura – lecții interactive, scrise în Ateliere/Lectii/lectii-gimnaziu */
+  /* gimnaziu:lectura – lecții interactive, scrise în Ateliere/Lectii/gimnaziu */
   {
     domain: "lectura",
     slug: "lectura-literar-nonliterar",
