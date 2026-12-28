@@ -1445,7 +1445,7 @@ filaMaterial.addEventListener("click", async (e) => {
     return;
   }
   if (b === "pagina") {
-    const r = prompt("Adresa paginii de pe site, de la bară încolo, de exemplu:\n/lectii/lectura/luceafarul/\n\nAtenție: cât e site-ul în prelansare, vizitatorii fără cont nu văd paginile lui; o lecție urcată ca fișier .html o văd toți.", lectie.material?.adresa || "/lectii/");
+    const r = prompt("Adresa paginii de pe site, de la bară încolo, de exemplu:\n/lectii/liceu/literatura/luceafarul/\n\nAtenție: cât e site-ul în prelansare, vizitatorii fără cont nu văd paginile lui; o lecție urcată ca fișier .html o văd toți.", lectie.material?.adresa || "/lectii/");
     if (r == null) return;
     const adresa = r.trim().replace(/^https?:\/\/[^/]+/i, "");
     if (!ADRESA_BUNA.test(adresa)) { arataVestea("Adresa trebuie să înceapă cu / și să fie de pe site.", true); return; }

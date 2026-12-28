@@ -67,7 +67,7 @@ let _editez = null;                // { domeniu, id } cât adminul scrie un nume
 let _eroareFila = "";
 
 /* LECȚIILE PDF (0105): urcate de Marius din panou, doar la Literatură (liceu).
-   Se deschid pe pagina-șablon `lectii/pdf/#adresa`. */
+   Se deschid pe pagina-șablon `lectii/liceu/literatura/pdf/#adresa`. */
 const DOMENII_PDF = ["literatura-liceu"];
 let _pdfAduse = false;
 let _pdf = [];                     // rândurile din `lectii_pdf`
@@ -117,7 +117,7 @@ function toateLectiile() {
     domain: p.domeniu,
     slug: p.slug,
     title: p.titlu,
-    href: `lectii/pdf/#${p.slug}`,
+    href: `lectii/liceu/literatura/pdf/#${p.slug}`,
     summary: p.rezumat || "",
     ready: true,
     pdf: p,

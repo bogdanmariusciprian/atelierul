@@ -1,7 +1,7 @@
 /* =========================================================
    Lesson „Sintaxa frazei – Introducere” — page-specific styles.
    Load AFTER shared/styles/main.css + site/styles/lesson.css; used only by
-   lectii/sintaxa-frazei/introducere/. Every class is prefixed `sf-` so nothing
+   lectii/gimnaziu/sintaxa-frazei/introducere/. Every class is prefixed `sf-` so nothing
    collides with the global .btn/.card/.node/.hero.
    THEME: the neutrals map onto the SITE tokens (variables.css) so the page
    belongs to the site; the MARKER colors stay pedagogical and are declared

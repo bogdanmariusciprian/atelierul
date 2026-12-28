@@ -4,7 +4,7 @@
 // with its path back to the project root, e.g.:
 //   root page:        ""            (index.html)
 //   lectii/:          "../"         (one level deep)
-//   lectii/dom/lec/:  "../../../"   (three levels deep)
+//   lectii/gimnaziu/dom/lec/:  "../../../../"   (four levels deep)
 //
 // Usage in a page:
 //   <div id="header"></div> ... <div id="footer"></div>
@@ -1276,8 +1276,8 @@ const CUPRINS = [
   ] },
   { titlu: "La tablă", linkuri: [
     ["/tabla/", "Tabla albă a clasei", "tablă"],
-    ["/lectii/fonetica/introducere/tabla/", "Analiza cuvintelor", "tablă"],
-    ["/lectii/sintaxa-frazei/introducere/tabla/", "Sintaxa frazei", "tablă"],
-    ["/lectii/lectura/redactare-enunturi/tabla/", "De la 5 la 18 enunțuri", "tablă"],
+    ["/lectii/gimnaziu/fonetica/introducere/tabla/", "Analiza cuvintelor", "tablă"],
+    ["/lectii/gimnaziu/sintaxa-frazei/introducere/tabla/", "Sintaxa frazei", "tablă"],
+    ["/lectii/gimnaziu/lectura/redactare-enunturi/tabla/", "De la 5 la 18 enunțuri", "tablă"],
   ] },
 ];

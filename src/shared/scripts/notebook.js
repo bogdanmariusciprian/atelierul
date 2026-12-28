@@ -9,6 +9,7 @@
 // =========================================================
 import { supabase } from "./supabase-client.js";
 import { CURRENT_USER } from "./session.js";
+import { adresaDeAcum } from "./adrese-mutate.js";
 
 let _cache = []; // [{ id, title, text, lessonHref, when }]
 
@@ -16,7 +17,7 @@ const mapRow = (r) => ({
   id: r.id,
   title: r.title || "",
   text: r.body || "",
-  lessonHref: r.lesson_slug || null,
+  lessonHref: adresaDeAcum(r.lesson_slug) || null, // notițele dinaintea mutării lecțiilor au adresa veche
   when: new Date(r.created_at).getTime(),
 });
 

@@ -11,7 +11,7 @@
 // deschis": cu semnul stins, fișierul nu se dă nimănui afară de profesor. Cât au
 // stat în depozit, GitHub le dădea oricui le știa adresa.
 // Fac excepție fișele cu `cale`: acelea sunt lecții publice ale site-ului și
-// acolo le e locul (deocamdată Luceafărul, la `lectii/lectura/`).
+// acolo le e locul (deocamdată Luceafărul, la `lectii/liceu/literatura/`).
 //
 // DE CE NU MAI E O LISTĂ SCRISĂ DE MÂNĂ. A fost, până acum: o fișă nouă cerea
 // fișierul urcat, un rând scris aici și un commit – trei pași, doi dintre ei pe
@@ -25,6 +25,7 @@
 // Cuprins în română, nume în engleză.
 // =========================================================
 import { fetchFise } from "./liceu-repo.js";
+import { adresaDeAcum } from "../../shared/scripts/adrese-mutate.js";
 
 /** Ce e fiecare literă, după înțelesul dat de Marius fișelor. */
 export const FELUL_FISEI = {
@@ -161,7 +162,7 @@ export const numeDinFisier = (numeDePeDisc) =>
  *
  * Codarea se face pe bucăți: `encodeURIComponent` pe toată calea ar fi prefăcut
  * și liniuțele de despărțire în `%2F`, iar adresa n-ar mai fi arătat spre niciun
- * folder.
+ * folder. Calea din bază poate fi cea dinaintea mutării lecțiilor; `adresaDeAcum` o aduce la zi.
  */
 export const adresaFisei = (f, basePath = "") =>
-  `${basePath}${String(f.cale || "").split("/").map(encodeURIComponent).join("/")}`;
+  `${basePath}${String(adresaDeAcum(f.cale) || "").split("/").map(encodeURIComponent).join("/")}`;

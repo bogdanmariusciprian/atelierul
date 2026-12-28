@@ -72,7 +72,7 @@ export const UNELTE = {
   bonus: { nume: "Întrebări bonus", ic: "intreb", tab: "bonus", ce: "cele din zbor, la grila de Drept" },
   tabla: { nume: "Tabla", ic: "tabla", href: "/tabla/", ce: "pentru oră" },
   liceu: { nume: "Liceu", ic: "raft", href: "/liceu/", ce: "materialele orelor" },
-  ora: { nume: "Ora cu elevul", ic: "creion", href: "/lectii/lectura/redactare-enunturi/tabla/", ce: "tabla de redactare, la meditații" },
+  ora: { nume: "Ora cu elevul", ic: "creion", href: "/lectii/gimnaziu/lectura/redactare-enunturi/tabla/", ce: "tabla de redactare, la meditații" },
   conturi: { nume: "Conturi", ic: "elevi", tab: "users", ce: "elevii și drepturile lor" },
   jocuri: { nume: "Jocuri", ic: "joc", tab: "games", ce: "rundele și punctajele" },
   statistici: { nume: "Statistici", ic: "grafic", tab: "overview", ce: "vizite, activi, lecții terminate" },

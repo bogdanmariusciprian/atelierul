@@ -23,6 +23,20 @@
       }
     })();
   </script>
+  <script>
+    // LECȚIILE MUTATE (28 dec. 2026): o adresă veche („/lectii/morfologie/verbul/") duce singură la cea de acum.
+    // Regulile stau în adrese-mutate.js. Până răspunde el, pagina rămâne albă, ca să nu clipească „404”.
+    if (/^\/lectii\/(?!gimnaziu\/|liceu\/|propuse\/)./.test(location.pathname)) {
+      const arata = () => { document.documentElement.style.visibility = ""; };
+      document.documentElement.style.visibility = "hidden";
+      const plasa = setTimeout(arata, 4000);
+      import("/src/shared/scripts/adrese-mutate.js").then(({ adresaDeAcum }) => {
+        const noua = adresaDeAcum(location.pathname);
+        if (noua !== location.pathname) { clearTimeout(plasa); location.replace(noua + location.search + location.hash); }
+        else arata();
+      }).catch(arata);
+    }
+  </script>
   <!-- Absolute paths: this page is served for ANY missing URL, at any
        depth, so relative references would break. -->
   <script defer src="/src/shared/scripts/plasa-pornire.js"></script>

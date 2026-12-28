@@ -164,9 +164,9 @@ export const MY_PROFILE = {
   friendReqOutgoing: [],
 
   favorites: [
-    { title: "Verbul: moduri, timpuri și conjugare", href: "lectii/morfologie/verbul/" },
-    { title: "Substantivul: cazuri și funcții sintactice", href: "lectii/morfologie/substantivul/" },
-    { title: "Textul argumentativ", href: "lectii/redactare/textul-argumentativ/" },
+    { title: "Verbul: moduri, timpuri și conjugare", href: "lectii/gimnaziu/morfologie/verbul/" },
+    { title: "Substantivul: cazuri și funcții sintactice", href: "lectii/gimnaziu/morfologie/substantivul/" },
+    { title: "Textul argumentativ", href: "lectii/gimnaziu/redactare/textul-argumentativ/" },
   ],
 
   pointsLog: [

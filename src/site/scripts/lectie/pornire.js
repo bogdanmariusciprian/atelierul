@@ -97,7 +97,7 @@ function fisa(lectie) {
     const adresa = new URL("fisa.pdf", location.href).href;
     modul().then((m) => m.deschideFisa(lectie, adresa)).catch(() => { location.href = adresa; });
   });
-  /* Fișa pentru Drept are pagina ei (drept/): de aici se deschide în aceeași fereastră, fără să pleci din lecție. */
+  /* Fișa pentru Drept are pagina ei (lectii/liceu/): de aici se deschide în aceeași fereastră, fără să pleci din lecție. */
   const drept = f.querySelector("[data-drept]");
   drept?.addEventListener("click", (e) => {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;

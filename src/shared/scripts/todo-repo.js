@@ -7,6 +7,7 @@
 // ceea ce e cel mai rău fel de stricăciune.
 // =========================================================
 import { supabase } from "./supabase-client.js";
+import { adresaDeAcum } from "./adrese-mutate.js";
 
 /**
  * Cheia paginii de față.
@@ -68,7 +69,8 @@ export async function listTodos() {
     console.warn("listTodos:", error.code, error.message);
     return { note: [], motiv: motivul(error) };
   }
-  return { note: data || [], motiv: null };
+  /* Notițele scrise înaintea mutării lecțiilor au adresa veche: le așezăm pe pagina de acum. */
+  return { note: (data || []).map((t) => ({ ...t, path: adresaDeAcum(t.path) })), motiv: null };
 }
 
 /** Adaugă o notiță pe pagina de față. Întoarce `{ rand, motiv }`. */

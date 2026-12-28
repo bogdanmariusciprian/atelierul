@@ -1701,7 +1701,7 @@ function baraDeFisa(f, adresaSingura, semn = "") {
  *   · cele din GĂLEATĂ – cele nouă de la clasă. Nu au adresă pe site, fiindcă
  *     găleata e privată: vin ca text și se fac adresă `blob:`. Cu semnul stins,
  *     nu vin deloc, și asta e tot rostul mutării;
- *   · cele din SITE – deocamdată Luceafărul, lecție publică la `lectii/lectura/`,
+ *   · cele din SITE – deocamdată Luceafărul, lecție publică la `lectii/liceu/literatura/`,
  *     unde îi e locul. Ele primesc `?in=liceu` și culoarea modulului, ca să se
  *     așeze în cadru; cele din găleată n-au nevoie, n-au fundal al lor.
  *

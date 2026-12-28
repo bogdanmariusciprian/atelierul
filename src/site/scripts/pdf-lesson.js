@@ -1,5 +1,5 @@
 // =========================================================
-// PAGINA-ȘABLON A LECȚIILOR PDF (0105), la `lectii/pdf/#adresa`.
+// PAGINA-ȘABLON A LECȚIILOR PDF (0105), la `lectii/liceu/literatura/pdf/#adresa`.
 //
 // O SINGURĂ PAGINĂ pentru toate PDF-urile, ca la lecțiile scrise de elevi: un
 // PDF urcat din panou n-are cum să nască un fișier în depozit (site-ul stă pe
